@@ -892,11 +892,13 @@ class StudioCanvasErrorBoundary extends React.Component<
 
 export interface StudioCompareLabProps {
   onBackToHome: () => void;
+  onOpenModeShowcase?: () => void;
   initialSceneId?: StudioCompareSceneId;
 }
 
 export const StudioCompareLab: React.FC<StudioCompareLabProps> = ({
   onBackToHome,
+  onOpenModeShowcase,
   initialSceneId = 'p1_apples_3plus2',
 }) => {
   const [activeId, setActiveId] = useState<StudioCompareSceneId>(initialSceneId);
@@ -983,26 +985,49 @@ export const StudioCompareLab: React.FC<StudioCompareLabProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            data-testid="studio-compare-replay-btn"
-            onClick={() => setReplaySeq((n) => n + 1)}
-            style={{
-              border: 'none',
-              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-              color: '#ffffff',
-              borderRadius: 11,
-              padding: '9px 16px',
-              fontSize: 13.5,
-              fontWeight: 800,
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-              boxShadow: '0 6px 16px rgba(37, 99, 235, 0.28)',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            ▶ 重播动画
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {onOpenModeShowcase && (
+              <button
+                type="button"
+                data-testid="studio-compare-goto-showcase-btn"
+                onClick={onOpenModeShowcase}
+                style={{
+                  border: '1.5px solid #6366f1',
+                  background: 'linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)',
+                  color: '#3730a3',
+                  borderRadius: 11,
+                  padding: '8px 14px',
+                  fontSize: 13,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                🧭 查看 4 大分类 × 8 大标杆案例
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="studio-compare-replay-btn"
+              onClick={() => setReplaySeq((n) => n + 1)}
+              style={{
+                border: 'none',
+                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                color: '#ffffff',
+                borderRadius: 11,
+                padding: '9px 16px',
+                fontSize: 13.5,
+                fontWeight: 800,
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                boxShadow: '0 6px 16px rgba(37, 99, 235, 0.28)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              ▶ 重播动画
+            </button>
+          </div>
         </div>
 
         {/* 5 Problem Tabs */}

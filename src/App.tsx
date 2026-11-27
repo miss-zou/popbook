@@ -118,11 +118,21 @@ import {
 import { TeacherAdminConsole } from './components/TeacherAdminConsole';
 
 const StudioCompareLab = React.lazy(() => import('./components/StudioCompareLab'));
+const MultiModalCaseShowcase = React.lazy(() => import('./components/MultiModalCaseShowcase'));
 
 function hasStudioCompareQueryParam(): boolean {
   if (typeof window === 'undefined') return false;
   try {
     return new URLSearchParams(window.location.search).get('studioCompare') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function hasModeShowcaseQueryParam(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return new URLSearchParams(window.location.search).get('modeShowcase') === '1';
   } catch {
     return false;
   }
@@ -501,10 +511,16 @@ export default function App() {
   const [studioCompareMode, setStudioCompareMode] = useState<boolean>(() =>
     hasStudioCompareQueryParam()
   );
+  const [modeShowcaseMode, setModeShowcaseMode] = useState<boolean>(() =>
+    hasModeShowcaseQueryParam()
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const onPopState = () => setStudioCompareMode(hasStudioCompareQueryParam());
+    const onPopState = () => {
+      setStudioCompareMode(hasStudioCompareQueryParam());
+      setModeShowcaseMode(hasModeShowcaseQueryParam());
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -2184,19 +2200,51 @@ export default function App() {
     setLightboxImage({ url, caption });
   };
 
-  const handleExitStudioCompare = () => {
+  const updateLabQueryRoute = (target: 'home' | 'studioCompare' | 'modeShowcase') => {
     if (typeof window !== 'undefined') {
       try {
         const url = new URL(window.location.href);
         url.searchParams.delete('studioCompare');
+        url.searchParams.delete('modeShowcase');
+        if (target === 'studioCompare') url.searchParams.set('studioCompare', '1');
+        if (target === 'modeShowcase') url.searchParams.set('modeShowcase', '1');
         const nextUrl = `${url.pathname}${url.search}${url.hash}`;
         window.history.replaceState({}, '', nextUrl || '/');
       } catch {
         // Ignore history errors in restricted WebViews
       }
     }
-    setStudioCompareMode(false);
+    setStudioCompareMode(target === 'studioCompare');
+    setModeShowcaseMode(target === 'modeShowcase');
   };
+
+  if (modeShowcaseMode) {
+    return (
+      <Suspense
+        fallback={
+          <div
+            style={{
+              minHeight: '100dvh',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: '#eef2ff',
+              color: '#3730a3',
+              fontSize: 14,
+              fontWeight: 800,
+            }}
+          >
+            🧭 正在加载小学数学多模态 8 大标杆案例中心…
+          </div>
+        }
+      >
+        <MultiModalCaseShowcase
+          onBackToHome={() => updateLabQueryRoute('home')}
+          onOpenStudioCompare={() => updateLabQueryRoute('studioCompare')}
+        />
+      </Suspense>
+    );
+  }
 
   if (studioCompareMode) {
     return (
@@ -2218,7 +2266,10 @@ export default function App() {
           </div>
         }
       >
-        <StudioCompareLab onBackToHome={handleExitStudioCompare} />
+        <StudioCompareLab
+          onBackToHome={() => updateLabQueryRoute('home')}
+          onOpenModeShowcase={() => updateLabQueryRoute('modeShowcase')}
+        />
       </Suspense>
     );
   }

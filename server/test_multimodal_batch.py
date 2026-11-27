@@ -844,6 +844,52 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         self.assertIn("ARK_API_KEY", md_txt)
         self.assertIn("严禁使用火山引擎 API", md_txt)
 
+    def test_09_clip_str_bracket_safety_and_grade12_zero_defect_bank_audit(self) -> None:
+        """Verifies `_clip_str` never leaves unclosed brackets and Grade 1-2 DB/catalogs pass zero-defect gate."""
+        from server.multimodal_lesson_schema import _clip_str, has_any_placeholder
+
+        # 1) `_clip_str` must never truncate inside an unclosed Chinese/ASCII bracket or quote
+        long_bracketed = "用破十法算出结果（10-8=2，再加上个位剩下的3得到5，千万不要忘记加回个位）"
+        clipped = _clip_str(long_bracketed, 20)
+        self.assertLessEqual(len(clipped), 20)
+        self.assertEqual(clipped.count("（"), clipped.count("）"), msg=f"Unclosed Chinese paren: {clipped!r}")
+        self.assertEqual(clipped.count("("), clipped.count(")"), msg=f"Unclosed ASCII paren: {clipped!r}")
+
+        # 2) Live SQLite + 1A/1B/2A/2B catalogs must cover all 1,054 Grade 1-2 items with 0 defects
+        db_path = PROJECT_ROOT / "data" / "popbook_bank.sqlite"
+        if not db_path.exists():
+            self.skipTest("data/popbook_bank.sqlite not present")
+        conn = sqlite3.connect(str(db_path))
+        try:
+            rows = conn.execute(
+                """
+                SELECT id, scene_spec FROM canonical_items
+                WHERE id LIKE 'bsdb_1a_%' OR id LIKE 'bsdb_1b_%'
+                   OR id LIKE 'bsdb_2a_%' OR id LIKE 'bsdb_2b_%'
+                """
+            ).fetchall()
+        finally:
+            conn.close()
+
+        self.assertEqual(len(rows), 1054)
+        banned = ("算完把答案代回原题", "关键结论是？", "。。")
+        for cid, raw in rows:
+            sp = json.loads(raw)
+            ms = sp.get("multimodalSpec")
+            self.assertIsInstance(ms, dict, msg=f"Missing multimodalSpec in {cid}")
+            self.assertFalse(has_any_placeholder(ms), msg=f"Placeholder leaked in {cid}")
+            dumped = json.dumps(ms, ensure_ascii=False)
+            for b in banned:
+                self.assertNotIn(b, dumped, msg=f"Banned phrase {b!r} in {cid}")
+            tg = ms.get("thinking_guide") or {}
+            self.assertTrue(str(tg.get("step1_understand") or "").strip(), msg=f"Empty step1 in {cid}")
+            self.assertTrue(str(tg.get("step2_breakthrough") or "").strip(), msg=f"Empty step2 in {cid}")
+            self.assertTrue(tg.get("step3_derivation"), msg=f"Empty step3 in {cid}")
+            self.assertTrue(str(tg.get("step4_takeaway") or "").strip(), msg=f"Empty step4 in {cid}")
+            for opt in (ms.get("socratic_quiz") or {}).get("options") or []:
+                for op, cl in (("（", "）"), ("(", ")"), ("「", "」"), ("【", "】")):
+                    self.assertEqual(opt.count(op), opt.count(cl), msg=f"Unclosed {op}{cl} in {cid} opt={opt!r}")
+
 
 if __name__ == "__main__":
     unittest.main()

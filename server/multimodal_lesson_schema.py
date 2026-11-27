@@ -427,7 +427,16 @@ def _clip_str(val: Any, max_len: int, default: str = "") -> str:
     if not s:
         s = default
     if len(s) > max_len:
-        return s[: max_len - 1].rstrip() + "…"
+        cut = s[: max_len - 1].rstrip(" ，、；：([{（【「『“")
+        # Never leave unclosed brackets or quotes after truncation!
+        for op, cl in (("（", "）"), ("(", ")"), ("「", "」"), ("【", "】"), ("“", "”")):
+            while cut.count(op) > cut.count(cl):
+                idx = cut.rfind(op)
+                if idx <= 0:
+                    cut = cut.replace(op, "")
+                    break
+                cut = cut[:idx].rstrip(" ，、；：")
+        return cut + "…"
     return s
 
 
@@ -570,12 +579,12 @@ def _normalize_thinking_guide(
         repairs.append("filled_key_clues")
     clues = clues[:4]
 
-    step1 = _clip_str(g.get("step1_understand"), 110)
+    step1 = _clip_str(g.get("step1_understand"), 140)
     if not step1:
         step1 = f"读题圈出关键信息「{'、'.join(clues[:3])}」，明确已知条件和最后要求的问题。"
         repairs.append("filled_step1_understand")
 
-    step2 = _clip_str(g.get("step2_breakthrough"), 120)
+    step2 = _clip_str(g.get("step2_breakthrough"), 160)
     if not step2:
         step2 = f"先理清数量之间的前后关系，想清楚先求什么、再求什么，最后一步步算出 {answer[:28]}。"
         repairs.append("filled_step2_breakthrough")
@@ -584,16 +593,16 @@ def _normalize_thinking_guide(
     deriv: List[str] = []
     if isinstance(raw_deriv, list):
         for ln in raw_deriv[:6]:
-            s = _clip_str(ln, 96)
+            s = _clip_str(ln, 110)
             if s:
                 deriv.append(s)
     elif isinstance(raw_deriv, str) and raw_deriv.strip():
-        deriv = [_clip_str(raw_deriv, 96)]
+        deriv = [_clip_str(raw_deriv, 110)]
     if not deriv:
         deriv = [f"① 根据题意列式计算：{formula_summary or answer}"]
         repairs.append("filled_step3_derivation")
 
-    step4 = _clip_str(g.get("step4_takeaway"), 120)
+    step4 = _clip_str(g.get("step4_takeaway"), 160)
     if not step4:
         step4 = f"做完把得数代回原题检查单位与条件是否全部对上。答：{answer}。"
         repairs.append("filled_step4_takeaway")

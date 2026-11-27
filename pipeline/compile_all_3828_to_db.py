@@ -37,12 +37,12 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from pipeline.batch_multimodal_compiler import compile_catalog_item  # noqa: E402
 from server.multimodal_lesson_schema import (  # noqa: E402
-    DEFAULT_ARK_LITE_MODEL,
     RENDER_MODES,
     classify_problem_render_mode_py,
-    generate_multimodal_spec_via_ark,
+    generate_multimodal_spec_via_llm,
     has_any_placeholder,
     is_generic_placeholder,
+    resolve_non_volcengine_solver_config,
     validate_and_normalize_multimodal_spec,
 )
 
@@ -164,9 +164,11 @@ def compile_all_to_db_and_catalogs(
     """
     t0 = time.perf_counter()
     _load_dotenv_silently(PROJECT_ROOT / ".env")
-    gen_fn = ark_generator_fn or generate_multimodal_spec_via_ark
-    api_key = os.environ.get("ARK_API_KEY", "").strip()
-    model_name = (os.environ.get("ARK_VLM_MODEL") or DEFAULT_ARK_LITE_MODEL).strip()
+    gen_fn = ark_generator_fn or generate_multimodal_spec_via_llm
+    solver_cfg = resolve_non_volcengine_solver_config()
+    api_key = solver_cfg["api_key"] if solver_cfg else ""
+    model_name = solver_cfg["model"] if solver_cfg else ""
+    endpoint_url = solver_cfg["base_url"] if solver_cfg else None
 
     # 1. Load all canonical_items from SQLite
     conn = sqlite3.connect(str(db_path))
@@ -306,6 +308,7 @@ def compile_all_to_db_and_catalogs(
                     known_equations=task["known_equations"],
                     api_key=api_key,
                     model=model_name,
+                    endpoint=endpoint_url,
                     timeout=timeout,
                 )
                 last_tel = tel

@@ -35,8 +35,18 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 
 SCHEMA_VERSION = "1.1"
-DEFAULT_ARK_ENDPOINT = "https://ark.cn-beijing.volces.com/api/v3/chat/completions"
-DEFAULT_ARK_LITE_MODEL = "doubao-seed-2-1-lite-260915"
+# PERMANENT POLICY: Volcengine Ark (`volces.com` / `ARK_API_KEY`) is strictly FORBIDDEN for problem solving.
+FORBIDDEN_SOLVER_DOMAINS: Tuple[str, ...] = (
+    "volces.com",
+    "volcengine.com",
+    "volcengineapi.com",
+)
+DEFAULT_DASHSCOPE_ENDPOINT = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+DEFAULT_DEEPSEEK_ENDPOINT = "https://api.deepseek.com/v1/chat/completions"
+DEFAULT_OPENAI_ENDPOINT = "https://api.openai.com/v1/chat/completions"
+# Backward-compatible constant names retained only for non-solving legacy references
+DEFAULT_ARK_ENDPOINT = ""
+DEFAULT_ARK_LITE_MODEL = ""
 
 RENDER_MODES: Tuple[str, ...] = (
     "whiteboard_tutor",
@@ -1258,15 +1268,144 @@ def _extract_json_object_from_text(raw_text: str) -> Optional[Dict[str, Any]]:
     first = text.find("{")
     last = text.rfind("}")
     if first != -1 and last > first:
+        candidate = text[first : last + 1]
         try:
-            parsed = json.loads(text[first : last + 1])
+            parsed = json.loads(candidate)
             return parsed if isinstance(parsed, dict) else None
         except json.JSONDecodeError:
-            return None
+            # Safely balance 1-2 missing trailing closing braces if the model omitted outer `}`
+            stack: List[str] = []
+            in_str = False
+            esc = False
+            for ch in candidate:
+                if in_str:
+                    if esc:
+                        esc = False
+                    elif ch == "\\":
+                        esc = True
+                    elif ch == '"':
+                        in_str = False
+                else:
+                    if ch == '"':
+                        in_str = True
+                    elif ch == "{":
+                        stack.append("}")
+                    elif ch == "[":
+                        stack.append("]")
+                    elif ch in ("}", "]") and stack and stack[-1] == ch:
+                        stack.pop()
+            if not in_str and 1 <= len(stack) <= 2 and all(c == "}" for c in stack):
+                try:
+                    parsed = json.loads(candidate + "".join(stack))
+                    return parsed if isinstance(parsed, dict) else None
+                except json.JSONDecodeError:
+                    return None
     return None
 
 
-def generate_multimodal_spec_via_ark(
+def is_forbidden_volcengine_endpoint(url: Optional[str]) -> bool:
+    """
+    Hard guard enforcing the user's permanent policy:
+    NEVER call Volcengine Ark (`volces.com` / `volcengine.com`) for math solving or batch generation.
+    """
+    low = str(url or "").strip().lower()
+    if not low:
+        return False
+    return any(dom in low for dom in FORBIDDEN_SOLVER_DOMAINS)
+
+
+def _normalize_chat_completions_url(raw_url: str) -> str:
+    url = raw_url.strip().rstrip("/")
+    if not url:
+        return ""
+    if url.endswith("/chat/completions"):
+        return url
+    return url + "/chat/completions"
+
+
+def resolve_non_volcengine_solver_config(
+    *,
+    api_key: Optional[str] = None,
+    model: Optional[str] = None,
+    base_url: Optional[str] = None,
+) -> Optional[Dict[str, str]]:
+    """
+    Resolves an OpenAI-compatible NON-Volcengine solver provider strictly in priority order:
+      1. Explicit arguments (`api_key` + non-Volcengine `base_url`)
+      2. `POPBOOK_SOLVER_API_KEY` + `POPBOOK_SOLVER_BASE_URL` + `POPBOOK_SOLVER_MODEL`
+      3. `DASHSCOPE_API_KEY` (Alibaba Bailian Qwen, OpenAI-compatible)
+      4. `DEEPSEEK_API_KEY` (DeepSeek API)
+      5. `OPENAI_API_KEY` (OpenAI API)
+
+    IRON RULE: NEVER reads `ARK_API_KEY` / `ARK_BASE_URL` / `ARK_VLM_MODEL` and ALWAYS
+    rejects any `base_url` containing `volces.com` / `volcengine.com`.
+    """
+    def _valid_non_dummy_key(k: Optional[str]) -> str:
+        val = str(k or "").strip()
+        if not val or val.lower().startswith(("dummy", "test", "mock", "fake")):
+            return ""
+        return val
+
+    # 1) Explicit caller override (must specify a non-Volcengine base_url)
+    if api_key is not None or base_url is not None:
+        exp_url = _normalize_chat_completions_url(
+            str(base_url or os.environ.get("POPBOOK_SOLVER_BASE_URL") or "").strip()
+        )
+        if is_forbidden_volcengine_endpoint(exp_url):
+            return None
+        exp_key = str(api_key or "").strip()
+        if exp_key and exp_url:
+            exp_model = str(model or os.environ.get("POPBOOK_SOLVER_MODEL") or "qwen-plus").strip()
+            return {"provider": "custom_openai_compat", "api_key": exp_key, "base_url": exp_url, "model": exp_model}
+
+    # 2) Unified custom solver env vars (`POPBOOK_SOLVER_*`)
+    pb_key = _valid_non_dummy_key(os.environ.get("POPBOOK_SOLVER_API_KEY"))
+    pb_url_raw = str(os.environ.get("POPBOOK_SOLVER_BASE_URL") or "").strip()
+    if pb_key and pb_url_raw:
+        pb_url = _normalize_chat_completions_url(pb_url_raw)
+        if not is_forbidden_volcengine_endpoint(pb_url):
+            pb_model = str(model or os.environ.get("POPBOOK_SOLVER_MODEL") or "qwen-plus").strip()
+            return {"provider": "popbook_solver", "api_key": pb_key, "base_url": pb_url, "model": pb_model}
+
+    # 3) Alibaba Bailian DashScope (`DASHSCOPE_API_KEY`)
+    ds_key = _valid_non_dummy_key(os.environ.get("DASHSCOPE_API_KEY"))
+    if ds_key:
+        ds_url = _normalize_chat_completions_url(
+            str(os.environ.get("DASHSCOPE_BASE_URL") or DEFAULT_DASHSCOPE_ENDPOINT)
+        )
+        if not is_forbidden_volcengine_endpoint(ds_url):
+            ds_model = str(
+                model
+                or os.environ.get("DASHSCOPE_SOLVER_MODEL")
+                or os.environ.get("DASHSCOPE_VLM_MODEL")
+                or "qwen-plus"
+            ).strip()
+            return {"provider": "dashscope", "api_key": ds_key, "base_url": ds_url, "model": ds_model}
+
+    # 4) DeepSeek (`DEEPSEEK_API_KEY`)
+    dp_key = _valid_non_dummy_key(os.environ.get("DEEPSEEK_API_KEY"))
+    if dp_key:
+        dp_url = _normalize_chat_completions_url(
+            str(os.environ.get("DEEPSEEK_BASE_URL") or DEFAULT_DEEPSEEK_ENDPOINT)
+        )
+        if not is_forbidden_volcengine_endpoint(dp_url):
+            dp_model = str(model or os.environ.get("DEEPSEEK_MODEL") or "deepseek-chat").strip()
+            return {"provider": "deepseek", "api_key": dp_key, "base_url": dp_url, "model": dp_model}
+
+    # 5) OpenAI (`OPENAI_API_KEY`)
+    oa_key = _valid_non_dummy_key(os.environ.get("OPENAI_API_KEY"))
+    if oa_key:
+        oa_url = _normalize_chat_completions_url(
+            str(os.environ.get("OPENAI_BASE_URL") or DEFAULT_OPENAI_ENDPOINT)
+        )
+        if not is_forbidden_volcengine_endpoint(oa_url):
+            oa_model = str(model or os.environ.get("OPENAI_MODEL") or "gpt-4o-mini").strip()
+            return {"provider": "openai", "api_key": oa_key, "base_url": oa_url, "model": oa_model}
+
+    return None
+
+
+def generate_multimodal_spec_via_llm(
     question_text: str,
     routed_mode: Optional[str] = None,
     *,
@@ -1276,29 +1415,34 @@ def generate_multimodal_spec_via_ark(
     api_key: Optional[str] = None,
     model: Optional[str] = None,
     endpoint: Optional[str] = None,
-    timeout: float = 18.0,
-    max_tokens: int = 1100,
+    timeout: float = 24.0,
+    max_tokens: int = 2600,
 ) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
     """
-    Calls Volcengine Ark (`doubao-seed-2-1-lite-260915` with `thinking={"type": "disabled"}`)
-    to generate a validated 4-step heuristic `MultimodalLessonSpec`.
+    Calls a NON-Volcengine OpenAI-compatible LLM (`POPBOOK_SOLVER_*`, `DASHSCOPE_API_KEY`,
+    `DEEPSEEK_API_KEY`, or `OPENAI_API_KEY`) to generate a validated 4-step heuristic
+    `MultimodalLessonSpec`.
+
+    PERMANENT HARD RULE: Strictly forbids Volcengine Ark (`volces.com` / `ARK_API_KEY`)!
     Never logs secrets; returns `(spec_or_None, telemetry_dict)`.
     """
     t0 = time.perf_counter()
-    key = (api_key or os.environ.get("ARK_API_KEY") or "").strip()
-    if not key:
-        return None, {"ok": False, "error": "missing_ark_api_key", "latency_ms": 0.0}
+    if endpoint and is_forbidden_volcengine_endpoint(endpoint):
+        return None, {"ok": False, "error": "forbidden_volcengine_api", "latency_ms": 0.0}
 
-    mdl = (
-        model
-        or os.environ.get("ARK_VLM_MODEL")
-        or DEFAULT_ARK_LITE_MODEL
-    ).strip()
-    url = (endpoint or os.environ.get("ARK_BASE_URL") or DEFAULT_ARK_ENDPOINT).strip()
-    if url.endswith("/v3"):
-        url = url + "/chat/completions"
-    elif not url.endswith("/chat/completions"):
-        url = url.rstrip("/") + "/chat/completions"
+    cfg = resolve_non_volcengine_solver_config(api_key=api_key, model=model, base_url=endpoint)
+    if cfg is None:
+        # Surface explicit forbidden error if caller configured a volces.com URL via env var
+        env_pb_url = str(os.environ.get("POPBOOK_SOLVER_BASE_URL") or "").strip()
+        if env_pb_url and is_forbidden_volcengine_endpoint(env_pb_url):
+            return None, {"ok": False, "error": "forbidden_volcengine_api", "latency_ms": 0.0}
+        return None, {"ok": False, "error": "missing_non_volcengine_solver_api_key", "latency_ms": 0.0}
+
+    key = cfg["api_key"]
+    mdl = cfg["model"]
+    url = cfg["base_url"]
+    if is_forbidden_volcengine_endpoint(url):
+        return None, {"ok": False, "error": "forbidden_volcengine_api", "latency_ms": 0.0}
 
     prompt_pkg = build_multimodal_llm_prompt(
         question_text,
@@ -1307,7 +1451,7 @@ def generate_multimodal_spec_via_ark(
         known_answer=known_answer,
         known_equations=known_equations,
     )
-    req_body = {
+    req_body: Dict[str, Any] = {
         "model": mdl,
         "messages": [
             {"role": "system", "content": prompt_pkg["system"]},
@@ -1315,20 +1459,32 @@ def generate_multimodal_spec_via_ark(
         ],
         "temperature": 0.15,
         "max_tokens": max_tokens,
-        "thinking": {"type": "disabled"},
+        "response_format": {"type": "json_object"},
     }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(req_body, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {key}",
-        },
-        method="POST",
-    )
+
+    def _post_llm(body_dict: Dict[str, Any]) -> str:
+        r = urllib.request.Request(
+            url,
+            data=json.dumps(body_dict, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {key}",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(r, timeout=timeout) as resp:
+            return resp.read().decode("utf-8", errors="replace")
+
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw_bytes = resp.read().decode("utf-8", errors="replace")
+        try:
+            raw_bytes = _post_llm(req_body)
+        except urllib.error.HTTPError as http_exc:
+            if http_exc.code == 400 and "response_format" in req_body:
+                plain_body = dict(req_body)
+                plain_body.pop("response_format", None)
+                raw_bytes = _post_llm(plain_body)
+            else:
+                raise
         resp_json = json.loads(raw_bytes)
         choices = resp_json.get("choices") or []
         content = ""
@@ -1343,25 +1499,27 @@ def generate_multimodal_spec_via_ark(
             return None, {
                 "ok": False,
                 "error": "invalid_json_output",
+                "provider": cfg["provider"],
                 "model": mdl,
                 "input_tokens": in_tok,
                 "output_tokens": out_tok,
                 "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
             }
-        # Anchor original stem & mode if LLM omitted them
         parsed.setdefault("stem", question_text.strip()[:220])
         if title and not parsed.get("title"):
             parsed["title"] = title.strip()[:42]
         parsed["render_mode"] = prompt_pkg["routed_mode"]
         parsed.setdefault("meta", {})
         if isinstance(parsed["meta"], dict):
-            parsed["meta"]["compiler_tier"] = "llm_ark"
+            parsed["meta"]["compiler_tier"] = "llm_solver"
+            parsed["meta"]["llm_provider"] = cfg["provider"]
             parsed["meta"]["llm_model"] = mdl
         spec = validate_and_normalize_multimodal_spec(parsed)
         if spec["meta"].get("has_placeholder"):
             return None, {
                 "ok": False,
                 "error": "placeholder_detected_in_llm_output",
+                "provider": cfg["provider"],
                 "model": mdl,
                 "input_tokens": in_tok,
                 "output_tokens": out_tok,
@@ -1369,6 +1527,7 @@ def generate_multimodal_spec_via_ark(
             }
         return spec, {
             "ok": True,
+            "provider": cfg["provider"],
             "model": mdl,
             "input_tokens": in_tok,
             "output_tokens": out_tok,
@@ -1378,6 +1537,7 @@ def generate_multimodal_spec_via_ark(
         return None, {
             "ok": False,
             "error": f"http_{exc.code}",
+            "provider": cfg["provider"],
             "model": mdl,
             "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
         }
@@ -1385,9 +1545,41 @@ def generate_multimodal_spec_via_ark(
         return None, {
             "ok": False,
             "error": type(exc).__name__,
+            "provider": cfg["provider"],
             "model": mdl,
             "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
         }
+
+
+def generate_multimodal_spec_via_ark(
+    question_text: str,
+    routed_mode: Optional[str] = None,
+    *,
+    title: Optional[str] = None,
+    known_answer: Optional[str] = None,
+    known_equations: Optional[Sequence[str]] = None,
+    api_key: Optional[str] = None,
+    model: Optional[str] = None,
+    endpoint: Optional[str] = None,
+    timeout: float = 24.0,
+    max_tokens: int = 2600,
+) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
+    """
+    Backward-compatible alias for `generate_multimodal_spec_via_llm`.
+    PERMANENT POLICY: Strictly refuses Volcengine Ark (`volces.com` / `ARK_API_KEY`)!
+    """
+    return generate_multimodal_spec_via_llm(
+        question_text,
+        routed_mode=routed_mode,
+        title=title,
+        known_answer=known_answer,
+        known_equations=known_equations,
+        api_key=api_key,
+        model=model,
+        endpoint=endpoint,
+        timeout=timeout,
+        max_tokens=max_tokens,
+    )
 
 
 def compile_item_to_multimodal_spec(

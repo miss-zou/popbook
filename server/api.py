@@ -83,7 +83,10 @@ try:
     from server.multimodal_lesson_schema import (
         compile_item_to_multimodal_spec,
         generate_multimodal_spec_via_ark,
+        generate_multimodal_spec_via_llm,
         has_any_placeholder,
+        is_forbidden_volcengine_endpoint,
+        resolve_non_volcengine_solver_config,
         validate_and_normalize_multimodal_spec,
     )
     from server.uvdoc_flattener import UVDocFlattener
@@ -129,7 +132,10 @@ except ImportError:  # Support running `python3 server/api.py` directly
     from multimodal_lesson_schema import (  # type: ignore
         compile_item_to_multimodal_spec,
         generate_multimodal_spec_via_ark,
+        generate_multimodal_spec_via_llm,
         has_any_placeholder,
+        is_forbidden_volcengine_endpoint,
+        resolve_non_volcengine_solver_config,
         validate_and_normalize_multimodal_spec,
     )
     from uvdoc_flattener import UVDocFlattener  # type: ignore
@@ -2791,23 +2797,28 @@ class PopbookGatewayService:
     # Helper: Format Prebuilt Published `LIVE_GEN_3D` Question Bank Hit
     # ------------------------------------------------------------------------
 
-    def _can_call_live_ark(self) -> bool:
+    def _can_call_live_solver_llm(self) -> bool:
         """
-        Production safety guard for real-time Volcengine Ark multimodal calls:
-        - Returns True whenever a real non-dummy `ARK_API_KEY` is configured and neither
+        Production gate for real-time multimodal math solving:
+        - PERMANENT HARD BAN: NEVER calls Volcengine Ark (`volces.com` / `ARK_API_KEY`) for solving!
+        - Returns True ONLY when a non-Volcengine OpenAI-compatible solver is configured
+          (`POPBOOK_SOLVER_API_KEY` + non-`volces.com` `POPBOOK_SOLVER_BASE_URL`, or
+          `DASHSCOPE_API_KEY` / `DEEPSEEK_API_KEY` / `OPENAI_API_KEY`) and neither
           `live_3d_generator` nor `vlm_adapter` has unit-test mock transports / overrides attached.
         - Automatically skips live external HTTP during `unittest` runs unless
-          `POPBOOK_ALLOW_LIVE_ARK_IN_TESTS=1` is explicitly enabled.
+          `POPBOOK_ALLOW_LIVE_SOLVER_IN_TESTS=1` (or legacy `POPBOOK_ALLOW_LIVE_ARK_IN_TESTS=1`) is set.
         """
-        if "unittest" in sys.modules and os.environ.get("POPBOOK_ALLOW_LIVE_ARK_IN_TESTS") != "1":
+        if (
+            "unittest" in sys.modules
+            and os.environ.get("POPBOOK_ALLOW_LIVE_SOLVER_IN_TESTS") != "1"
+            and os.environ.get("POPBOOK_ALLOW_LIVE_ARK_IN_TESTS") != "1"
+        ):
+            return False
+        cfg = resolve_non_volcengine_solver_config()
+        if cfg is None or is_forbidden_volcengine_endpoint(cfg.get("base_url")):
             return False
         live_gen = self.live_3d_generator
         vlm_adp = self.vlm_adapter
-        ark_key = str(
-            getattr(live_gen, "_ark_key", "") or getattr(vlm_adp, "_ark_key", "") or ""
-        ).strip()
-        if not ark_key or ark_key.lower().startswith(("dummy", "test", "mock", "fake")):
-            return False
         if getattr(live_gen, "_chunk_stream_transport", None) is not None:
             return False
         if getattr(live_gen, "_stream_transport", None) != getattr(live_gen, "_default_sse_post", None):
@@ -2821,6 +2832,31 @@ class PopbookGatewayService:
         if type(vlm_adp).extract_conditions is not DualVLMAdapter.extract_conditions:
             return False
         return True
+
+    def _can_call_live_ark(self) -> bool:
+        """
+        Deprecated compatibility wrapper: Volcengine Ark solving is permanently forbidden.
+        Delegates strictly to `_can_call_live_solver_llm()` (non-Volcengine solvers only).
+        """
+        return self._can_call_live_solver_llm()
+
+    def _is_live_3d_blocked_by_volcengine_policy(self) -> bool:
+        """
+        Returns True when `self.live_3d_generator` would make a REAL network call to forbidden
+        Volcengine Ark (`volces.com`) during problem solving. Injected unit-test mock transports
+        and subclasses are unaffected because they never hit external Volcengine servers.
+        """
+        live_gen = self.live_3d_generator
+        if live_gen is None:
+            return False
+        if type(live_gen).generate_live_3d is not Live3DSceneGenerator.generate_live_3d:
+            return False
+        if getattr(live_gen, "_chunk_stream_transport", None) is not None:
+            return False
+        if getattr(live_gen, "_stream_transport", None) != getattr(live_gen, "_default_sse_post", None):
+            return False
+        endpoint = str(getattr(live_gen, "ARK_ENDPOINT", "") or "")
+        return is_forbidden_volcengine_endpoint(endpoint)
 
     @staticmethod
     def _sync_ark_multimodal_truth_into_solution(
@@ -2911,27 +2947,26 @@ class PopbookGatewayService:
                         return spec_norm
                 except Exception:
                     pass
-            elif self._can_call_live_ark():
-                ark_key = str(
-                    getattr(self.live_3d_generator, "_ark_key", "")
-                    or getattr(self.vlm_adapter, "_ark_key", "")
-                    or ""
-                ).strip()
-                try:
-                    spec_gen, _tel = generate_multimodal_spec_via_ark(
-                        clean_stem,
-                        title=title,
-                        known_answer=known_ans,
-                        known_equations=known_eqs,
-                        api_key=ark_key,
-                        timeout=12.0,
-                    )
-                    if isinstance(spec_gen, dict) and not spec_gen.get("meta", {}).get("has_placeholder"):
-                        spec_gen.setdefault("meta", {})["compiler_tier"] = "llm_ark"
-                        self._sync_ark_multimodal_truth_into_solution(solution, spec_gen)
-                        return spec_gen
-                except Exception:
-                    pass
+            elif self._can_call_live_solver_llm():
+                solver_cfg = resolve_non_volcengine_solver_config()
+                if solver_cfg is not None and not is_forbidden_volcengine_endpoint(solver_cfg.get("base_url")):
+                    try:
+                        spec_gen, _tel = generate_multimodal_spec_via_llm(
+                            clean_stem,
+                            title=title,
+                            known_answer=known_ans,
+                            known_equations=known_eqs,
+                            api_key=solver_cfg["api_key"],
+                            model=solver_cfg["model"],
+                            endpoint=solver_cfg["base_url"],
+                            timeout=12.0,
+                        )
+                        if isinstance(spec_gen, dict) and not spec_gen.get("meta", {}).get("has_placeholder"):
+                            spec_gen.setdefault("meta", {})["compiler_tier"] = "llm_solver"
+                            self._sync_ark_multimodal_truth_into_solution(solution, spec_gen)
+                            return spec_gen
+                    except Exception:
+                        pass
 
         synth_item: Dict[str, Any] = dict(item) if isinstance(item, dict) else {}
         synth_item.setdefault("normalized_stem", clean_stem)
@@ -3269,6 +3304,22 @@ class PopbookGatewayService:
                         t0=t0,
                     )
 
+            # PERMANENT HARD BAN: NEVER invoke Volcengine Ark (`volces.com` / `ARK_API_KEY`) for solving!
+            # If `live_3d_generator` targets Volcengine on real network transport, bypass it cleanly and
+            # fall through to canonical bank match + local deterministic solvers + non-Volcengine LLM.
+            if self._is_live_3d_blocked_by_volcengine_policy():
+                self.error_logger.log_event(
+                    level="INFO",
+                    source="solver_policy",
+                    route_or_engine="LIVE_GEN_3D",
+                    code="volcengine_solver_blocked",
+                    message="已拦截火山引擎 API 解题调用，自动转入题库匹配与本地确定性/非火山求解链路",
+                    stem_preview=stem_hint,
+                    detail="volces.com blocked by permanent non-volcengine solver policy",
+                )
+                prefer_live_3d = False
+
+        if prefer_live_3d and mock_vlm_payload is None and has_non_empty_live_input:
             if not self.live_3d_generator.is_configured():
                 latency_ms = (time.perf_counter() - t0) * 1000.0
                 unconf_msg = "实时 3D 场景生成网络超时，请点击重试或重新框选单道题再试（绝不用假模板充数）！"
@@ -3278,9 +3329,9 @@ class PopbookGatewayService:
                     source="vlm",
                     route_or_engine="LIVE_GEN_3D",
                     code="live_3d_not_configured",
-                    message="ARK_API_KEY 未配置，拒绝静默回退到旧模板",
+                    message="非火山实时求解模型未配置，拒绝静默回退到旧模板",
                     stem_preview=stem_hint,
-                    detail="ARK_API_KEY missing while prefer_live_3d=True",
+                    detail="live_3d_generator not configured while prefer_live_3d=True",
                 )
                 return 200, {
                     "status": "FUSED_OUT_OF_SCOPE",

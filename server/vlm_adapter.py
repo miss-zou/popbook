@@ -962,7 +962,9 @@ class DualVLMAdapter:
         if not self._uses_custom_transport and not _has_real_image_payload(image_base64_or_url):
             return self._offline_stub_extract(stem_hint=stem_hint, mock_payload=None)
 
-        if provider_preference == "volc_doubao_vision" and self._ark_key:
+        # PERMANENT POLICY: NEVER call real Volcengine Ark (`volces.com`) over live urllib for solving!
+        # (Unit tests injecting custom mock `http_transport` remain unaffected.)
+        if provider_preference == "volc_doubao_vision" and self._ark_key and self._uses_custom_transport:
             return self._call_ark_with_model_fallback(
                 image_base64_or_url=image_base64_or_url,
                 stem_hint=stem_hint,
@@ -1002,8 +1004,8 @@ class DualVLMAdapter:
                     )
                 except Exception:
                     self.telemetry.record_error("bailian_qwen_vl")
-                    # Fallback to Volcengine Ark Doubao-Vision if configured
-                    if self._ark_key and provider_preference == "auto":
+                    # Fallback to Volcengine only on mock test transport; blocked on real live urllib!
+                    if self._ark_key and provider_preference == "auto" and self._uses_custom_transport:
                         return self._call_ark_with_model_fallback(
                             image_base64_or_url=image_base64_or_url,
                             stem_hint=stem_hint,
@@ -1013,7 +1015,7 @@ class DualVLMAdapter:
                         )
                     raise
 
-        if self._ark_key and provider_preference == "auto":
+        if self._ark_key and provider_preference == "auto" and self._uses_custom_transport:
             return self._call_ark_with_model_fallback(
                 image_base64_or_url=image_base64_or_url,
                 stem_hint=stem_hint,
@@ -1168,7 +1170,14 @@ class DualVLMAdapter:
             self.telemetry.record(res_ok)
             return res_ok
 
-        if self._ark_key:
+        # PERMANENT POLICY: Prefer DashScope; NEVER call live Volcengine Ark (`volces.com`) for solving!
+        if self._dashscope_key:
+            try:
+                return _invoke_provider("bailian_qwen_vl", self.BAILIAN_ENDPOINT, self._dashscope_key, self.bailian_model)
+            except Exception:
+                self.telemetry.record_error("bailian_qwen_vl")
+
+        if self._ark_key and self._uses_custom_transport:
             for idx, cand_model in enumerate(self._ark_candidate_models()):
                 try:
                     res = _invoke_provider("volc_doubao_vision", self.ARK_ENDPOINT, self._ark_key, cand_model)
@@ -1180,12 +1189,6 @@ class DualVLMAdapter:
                     if idx + 1 < len(self._ark_candidate_models()) and self._is_ark_model_mismatch_error(exc):
                         continue
                     break
-
-        if self._dashscope_key:
-            try:
-                return _invoke_provider("bailian_qwen_vl", self.BAILIAN_ENDPOINT, self._dashscope_key, self.bailian_model)
-            except Exception:
-                self.telemetry.record_error("bailian_qwen_vl")
 
         return None
 

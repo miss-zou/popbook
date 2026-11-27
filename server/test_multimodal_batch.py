@@ -26,8 +26,11 @@ from server.multimodal_lesson_schema import (
     build_multimodal_llm_prompt,
     classify_problem_render_mode_py,
     estimate_token_count,
+    generate_multimodal_spec_via_llm,
     has_any_placeholder,
+    is_forbidden_volcengine_endpoint,
     is_generic_placeholder,
+    resolve_non_volcengine_solver_config,
     validate_and_normalize_multimodal_spec,
 )
 
@@ -648,31 +651,198 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         self.assertEqual(resp_vlm["solution"]["summaryText"], "还剩 18 元")
         self.assertIn("50 - 32 = 18", resp_vlm["solution"]["fullAnswerText"])
 
-        # 3) Verify `_can_call_live_ark()` production gate vs unit-test safety
+        # 3) Verify `_can_call_live_ark()` / `_can_call_live_solver_llm()` strictly rejects ARK_API_KEY
+        #    and only enables live LLM solving for non-Volcengine solver keys (`POPBOOK_SOLVER_*` / DashScope / DeepSeek / OpenAI)
         self.assertFalse(gw._can_call_live_ark())
-        gw_prod_like = PopbookGatewayService(
+        gw_ark_only = PopbookGatewayService(
             vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key="ark-real-prod-key-999"),
             live_3d_generator=Live3DSceneGenerator(ark_api_key="ark-real-prod-key-999"),
         )
-        # Still False under `unittest` unless explicitly opted in
-        self.assertFalse(gw_prod_like._can_call_live_ark())
-        with mock.patch.dict(os.environ, {"POPBOOK_ALLOW_LIVE_ARK_IN_TESTS": "1"}):
-            self.assertTrue(gw_prod_like._can_call_live_ark())
-            # Dummy key or mocked transport MUST still return False!
-            gw_dummy = PopbookGatewayService(
-                vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key="dummy-key"),
-                live_3d_generator=Live3DSceneGenerator(ark_api_key="dummy-key"),
-            )
-            self.assertFalse(gw_dummy._can_call_live_ark())
+        clean_env = {
+            "ARK_API_KEY": "ark-real-prod-key-999",
+            "POPBOOK_SOLVER_API_KEY": "",
+            "POPBOOK_SOLVER_BASE_URL": "",
+            "DASHSCOPE_API_KEY": "",
+            "DEEPSEEK_API_KEY": "",
+            "OPENAI_API_KEY": "",
+            "POPBOOK_ALLOW_LIVE_SOLVER_IN_TESTS": "1",
+        }
+        with mock.patch.dict(os.environ, clean_env):
+            # Even with a real ARK_API_KEY and test opt-in, Volcengine Ark solving MUST stay HARD-BLOCKED!
+            self.assertFalse(gw_ark_only._can_call_live_ark())
+            self.assertFalse(gw_ark_only._can_call_live_solver_llm())
+
+        non_volc_env = dict(clean_env)
+        non_volc_env["POPBOOK_SOLVER_API_KEY"] = "sk-live-qwen-999"
+        non_volc_env["POPBOOK_SOLVER_BASE_URL"] = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        non_volc_env["POPBOOK_SOLVER_MODEL"] = "qwen-plus"
+        with mock.patch.dict(os.environ, non_volc_env):
+            self.assertTrue(gw_ark_only._can_call_live_solver_llm())
+            # Mocked VLM transport MUST still stay False!
             gw_mock_tr = PopbookGatewayService(
                 vlm_adapter=DualVLMAdapter(
                     dashscope_api_key="",
-                    ark_api_key="ark-real-prod-key-999",
+                    ark_api_key="",
                     http_transport=lambda *_a, **_k: {},
                 ),
-                live_3d_generator=Live3DSceneGenerator(ark_api_key="ark-real-prod-key-999"),
+                live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
             )
-            self.assertFalse(gw_mock_tr._can_call_live_ark())
+            self.assertFalse(gw_mock_tr._can_call_live_solver_llm())
+
+    def test_08_hard_ban_volcengine_ark_for_solving_and_allow_non_volcengine_solver(self) -> None:
+        import io
+        import os
+        import urllib.request
+        from unittest import mock
+        from server.vlm_adapter import DualVLMAdapter
+
+        # 1) Domain detector catches all Volcengine endpoints
+        self.assertTrue(is_forbidden_volcengine_endpoint("https://ark.cn-beijing.volces.com/api/v3/chat/completions"))
+        self.assertTrue(is_forbidden_volcengine_endpoint("https://api.volcengine.com/v1"))
+        self.assertFalse(is_forbidden_volcengine_endpoint("https://dashscope.aliyuncs.com/compatible-mode/v1"))
+        self.assertFalse(is_forbidden_volcengine_endpoint("https://api.deepseek.com/v1"))
+
+        # 2) Even if ARK_API_KEY is present, solver config MUST be None & Volcengine URL MUST be rejected with 0 HTTP calls
+        ark_only_env = {
+            "ARK_API_KEY": "ark-secret-should-never-be-used",
+            "ARK_BASE_URL": "https://ark.cn-beijing.volces.com/api/v3",
+            "POPBOOK_SOLVER_API_KEY": "",
+            "POPBOOK_SOLVER_BASE_URL": "",
+            "DASHSCOPE_API_KEY": "",
+            "DEEPSEEK_API_KEY": "",
+            "OPENAI_API_KEY": "",
+        }
+        with mock.patch.dict(os.environ, ark_only_env), mock.patch.object(urllib.request, "urlopen") as spy_open:
+            self.assertIsNone(resolve_non_volcengine_solver_config())
+            spec_none, tel_none = generate_multimodal_spec_via_llm("妈妈带了50元买4盒每盒8元的牛奶，还剩几元？")
+            self.assertIsNone(spec_none)
+            self.assertEqual(tel_none["error"], "missing_non_volcengine_solver_api_key")
+            spec_ban, tel_ban = generate_multimodal_spec_via_llm(
+                "妈妈带了50元买4盒每盒8元的牛奶，还剩几元？",
+                api_key="sk-any",
+                endpoint="https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+            )
+            self.assertIsNone(spec_ban)
+            self.assertEqual(tel_ban["error"], "forbidden_volcengine_api")
+            self.assertEqual(spy_open.call_count, 0)
+
+        # 3) POPBOOK_SOLVER_BASE_URL pointing to volces.com is ALSO hard-blocked
+        volc_disguised_env = dict(ark_only_env)
+        volc_disguised_env["POPBOOK_SOLVER_API_KEY"] = "sk-disguised-999"
+        volc_disguised_env["POPBOOK_SOLVER_BASE_URL"] = "https://ark.cn-beijing.volces.com/api/v3"
+        with mock.patch.dict(os.environ, volc_disguised_env), mock.patch.object(urllib.request, "urlopen") as spy_open:
+            self.assertIsNone(resolve_non_volcengine_solver_config())
+            spec_d, tel_d = generate_multimodal_spec_via_llm("8 + 5 等于多少？")
+            self.assertIsNone(spec_d)
+            self.assertEqual(tel_d["error"], "forbidden_volcengine_api")
+            self.assertEqual(spy_open.call_count, 0)
+
+        # 4) Valid non-Volcengine `POPBOOK_SOLVER_*` invokes the configured non-Volcengine endpoint cleanly!
+        valid_env = dict(ark_only_env)
+        valid_env["POPBOOK_SOLVER_API_KEY"] = "sk-non-volc-live-123"
+        valid_env["POPBOOK_SOLVER_BASE_URL"] = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        valid_env["POPBOOK_SOLVER_MODEL"] = "qwen-plus"
+        captured_urls = []
+
+        class _FakeHTTPResp:
+            def __init__(self, body: bytes) -> None:
+                self._buf = io.BytesIO(body)
+
+            def read(self) -> bytes:
+                return self._buf.read()
+
+            def __enter__(self) -> "_FakeHTTPResp":
+                return self
+
+            def __exit__(self, *_a: Any) -> None:
+                return None
+
+        fake_llm_payload = {
+            "choices": [
+                {
+                    "message": {
+                        "content": json.dumps(
+                            {
+                                "schema_version": "1.1",
+                                "render_mode": "whiteboard_tutor",
+                                "subtype": "word_board",
+                                "title": "买牛奶找零",
+                                "stem": "妈妈带了50元去超市，买了4盒牛奶，每盒8元，还剩多少元？",
+                                "answer": "还剩 18 元",
+                                "formula_summary": "50 - 4 × 8 = 18（元）",
+                                "thinking_guide": {
+                                    "key_clues": ["带了50元", "4盒牛奶", "每盒8元", "还剩多少元"],
+                                    "step1_understand": "已知总钱数50元、买4盒每盒8元，求还剩多少元。",
+                                    "step2_breakthrough": "先算4盒牛奶一共花了多少元，再用总钱数50元减去花掉的钱。",
+                                    "step3_derivation": [
+                                        "① 先算4盒牛奶花多少元：4 × 8 = 32（元）",
+                                        "② 再算还剩多少元：50 - 32 = 18（元）",
+                                    ],
+                                    "step4_takeaway": "记住先乘后减！答：还剩 18 元。",
+                                },
+                                "socratic_quiz": {
+                                    "question": "先算哪一步？",
+                                    "options": ["4 × 8 = 32（元）", "50 ÷ 4 = 12.5（元）"],
+                                    "answer": "4 × 8 = 32（元）",
+                                    "explanation": "先求4盒牛奶总价32元，再从50元里减掉。",
+                                },
+                                "payload": {"clean_items": ["4 × 8 = 32（元）", "50 - 32 = 18（元）"]},
+                            },
+                            ensure_ascii=False,
+                        )
+                    }
+                }
+            ],
+            "usage": {"prompt_tokens": 310, "completion_tokens": 280},
+        }
+
+        def fake_urlopen(req: Any, timeout: float = 10.0) -> _FakeHTTPResp:
+            captured_urls.append(str(req.full_url))
+            return _FakeHTTPResp(json.dumps(fake_llm_payload, ensure_ascii=False).encode("utf-8"))
+
+        with mock.patch.dict(os.environ, valid_env), mock.patch.object(urllib.request, "urlopen", side_effect=fake_urlopen):
+            cfg = resolve_non_volcengine_solver_config()
+            self.assertIsNotNone(cfg)
+            assert cfg is not None
+            self.assertEqual(cfg["base_url"], "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions")
+            spec_ok, tel_ok = generate_multimodal_spec_via_llm("妈妈带了50元去超市，买了4盒牛奶，每盒8元，还剩多少元？")
+            self.assertIsNotNone(spec_ok)
+            assert spec_ok is not None
+            self.assertTrue(tel_ok["ok"])
+            self.assertEqual(spec_ok["answer"], "还剩 18 元")
+            self.assertEqual(len(captured_urls), 1)
+            self.assertIn("dashscope.aliyuncs.com", captured_urls[0])
+            self.assertNotIn("volces.com", captured_urls[0])
+
+        # 5) `handle_scan_solve(prefer_live_3d=True)` with default Volcengine `Live3DSceneGenerator`
+        #    MUST block Volcengine API and fall through cleanly to deterministic `TEXT_SOLVED` (0 volces.com calls!)
+        gw_volc = PopbookGatewayService(
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key="ark-secret-never-call"),
+            live_3d_generator=Live3DSceneGenerator(ark_api_key="ark-secret-never-call"),
+        )
+        self.assertTrue(gw_volc._is_live_3d_blocked_by_volcengine_policy())
+        with mock.patch.dict(os.environ, ark_only_env), mock.patch.object(urllib.request, "urlopen") as spy_open:
+            code_fb, resp_fb = gw_volc.handle_scan_solve(
+                {
+                    "client_id": "cli_no_volc",
+                    "client_seq_id": 1,
+                    "prefer_live_3d": True,
+                    "raw_text": "奇思和妙想两家相距 450 米，两人同时相向而行，奇思每分钟走 55 米，妙想每分钟走 45 米，出发后几分钟相遇？",
+                }
+            )
+            self.assertEqual(code_fb, 200)
+            self.assertEqual(resp_fb["status"], "OK")
+            self.assertEqual(resp_fb["route_path"], "TEXT_SOLVED")
+            self.assertAlmostEqual(resp_fb["solution"]["eventTimeMin"], 4.5, places=3)
+            self.assertEqual(spy_open.call_count, 0, msg="Volcengine volces.com MUST NEVER be called during solving!")
+
+        # 6) Root AGENTS.md documents the permanent Volcengine solving ban
+        agents_md = PROJECT_ROOT / "AGENTS.md"
+        self.assertTrue(agents_md.exists())
+        md_txt = agents_md.read_text(encoding="utf-8")
+        self.assertIn("volces.com", md_txt)
+        self.assertIn("ARK_API_KEY", md_txt)
+        self.assertIn("严禁使用火山引擎 API", md_txt)
 
 
 if __name__ == "__main__":

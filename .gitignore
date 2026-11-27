@@ -21,8 +21,7 @@ cv_venv/
 # Large model weights & runtime databases (place locally per README.md)
 eval/models/*.onnx
 eval/models/*.data
-data/*.sqlite
-data/*.sqlite-*
+data/*.sqlite*
 data/cloud_migrations/*.sql
 
 # Pipeline build caches & backups

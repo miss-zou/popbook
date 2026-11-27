@@ -30,6 +30,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -2342,15 +2343,15 @@ class PopbookGatewayService:
             stem_text=eff_stem,
             title=title_str,
         )
+        norm_p_out = dict(norm_p)
+        sol_decl_out = dict(sol_decl)
         decl_mm_spec = self._resolve_or_generate_multimodal_spec(
             stem_text=eff_stem or title_str,
             title=title_str,
             engine_type="UNIVERSAL_MATH_3D",
-            solution=sol_decl,
-            allow_live_ark=False,
+            solution=sol_decl_out,
+            allow_live_ark=True,
         )
-        norm_p_out = dict(norm_p)
-        sol_decl_out = dict(sol_decl)
         norm_p_out["multimodalSpec"] = decl_mm_spec
         sol_decl_out["multimodalSpec"] = decl_mm_spec
         self._bump_route_counter(route_label)
@@ -2790,6 +2791,66 @@ class PopbookGatewayService:
     # Helper: Format Prebuilt Published `LIVE_GEN_3D` Question Bank Hit
     # ------------------------------------------------------------------------
 
+    def _can_call_live_ark(self) -> bool:
+        """
+        Production safety guard for real-time Volcengine Ark multimodal calls:
+        - Returns True whenever a real non-dummy `ARK_API_KEY` is configured and neither
+          `live_3d_generator` nor `vlm_adapter` has unit-test mock transports / overrides attached.
+        - Automatically skips live external HTTP during `unittest` runs unless
+          `POPBOOK_ALLOW_LIVE_ARK_IN_TESTS=1` is explicitly enabled.
+        """
+        if "unittest" in sys.modules and os.environ.get("POPBOOK_ALLOW_LIVE_ARK_IN_TESTS") != "1":
+            return False
+        live_gen = self.live_3d_generator
+        vlm_adp = self.vlm_adapter
+        ark_key = str(
+            getattr(live_gen, "_ark_key", "") or getattr(vlm_adp, "_ark_key", "") or ""
+        ).strip()
+        if not ark_key or ark_key.lower().startswith(("dummy", "test", "mock", "fake")):
+            return False
+        if getattr(live_gen, "_chunk_stream_transport", None) is not None:
+            return False
+        if getattr(live_gen, "_stream_transport", None) != getattr(live_gen, "_default_sse_post", None):
+            return False
+        if type(live_gen).generate_live_3d is not Live3DSceneGenerator.generate_live_3d:
+            return False
+        if getattr(vlm_adp, "_uses_custom_transport", False):
+            return False
+        if getattr(vlm_adp, "_http_transport", None) != getattr(vlm_adp, "_default_urllib_post", None):
+            return False
+        if type(vlm_adp).extract_conditions is not DualVLMAdapter.extract_conditions:
+            return False
+        return True
+
+    @staticmethod
+    def _sync_ark_multimodal_truth_into_solution(
+        solution: Optional[Dict[str, Any]],
+        mm_spec: Dict[str, Any],
+    ) -> None:
+        """
+        When live Ark generates a verified 4-step `MultimodalLessonSpec` for a wild (non-bank)
+        problem, sync its verified `answer` and `step3_derivation` back into `solution` so
+        legacy heuristic parsers (e.g. mis-parsing two-step shopping problems) are fully corrected.
+        """
+        if not isinstance(solution, dict) or bool(solution.get("bankHit")):
+            return
+        tg = mm_spec.get("thinking_guide") if isinstance(mm_spec.get("thinking_guide"), dict) else {}
+        deriv = [str(x).strip() for x in (tg.get("step3_derivation") or []) if str(x).strip()]
+        ans = str(mm_spec.get("answer") or "").strip()
+        if ans and not has_any_placeholder(ans):
+            solution["summaryText"] = ans
+        if deriv and not has_any_placeholder(deriv):
+            solution["equationLines"] = deriv
+        full_parts = [
+            str(tg.get("step1_understand") or "").strip(),
+            str(tg.get("step2_breakthrough") or "").strip(),
+            "；".join(deriv),
+            str(tg.get("step4_takeaway") or "").strip(),
+        ]
+        full_joined = " ".join(p for p in full_parts if p).strip()
+        if full_joined and not has_any_placeholder(full_joined):
+            solution["fullAnswerText"] = full_joined
+
     def _resolve_or_generate_multimodal_spec(
         self,
         *,
@@ -2804,8 +2865,10 @@ class PopbookGatewayService:
         """
         Resolves the 4-step heuristic `MultimodalLessonSpec` for any bank-hit or wild live problem:
         1) Reuses precompiled non-placeholder `existing_spec` (0 ms, 0 network calls);
-        2) On wild live problems when `allow_live_ark=True` and a real Ark key (or injected test
-           generator) is configured, attempts fast `doubao-seed-2-1-lite-260915` generation;
+        2) On wild live problems when `allow_live_ark=True` and either `multimodal_ark_generator`
+           is injected or `_can_call_live_ark()` is True, calls `doubao-seed-2-1-lite-260915`
+           WITHOUT feeding untrusted heuristic answers (only passes `known_answer`/`known_equations`
+           when `solution.get("bankHit") is True`), and syncs Ark's verified truth back into `solution`;
         3) Gracefully falls back to instant local synthesis via `compile_item_to_multimodal_spec`.
         """
         if (
@@ -2821,8 +2884,18 @@ class PopbookGatewayService:
         clean_stem = (stem_text or title or "").strip()
         if allow_live_ark and clean_stem:
             sol_dict = solution if isinstance(solution, dict) else {}
-            known_ans = str(sol_dict.get("summaryText") or "").strip() or None
-            known_eqs = sol_dict.get("equationLines") if isinstance(sol_dict.get("equationLines"), list) else None
+            is_bank_verified = bool(sol_dict.get("bankHit"))
+            # NEVER poison Ark with unverified heuristic parser answers on wild new problems!
+            known_ans = (
+                (str(sol_dict.get("summaryText") or "").strip() or None)
+                if is_bank_verified
+                else None
+            )
+            known_eqs = (
+                sol_dict.get("equationLines")
+                if (is_bank_verified and isinstance(sol_dict.get("equationLines"), list))
+                else None
+            )
             if callable(self.multimodal_ark_generator):
                 try:
                     spec_gen, _tel = self.multimodal_ark_generator(
@@ -2832,35 +2905,33 @@ class PopbookGatewayService:
                         known_equations=known_eqs,
                     )
                     if isinstance(spec_gen, dict) and not has_any_placeholder(spec_gen):
-                        return validate_and_normalize_multimodal_spec(spec_gen)
+                        spec_norm = validate_and_normalize_multimodal_spec(spec_gen)
+                        spec_norm.setdefault("meta", {})["compiler_tier"] = "llm_ark"
+                        self._sync_ark_multimodal_truth_into_solution(solution, spec_norm)
+                        return spec_norm
                 except Exception:
                     pass
-            else:
-                # Only call live Volcengine Ark when a real non-mock key is active and transport is not mocked
-                live_gen = self.live_3d_generator
-                ark_key = str(getattr(live_gen, "_ark_key", "") or "").strip()
-                is_mock_transport = (
-                    getattr(live_gen, "_chunk_stream_transport", None) is not None
-                    or getattr(live_gen, "_stream_transport", None) != getattr(live_gen, "_default_sse_post", None)
-                )
-                if (
-                    ark_key
-                    and not is_mock_transport
-                    and not ark_key.lower().startswith(("dummy", "test", "mock", "fake"))
-                ):
-                    try:
-                        spec_gen, _tel = generate_multimodal_spec_via_ark(
-                            clean_stem,
-                            title=title,
-                            known_answer=known_ans,
-                            known_equations=known_eqs,
-                            api_key=ark_key,
-                            timeout=8.0,
-                        )
-                        if isinstance(spec_gen, dict) and not spec_gen.get("meta", {}).get("has_placeholder"):
-                            return spec_gen
-                    except Exception:
-                        pass
+            elif self._can_call_live_ark():
+                ark_key = str(
+                    getattr(self.live_3d_generator, "_ark_key", "")
+                    or getattr(self.vlm_adapter, "_ark_key", "")
+                    or ""
+                ).strip()
+                try:
+                    spec_gen, _tel = generate_multimodal_spec_via_ark(
+                        clean_stem,
+                        title=title,
+                        known_answer=known_ans,
+                        known_equations=known_eqs,
+                        api_key=ark_key,
+                        timeout=12.0,
+                    )
+                    if isinstance(spec_gen, dict) and not spec_gen.get("meta", {}).get("has_placeholder"):
+                        spec_gen.setdefault("meta", {})["compiler_tier"] = "llm_ark"
+                        self._sync_ark_multimodal_truth_into_solution(solution, spec_gen)
+                        return spec_gen
+                except Exception:
+                    pass
 
         synth_item: Dict[str, Any] = dict(item) if isinstance(item, dict) else {}
         synth_item.setdefault("normalized_stem", clean_stem)
@@ -3822,7 +3893,7 @@ class PopbookGatewayService:
                 title=parsed.title,
                 engine_type=family,
                 solution=text_solution if isinstance(text_solution, dict) else None,
-                allow_live_ark=False,
+                allow_live_ark=True,
             )
             text_params["multimodalSpec"] = text_mm_spec
             if isinstance(text_solution, dict):
@@ -4338,23 +4409,12 @@ class PopbookGatewayService:
         )
         vlm_params = dict(effective_params) if isinstance(effective_params, dict) else {}
         vlm_solution = dict(solution) if isinstance(solution, dict) else solution
-        is_real_vlm_provider = (
-            mock_vlm_payload is None
-            and any(
-                str(vlm_res.provider or "").lower().startswith(p)
-                for p in ("volc", "ark", "doubao", "dashscope", "openai")
-            )
-            and not any(
-                tok in str(vlm_res.provider or "").lower()
-                for tok in ("mock", "stub", "fake", "test")
-            )
-        )
         vlm_mm_spec = self._resolve_or_generate_multimodal_spec(
             stem_text=effective_stem or effective_title or "",
             title=effective_title or "",
             engine_type=family,
             solution=vlm_solution if isinstance(vlm_solution, dict) else None,
-            allow_live_ark=is_real_vlm_provider,
+            allow_live_ark=(mock_vlm_payload is None),
         )
         vlm_params["multimodalSpec"] = vlm_mm_spec
         if isinstance(vlm_solution, dict):

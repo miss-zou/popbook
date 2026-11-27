@@ -559,6 +559,121 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
             self.assertEqual(it0["summaryText"], "应找回 8 元")
             self.assertFalse(has_any_placeholder(it0))
 
+    def test_07_wild_two_step_text_and_vlm_solve_calls_ark_and_overrides_wrong_heuristic_solution(self) -> None:
+        import os
+        from unittest import mock
+        from server.vlm_adapter import DualVLMAdapter
+
+        milk_stem = "妈妈带了50元去超市，买了4盒牛奶，每盒8元，还剩多少元？"
+        ark_invocations = []
+
+        def fake_ark_milk(
+            stem: str,
+            *,
+            title: str = "",
+            known_answer: Any = None,
+            known_equations: Any = None,
+        ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+            ark_invocations.append(
+                {
+                    "stem": stem,
+                    "title": title,
+                    "known_answer": known_answer,
+                    "known_equations": known_equations,
+                }
+            )
+            spec = validate_and_normalize_multimodal_spec(
+                {
+                    "render_mode": "whiteboard_tutor",
+                    "subtype": "word_board",
+                    "title": "买牛奶找零问题",
+                    "stem": stem,
+                    "answer": "还剩 18 元",
+                    "formula_summary": "50 - 4 × 8 = 18（元）",
+                    "thinking_guide": {
+                        "key_clues": ["带了50元", "4盒牛奶", "每盒8元", "还剩多少元"],
+                        "step1_understand": "妈妈一共带了50元，买了4盒每盒8元的牛奶，求买完还剩多少元。",
+                        "step2_breakthrough": "要求还剩多少元，要用总钱数减去花掉的钱；先算4盒牛奶一共花多少钱，再做减法！",
+                        "step3_derivation": [
+                            "① 先算买4盒牛奶一共花多少元：4 × 8 = 32（元）",
+                            "② 再用带的50元减去花掉的32元：50 - 32 = 18（元）",
+                        ],
+                        "step4_takeaway": "别直接用50除以4！口诀“先算一共花掉的，再用总钱减花掉的”。答：还剩 18 元。",
+                    },
+                    "socratic_quiz": {
+                        "question": "这道题第一步应该先算什么？",
+                        "options": ["先算4盒牛奶一共花多少元（4×8=32）", "先算50÷4=12.5", "先算50-8=42"],
+                        "answer": "先算4盒牛奶一共花多少元（4×8=32）",
+                        "explanation": "必须先算4盒牛奶总价32元，再用50元减去32元得18元。",
+                    },
+                    "payload": {"clean_items": ["4 × 8 = 32（元）", "50 - 32 = 18（元）"]},
+                }
+            )
+            return spec, {"ok": True, "input_tokens": 260, "output_tokens": 310}
+
+        gw = PopbookGatewayService(
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            multimodal_ark_generator=fake_ark_milk,
+        )
+
+        # 1) `raw_text` -> `TEXT_SOLVED` MUST invoke Ark without heuristic poisoning & overwrite wrong `50÷4=12.5`!
+        code_txt, resp_txt = gw.handle_scan_solve(
+            {"client_id": "cli_milk_txt", "client_seq_id": 1, "raw_text": milk_stem}
+        )
+        self.assertEqual(code_txt, 200)
+        self.assertEqual(resp_txt["route_path"], "TEXT_SOLVED")
+        self.assertEqual(len(ark_invocations), 1)
+        self.assertIsNone(
+            ark_invocations[0]["known_answer"],
+            msg="Wild TEXT_SOLVED MUST NOT pass untrusted heuristic answer (`50÷4=12.5`) into Ark!",
+        )
+        self.assertIsNone(ark_invocations[0]["known_equations"])
+        self.assertEqual(resp_txt["multimodal_spec"]["answer"], "还剩 18 元")
+        self.assertEqual(resp_txt["solution"]["summaryText"], "还剩 18 元")
+        self.assertNotIn("12.5", resp_txt["solution"]["summaryText"])
+        self.assertEqual(len(resp_txt["solution"]["equationLines"]), 2)
+        self.assertIn("4 × 8 = 32", resp_txt["solution"]["equationLines"][0])
+        self.assertIn("50 - 32 = 18", resp_txt["solution"]["equationLines"][1])
+
+        # 2) `stem_text` -> `VLM_SOLVED` (heuristic fallback) MUST ALSO invoke Ark & overwrite `50÷4=12.5`!
+        code_vlm, resp_vlm = gw.handle_scan_solve(
+            {"client_id": "cli_milk_vlm", "client_seq_id": 1, "stem_text": milk_stem}
+        )
+        self.assertEqual(code_vlm, 200)
+        self.assertEqual(resp_vlm["route_path"], "VLM_SOLVED")
+        self.assertEqual(len(ark_invocations), 2)
+        self.assertIsNone(ark_invocations[1]["known_answer"])
+        self.assertEqual(resp_vlm["multimodal_spec"]["answer"], "还剩 18 元")
+        self.assertEqual(resp_vlm["solution"]["summaryText"], "还剩 18 元")
+        self.assertIn("50 - 32 = 18", resp_vlm["solution"]["fullAnswerText"])
+
+        # 3) Verify `_can_call_live_ark()` production gate vs unit-test safety
+        self.assertFalse(gw._can_call_live_ark())
+        gw_prod_like = PopbookGatewayService(
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key="ark-real-prod-key-999"),
+            live_3d_generator=Live3DSceneGenerator(ark_api_key="ark-real-prod-key-999"),
+        )
+        # Still False under `unittest` unless explicitly opted in
+        self.assertFalse(gw_prod_like._can_call_live_ark())
+        with mock.patch.dict(os.environ, {"POPBOOK_ALLOW_LIVE_ARK_IN_TESTS": "1"}):
+            self.assertTrue(gw_prod_like._can_call_live_ark())
+            # Dummy key or mocked transport MUST still return False!
+            gw_dummy = PopbookGatewayService(
+                vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key="dummy-key"),
+                live_3d_generator=Live3DSceneGenerator(ark_api_key="dummy-key"),
+            )
+            self.assertFalse(gw_dummy._can_call_live_ark())
+            gw_mock_tr = PopbookGatewayService(
+                vlm_adapter=DualVLMAdapter(
+                    dashscope_api_key="",
+                    ark_api_key="ark-real-prod-key-999",
+                    http_transport=lambda *_a, **_k: {},
+                ),
+                live_3d_generator=Live3DSceneGenerator(ark_api_key="ark-real-prod-key-999"),
+            )
+            self.assertFalse(gw_mock_tr._can_call_live_ark())
+
 
 if __name__ == "__main__":
     unittest.main()

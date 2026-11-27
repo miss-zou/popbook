@@ -224,3 +224,24 @@ input[type='range'] {
 .pb-image-fade {
   animation: pbImageFadeIn 0.22s ease-out both;
 }
+
+.studio-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.studio-compare-canvas-box {
+  height: 430px;
+}
+
+@media (max-width: 859px) {
+  .studio-compare-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .studio-compare-canvas-box {
+    height: 310px;
+  }
+}

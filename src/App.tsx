@@ -116,6 +116,17 @@ import {
   PageCornerAdjuster,
 } from './components/PageCornerAdjuster';
 import { TeacherAdminConsole } from './components/TeacherAdminConsole';
+
+const StudioCompareLab = React.lazy(() => import('./components/StudioCompareLab'));
+
+function hasStudioCompareQueryParam(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return new URLSearchParams(window.location.search).get('studioCompare') === '1';
+  } catch {
+    return false;
+  }
+}
 import { installGlobalErrorHandlers, reportClientError } from './core/errorReporter';
 import { POPBOOK_FEATURED_ITEMS, POPBOOK_LIBRARY } from './data/bsdb_library';
 import { SELF_MODEL_LIVE3D_SHOWCASE_ITEMS } from './data/selfModelLive3dShowcase';
@@ -487,6 +498,16 @@ export default function App() {
   const [librarySemesterFilter, setLibrarySemesterFilter] = useState<'全部' | '上册' | '下册'>('全部');
   const [scanInputMode, setScanInputMode] = useState<'photo' | 'text'>('photo');
   const [showAdminConsole, setShowAdminConsole] = useState(false);
+  const [studioCompareMode, setStudioCompareMode] = useState<boolean>(() =>
+    hasStudioCompareQueryParam()
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => setStudioCompareMode(hasStudioCompareQueryParam());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // On-demand fetch for /book_catalogs/<bookId>.json when browsing Full-Book Extracted Mode
   useEffect(() => {
@@ -2162,6 +2183,45 @@ export default function App() {
     setLightboxZoom(1.8);
     setLightboxImage({ url, caption });
   };
+
+  const handleExitStudioCompare = () => {
+    if (typeof window !== 'undefined') {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('studioCompare');
+        const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+        window.history.replaceState({}, '', nextUrl || '/');
+      } catch {
+        // Ignore history errors in restricted WebViews
+      }
+    }
+    setStudioCompareMode(false);
+  };
+
+  if (studioCompareMode) {
+    return (
+      <Suspense
+        fallback={
+          <div
+            style={{
+              minHeight: '100dvh',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: '#f8f1e7',
+              color: '#78350f',
+              fontSize: 14,
+              fontWeight: 800,
+            }}
+          >
+            🎬 正在加载 3D 皮克斯柔光棚对比实验室…
+          </div>
+        }
+      >
+        <StudioCompareLab onBackToHome={handleExitStudioCompare} />
+      </Suspense>
+    );
+  }
 
   const isQuizRight = quizChoice === activeItem.followUpQuiz.correctIndex;
 

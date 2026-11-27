@@ -1,0 +1,195 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "白猫高度：30 × 3 = 90（厘米）（或 30 + 30 + 30 = 90 厘米）",
+        "蜗牛总路程：5 × 4 = 20（厘米）",
+        "蜗牛还要爬：20 - 5 = 15（厘米）"
+      ],
+      "fullAnswerText": "1. 左侧：橘猫离地面30厘米，白猫高度大约是橘猫的3倍，即3个30厘米相加：30＋30＋30＝90（厘米），也可以用 30×3＝90（厘米），所以白猫离地面大约有90厘米。\n2. 右侧：蜗牛到树洞家的总路程大约是已爬5厘米的4倍，即 5×4＝20（厘米）；减去已经爬过的5厘米，20－5＝15（厘米），所以蜗牛大约再爬15厘米就到家了。",
+      "id": "bsdb_2b_p046_03",
+      "sceneCode": "// 左侧猫爬架3倍高度对比 + 右侧蜗牛4倍总路程森林小径\nconst catTower = new THREE.Group();\nroot.add(catTower);\nconst snailMeadow = new THREE.Group();\nroot.add(snailMeadow);\n\n// 左侧地毯底座与三层木质猫爬架（1层=0.50单位=30cm，3层=1.50单位=90cm）\nkit.box(1.75, 0.06, 1.30, { color: '#f3d5b5', edgeColor: '#c89f78', bottomAtZero: true, pos: [-1.20, 0, 0], parent: catTower });\nkit.cylinder(0.08, 0.08, 1.54, { color: '#d4a373', edgeColor: '#9c6644', bottomAtZero: true, pos: [-1.52, 0.06, -0.18], parent: catTower });\nkit.cylinder(0.06, 0.06, 1.04, { color: '#d4a373', edgeColor: '#9c6644', bottomAtZero: true, pos: [-1.18, 0.06, -0.22], parent: catTower });\n\nconst perchHeights = [0.50, 1.00, 1.50];\nfor (let i = 0; i < 3; i++) {\n  kit.box(0.76, 0.06, 0.56, {\n    color: i === 1 ? '#e9edc9' : '#faedcd',\n    edgeColor: '#bc6c25',\n    bottomAtZero: true,\n    pos: [-1.36, perchHeights[i], -0.10],\n    parent: catTower\n  });\n}\n\n// 垂直身高标尺与滑动指针\nkit.rod(1.56, { radius: 0.02, color: '#457b9d', anchor: 'start', pos: [-0.88, 0.06, -0.10], parent: catTower });\nfor (let k = 1; k <= 3; k++) {\n  kit.box(0.12, 0.02, 0.03, { color: '#1d3557', pos: [-0.88, 0.06 + k * 0.50, -0.10], parent: catTower });\n}\nconst heightMarker = kit.box(0.22, 0.04, 0.06, { color: '#e63946', pos: [-0.88, 0.56, -0.10], parent: catTower });\n\n// 3个30厘米半透明高度积木（1倍、2倍、3倍叠加）\nconst gaugeStart = [\n  [-0.58, 0.06, 0.65],\n  [-0.58, 0.06, 0.65],\n  [-0.58, 0.06, 0.65]\n];\nconst gaugeEnd = [\n  [-0.58, 0.06, -0.10],\n  [-0.58, 0.56, -0.10],\n  [-0.58, 1.06, -0.10]\n];\nconst gaugeBlocks = [];\nconst gaugeColors = ['#ffb703', '#fb8500', '#e76f51'];\nfor (let i = 0; i < 3; i++) {\n  const b = kit.box(0.28, 0.46, 0.28, {\n    color: gaugeColors[i],\n    edgeColor: '#9c4221',\n    opacity: 0.85,\n    bottomAtZero: true,\n    pos: gaugeStart[i],\n    parent: catTower\n  });\n  kit.setOpacity(b, 0);\n  gaugeBlocks.push(b);\n}\n\n// 橘猫与白猫\nconst orangeCat = kit.pawn('橘猫', { kind: 'animal', color: '#f4a261', scale: 0.68, pos: [-1.85, 0.06, 0.34], parent: catTower });\nconst whiteCat = kit.pawn('白猫', { kind: 'animal', color: '#f8f9fa', scale: 0.68, pos: [-1.92, 0.06, -0.36], parent: catTower });\n\nconst orangeLbl = kit.label('橘猫 30厘米', [-1.36, 1.02, 0.35], { bg: '#fff3e0', color: '#d97706', border: '#f59e0b', scale: 0.82, parent: catTower });\nconst whiteLbl = kit.label('白猫 约90厘米', [-1.36, 2.02, 0.15], { bg: '#fef2f2', color: '#dc2626', border: '#ef4444', scale: 0.86, parent: catTower });\nwhiteLbl.setVisible(false);\n\n// 右侧森林蜗牛小路与树洞家（总路程4段=1.80单位，每段0.45单位=5厘米）\nkit.box(2.26, 0.06, 1.30, { color: '#cdeac0', edgeColor: '#80b918', bottomAtZero: true, pos: [1.18, 0, 0], parent: snailMeadow });\nkit.cylinder(0.22, 0.28, 0.68, { color: '#7f5539', edgeColor: '#582f0e', bottomAtZero: true, pos: [2.08, 0.06, -0.10], parent: snailMeadow });\nkit.sphere(0.14, { color: '#2b1810', pos: [1.86, 0.20, -0.10], parent: snailMeadow });\nkit.prop('tree', { scale: 0.82, pos: [2.06, 0.62, -0.16], parent: snailMeadow });\nkit.prop('flower', { color: '#ff758f', scale: 0.55, pos: [1.86, 0.06, 0.36], parent: snailMeadow });\n\n// 4段5厘米路径砖（x从0.18到1.98，每段长0.42，间距0.45）\nconst trailTiles = [];\nconst tileStartPos = [];\nconst tileEndPos = [];\nfor (let i = 0; i < 4; i++) {\n  const tx = 0.36 + i * 0.44;\n  const startP = i === 0 ? [tx, 0.06, 0.04] : [tx, 0.06, 0.52];\n  const endP = [tx, 0.06, 0.04];\n  tileStartPos.push(startP);\n  tileEndPos.push(endP);\n  const tile = kit.box(0.40, 0.04, 0.34, {\n    color: i === 0 ? '#ffd166' : '#80ed99',\n    edgeColor: i === 0 ? '#e09f3e' : '#38b000',\n    bottomAtZero: true,\n    pos: startP,\n    parent: snailMeadow\n  });\n  if (i > 0) kit.setOpacity(tile, 0);\n  trailTiles.push(tile);\n}\n\n// 蜗牛组合体\nconst snailActor = new THREE.Group();\nsnailActor.position.set(0.16, 0.10, 0.04);\nsnailMeadow.add(snailActor);\nkit.box(0.18, 0.06, 0.09, { color: '#e9c46a', bottomAtZero: true, pos: [0, 0, 0], parent: snailActor });\nkit.sphere(0.08, { color: '#e76f51', edgeColor: '#9c4221', pos: [-0.02, 0.10, 0], parent: snailActor });\n\n// 总路程与剩余路程测量线\nconst totalMeasureLine = kit.segment3D([0.16, 0.22, -0.34], [0.58, 0.22, -0.34], { radius: 0.018, color: '#2b2d42', parent: snailMeadow });\nkit.setOpacity(totalMeasureLine, 0);\nconst remainMeasureLine = kit.segment3D([0.58, 0.20, 0.34], [0.60, 0.20, 0.34], { radius: 0.020, color: '#2a9d8f', parent: snailMeadow });\nkit.setOpacity(remainMeasureLine, 0);\n\nconst totalPathLbl = kit.label('总路程 5×4=20厘米', [1.06, 0.62, -0.38], { bg: '#eef2ff', color: '#3730a3', border: '#6366f1', scale: 0.80, parent: snailMeadow });\ntotalPathLbl.setVisible(false);\nconst remainPathLbl = kit.label('再爬 20-5=15厘米', [1.26, 0.56, 0.42], { bg: '#ecfdf5', color: '#047857', border: '#10b981', scale: 0.84, parent: snailMeadow });\nremainPathLbl.setVisible(false);\n\nconst summaryCardL = kit.card('白猫约 90 厘米', { width: 1.25, depth: 0.44, height: 0.05, bg: '#fff8e7', color: '#9a3412', border: '#f59e0b', pos: [-1.20, 0.03, 1.05], parent: catTower });\nconst summaryCardR = kit.card('蜗牛再爬 15 厘米', { width: 1.35, depth: 0.44, height: 0.05, bg: '#ecfdf5', color: '#065f46', border: '#10b981', pos: [1.18, 0.03, 1.05], parent: snailMeadow });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = stepIndex > 0 ? 1 : stepProgress;\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    // 第0步：橘猫跳上第1层（30厘米），第1块高度积木滑入，蜗牛爬过5厘米\n    const tCat1 = kit.ease(kit.window(p0, 0.06, 0.68));\n    kit.lerpVec(orangeCat, [-1.85, 0.06, 0.34], [-1.36, 0.56, -0.10], tCat1);\n    orangeCat.position.y += Math.sin(tCat1 * Math.PI) * 0.28;\n\n    const tG0 = kit.ease(kit.window(p0, 0.18, 0.82));\n    kit.lerpVec(gaugeBlocks[0], gaugeStart[0], gaugeEnd[0], tG0);\n    kit.setOpacity(gaugeBlocks[0], kit.clamp(tG0 * 3, 0, 0.88));\n\n    const tSnail1 = kit.ease(kit.window(p0, 0.12, 0.90));\n    const snailX1 = kit.lerp(0.16, 0.58, tSnail1);\n\n    // 第1步：白猫爬上第3层（90厘米），第2、3块高度积木叠高，标尺指针升至90厘米\n    const tCat2 = kit.ease(kit.window(p1, 0.06, 0.88));\n    kit.lerpVec(whiteCat, [-1.92, 0.06, -0.36], [-1.36, 1.56, -0.10], tCat2);\n    whiteCat.position.y += Math.sin(tCat2 * Math.PI) * 0.34;\n\n    const tG1 = kit.ease(kit.window(p1, 0.10, 0.58));\n    kit.lerpVec(gaugeBlocks[1], gaugeStart[1], gaugeEnd[1], tG1);\n    kit.setOpacity(gaugeBlocks[1], kit.clamp(tG1 * 3, 0, 0.88));\n\n    const tG2 = kit.ease(kit.window(p1, 0.36, 0.88));\n    kit.lerpVec(gaugeBlocks[2], gaugeStart[2], gaugeEnd[2], tG2);\n    kit.setOpacity(gaugeBlocks[2], kit.clamp(tG2 * 3, 0, 0.88));\n\n    heightMarker.position.y = kit.lerp(0.56, 1.56, kit.ease(kit.window(p1, 0.12, 0.88)));\n    whiteLbl.setVisible(p1 > 0.72);\n    summaryCardL.setHighlight(stepIndex === 1 || stepIndex === 3);\n\n    // 第2步：4段5厘米路径依次就位，总路程测量线展开至20厘米\n    for (let i = 1; i < 4; i++) {\n      const ti = kit.ease(kit.window(p2, 0.06 + (i - 1) * 0.16, 0.52 + (i - 1) * 0.16));\n      kit.lerpVec(trailTiles[i], tileStartPos[i], tileEndPos[i], ti);\n      kit.setOpacity(trailTiles[i], kit.clamp(ti * 2.5, 0, 1));\n    }\n    const tTot = kit.ease(kit.window(p2, 0.16, 0.90));\n    totalMeasureLine.setEndpoints([0.16, 0.22, -0.34], [kit.lerp(0.58, 1.90, tTot), 0.22, -0.34]);\n    kit.setOpacity(totalMeasureLine, kit.clamp(tTot * 3, 0, 1));\n    totalPathLbl.setVisible(p2 > 0.65);\n\n    // 第3步：显示剩余3段（15厘米），蜗牛慢慢爬进树洞家\n    const tRem = kit.ease(kit.window(p3, 0.08, 0.88));\n    remainMeasureLine.setEndpoints([0.58, 0.20, 0.34], [kit.lerp(0.60, 1.90, tRem), 0.20, 0.34]);\n    kit.setOpacity(remainMeasureLine, kit.clamp(tRem * 3, 0, 1));\n\n    const tSnail2 = kit.ease(kit.window(p3, 0.10, 0.92));\n    snailActor.position.x = snailX1 + kit.lerp(0, 1.24, tSnail2);\n    snailActor.position.y = 0.10 + Math.sin(tSnail2 * Math.PI * 3) * 0.025;\n\n    remainPathLbl.setVisible(p3 > 0.55);\n    summaryCardR.setHighlight(stepIndex === 3);\n  }\n};",
+      "sceneDesignNote": "左侧搭建三层木质猫爬架与可叠加的30厘米半透明高度积木块，橘猫在1层、白猫缓步攀升至3层并配合标尺读数；右侧打造森林蜗牛草坪小径与树洞家，用4块5厘米路径砖与双向测距线动态演示总路程20厘米与剩余15厘米的爬行过程。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "橘猫高 = 30厘米，已爬 = 5厘米",
+          "narration": "先看左边橘猫稳稳站在猫爬架第一层，离地面30厘米；再看右边小蜗牛已经顺着小路慢慢爬过了5厘米。",
+          "title": "认清两个已知起点"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "白猫高度：30 × 3 = 90（厘米）",
+          "narration": "白猫爬上猫爬架最顶层，高度大约是橘猫的3倍。把3块30厘米的高度积木叠在一起，30加30再加30等于90厘米！",
+          "title": "算白猫离地高度"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "总路程：5 × 4 = 20（厘米）",
+          "narration": "再看右边小路，从起点到树洞家的总路程大约是已爬5厘米的4倍，依次铺上4段5厘米的小路砖，5乘4等于20厘米。",
+          "title": "估蜗牛总路程"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "剩余路程：20 - 5 = 15（厘米）",
+          "narration": "总路程是20厘米，去掉已经爬过的5厘米，小蜗牛还要再爬20减5等于15厘米，就能顺利回到树洞家啦！",
+          "title": "求蜗牛还要爬几厘米"
+        }
+      ],
+      "summaryText": "白猫离地面大约有90厘米；蜗牛再爬15厘米就到家了。"
+    },
+    {
+      "equationLines": [
+        "每份棋子：20 枚",
+        "份数：8 份",
+        "总数估算：20 × 8 = 160（枚）"
+      ],
+      "fullAnswerText": "红框圈出的一份棋子有20枚，整个长方形区域大约可以平均分成这样的8份，也就是8个20。列式：20×8＝160（枚），所以整个长方形区域大约有160枚棋子。",
+      "id": "bsdb_2b_p046_04",
+      "sceneCode": "// 木质围棋盘 4×2 分区（每区20枚棋子，共160枚）+ 8份红框复制与右侧累计数块架\nconst goStage = new THREE.Group();\nroot.add(goStage);\n\n// 棋盘底座（x∈[-1.75, 1.75], z∈[-1.12, 0.72]）\nkit.box(3.52, 0.10, 1.92, { color: '#e9c46a', edgeColor: '#b07d32', bottomAtZero: true, pos: [0, 0, -0.20], parent: goStage });\n\n// 8个分区的中心坐标（4列×2行）\nconst zoneCenters = [];\nfor (let r = 0; r < 2; r++) {\n  for (let c = 0; c < 4; c++) {\n    zoneCenters.push([-1.26 + c * 0.84, 0.10, -0.66 + r * 0.92]);\n  }\n}\n\n// 在每个分区摆入20枚黑白棋子（5列×4行=20枚，8区共160枚）\nconst zoneStoneGroups = [];\nfor (let zIdx = 0; zIdx < 8; zIdx++) {\n  const grp = new THREE.Group();\n  const [cx, cy, cz] = zoneCenters[zIdx];\n  grp.position.set(cx, cy, cz);\n  goStage.add(grp);\n  for (let row = 0; row < 4; row++) {\n    for (let col = 0; col < 5; col++) {\n      const isBlack = ((row * 5 + col + zIdx) % 2 === 0);\n      kit.cylinder(0.056, 0.058, 0.032, {\n        color: isBlack ? '#2b2d42' : '#f8f9fa',\n        edgeColor: isBlack ? '#111827' : '#cbd5e1',\n        bottomAtZero: true,\n        pos: [-0.28 + col * 0.14, 0, -0.27 + row * 0.18],\n        parent: grp\n      });\n    }\n  }\n  zoneStoneGroups.push(grp);\n}\n\n// 辅助构建矩形边框的函数\nfunction buildFrame(frameColor, parentNode) {\n  const f = new THREE.Group();\n  parentNode.add(f);\n  const w = 0.80, d = 0.88, t = 0.032, h = 0.045;\n  kit.box(w, h, t, { color: frameColor, pos: [0, 0, -d / 2], parent: f });\n  kit.box(w, h, t, { color: frameColor, pos: [0, 0, d / 2], parent: f });\n  kit.box(t, h, d, { color: frameColor, pos: [-w / 2, 0, 0], parent: f });\n  kit.box(t, h, d, { color: frameColor, pos: [w / 2, 0, 0], parent: f });\n  return f;\n}\n\n// 主红框（框出第1份20枚）与7个分区虚线/亮框\nconst mainRedFrame = buildFrame('#ef233c', goStage);\nmainRedFrame.position.set(-1.95, 0.42, -0.66);\n\nconst cloneFrames = [];\nfor (let i = 1; i < 8; i++) {\n  const cf = buildFrame('#fb8500', goStage);\n  cf.position.set(zoneCenters[0][0], 0.14, zoneCenters[0][2]);\n  kit.setOpacity(cf, 0);\n  cloneFrames.push(cf);\n}\n\n// 前排累计数木块槽（8块“20”积木从左侧滑入累计轨道）\nkit.box(3.52, 0.05, 0.56, { color: '#f1faee', edgeColor: '#a8dadc', bottomAtZero: true, pos: [0, 0, 1.12], parent: goStage });\nconst tallyTiles = [];\nfor (let i = 0; i < 8; i++) {\n  const tx = -1.40 + i * 0.40;\n  const tile = kit.card('20', {\n    width: 0.36,\n    depth: 0.36,\n    height: 0.06,\n    bg: '#fff1f2',\n    color: '#be123c',\n    border: '#f43f5e',\n    pos: [-1.85, 0.08, 1.12],\n    parent: goStage\n  });\n  kit.setOpacity(tile, 0);\n  tallyTiles.push({ node: tile, target: [tx, 0.08, 1.12] });\n}\n\nconst runningLbl = kit.label('1份：20枚', [-1.26, 0.55, -0.66], { bg: '#fff1f2', color: '#be123c', border: '#ef233c', scale: 0.85, parent: goStage });\nconst totalBadge = kit.card('20 × 8 = 160（枚）', {\n  width: 1.85,\n  depth: 0.44,\n  height: 0.06,\n  bg: '#ecfdf5',\n  color: '#065f46',\n  border: '#10b981',\n  pos: [0, 0.04, 1.62],\n  parent: goStage\n});\n\nlet lastRunningText = '1份：20枚';\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = stepIndex > 0 ? 1 : stepProgress;\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    // 第0步：红框从左上方缓缓套住左上角第1份，该区20枚棋子轻轻起伏呼应计数\n    const tRed = kit.ease(kit.window(p0, 0.06, 0.78));\n    kit.lerpVec(mainRedFrame, [-1.95, 0.42, -0.66], [zoneCenters[0][0], 0.14, zoneCenters[0][2]], tRed);\n    const wave0 = Math.sin(kit.ease(kit.window(p0, 0.35, 0.92)) * Math.PI) * 0.08;\n    zoneStoneGroups[0].position.y = 0.10 + wave0;\n\n    // 第1步：其余7个橙色等分框从第1份处错峰滑出，铺满4×2长方形区域\n    for (let i = 1; i < 8; i++) {\n      const s = 0.05 + (i - 1) * 0.07;\n      const e = 0.46 + (i - 1) * 0.07;\n      const ti = kit.ease(kit.window(p1, s, e));\n      kit.lerpVec(\n        cloneFrames[i - 1],\n        [zoneCenters[0][0], 0.14, zoneCenters[0][2]],\n        [zoneCenters[i][0], 0.14, zoneCenters[i][2]],\n        ti\n      );\n      cloneFrames[i - 1].position.y += Math.sin(ti * Math.PI) * 0.18;\n      kit.setOpacity(cloneFrames[i - 1], kit.clamp(ti * 3, 0, 1));\n    }\n\n    // 第2步：8个“20”数块依次从左侧滑入前排计数轨道，棋子区逐个轻微抬升累计总数\n    let reached = 0;\n    for (let i = 0; i < 8; i++) {\n      const s = 0.04 + i * 0.07;\n      const e = 0.42 + i * 0.07;\n      const ti = kit.ease(kit.window(p2, s, e));\n      kit.lerpVec(tallyTiles[i].node, [-1.85, 0.08, 1.12], tallyTiles[i].target, ti);\n      tallyTiles[i].node.position.y += Math.sin(ti * Math.PI) * 0.12;\n      kit.setOpacity(tallyTiles[i].node, kit.clamp(ti * 3, 0, 1));\n      if (i > 0) {\n        zoneStoneGroups[i].position.y = 0.10 + Math.sin(ti * Math.PI) * 0.07;\n      }\n      if (ti > 0.55) reached++;\n    }\n\n    // 第3步：全部8份棋子区整体优雅浮起展示，总结牌高亮160枚\n    const tLift = kit.ease(kit.window(p3, 0.08, 0.85));\n    const groupLift = Math.sin(tLift * Math.PI) * 0.06;\n    for (let i = 0; i < 8; i++) {\n      if (stepIndex === 3) {\n        zoneStoneGroups[i].position.y = 0.10 + groupLift;\n      }\n    }\n    totalBadge.setHighlight(stepIndex === 3);\n\n    let nextText = '1份：20枚';\n    if (stepIndex === 1) {\n      nextText = '共分出 8 份';\n    } else if (stepIndex >= 2) {\n      const countNow = Math.max(1, reached);\n      nextText = stepIndex === 3 ? '共约 160 枚' : `已累计：${countNow * 20} 枚`;\n    }\n    if (nextText !== lastRunningText) {\n      runningLbl.setText(nextText);\n      lastRunningText = nextText;\n    }\n  }\n};",
+      "sceneDesignNote": "铺设木质围棋盘并在4×2网格中真实摆放160枚黑白棋子（每格20枚），用红色主框先圈出左上角1份，再复制7个橙色等分框错峰平铺覆盖全盘，同时将8块“20”计数卡片依次滑入前排累加轨道，直观算出20×8＝160枚。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1份 = 20枚",
+          "narration": "红框稳稳套住左上角的一小块棋子区域，里面整齐排着20枚黑白棋子，这就是估算的1份标准。",
+          "title": "看清红框内的20枚"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "总份数 = 8份",
+          "narration": "把红框大小复制平移，整个长方形棋盘刚好可以均匀分出4列2行、一共8份这样的区域。",
+          "title": "把棋盘平均分成8份"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "20 + 20 + … + 20 = 160（8个20）",
+          "narration": "前排依次滑出8个“20”数块，每多1份就加上20枚：20、40、60、80、100、120、140、160！",
+          "title": "一份一份累计数量"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "20 × 8 = 160（枚）",
+          "narration": "8个20合起来就是20乘8等于160枚，所以整个长方形区域大约有160枚棋子。",
+          "title": "用乘法算出总枚数"
+        }
+      ],
+      "summaryText": "整个长方形区域大约有160枚棋子（20 × 8 = 160 枚）。"
+    },
+    {
+      "equationLines": [
+        "1本数学书（约50张纸）：厚约 5 毫米（0.5 厘米）",
+        "10本数学书（约500张纸）：0.5 × 10 = 5（厘米）",
+        "56本数学书（约2800张纸）：5 × 5 + 0.5 × 6 = 28（厘米）"
+      ],
+      "fullAnswerText": "拿身边的二年级数学书实际量一量，1本数学书约有50张纸，厚度大约是5毫米（0.5厘米）。由此推算：10本数学书约500张纸，厚约5厘米；56本数学书可以分成5个10本和6本，5×5＝25厘米，6×0.5＝3厘米，25＋3＝28（厘米），即280毫米（约3分米）。所以2800张纸大约厚28厘米。",
+      "id": "bsdb_2b_p048_01",
+      "sceneCode": "// 三站式数学书叠高实测台：1本(50张≈0.5cm) -> 10本(500张≈5cm) -> 56本(2800张≈28cm) + 立式厘米直尺\nconst deskStage = new THREE.Group();\nroot.add(deskStage);\n\n// 浅绿桌面垫板（比例尺：1厘米 = 0.075单位，28厘米 = 2.10单位）\nkit.box(4.20, 0.06, 1.85, { color: '#e8f5e9', edgeColor: '#81c784', bottomAtZero: true, pos: [0, 0, 0], parent: deskStage });\n\n// 站位1（x=-1.45）：1本数学书（50张纸，厚约5毫米=0.5厘米）\nconst bookSingle = new THREE.Group();\nbookSingle.position.set(-1.95, 0.06, 0.65);\ndeskStage.add(bookSingle);\nkit.box(0.58, 0.038, 0.72, { color: '#219ebc', edgeColor: '#023047', bottomAtZero: true, pos: [0, 0, 0], parent: bookSingle });\nkit.box(0.54, 0.024, 0.68, { color: '#fffdf7', bottomAtZero: true, pos: [0.01, 0.007, 0], parent: bookSingle });\nkit.setOpacity(bookSingle, 0);\n\n// 站位2（x=-0.35）：10本数学书（500张纸，厚约5厘米 -> 高0.38）\nconst tenBooks = [];\nfor (let i = 0; i < 10; i++) {\n  const bk = new THREE.Group();\n  const endY = 0.06 + i * 0.038;\n  bk.position.set(-0.35, endY + 0.35, 0.75);\n  deskStage.add(bk);\n  kit.box(0.58, 0.036, 0.72, {\n    color: i % 2 === 0 ? '#3a86ff' : '#4cc9f0',\n    edgeColor: '#1d3557',\n    bottomAtZero: true,\n    pos: [0, 0, 0],\n    parent: bk\n  });\n  kit.setOpacity(bk, 0);\n  tenBooks.push({ node: bk, start: [-0.35, endY + 0.35, 0.75], end: [-0.35, endY, -0.05] });\n}\n\n// 站位3（x=0.82）：56本数学书（5捆10本 + 1捆6本 = 28厘米 -> 高2.128）\nconst bigBundles = [];\nconst bundleHeights = [0.38, 0.38, 0.38, 0.38, 0.38, 0.228];\nconst bundleColors = ['#2a9d8f', '#219ebc', '#3a86ff', '#4361ee', '#4895ef', '#ffb703'];\nlet accY = 0.06;\nfor (let i = 0; i < 6; i++) {\n  const h = bundleHeights[i];\n  const bGroup = new THREE.Group();\n  const sPos = [0.82, accY + 0.45, 0.85];\n  const ePos = [0.82, accY, -0.05];\n  bGroup.position.set(sPos[0], sPos[1], sPos[2]);\n  deskStage.add(bGroup);\n  kit.box(0.62, h - 0.01, 0.74, { color: bundleColors[i], edgeColor: '#1e293b', bottomAtZero: true, pos: [0, 0, 0], parent: bGroup });\n  kit.box(0.58, h * 0.76, 0.70, { color: '#fefae0', bottomAtZero: true, pos: [0.01, h * 0.12, 0], parent: bGroup });\n  kit.setOpacity(bGroup, 0);\n  bigBundles.push({ node: bGroup, start: sPos, end: ePos });\n  accY += h;\n}\n\n// 站立式厘米直尺（x=1.66，高度2.32代表0~30厘米）\nkit.box(0.24, 2.34, 0.06, { color: '#ffd166', edgeColor: '#b45309', bottomAtZero: true, pos: [1.66, 0.06, -0.05], parent: deskStage });\nfor (let cm = 0; cm <= 30; cm += 5) {\n  const tickY = 0.06 + (cm / 28) * 2.128;\n  kit.box(0.14, 0.02, 0.075, { color: '#1e293b', pos: [1.60, tickY, -0.05], parent: deskStage });\n}\n\n// 红色游标指针与激光水平对准线\nconst pointerPin = kit.box(0.32, 0.05, 0.12, { color: '#e63946', edgeColor: '#7f1d1d', pos: [1.62, 0.098, -0.05], parent: deskStage });\nconst alignBeam = kit.segment3D([1.14, 0.098, -0.05], [1.46, 0.098, -0.05], { radius: 0.016, color: '#ef4444', parent: deskStage });\nkit.setOpacity(alignBeam, 0);\n\n// 标注牌\nconst lbl1 = kit.label('1本(50张) ≈ 0.5厘米', [-1.45, 0.42, 0.25], { bg: '#e0f2fe', color: '#0369a1', border: '#38bdf8', scale: 0.78, parent: deskStage });\nconst lbl10 = kit.label('10本(500张) ≈ 5厘米', [-0.35, 0.78, 0.25], { bg: '#eef2ff', color: '#3730a3', border: '#6366f1', scale: 0.80, parent: deskStage });\nconst lbl56 = kit.label('56本(2800张) ≈ 28厘米', [0.82, 2.48, 0.25], { bg: '#fef2f2', color: '#b91c1c', border: '#ef4444', scale: 0.86, parent: deskStage });\nlbl10.setVisible(false);\nlbl56.setVisible(false);\n\nconst footCard = kit.card('2800张纸 ≈ 28厘米（280毫米）', {\n  width: 2.35,\n  depth: 0.42,\n  height: 0.05,\n  bg: '#fffbeb',\n  color: '#92400e',\n  border: '#f59e0b',\n  pos: [0.15, 0.04, 1.15],\n  parent: deskStage\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = stepIndex > 0 ? 1 : stepProgress;\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    // 第0步：第1本数学书滑入站位1，测量指针停在0.5厘米\n    const t0 = kit.ease(kit.window(p0, 0.08, 0.86));\n    kit.lerpVec(bookSingle, [-1.95, 0.06, 0.65], [-1.45, 0.06, -0.05], t0);\n    kit.setOpacity(bookSingle, kit.clamp(t0 * 3, 0, 1));\n\n    // 第1步：10本数学书错峰叠高成5厘米，指针升到5厘米\n    for (let i = 0; i < 10; i++) {\n      const ti = kit.ease(kit.window(p1, 0.04 + i * 0.05, 0.42 + i * 0.05));\n      kit.lerpVec(tenBooks[i].node, tenBooks[i].start, tenBooks[i].end, ti);\n      kit.setOpacity(tenBooks[i].node, kit.clamp(ti * 3, 0, 1));\n    }\n    const tPin1 = kit.ease(kit.window(p1, 0.15, 0.88));\n    lbl10.setVisible(p1 > 0.60);\n\n    // 第2步：5个10本捆 + 1个6本捆依次稳稳叠高成56本（2800张纸）\n    for (let i = 0; i < 6; i++) {\n      const ti = kit.ease(kit.window(p2, 0.05 + i * 0.09, 0.46 + i * 0.09));\n      kit.lerpVec(bigBundles[i].node, bigBundles[i].start, bigBundles[i].end, ti);\n      kit.setOpacity(bigBundles[i].node, kit.clamp(ti * 3, 0, 1));\n    }\n\n    // 第3步：指针从5厘米平稳滑升至28厘米刻度，拉出水平对准线\n    const tPin2 = kit.ease(kit.window(p3, 0.06, 0.86));\n    const pinY = 0.098 + tPin1 * (0.44 - 0.098) + tPin2 * (2.188 - 0.44);\n    pointerPin.position.y = pinY;\n\n    const beamX = kit.lerp(1.46, 1.14, tPin2);\n    alignBeam.setEndpoints([beamX, 2.188, -0.05], [1.46, 2.188, -0.05]);\n    kit.setOpacity(alignBeam, kit.clamp(tPin2 * 3, 0, 1));\n\n    lbl56.setVisible(p3 > 0.45 || p2 > 0.85);\n    footCard.setHighlight(stepIndex === 3);\n  }\n};",
+      "sceneDesignNote": "构建三站式课堂实测平台：左侧摆出1本数学书（约50张、厚约5毫米），中间10本数学书逐本错峰滑落叠成5厘米，右侧5捆10本加1捆6本共56本逐层叠成28厘米，配合立式厘米直尺与红色游标对准读数。",
+      "steps": [
+        {
+          "cameraPreset": "side_low",
+          "formula": "1本数学书（约50张）≈ 5毫米（0.5厘米）",
+          "narration": "先拿身边1本数学书来测量，大约50张纸，用尺子一量，厚度大约是5毫米，也就是0.5厘米。",
+          "title": "先测1本书的厚度"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "10本（约500张）：0.5 × 10 = 5（厘米）",
+          "narration": "把10本这样的数学书一本一本整齐叠起来，一共约500张纸，厚度就是10个0.5厘米，大约5厘米。",
+          "title": "再叠10本书看高度"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "56本 = 5个10本 + 6本 = 2800张",
+          "narration": "接着在右边叠出56本数学书：先叠5个10本，再放上6本，一共约有2800张纸。",
+          "title": "叠出56本书（2800张）"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "5 × 5 + 0.5 × 6 = 25 + 3 = 28（厘米）",
+          "narration": "红色指针顺着直尺升到顶端：5个10本厚25厘米，6本厚3厘米，合起来2800张纸大约厚28厘米（280毫米）。",
+          "title": "对照直尺算出总厚度"
+        }
+      ],
+      "summaryText": "按1本数学书（约50张纸）厚约5毫米（0.5厘米）估算，56本数学书（约2800张纸）大约厚28厘米（280毫米）。"
+    },
+    {
+      "equationLines": [
+        "1907年 延一井：81 米（8个十、1个一）；1967年 海1井：2441 米（2个千、4个百、4个十、1个一）；2023年 跃进3-3井：9432 米（9个千、4个百、3个十、2个一）",
+        "深度对比：81 < 2441 < 9432",
+        "加深变化：2441 - 81 = 2360（米）；9432 - 2441 = 6991（米）；9432 - 81 = 9351（米）"
+      ],
+      "fullAnswerText": "三口石油钻井的深度分别是：1907年的延一井81米（由8个十和1个一组成，是两位数）；1967年的海1井2441米（由2个千、4个百、4个十和1个一组成，是四位数）；2023年的跃进3-3井9432米（由9个千、4个百、3个十和2个一组成，接近一万米）。比较大小可得 81 < 2441 < 9432：从1907年到1967年加深了 2441－81＝2360（米），从1967年到2023年又加深了 9432－2441＝6991（米），百年间一共加深了 9432－81＝9351（米），体现出中国石油钻探深度越来越深、技术不断跨越。",
+      "id": "bsdb_2b_p049_01",
+      "sceneCode": "// 中国石油钻井深度变化立体地层剖面沙盘（地平面y=1.70，地下岩层y=0.10..1.70，万米比例尺）\nconst strataCabinet = new THREE.Group();\nroot.add(strataCabinet);\n\n// 地下四层地质岩层（总深度1.60对应10000米，1000米=0.16单位）\nconst rockSpecs = [\n  { y: 1.30, h: 0.40, color: '#e9c46a', edge: '#ca8a04' },\n  { y: 0.90, h: 0.40, color: '#f4a261', edge: '#c2410c' },\n  { y: 0.50, h: 0.40, color: '#8d99ae', edge: '#475569' },\n  { y: 0.10, h: 0.40, color: '#4a4e69', edge: '#1e1b4b' }\n];\nfor (let i = 0; i < rockSpecs.length; i++) {\n  kit.box(3.80, rockSpecs[i].h, 0.85, {\n    color: rockSpecs[i].color,\n    edgeColor: rockSpecs[i].edge,\n    opacity: 0.42,\n    bottomAtZero: true,\n    pos: [-0.15, rockSpecs[i].y, -0.15],\n    parent: strataCabinet\n  });\n}\n\n// 地面表层草地平台（y=1.70）\nkit.box(3.90, 0.08, 0.95, { color: '#95d5b2', edgeColor: '#40916c', bottomAtZero: true, pos: [-0.15, 1.70, -0.15], parent: strataCabinet });\n\n// 右侧深度刻度柱（0米 -> 5000米 -> 10000米）\nkit.rod(1.62, { radius: 0.02, color: '#1d3557', anchor: 'start', pos: [1.88, 0.10, -0.15], parent: strataCabinet });\nkit.label('0米(地面)', [2.15, 1.74, -0.15], { bg: '#ecfdf5', color: '#065f46', border: '#10b981', scale: 0.70, parent: strataCabinet });\nkit.label('5000米', [2.12, 0.92, -0.15], { bg: '#f1f5f9', color: '#334155', border: '#94a3b8', scale: 0.70, parent: strataCabinet });\nkit.label('10000米', [2.15, 0.14, -0.15], { bg: '#eef2ff', color: '#312e81', border: '#6366f1', scale: 0.70, parent: strataCabinet });\n\n// 三口钻井配置：x坐标与目标钻井深度（81m->0.04, 2441m->0.391, 9432m->1.509）\nconst wellConfigs = [\n  { x: -1.35, depth: 0.055, towerColor: '#e76f51', pipeColor: '#d97706', title: '1907 延一井\\n81米' },\n  { x: -0.15, depth: 0.391, towerColor: '#457b9d', pipeColor: '#0284c7', title: '1967 海1井\\n2441米' },\n  { x: 1.05, depth: 1.509, towerColor: '#e63946', pipeColor: '#dc2626', title: '2023 跃进3-3井\\n9432米' }\n];\n\nconst derricks = [];\nconst drillPipes = [];\nconst wellCards = [];\nconst drillTips = [];\n\nfor (let i = 0; i < 3; i++) {\n  const cfg = wellConfigs[i];\n  const dGroup = new THREE.Group();\n  dGroup.position.set(cfg.x, 1.78, 0.45);\n  strataCabinet.add(dGroup);\n  kit.cone(0.16, 0.44, { color: cfg.towerColor, edgeColor: '#1e293b', bottomAtZero: true, pos: [0, 0, 0], parent: dGroup });\n  kit.box(0.24, 0.05, 0.24, { color: '#334155', bottomAtZero: true, pos: [0, 0, 0], parent: dGroup });\n  kit.setOpacity(dGroup, 0);\n  derricks.push(dGroup);\n\n  const pipe = kit.segment3D([cfg.x, 1.70, -0.15], [cfg.x, 1.69, -0.15], { radius: 0.028, color: cfg.pipeColor, parent: strataCabinet });\n  kit.setOpacity(pipe, 0);\n  drillPipes.push(pipe);\n\n  const tip = kit.cone(0.055, 0.08, { color: '#fbbf24', edgeColor: '#92400e', pos: [cfg.x, 1.68, -0.15], rotation: [kit.deg(180), 0, 0], parent: strataCabinet });\n  kit.setOpacity(tip, 0);\n  drillTips.push(tip);\n\n  const card = kit.card(cfg.title, {\n    width: 1.06,\n    depth: 0.48,\n    height: 0.05,\n    bg: '#ffffff',\n    color: '#1e293b',\n    border: cfg.towerColor,\n    pos: [cfg.x, 0.04, 0.88],\n    parent: strataCabinet\n  });\n  kit.setOpacity(card, 0);\n  wellCards.push(card);\n}\n\n// 第3步趋势连线（连接三口井钻头终点，显示深度飞跃）\nconst trendLine12 = kit.segment3D([wellConfigs[0].x, 1.70 - wellConfigs[0].depth, -0.15], [wellConfigs[0].x, 1.70 - wellConfigs[0].depth, -0.15], { radius: 0.018, color: '#10b981', parent: strataCabinet });\nconst trendLine23 = kit.segment3D([wellConfigs[1].x, 1.70 - wellConfigs[1].depth, -0.15], [wellConfigs[1].x, 1.70 - wellConfigs[1].depth, -0.15], { radius: 0.018, color: '#10b981', parent: strataCabinet });\nkit.setOpacity(trendLine12, 0);\nkit.setOpacity(trendLine23, 0);\n\nconst diffLbl1 = kit.label('加深 2360米', [-0.75, 1.48, 0.22], { bg: '#ecfdf5', color: '#047857', border: '#10b981', scale: 0.72, parent: strataCabinet });\nconst diffLbl2 = kit.label('再加深 6991米', [0.45, 0.65, 0.22], { bg: '#fef2f2', color: '#b91c1c', border: '#ef4444', scale: 0.78, parent: strataCabinet });\nconst sumLbl = kit.label('百年共加深 9351米！', [-0.15, 0.22, 0.45], { bg: '#fffbeb', color: '#92400e', border: '#f59e0b', scale: 0.85, parent: strataCabinet });\ndiffLbl1.setVisible(false);\ndiffLbl2.setVisible(false);\nsumLbl.setVisible(false);\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = stepIndex > 0 ? 1 : stepProgress;\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    const stepP = [p0, p1, p2];\n    for (let i = 0; i < 3; i++) {\n      const cfg = wellConfigs[i];\n      const pi = stepP[i];\n      const tTower = kit.ease(kit.window(pi, 0.05, 0.42));\n      kit.lerpVec(derricks[i], [cfg.x, 1.78, 0.45], [cfg.x, 1.78, -0.15], tTower);\n      kit.setOpacity(derricks[i], kit.clamp(tTower * 3, 0, 1));\n\n      const tDrill = kit.ease(kit.window(pi, 0.30, 0.90));\n      const tipY = 1.70 - cfg.depth * tDrill;\n      drillPipes[i].setEndpoints([cfg.x, 1.70, -0.15], [cfg.x, Math.min(1.69, tipY), -0.15]);\n      kit.setOpacity(drillPipes[i], kit.clamp(tDrill * 4, 0, 1));\n      drillTips[i].position.y = tipY;\n      kit.setOpacity(drillTips[i], kit.clamp(tDrill * 4, 0, 1));\n\n      const tCard = kit.ease(kit.window(pi, 0.20, 0.76));\n      kit.lerpVec(wellCards[i], [cfg.x, 0.04, 0.88], [cfg.x, 0.04, 0.52], tCard);\n      kit.setOpacity(wellCards[i], kit.clamp(tCard * 3, 0, 1));\n      wellCards[i].setHighlight(stepIndex === i || stepIndex === 3);\n    }\n\n    // 第3步：连接三口井终点的递增趋势线，显示深度差值\n    const y0 = 1.70 - wellConfigs[0].depth;\n    const y1 = 1.70 - wellConfigs[1].depth;\n    const y2 = 1.70 - wellConfigs[2].depth;\n\n    const tT1 = kit.ease(kit.window(p3, 0.06, 0.46));\n    trendLine12.setEndpoints(\n      [wellConfigs[0].x, y0, -0.15],\n      [kit.lerp(wellConfigs[0].x, wellConfigs[1].x, tT1), kit.lerp(y0, y1, tT1), -0.15]\n    );\n    kit.setOpacity(trendLine12, kit.clamp(tT1 * 3, 0, 1));\n\n    const tT2 = kit.ease(kit.window(p3, 0.40, 0.88));\n    trendLine23.setEndpoints(\n      [wellConfigs[1].x, y1, -0.15],\n      [kit.lerp(wellConfigs[1].x, wellConfigs[2].x, tT2), kit.lerp(y1, y2, tT2), -0.15]\n    );\n    kit.setOpacity(trendLine23, kit.clamp(tT2 * 3, 0, 1));\n\n    diffLbl1.setVisible(p3 > 0.35);\n    diffLbl2.setVisible(p3 > 0.72);\n    sumLbl.setVisible(p3 > 0.82);\n  }\n};",
+      "sceneDesignNote": "制作透明四层地下岩石剖面沙盘，地表设于高处，三座油井钻塔依次滑入地面并缓慢向下钻探：1907年延一井停在浅层81米，1967年海1井钻至2441米，2023年跃进3-3井一路深钻至接近10000米刻度线的9432米，再用绿色趋势连线直观展现9351米的跨世纪加深变化。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1907年 延一井：81米（8个十和1个一）",
+          "narration": "1907年的延一井钻塔立在最左边，钻头只浅浅钻入表层81米，是两位数，由8个十和1个一组成。",
+          "title": "观察1907年延一井"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "1967年 海1井：2441米（2441 - 81 = 2360米）",
+          "narration": "到了1967年，海1井的钻头继续向下穿过黄土岩层，一直钻到2441米，比延一井深了整整2360米！",
+          "title": "对比1967年海1井"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "2023年 跃进3-3井：9432米（接近10000米）",
+          "narration": "2023年的跃进3-3井厉害多了！钻头一路向下穿透四层岩石，深达9432米，已经快接近右侧10000米刻度线了！",
+          "title": "深钻2023年跃进3-3井"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "81 < 2441 < 9432，共加深 9432 - 81 = 9351（米）",
+          "narration": "绿色趋势线连起三口井的深度：从81米到2441米再到9432米，一共加深了9351米，我国石油钻井越来越深啦！",
+          "title": "总结钻井深度的变化"
+        }
+      ],
+      "summaryText": "钻井深度越来越深（81米 < 2441米 < 9432米）：从1907年到1967年加深了2360米，到2023年一共加深了9351米，达到接近1万米的9432米。"
+    },
+    {
+      "equationLines": [
+        "示例 2441 = 2000 + 400 + 40 + 1（2个千、4个百、4个十、1个一）",
+        "新数 9432 = 9000 + 400 + 30 + 2",
+        "组成：千位9颗珠（9个千）、百位4颗珠（4个百）、十位3颗珠（3个十）、个位2颗珠（2个一），万位0颗珠"
+      ],
+      "fullAnswerText": "先看示例：2441＝2000＋400＋40＋1，计数器上万位没有珠子，千位有2颗、百位有4颗、十位有4颗、个位有1颗，表示2个千、4个百、4个十和1个一。\n再选跃进3-3井的深度9432说一说：9432＝9000＋400＋30＋2，计数器上万位没有珠子，千位有9颗珠子、百位有4颗珠子、十位有3颗珠子、个位有2颗珠子，表示9432是由9个千、4个百、3个十和2个一组成的。",
+      "id": "bsdb_2b_p049_02",
+      "sceneCode": "// 五档木质数位计数器（万、千、百、十、个）：先拨出2441并拆解，再平滑调珠变成9432\nconst fiveRodFrame = new THREE.Group();\nroot.add(fiveRodFrame);\n\n// 计数器木质底座与5根立柱\nkit.box(3.56, 0.18, 0.72, { color: '#e6ccb2', edgeColor: '#9c6644', bottomAtZero: true, pos: [0, 0, -0.35], parent: fiveRodFrame });\nconst rodX = [-1.32, -0.66, 0.00, 0.66, 1.32];\nconst placeNames = ['万位', '千位', '百位', '十位', '个位'];\nconst beadColors = ['#7209b7', '#e63946', '#f4a261', '#2a9d8f', '#457b9d'];\n\nfor (let c = 0; c < 5; c++) {\n  kit.rod(1.38, { radius: 0.024, color: '#7f5539', anchor: 'start', pos: [rodX[c], 0.18, -0.35], parent: fiveRodFrame });\n  kit.label(placeNames[c], [rodX[c], 1.72, -0.35], { bg: '#fff8eb', color: '#7c2d12', border: beadColors[c], scale: 0.80, parent: fiveRodFrame });\n}\n\n// 预建各档珠子（千位9颗、百位4颗、十位4颗、个位2颗）\nconst rodBeadCounts = [0, 9, 4, 4, 2];\nconst beadColumns = [[], [], [], [], []];\nfor (let c = 0; c < 5; c++) {\n  for (let b = 0; b < rodBeadCounts[c]; b++) {\n    const restY = 0.24 + b * 0.115;\n    const hoverY = 1.48;\n    const bead = kit.cylinder(0.115, 0.115, 0.095, {\n      color: beadColors[c],\n      edgeColor: '#1e293b',\n      bottomAtZero: true,\n      pos: [rodX[c], hoverY, -0.35],\n      parent: fiveRodFrame\n    });\n    kit.setOpacity(bead, 0);\n    beadColumns[c].push({ node: bead, hoverY, restY });\n  }\n}\n\n// 前排分解算式卡片（千、百、十、个四张分解卡 + 总结横幅卡）\nconst partCards = [];\nconst initTexts = ['2000\\n(2个千)', '400\\n(4个百)', '40\\n(4个十)', '1\\n(1个一)'];\nfor (let i = 0; i < 4; i++) {\n  const card = kit.card(initTexts[i], {\n    width: 0.62,\n    depth: 0.44,\n    height: 0.05,\n    bg: '#ffffff',\n    color: '#1e293b',\n    border: beadColors[i + 1],\n    pos: [rodX[i + 1], 0.04, 0.45],\n    parent: fiveRodFrame\n  });\n  kit.setOpacity(card, 0);\n  partCards.push(card);\n}\n\nconst mainRibbon = kit.card('2441 = 2000 + 400 + 40 + 1', {\n  width: 2.65,\n  depth: 0.46,\n  height: 0.06,\n  bg: '#fffbeb',\n  color: '#9a3412',\n  border: '#f59e0b',\n  pos: [0.33, 0.04, 1.15],\n  parent: fiveRodFrame\n});\n\nlet curMode = '2441';\n\nfunction setBeadState(beadObj, factor) {\n  beadObj.node.position.y = kit.lerp(beadObj.hoverY, beadObj.restY, factor);\n  kit.setOpacity(beadObj.node, kit.clamp(factor * 2.5, 0, 1));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = stepIndex > 0 ? 1 : stepProgress;\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    // 第0步：拨出示例数 2441（千2, 百4, 十4, 个1）\n    const baseCounts = [0, 2, 4, 4, 1];\n    let seq = 0;\n    for (let c = 1; c < 5; c++) {\n      for (let b = 0; b < baseCounts[c]; b++) {\n        const tDrop = kit.ease(kit.window(p0, 0.04 + seq * 0.06, 0.34 + seq * 0.06));\n        setBeadState(beadColumns[c][b], tDrop);\n        seq++;\n      }\n    }\n\n    // 第1步：前排分解卡片平滑前移并依次点亮 2000 + 400 + 40 + 1\n    for (let i = 0; i < 4; i++) {\n      const tCard = kit.ease(kit.window(p1, 0.06 + i * 0.10, 0.56 + i * 0.10));\n      kit.lerpVec(partCards[i], [rodX[i + 1], 0.04, 0.45], [rodX[i + 1], 0.04, 0.58], tCard);\n      kit.setOpacity(partCards[i], kit.clamp(tCard * 3, 0, 1));\n      partCards[i].setHighlight(stepIndex === 1 && p1 > 0.25 + i * 0.14);\n    }\n\n    // 第2步：从 2441 平滑调珠变成 9432（千位+7颗到9，十位取走1颗到3，个位+1颗到2）\n    for (let b = 2; b < 9; b++) {\n      const idx = b - 2;\n      const tAdd = kit.ease(kit.window(p2, 0.06 + idx * 0.05, 0.42 + idx * 0.05));\n      setBeadState(beadColumns[1][b], tAdd);\n    }\n    const tRemoveTen = kit.ease(kit.window(p2, 0.36, 0.78));\n    setBeadState(beadColumns[3][3], 1 - tRemoveTen);\n\n    const tAddOne = kit.ease(kit.window(p2, 0.48, 0.90));\n    setBeadState(beadColumns[4][1], tAddOne);\n\n    // 同步切换卡片文本为 9432 的分解\n    const nextMode = (stepIndex >= 2 && p2 > 0.55) || stepIndex > 2 ? '9432' : '2441';\n    if (nextMode !== curMode) {\n      curMode = nextMode;\n      if (nextMode === '9432') {\n        partCards[0].setText('9000\\n(9个千)');\n        partCards[1].setText('400\\n(4个百)');\n        partCards[2].setText('30\\n(3个十)');\n        partCards[3].setText('2\\n(2个一)');\n        mainRibbon.setText('9432 = 9000 + 400 + 30 + 2');\n      } else {\n        partCards[0].setText('2000\\n(2个千)');\n        partCards[1].setText('400\\n(4个百)');\n        partCards[2].setText('40\\n(4个十)');\n        partCards[3].setText('1\\n(1个一)');\n        mainRibbon.setText('2441 = 2000 + 400 + 40 + 1');\n      }\n    }\n\n    // 第3步：总结 9432 的数位组成，前排卡片齐亮呼应\n    const tSum = kit.ease(kit.window(p3, 0.08, 0.85));\n    const cardElevate = Math.sin(tSum * Math.PI) * 0.07;\n    if (stepIndex === 3) {\n      for (let i = 0; i < 4; i++) {\n        partCards[i].position.y = 0.04 + cardElevate;\n        partCards[i].setHighlight(true);\n      }\n    }\n    mainRibbon.setHighlight(stepIndex === 3);\n  }\n};",
+      "sceneDesignNote": "打造五档木质数位计数器（万、千、百、十、个）与前排数位分解卡片阵：先让珠子错峰滑落拨出示例数2441并点亮2000＋400＋40＋1，再原地调珠（千位加7颗、十位取走1颗、个位加1颗）平滑变成新数9432，直观展示9个千、4个百、3个十和2个一。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2441：千位2颗、百位4颗、十位4颗、个位1颗",
+          "narration": "先来看示例数2441：万位空着没有珠子，千位落2颗、百位落4颗、十位落4颗、个位落1颗珠子。",
+          "title": "拨出示例数2441"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "2441 = 2000 + 400 + 40 + 1",
+          "narration": "前排卡片依次点亮：2441里面有2个千、4个百、4个十和1个一，合起来就是2000加400加40加1。",
+          "title": "拆解2441的组成"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9432：千位9颗、百位4颗、十位3颗、个位2颗",
+          "narration": "再找一个数9432来拨一拨：千位再加7颗变成9颗，百位不变还是4颗，十位取走1颗变成3颗，个位再加1颗变成2颗！",
+          "title": "调珠拨出新数9432"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "9432 = 9000 + 400 + 30 + 2",
+          "narration": "所以9432由9个千、4个百、3个十和2个一组成，写成连加算式就是9000加400加30加2。",
+          "title": "说出9432的组成"
+        }
+      ],
+      "summaryText": "示例 2441＝2000＋400＋40＋1（2个千、4个百、4个十、1个一）；再找数 9432＝9000＋400＋30＋2（9个千、4个百、3个十、2个一，万位0颗珠）。"
+    }
+  ]
+}

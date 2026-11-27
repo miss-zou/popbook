@@ -1,0 +1,273 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  pickPreferredChineseVoice,
+  readSavedTtsVoice,
+  TTS_VOICE_OPTIONS,
+  ttsClient,
+  TtsPlaybackStatus,
+} from './ttsClient';
+
+describe('ttsClient — 全局单例高响应语音播放器与降级兜底测试', () => {
+  const origFetch = globalThis.fetch;
+  const origAudio = globalThis.Audio;
+  const origURL = globalThis.URL;
+
+  beforeEach(() => {
+    ttsClient._resetForTests();
+  });
+
+  afterEach(() => {
+    ttsClient._resetForTests();
+    globalThis.fetch = origFetch;
+    globalThis.Audio = origAudio;
+    globalThis.URL = origURL;
+    vi.restoreAllMocks();
+  });
+
+  it('默认音色为最温柔的 xiaohe（🌸 小何），并暴露三款超拟人温度老师音色胶囊', () => {
+    expect(readSavedTtsVoice()).toBe('xiaohe');
+    expect(TTS_VOICE_OPTIONS.map((o) => o.id)).toEqual(['xiaohe', 'xiaoxiao', 'yunxi']);
+    expect(TTS_VOICE_OPTIONS.map((o) => o.label)).toEqual(['🌸 小何', '✨ Vivi', '🌟 逸辰']);
+  });
+
+  it('pickPreferredChineseVoice 优先挑选 Xiaoyi / Xiaoxiao / Yunxi / Natural / Enhanced 中文音色', () => {
+    const mockVoices = [
+      { name: 'Alex', lang: 'en-US', localService: true, default: false, voiceURI: 'alex' },
+      { name: 'Sin-ji', lang: 'zh-HK', localService: true, default: false, voiceURI: 'sinji' },
+      {
+        name: 'Ting-Ting',
+        lang: 'zh-CN',
+        localService: true,
+        default: true,
+        voiceURI: 'tingting',
+      },
+      {
+        name: 'Microsoft Xiaoyi Online (Natural) - Chinese (Mainland)',
+        lang: 'zh-CN',
+        localService: false,
+        default: false,
+        voiceURI: 'xiaoyi',
+      },
+      {
+        name: 'Microsoft Xiaoxiao Online (Natural) - Chinese (Mainland)',
+        lang: 'zh-CN',
+        localService: false,
+        default: false,
+        voiceURI: 'xiaoxiao',
+      },
+      {
+        name: 'Microsoft Yunxi Online (Natural) - Chinese (Mainland)',
+        lang: 'zh-CN',
+        localService: false,
+        default: false,
+        voiceURI: 'yunxi',
+      },
+    ] as SpeechSynthesisVoice[];
+
+    expect(pickPreferredChineseVoice(mockVoices, 'xiaohe')?.voiceURI).toBe('xiaoyi');
+    expect(pickPreferredChineseVoice(mockVoices, 'xiaoxiao')?.voiceURI).toBe('xiaoxiao');
+    expect(pickPreferredChineseVoice(mockVoices, 'yunxi')?.voiceURI).toBe('yunxi');
+  });
+
+  it('prefetch 与 speak 共享内存 Blob 缓存，支持实时变速不变调，且切步绝不串音', async () => {
+    let playCount = 0;
+    let pauseCount = 0;
+
+    class MockAudio {
+      public src = '';
+      public preload = 'auto';
+      public currentTime = 0;
+      public playbackRate = 1;
+      public defaultPlaybackRate = 1;
+      public preservesPitch = false;
+      public paused = true;
+      public onended: (() => void) | null = null;
+      public onerror: (() => void) | null = null;
+      public onloadedmetadata: (() => void) | null = null;
+
+      constructor() {
+        createdAudios.push(this);
+      }
+
+      play() {
+        this.paused = false;
+        playCount += 1;
+        return Promise.resolve();
+      }
+
+      pause() {
+        this.paused = true;
+        pauseCount += 1;
+      }
+    }
+
+    const createdAudios: MockAudio[] = [];
+
+    const fetchMock = vi.fn().mockImplementation(async () => {
+      const payload = new Uint8Array(512).fill(1);
+      return new Response(payload, {
+        status: 200,
+        headers: { 'Content-Type': 'audio/mpeg' },
+      });
+    });
+
+    globalThis.Audio = MockAudio as unknown as typeof Audio;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:mock-tts-audio');
+    globalThis.URL.revokeObjectURL = vi.fn();
+
+    // 1. Prefetch raw math sentence -> fetches cleaned spoken text once
+    await ttsClient.prefetch('70x + 50x = 840', 'xiaoxiao');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const requestedUrl = String(fetchMock.mock.calls[0][0]);
+    expect(decodeURIComponent(requestedUrl)).toContain('70 x 加 50 x 等于 840');
+
+    // 2. Speak same sentence at 0.75x -> hits memory Blob cache (0 new network fetches!)
+    let firstEnded = false;
+    ttsClient.speak('70x + 50x = 840', {
+      voice: 'xiaoxiao',
+      rate: 0.75,
+      onEnd: () => {
+        firstEnded = true;
+      },
+    });
+
+    await new Promise((r) => setTimeout(r, 15));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(playCount).toBe(1);
+    const singletonAudio = createdAudios[0];
+    expect(singletonAudio).toBeDefined();
+    expect(singletonAudio.playbackRate).toBe(0.75);
+    expect(singletonAudio.preservesPitch).toBe(true);
+
+    // 3. Real-time speed switch to 1.25x mid-playback updates playbackRate immediately
+    ttsClient.setRate(1.25);
+    expect(singletonAudio.playbackRate).toBe(1.25);
+    expect(singletonAudio.preservesPitch).toBe(true);
+
+    // 4. Calling speak() for next step immediately stops previous sentence & never fires stale onEnd
+    let secondEnded = false;
+    ttsClient.speak('x = 7', {
+      voice: 'xiaoxiao',
+      rate: 1.25,
+      onEnd: () => {
+        secondEnded = true;
+      },
+    });
+    expect(pauseCount).toBeGreaterThanOrEqual(1);
+    expect(firstEnded).toBe(false);
+
+    await new Promise((r) => setTimeout(r, 15));
+    singletonAudio.onended?.();
+    expect(firstEnded).toBe(false);
+    expect(secondEnded).toBe(true);
+  });
+
+  it('当 /api/tts 离线报错且无 Web Speech 时，立即安全回调 onEnd 绝不卡死动画时间轴', async () => {
+    class MockAudio {
+      public src = '';
+      public paused = true;
+      play() {
+        return Promise.resolve();
+      }
+      pause() {}
+    }
+
+    globalThis.Audio = MockAudio as unknown as typeof Audio;
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error('Network offline'));
+
+    let ended = false;
+    ttsClient.speak('1号面 ⇔ 5号面', {
+      voice: 'yunxi',
+      rate: 1,
+      onEnd: () => {
+        ended = true;
+      },
+    });
+
+    await new Promise((r) => setTimeout(r, 30));
+    expect(ended).toBe(true);
+    expect(ttsClient.getStatus()).toBe('idle');
+  });
+
+  it('暴露 subscribe / getStatus 状态流（idle -> loading -> playing -> idle）供顶栏实时微反馈', async () => {
+    const observed: TtsPlaybackStatus[] = [];
+    const unsubscribe = ttsClient.subscribe((st) => observed.push(st));
+
+    let currentAudio: { onended: (() => void) | null } | null = null;
+    class MockAudio {
+      public src = '';
+      public preload = 'auto';
+      public currentTime = 0;
+      public playbackRate = 1;
+      public defaultPlaybackRate = 1;
+      public preservesPitch = false;
+      public paused = true;
+      public onended: (() => void) | null = null;
+      public onerror: (() => void) | null = null;
+      public onloadedmetadata: (() => void) | null = null;
+      constructor() {
+        currentAudio = this;
+      }
+      play() {
+        this.paused = false;
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+      }
+    }
+
+    globalThis.Audio = MockAudio as unknown as typeof Audio;
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:cold-start-mp3');
+    globalThis.fetch = vi.fn().mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 15));
+      return new Response(new Uint8Array(512).fill(1), {
+        status: 200,
+        headers: { 'Content-Type': 'audio/mpeg' },
+      });
+    });
+
+    expect(ttsClient.getStatus()).toBe('idle');
+    ttsClient.speak('第 2｜3 列之间', { voice: 'xiaoxiao', rate: 1 });
+    // Cold-start synthesis immediately enters 'loading'
+    expect(ttsClient.getStatus()).toBe('loading');
+
+    await new Promise((r) => setTimeout(r, 30));
+    expect(ttsClient.getStatus()).toBe('playing');
+
+    (currentAudio as { onended: (() => void) | null } | null)?.onended?.();
+    expect(ttsClient.getStatus()).toBe('idle');
+    expect(observed).toEqual(['loading', 'playing', 'idle']);
+    unsubscribe();
+  });
+
+  it('unlockAudio 在首次用户手势时静默解锁移动端 iOS Safari / 微信 WebView Audio 且仅执行一次', async () => {
+    let playCalls = 0;
+    class UnlockMockAudio {
+      public src = '';
+      public preload = 'auto';
+      public currentTime = 0;
+      public muted = false;
+      public paused = true;
+      removeAttribute(attr: string) {
+        if (attr === 'src') this.src = '';
+      }
+      play() {
+        playCalls += 1;
+        this.paused = false;
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+      }
+    }
+
+    globalThis.Audio = UnlockMockAudio as unknown as typeof Audio;
+    ttsClient.unlockAudio();
+    ttsClient.unlockAudio();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(playCalls).toBe(1);
+    expect(ttsClient.getStatus()).toBe('idle');
+  });
+});

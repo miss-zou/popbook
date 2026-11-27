@@ -1,0 +1,160 @@
+{
+  "bookId": "1B",
+  "scenes": [
+    {
+      "id": "bsdb_1b_p077_02",
+      "sceneCode": "const studioDesk = kit.box(4.7, 0.04, 3.2, { color: '#f3ead8', edgeColor: '#d4c3a3', bottomAtZero: true, pos: [0, 0, 0] });\nconst paletteBoard = kit.box(1.12, 0.07, 2.55, { color: '#e6ccb2', edgeColor: '#b08968', bottomAtZero: true, pos: [-1.62, 0.04, 0] });\nconst canvasBoard = kit.box(3.05, 0.06, 2.55, { color: '#fffdf7', edgeColor: '#adb5bd', bottomAtZero: true, pos: [0.68, 0.04, 0] });\nconst dividerLine = kit.box(0.04, 0.07, 2.32, { color: '#dee2e6', bottomAtZero: true, pos: [0.68, 0.04, 0] });\n\nconst ruleSpecs = [\n  { z: -0.86, color: '#e63946', shape: 'tri', text: '红 = 三角形' },\n  { z: -0.29, color: '#2a9d8f', shape: 'cir', text: '绿 = 圆形' },\n  { z: 0.28, color: '#3a86ff', shape: 'rec', text: '蓝 = 长方形' },\n  { z: 0.85, color: '#ffbe0b', shape: 'sqr', text: '黄 = 正方形' }\n];\nconst ruleTokens = [];\nconst ruleBadges = [];\nfor (let i = 0; i < ruleSpecs.length; i++) {\n  const sp = ruleSpecs[i];\n  const holder = new THREE.Group();\n  holder.position.set(-1.72, 0.12, sp.z);\n  root.add(holder);\n  if (sp.shape === 'tri') {\n    kit.polygon3D([[-0.18, 0.14], [0.18, 0.14], [0, -0.18]], { depth: 0.05, color: sp.color, edgeColor: '#7f1d1d', parent: holder });\n  } else if (sp.shape === 'cir') {\n    kit.cylinder(0.16, 0.16, 0.05, { color: sp.color, edgeColor: '#115e59', pos: [0, 0.025, 0], parent: holder });\n  } else if (sp.shape === 'rec') {\n    kit.box(0.38, 0.05, 0.20, { color: sp.color, edgeColor: '#1d4ed8', bottomAtZero: true, parent: holder });\n  } else {\n    kit.box(0.26, 0.05, 0.26, { color: sp.color, edgeColor: '#b45309', bottomAtZero: true, parent: holder });\n  }\n  ruleTokens.push(holder);\n  ruleBadges.push(kit.label(sp.text, [-1.25, 0.22, sp.z], { bg: '#ffffff', color: '#2b2d42', border: sp.color, scale: 0.82 }));\n}\n\nkit.box(1.32, 0.02, 0.26, { color: '#caf0f8', bottomAtZero: true, pos: [-0.08, 0.10, 0.96] });\nkit.box(1.32, 0.02, 0.22, { color: '#e9ecef', bottomAtZero: true, pos: [1.42, 0.10, 0.98] });\nkit.label('轮船图', [-0.08, 0.18, -1.08], { bg: '#edf2fb', color: '#1d3557', scale: 0.85 });\nkit.label('火箭图', [1.42, 0.18, -1.08], { bg: '#edf2fb', color: '#1d3557', scale: 0.85 });\n\nconst paintedTiles = { tri: [], cir: [], rec: [], sqr: [] };\nconst makeTilePair = (cat, paintColor, builder) => {\n  const blankObj = builder('#f8f4e8', '#8d99ae', 0.11);\n  const colorObj = builder(paintColor, '#2b2d42', 0.13);\n  kit.setOpacity(colorObj, 0);\n  paintedTiles[cat].push({ obj: colorObj, targetPos: colorObj.position.clone(), x: blankObj.position.x, z: blankObj.position.z });\n};\n\nmakeTilePair('tri', '#e63946', (col, ed, y) => kit.polygon3D([[-0.42, -0.05], [0.16, -0.05], [-0.14, -0.78]], { depth: 0.03, color: col, edgeColor: ed, pos: [-0.08, y, 0] }));\nmakeTilePair('tri', '#e63946', (col, ed, y) => kit.polygon3D([[0.20, -0.05], [0.50, -0.05], [0.20, -0.52]], { depth: 0.03, color: col, edgeColor: ed, pos: [-0.08, y, 0] }));\nmakeTilePair('tri', '#e63946', (col, ed, y) => kit.polygon3D([[-0.24, -0.45], [0.24, -0.45], [0, -0.92]], { depth: 0.03, color: col, edgeColor: ed, pos: [1.42, y, 0] }));\nmakeTilePair('tri', '#e63946', (col, ed, y) => kit.polygon3D([[-0.48, 0.45], [-0.24, 0.45], [-0.24, 0.08]], { depth: 0.03, color: col, edgeColor: ed, pos: [1.42, y, 0] }));\nmakeTilePair('tri', '#e63946', (col, ed, y) => kit.polygon3D([[0.24, 0.45], [0.48, 0.45], [0.24, 0.08]], { depth: 0.03, color: col, edgeColor: ed, pos: [1.42, y, 0] }));\n\nmakeTilePair('cir', '#2a9d8f', (col, ed, y) => kit.cylinder(0.095, 0.095, 0.03, { color: col, edgeColor: ed, pos: [-0.34, y + 0.02, 0.50] }));\nmakeTilePair('cir', '#2a9d8f', (col, ed, y) => kit.cylinder(0.095, 0.095, 0.03, { color: col, edgeColor: ed, pos: [0.18, y + 0.02, 0.50] }));\nmakeTilePair('cir', '#2a9d8f', (col, ed, y) => kit.cylinder(0.115, 0.115, 0.03, { color: col, edgeColor: ed, pos: [1.42, y + 0.02, -0.20] }));\n\nmakeTilePair('rec', '#3a86ff', (col, ed, y) => kit.box(1.06, 0.03, 0.34, { color: col, edgeColor: ed, bottomAtZero: true, pos: [-0.08, y, 0.50] }));\nmakeTilePair('rec', '#3a86ff', (col, ed, y) => kit.box(0.48, 0.03, 0.84, { color: col, edgeColor: ed, bottomAtZero: true, pos: [1.42, y, 0.02] }));\n\nmakeTilePair('sqr', '#ffbe0b', (col, ed, y) => kit.box(0.30, 0.03, 0.30, { color: col, edgeColor: ed, bottomAtZero: true, pos: [-0.08, y, 0.14] }));\nmakeTilePair('sqr', '#ffbe0b', (col, ed, y) => kit.box(0.22, 0.03, 0.22, { color: col, edgeColor: ed, bottomAtZero: true, pos: [1.42, y + 0.02, 0.18] }));\n\nconst brush = new THREE.Group();\nkit.cylinder(0.035, 0.045, 0.52, { color: '#d4a373', pos: [0, 0.36, 0], parent: brush });\nkit.cone(0.055, 0.16, { color: '#e63946', rotation: [Math.PI, 0, 0], pos: [0, 0.08, 0], parent: brush });\nbrush.position.set(-1.72, 0.3, -0.86);\nroot.add(brush);\n\nconst revealGroup = (list, prog) => {\n  for (let i = 0; i < list.length; i++) {\n    const start = i / list.length;\n    const end = (i + 1) / list.length;\n    const localT = kit.ease(kit.window(prog, start, end));\n    kit.setOpacity(list[i].obj, localT);\n    list[i].obj.scale.setScalar(kit.lerp(0.6, 1.0, localT));\n  }\n};\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const p = kit.clamp(stepProgress, 0, 1);\n    for (let i = 0; i < ruleTokens.length; i++) {\n      ruleTokens[i].position.y = 0.12 + (stepIndex === 0 ? Math.max(0, Math.sin(elapsedSec * 4 - i * 1.1)) * 0.06 : 0);\n    }\n    if (stepIndex === 0) {\n      ['tri', 'cir', 'rec', 'sqr'].forEach((k) => revealGroup(paintedTiles[k], 0));\n      const idx = Math.min(3, Math.floor(p * 4));\n      brush.position.set(-1.72, 0.34 + Math.sin(elapsedSec * 5) * 0.05, ruleSpecs[idx].z);\n    } else if (stepIndex === 1) {\n      const tTri = kit.window(p, 0, 0.55);\n      const tCir = kit.window(p, 0.55, 1);\n      revealGroup(paintedTiles.tri, tTri);\n      revealGroup(paintedTiles.cir, tCir);\n      revealGroup(paintedTiles.rec, 0);\n      revealGroup(paintedTiles.sqr, 0);\n      const activeList = p < 0.55 ? paintedTiles.tri : paintedTiles.cir;\n      const subP = p < 0.55 ? tTri : tCir;\n      const idx = Math.min(activeList.length - 1, Math.floor(subP * activeList.length));\n      const tx = idx < 2 && p < 0.55 ? -0.1 : (idx >= 2 && p < 0.55 ? 1.42 : activeList[idx].x);\n      const tz = p < 0.55 ? (idx < 2 ? -0.35 : -0.25) : activeList[idx].z;\n      brush.position.set(tx, 0.25 + Math.abs(Math.sin(elapsedSec * 7)) * 0.08, tz);\n    } else if (stepIndex === 2) {\n      revealGroup(paintedTiles.tri, 1);\n      revealGroup(paintedTiles.cir, 1);\n      const tRec = kit.window(p, 0, 0.5);\n      const tSqr = kit.window(p, 0.5, 1);\n      revealGroup(paintedTiles.rec, tRec);\n      revealGroup(paintedTiles.sqr, tSqr);\n      const bx = p < 0.5 ? (tRec < 0.5 ? -0.08 : 1.42) : (tSqr < 0.5 ? -0.08 : 1.42);\n      const bz = p < 0.5 ? (tRec < 0.5 ? 0.5 : 0.02) : 0.16;\n      brush.position.set(bx, 0.25 + Math.abs(Math.sin(elapsedSec * 7)) * 0.08, bz);\n    } else {\n      ['tri', 'cir', 'rec', 'sqr'].forEach((k) => revealGroup(paintedTiles[k], 1));\n      brush.position.set(-1.72, 0.28 + Math.sin(elapsedSec * 3) * 0.04, 0.85);\n    }\n  }\n};",
+      "sceneDesignNote": "搭建左右分区绘本画板舞台：左侧调色托盘立着红三角形、绿圆形、蓝长方形、黄正方形四个 3D 规则标本；右侧画板展示轮船与火箭线稿积木，随着 3D 画笔移动，按颜色规则逐层上色点亮。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "红=三角形｜绿=圆形｜蓝=长方形｜黄=正方形",
+          "narration": "先看左边的涂色规则牌：三角形涂红色，圆形涂绿色，长方形涂蓝色，正方形涂黄色！",
+          "title": "看清左侧颜色规则"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "船帆+火箭头尾=红△｜舷窗=绿○",
+          "narration": "拿起画笔，先把轮船船帆和火箭头尾翼的三角形涂红，再把圆圆的舷窗涂绿。",
+          "title": "先涂红三角与绿圆形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "船身+箭身=蓝▭｜方窗=黄□",
+          "narration": "接着把长长的船身和火箭机身长方形涂成蓝色，再把四四方方的正方形小窗涂成黄色！",
+          "title": "再涂蓝长方与黄正方形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "轮船与火箭全部按规则涂色完成",
+          "narration": "检查一遍：三角形红、圆形绿、长方形蓝、正方形黄，轮船和火箭都涂对啦！",
+          "title": "核对全图完成检查"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p077_03",
+      "sceneCode": "const playMat = kit.box(4.5, 0.04, 3.1, { color: '#d8f3dc', edgeColor: '#95d5b2', bottomAtZero: true, pos: [0, 0, 0] });\nconst asphaltRoad = kit.box(4.2, 0.05, 0.78, { color: '#495057', edgeColor: '#343a40', bottomAtZero: true, pos: [0, 0.02, 0.28] });\nfor (let k = -3; k <= 3; k++) {\n  kit.box(0.32, 0.01, 0.06, { color: '#f8f9fa', bottomAtZero: true, pos: [k * 0.56, 0.07, 0.28] });\n}\nkit.prop('tree', { scale: 0.72, pos: [-1.85, 0.04, -1.12] });\nkit.prop('tree', { scale: 0.65, pos: [1.85, 0.04, -1.08] });\nkit.prop('flower', { color: '#ff70a6', scale: 0.7, pos: [-1.55, 0.04, -0.78] });\nkit.prop('flower', { color: '#ffd166', scale: 0.7, pos: [1.60, 0.04, -0.76] });\n\nconst truckGroup = new THREE.Group();\ntruckGroup.position.set(-0.08, 0.07, -0.18);\nroot.add(truckGroup);\n\nconst cargoBox = kit.box(1.26, 0.04, 0.78, { color: '#4ea8de', edgeColor: '#1d3557', bottomAtZero: true, pos: [-0.62, 0, -0.22], parent: truckGroup });\nconst chassisBar = kit.box(2.02, 0.04, 0.18, { color: '#577590', edgeColor: '#2b2d42', bottomAtZero: true, pos: [-0.20, 0, 0.26], parent: truckGroup });\nconst cabBody = kit.box(0.58, 0.04, 0.58, { color: '#ffd166', edgeColor: '#b5830d', bottomAtZero: true, pos: [0.34, 0, -0.12], parent: truckGroup });\nconst cabWindow = kit.box(0.28, 0.03, 0.28, { color: '#a8dadc', edgeColor: '#457b9d', bottomAtZero: true, pos: [0.35, 0.04, -0.15], parent: truckGroup });\n\nconst frontSlope = kit.polygon3D([[0.63, -0.41], [0.95, 0.17], [0.63, 0.17]], { depth: 0.04, color: '#ef476f', edgeColor: '#9b2226', pos: [0, 0.02, 0], parent: truckGroup });\nconst rearSlope = kit.polygon3D([[-1.25, -0.61], [-1.25, -0.18], [-1.56, -0.18]], { depth: 0.04, color: '#ef476f', edgeColor: '#9b2226', pos: [0, 0.02, 0], parent: truckGroup });\n\nconst wheelPositions = [[-0.96, 0.02, 0.44], [-0.34, 0.02, 0.44], [0.44, 0.02, 0.44]];\nconst wheels = wheelPositions.map((wp) => {\n  const wg = new THREE.Group();\n  wg.position.set(wp[0], wp[1], wp[2]);\n  kit.cylinder(0.19, 0.19, 0.04, { color: '#2b2d42', edgeColor: '#111111', bottomAtZero: true, parent: wg });\n  kit.cylinder(0.08, 0.08, 0.05, { color: '#edf2f4', bottomAtZero: true, pos: [0, 0.01, 0], parent: wg });\n  truckGroup.add(wg);\n  return wg;\n});\n\nconst ringSqr1 = kit.ring(0.26, 0.32, 0.03, { color: '#ff9f1c', pos: [0.26, 0.14, -0.30] });\nconst ringSqr2 = kit.ring(0.14, 0.19, 0.03, { color: '#ff9f1c', pos: [0.27, 0.16, -0.33] });\nconst ringRec1 = kit.ring(0.42, 0.48, 0.03, { color: '#3a86ff', pos: [-0.70, 0.14, -0.40] });\nconst ringRec2 = kit.ring(0.18, 0.24, 0.03, { color: '#3a86ff', pos: [-0.28, 0.14, 0.08] });\nconst ringTri1 = kit.ring(0.18, 0.24, 0.03, { color: '#ef476f', pos: [0.66, 0.14, -0.22] });\nconst ringTri2 = kit.ring(0.18, 0.24, 0.03, { color: '#ef476f', pos: [-1.42, 0.14, -0.48] });\nconst ringCir = wheelPositions.map((wp) => kit.ring(0.19, 0.24, 0.03, { color: '#2ec4b6', pos: [wp[0] - 0.08, 0.14, wp[2] - 0.18] }));\n\nconst cardSqr = kit.card('□ 正方形: ?', { width: 0.96, depth: 0.44, bg: '#fff8e1', color: '#2b2d42', border: '#ffbe0b', pos: [-1.56, 0.05, 1.18] });\nconst cardRec = kit.card('▭ 长方形: ?', { width: 0.96, depth: 0.44, bg: '#edf6ff', color: '#2b2d42', border: '#3a86ff', pos: [-0.52, 0.05, 1.18] });\nconst cardTri = kit.card('△ 三角形: ?', { width: 0.96, depth: 0.44, bg: '#ffeef2', color: '#2b2d42', border: '#ef476f', pos: [0.52, 0.05, 1.18] });\nconst cardCir = kit.card('○ 圆形: ?', { width: 0.96, depth: 0.44, bg: '#e6fcf5', color: '#2b2d42', border: '#2ec4b6', pos: [1.56, 0.05, 1.18] });\n\nconst showMarker = (ring, on, t) => {\n  kit.setOpacity(ring, on ? 1 : 0);\n  ring.position.y = on ? 0.14 + Math.sin(t * 5) * 0.03 : 0.35;\n};\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const p = kit.clamp(stepProgress, 0, 1);\n    showMarker(ringSqr1, stepIndex === 1 || stepIndex === 3, elapsedSec);\n    showMarker(ringSqr2, (stepIndex === 1 && p > 0.35) || stepIndex === 3, elapsedSec);\n    showMarker(ringRec1, (stepIndex === 1 && p > 0.65) || stepIndex === 3, elapsedSec);\n    showMarker(ringRec2, (stepIndex === 1 && p > 0.85) || stepIndex === 3, elapsedSec);\n    showMarker(ringTri1, stepIndex === 2 || stepIndex === 3, elapsedSec);\n    showMarker(ringTri2, (stepIndex === 2 && p > 0.5) || stepIndex === 3, elapsedSec);\n    ringCir.forEach((rc, idx) => showMarker(rc, stepIndex === 3 && p >= idx * 0.25, elapsedSec));\n\n    cardSqr.setHighlight(stepIndex === 1);\n    cardRec.setHighlight(stepIndex === 1 && p > 0.6);\n    cardTri.setHighlight(stepIndex === 2);\n    cardCir.setHighlight(stepIndex === 3);\n\n    if (stepIndex === 0) {\n      cardSqr.setText('□ 正方形: ?');\n      cardRec.setText('▭ 长方形: ?');\n      cardTri.setText('△ 三角形: ?');\n      cardCir.setText('○ 圆形: ?');\n    } else if (stepIndex === 1) {\n      cardSqr.setText(p > 0.35 ? '□ 正方形: 2' : '□ 正方形: 1');\n      cardRec.setText(p > 0.85 ? '▭ 长方形: 2' : (p > 0.65 ? '▭ 长方形: 1' : '▭ 长方形: ?'));\n      cardTri.setText('△ 三角形: ?');\n      cardCir.setText('○ 圆形: ?');\n    } else if (stepIndex === 2) {\n      cardSqr.setText('□ 正方形: 2');\n      cardRec.setText('▭ 长方形: 2');\n      cardTri.setText(p > 0.5 ? '△ 三角形: 2' : '△ 三角形: 1');\n      cardCir.setText('○ 圆形: ?');\n    } else {\n      cardSqr.setText('□ 正方形: 2');\n      cardRec.setText('▭ 长方形: 2');\n      cardTri.setText('△ 三角形: 2');\n      const wc = p > 0.55 ? 3 : (p > 0.28 ? 2 : 1);\n      cardCir.setText('○ 圆形: ' + wc);\n    }\n  }\n};",
+      "sceneDesignNote": "打造草地公路拼图小货车场景：车头正方形与斜坡三角形、车厢长方形与底盘、三个圆形车轮一目了然，配合底部 4 张计数卡片与发光记号环按“车头→车厢→车窗→车轮”逐一点数。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "按车头→车厢→车窗→车轮顺序分类点数",
+          "narration": "小货车开到公路垫上啦！我们按照“车头、车厢、车窗、车轮”的顺序分类做记号数一数。",
+          "title": "观察拼图小货车"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "车头车窗□ 2 个｜车厢底盘▭ 2 个",
+          "narration": "先数方方的图形：车头和车窗有 2 个正方形，大车厢和长底盘是 2 个长方形，记到卡片上！",
+          "title": "点数正方形与长方形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "斜顶与车尾斜坡 △ 2 个",
+          "narration": "再找尖尖的三角形：车头前斜坡 1 个，车厢后斜坡 1 个，一共有 2 个三角形。",
+          "title": "点数三角形部件"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "车轮 ○ 3 个，分类点数全部完成",
+          "narration": "最后数一数圆圆的车轮：1、2、3，一共 3 个圆形！全部分类点数完成啦！",
+          "title": "点数车轮完成统计"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p078_01",
+      "sceneCode": "const craftMat = kit.box(4.5, 0.04, 2.85, { color: '#e9f5db', edgeColor: '#b5c99a', bottomAtZero: true, pos: [0, 0, 0] });\nconst woodRuler = kit.box(2.8, 0.04, 0.22, { color: '#ddb892', edgeColor: '#9c6644', bottomAtZero: true, pos: [0, 0.04, -1.16] });\nfor (let m = -6; m <= 6; m++) {\n  kit.box(0.02, 0.01, 0.08, { color: '#7f5539', bottomAtZero: true, pos: [m * 0.20, 0.08, -1.10] });\n}\n\nconst scissorGroup = new THREE.Group();\nscissorGroup.position.set(0, 0.06, 1.12);\nkit.ring(0.08, 0.13, 0.03, { color: '#ef476f', pos: [-0.22, 0.02, 0.08], parent: scissorGroup });\nkit.ring(0.08, 0.13, 0.03, { color: '#ef476f', pos: [-0.22, 0.02, -0.08], parent: scissorGroup });\nkit.rod(0.45, { radius: 0.022, color: '#adb5bd', anchor: 'start', pos: [-0.10, 0.02, 0.04], rotation: [0, -0.14, 0], parent: scissorGroup });\nkit.rod(0.45, { radius: 0.022, color: '#adb5bd', anchor: 'start', pos: [-0.10, 0.03, -0.04], rotation: [0, 0.14, 0], parent: scissorGroup });\nroot.add(scissorGroup);\n\nconst leftSquare = kit.foldedPaper({\n  width: 1.16,\n  depth: 1.16,\n  crease: [[0, -0.58], [0, 0.58]],\n  stationaryPoint: [-0.29, 0],\n  color: '#ff9f80',\n  backColor: '#fff1e6',\n  initialFold: 0,\n  pos: [-1.15, 0.05, -0.12]\n});\n\nconst rightSquare = kit.foldedPaper({\n  width: 1.16,\n  depth: 1.16,\n  crease: [[-0.58, -0.58], [0.58, 0.58]],\n  stationaryPoint: [-0.28, 0.28],\n  color: '#72b5e8',\n  backColor: '#eef6fc',\n  initialFold: 0,\n  pos: [1.15, 0.05, -0.12]\n});\n\nconst leftCreaseLine = kit.line([[-1.15, 0.09, -0.72], [-1.15, 0.09, 0.48]], { color: '#d62828', dashed: true });\nconst rightCreaseLine = kit.line([[0.57, 0.09, -0.70], [1.73, 0.09, 0.46]], { color: '#1d3557', dashed: true });\n\nconst cutRectA = kit.box(0.58, 0.03, 1.16, { color: '#ff9f80', edgeColor: '#e76f51', bottomAtZero: true, pos: [-1.44, 0.05, -0.12] });\nconst cutRectB = kit.box(0.58, 0.03, 1.16, { color: '#ffb5a7', edgeColor: '#e76f51', bottomAtZero: true, pos: [-0.86, 0.05, -0.12] });\nkit.setOpacity(cutRectA, 0);\nkit.setOpacity(cutRectB, 0);\n\nconst cutTriA = kit.polygon3D([[-0.58, -0.58], [0.58, 0.58], [-0.58, 0.58]], { depth: 0.03, color: '#72b5e8', edgeColor: '#1d3557', pos: [1.15, 0.06, -0.12] });\nconst cutTriB = kit.polygon3D([[-0.58, -0.58], [0.58, -0.58], [0.58, 0.58]], { depth: 0.03, color: '#90caf9', edgeColor: '#1d3557', pos: [1.15, 0.06, -0.12] });\nkit.setOpacity(cutTriA, 0);\nkit.setOpacity(cutTriB, 0);\n\nconst leftCard = kit.card('沿中线对折', { width: 1.45, depth: 0.42, bg: '#fff3eb', color: '#2b2d42', border: '#e76f51', pos: [-1.15, 0.05, 0.72] });\nconst rightCard = kit.card('沿对角线对折', { width: 1.45, depth: 0.42, bg: '#eef6fc', color: '#2b2d42', border: '#3a86ff', pos: [1.15, 0.05, 0.72] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const p = kit.ease(kit.clamp(stepProgress, 0, 1));\n    scissorGroup.position.x = stepIndex === 3 ? Math.sin(elapsedSec * 4) * 0.15 : 0;\n\n    if (stepIndex === 0) {\n      leftSquare.setFold(0);\n      rightSquare.setFold(0);\n      kit.setOpacity(leftSquare, 1);\n      kit.setOpacity(rightSquare, 1);\n      [cutRectA, cutRectB, cutTriA, cutTriB].forEach((m) => kit.setOpacity(m, 0));\n      leftCard.setText('沿中线对折');\n      rightCard.setText('沿对角线对折');\n      leftCard.setHighlight(false);\n      rightCard.setHighlight(false);\n    } else if (stepIndex === 1) {\n      leftSquare.setFold(p);\n      rightSquare.setFold(0);\n      kit.setOpacity(leftSquare, 1);\n      kit.setOpacity(rightSquare, 1);\n      [cutRectA, cutRectB, cutTriA, cutTriB].forEach((m) => kit.setOpacity(m, 0));\n      leftCard.setHighlight(true);\n      rightCard.setHighlight(false);\n      leftCard.setText('2个相同长方形');\n    } else if (stepIndex === 2) {\n      leftSquare.setFold(1);\n      rightSquare.setFold(p);\n      kit.setOpacity(leftSquare, 1);\n      kit.setOpacity(rightSquare, 1);\n      [cutRectA, cutRectB, cutTriA, cutTriB].forEach((m) => kit.setOpacity(m, 0));\n      leftCard.setHighlight(false);\n      rightCard.setHighlight(true);\n      rightCard.setText('2个相同三角形');\n    } else {\n      kit.setOpacity(leftSquare, 0);\n      kit.setOpacity(rightSquare, 0);\n      [cutRectA, cutRectB, cutTriA, cutTriB].forEach((m) => kit.setOpacity(m, 1));\n      const splitT = kit.window(p, 0, 0.45);\n      const stackT = kit.window(p, 0.55, 1.0);\n      const offset = kit.lerp(0, 0.14, splitT) * (1 - stackT);\n      cutRectA.position.set(-1.44 - offset, 0.05, -0.12);\n      cutRectB.position.set(kit.lerp(-0.86 + offset, -1.44, stackT), 0.05 + stackT * 0.04, -0.12);\n\n      cutTriA.position.set(1.15 - offset * 0.8, 0.06, -0.12 + offset * 0.8);\n      cutTriB.position.set(1.15 + offset * 0.8, 0.06 + stackT * 0.04, -0.12 - offset * 0.8);\n      cutTriB.rotation.y = stackT * Math.PI;\n\n      leftCard.setHighlight(true);\n      rightCard.setHighlight(true);\n      leftCard.setText('完全重合：2长方形');\n      rightCard.setText('完全重合：2三角形');\n    }\n  }\n};",
+      "sceneDesignNote": "打造折纸手工桌舞台：左、右两张正方形彩纸分别沿中线和对角线使用 foldedPaper 真实翻折，并在最后剪开滑动叠合对比，直观验证折出的 2 个长方形与 2 个三角形完全相同。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "准备两张一样大的正方形纸",
+          "narration": "桌上有两张一样大的正方形彩纸，想一想，怎么折能分成一模一样的两部分呢？",
+          "title": "观察正方形折纸虚线"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "对边中线折 → 2个相同长方形",
+          "narration": "先看左边橙色正方形，把左右对边对齐沿着中线折一折，正好折出两个一样的长方形！",
+          "title": "对边折成两个长方形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "对角线折 → 2个相同三角形",
+          "narration": "再看右边蓝色正方形，把相对的角对齐沿对角线折一折，就折出了两个一样的三角形！",
+          "title": "对角折成两个三角形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "剪开比一比：两部分完全重合",
+          "narration": "沿着折痕剪开叠在一起比一比，长方形和长方形、三角形和三角形都能严丝合缝重合！",
+          "title": "剪开对比验证重合"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p078_02",
+      "sceneCode": "const birchTray = kit.box(4.6, 0.04, 2.75, { color: '#faedcd', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0] });\nconst coasterX = [-1.52, 0, 1.52];\ncoasterX.forEach((cx) => {\n  kit.cylinder(0.68, 0.68, 0.03, { color: '#fefae0', edgeColor: '#ccd5ae', bottomAtZero: true, pos: [cx, 0.04, -0.08] });\n});\n\nconst rectSheet = kit.foldedPaper({\n  width: 1.12,\n  depth: 0.76,\n  crease: [[0, -0.38], [0, 0.38]],\n  stationaryPoint: [-0.28, 0],\n  color: '#b892ff',\n  backColor: '#f3e8ff',\n  initialFold: 0,\n  pos: [-1.52, 0.08, -0.08]\n});\nconst rectAltDiag = kit.line([[-2.08, 0.11, -0.46], [-0.96, 0.11, 0.30]], { color: '#7b2cbf', dashed: true, opacity: 0.55 });\n\nconst triLeftHalf = kit.polygon3D([[-0.56, 0.42], [0, 0.42], [0, -0.58]], { depth: 0.025, color: '#64dfdf', edgeColor: '#0f766e', pos: [0, 0.085, -0.08] });\nconst triHinge = new THREE.Group();\ntriHinge.position.set(0, 0.098, -0.08);\nkit.polygon3D([[0, 0.42], [0.56, 0.42], [0, -0.58]], { depth: 0.025, color: '#80ffdb', edgeColor: '#0f766e', pos: [0, -0.013, 0], parent: triHinge });\nroot.add(triHinge);\nconst triCrease = kit.line([[0, 0.115, -0.66], [0, 0.115, 0.34]], { color: '#0f766e', dashed: true });\n\nconst makeSemiPts = (startAng, endAng, rad, steps) => {\n  const arr = [];\n  for (let i = 0; i <= steps; i++) {\n    const a = startAng + ((endAng - startAng) * i) / steps;\n    arr.push([Math.cos(a) * rad, Math.sin(a) * rad]);\n  }\n  return arr;\n};\nconst cirLeftPts = makeSemiPts(Math.PI * 0.5, Math.PI * 1.5, 0.52, 20);\nconst cirRightPts = makeSemiPts(-Math.PI * 0.5, Math.PI * 0.5, 0.52, 20);\nkit.polygon3D(cirLeftPts, { depth: 0.025, color: '#ffd166', edgeColor: '#b5830d', pos: [1.52, 0.085, -0.08] });\nconst cirHinge = new THREE.Group();\ncirHinge.position.set(1.52, 0.098, -0.08);\nkit.polygon3D(cirRightPts, { depth: 0.025, color: '#ffe599', edgeColor: '#b5830d', pos: [0, -0.013, 0], parent: cirHinge });\nroot.add(cirHinge);\nconst cirCrease = kit.line([[1.52, 0.115, -0.62], [1.52, 0.115, 0.46]], { color: '#b5830d', dashed: true });\n\nconst cardRect = kit.card('长方形 → 2小长方形', { width: 1.36, depth: 0.42, bg: '#f8f0ff', color: '#2b2d42', border: '#9d4edd', pos: [-1.52, 0.05, 0.92] });\nconst cardTri = kit.card('三角形 → 2直角三角形', { width: 1.42, depth: 0.42, bg: '#e6fcf5', color: '#2b2d42', border: '#0ca678', pos: [0, 0.05, 0.92] });\nconst cardCir = kit.card('圆形 → 2个半圆', { width: 1.36, depth: 0.42, bg: '#fff9db', color: '#2b2d42', border: '#f59f00', pos: [1.52, 0.05, 0.92] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const t = kit.ease(kit.clamp(stepProgress, 0, 1));\n    let rFold = 0;\n    let tFold = 0;\n    let cFold = 0;\n    if (stepIndex === 1) {\n      rFold = t;\n    } else if (stepIndex === 2) {\n      rFold = 1;\n      tFold = t;\n    } else if (stepIndex === 3) {\n      rFold = 1;\n      tFold = 1;\n      cFold = t;\n    }\n    rectSheet.setFold(rFold);\n    triHinge.rotation.z = tFold * Math.PI;\n    cirHinge.rotation.z = cFold * Math.PI;\n\n    cardRect.setHighlight(stepIndex === 1 || (stepIndex === 3 && t > 0.8));\n    cardTri.setHighlight(stepIndex === 2 || (stepIndex === 3 && t > 0.8));\n    cardCir.setHighlight(stepIndex === 3);\n\n    const pulse = stepIndex === 0 ? Math.sin(elapsedSec * 3) * 0.02 : 0;\n    triHinge.position.y = 0.098 + pulse;\n    cirHinge.position.y = 0.098 + pulse;\n  }\n};",
+      "sceneDesignNote": "构建三工位折纸圆垫工作台：左侧长方形纸使用 foldedPaper 沿中线折出两个小长方形（附斜线虚影提示对角折法）；中间等腰三角形与右侧圆形通过自建对称轴铰链组实现 0→180° 平滑翻折重合。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "长方形｜三角形｜圆形 找对称折痕",
+          "narration": "这里有长方形、等腰三角形和圆形三张彩纸，找到它们的对称折痕，就能折出一样的两部分！",
+          "title": "认识三种几何纸片"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "长方形 → 2小长方形（或2三角形）",
+          "narration": "先折长方形：把左右对边对齐沿中线折，变成 2 个相同的小长方形；沿着对角线也能折成 2 个三角形哦。",
+          "title": "长方形对折成两半"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "等腰三角形 → 2个直角三角形",
+          "narration": "再折等腰三角形：让两条腰重合，沿中间的高对折，得到 2 个一模一样的直角三角形！",
+          "title": "三角形沿高对折"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "圆形 → 2个半圆（任意直径都能重合）",
+          "narration": "最后折圆形：沿着任意一条直径对折，两边圆弧完全贴合，剪开就是 2 个相同的半圆！",
+          "title": "圆形沿直径折半圆"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p078_03",
+      "sceneCode": "const displayStage = kit.box(4.7, 0.05, 1.55, { color: '#fff8e7', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, -0.48] });\nconst supplyTray = kit.box(4.5, 0.06, 0.92, { color: '#b08968', edgeColor: '#7f5539', bottomAtZero: true, pos: [0, 0, 1.04] });\nkit.box(4.3, 0.02, 0.76, { color: '#ede0d4', bottomAtZero: true, pos: [0, 0.06, 1.04] });\n\nconst bayX = [-1.68, -0.56, 0.56, 1.68];\nconst bayLabels = ['大三角形', '平行四边形', '蘑菇形', '旗帜形'];\nconst bayCards = bayX.map((bx, i) => {\n  kit.box(0.98, 0.015, 1.24, { color: '#f8f9fa', edgeColor: '#ced4da', bottomAtZero: true, pos: [bx, 0.05, -0.48] });\n  return kit.card(bayLabels[i], { width: 0.96, depth: 0.34, bg: '#ffffff', color: '#2b2d42', border: '#adb5bd', pos: [bx, 0.05, 0.42] });\n});\n\nconst triLeft = kit.polygon3D([[0, 0.20], [-0.40, 0.20], [0, -0.20]], { depth: 0.04, color: '#ff6b6b', edgeColor: '#c92a2a' });\nconst triRight = kit.polygon3D([[0, 0.20], [0.40, 0.20], [0, -0.20]], { depth: 0.04, color: '#ff8787', edgeColor: '#c92a2a' });\n\nconst paraA = kit.polygon3D([[0, 0.20], [0.40, 0.20], [0, -0.20]], { depth: 0.04, color: '#4ecdc4', edgeColor: '#0b7285' });\nconst paraB = kit.polygon3D([[0, 0.20], [0.40, 0.20], [0, -0.20]], { depth: 0.04, color: '#66d9e8', edgeColor: '#0b7285' });\n\nconst capPts = [];\nfor (let i = 0; i <= 18; i++) {\n  const ang = Math.PI + (Math.PI * i) / 18;\n  capPts.push([Math.cos(ang) * 0.38, Math.sin(ang) * 0.38]);\n}\nconst mushCap = kit.polygon3D(capPts, { depth: 0.04, color: '#f06595', edgeColor: '#a61e4d' });\nconst mushStem = kit.box(0.24, 0.04, 0.38, { color: '#ffe3c8', edgeColor: '#d9480f', bottomAtZero: true });\n\nconst flagPole = kit.box(0.08, 0.04, 0.84, { color: '#9c6644', edgeColor: '#582f0e', bottomAtZero: true });\nconst flagBody = kit.box(0.36, 0.04, 0.32, { color: '#4ea8de', edgeColor: '#1d3557', bottomAtZero: true });\nconst flagTip = kit.polygon3D([[0, -0.16], [0, 0.16], [0.28, 0]], { depth: 0.04, color: '#ffd166', edgeColor: '#b5830d' });\n\nconst glidePiece = (obj, startP, endP, startRot, endRot, t) => {\n  const e = kit.ease(kit.clamp(t, 0, 1));\n  obj.position.set(\n    kit.lerp(startP[0], endP[0], e),\n    kit.lerp(startP[1], endP[1], e) + Math.sin(e * Math.PI) * 0.24,\n    kit.lerp(startP[2], endP[2], e)\n  );\n  obj.rotation.y = kit.lerp(startRot, endRot, e);\n};\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const p = kit.clamp(stepProgress, 0, 1);\n    const tTri = stepIndex === 0 ? 0 : (stepIndex === 1 ? kit.window(p, 0, 0.5) : 1);\n    const tPara = stepIndex === 0 ? 0 : (stepIndex === 1 ? kit.window(p, 0.5, 1) : 1);\n    const tMush = stepIndex < 2 ? 0 : (stepIndex === 2 ? p : 1);\n    const tFlag = stepIndex < 3 ? 0 : p;\n\n    glidePiece(triLeft, [-1.92, 0.10, 1.06], [-1.68, 0.09, -0.45], -0.4, 0, tTri);\n    glidePiece(triRight, [-1.42, 0.10, 1.06], [-1.68, 0.09, -0.45], 0.5, 0, tTri);\n\n    glidePiece(paraA, [-0.82, 0.10, 1.06], [-0.56, 0.09, -0.45], 0.3, 0, tPara);\n    glidePiece(paraB, [-0.30, 0.10, 1.06], [-0.56, 0.09, -0.45], 0.2, Math.PI, tPara);\n\n    glidePiece(mushCap, [0.34, 0.10, 1.02], [0.56, 0.09, -0.48], -0.3, 0, tMush);\n    glidePiece(mushStem, [0.80, 0.08, 1.08], [0.56, 0.07, -0.29], 0.5, 0, tMush);\n\n    glidePiece(flagPole, [1.34, 0.08, 1.04], [1.46, 0.07, -0.46], 1.2, 0, tFlag);\n    glidePiece(flagBody, [1.66, 0.08, 1.04], [1.68, 0.07, -0.72], 0.4, 0, tFlag);\n    glidePiece(flagTip, [1.96, 0.10, 1.04], [1.86, 0.09, -0.72], -0.6, 0, tFlag);\n\n    bayCards[0].setHighlight(stepIndex === 1 && p < 0.5);\n    bayCards[1].setHighlight(stepIndex === 1 && p >= 0.5);\n    bayCards[2].setHighlight(stepIndex === 2);\n    bayCards[3].setHighlight(stepIndex === 3);\n  }\n};",
+      "sceneDesignNote": "搭建前后双区拼组展台：前排胡桃木积木盘摆放所有剪好的三角形、半圆与长方形零件；后排 4 个展位从左到右按序飞入、旋转并精准拼出大三角形、平行四边形、蘑菇和旗帜。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "把剪好的三角形、半圆、长方形准备就绪",
+          "narration": "前排木盘里摆好了剪出的三角形、半圆和长方形积木，我们把它们拼成后排的 4 个好看图案吧！",
+          "title": "查看盘中平面零件"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2三角形→大三角形｜旋转后→平行四边形",
+          "narration": "先把两个直角三角形直角背靠背拼成大三角形；再把右边三角形转个圈倒扣拼起来，就变成平行四边形！",
+          "title": "拼大三角形与平行四边形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "半圆（伞盖）+ 长方形（蘑菇柄）→ 蘑菇形",
+          "narration": "接着请出粉色的半圆做伞盖，长方形做蘑菇柄，上下靠在一起，一颗圆圆的小蘑菇拼好啦！",
+          "title": "半圆加长方形拼蘑菇"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2长方形 + 1三角形 → 旗帜形",
+          "narration": "最后用细长方形做旗杆、蓝长方形做旗面、黄三角形做旗尖，一面迎风飘扬的小旗帜也完成啦！",
+          "title": "拼出迎风小旗帜"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "81 ÷ 9 = 9（个）",
+        "口诀：九九八十一"
+      ],
+      "fullAnswerText": "把81个气球平均分成9组，求每组有几个，用除法计算：81 ÷ 9。想9的乘法口诀“九九八十一”（9 × 9 = 81），所以81 ÷ 9 = 9（个）。画图时可先画9个圆圈代表9组，再在每个圆圈里画9个气球（共9组×9个=81个）。答：每组9个。",
+      "id": "bsdb_2a_p089_01",
+      "sceneCode": "const meadowBase = kit.box(4.8, 0.06, 3.6, { color: '#d8f3dc', edgeColor: '#95d5b2', bottomAtZero: true, pos: [0, 0, 0] });\nkit.prop('tree', { scale: 0.7, pos: [-2.08, 0.06, -1.42] });\nkit.prop('tree', { scale: 0.7, pos: [2.08, 0.06, -1.42] });\nkit.cylinder(0.055, 0.065, 1.58, { color: '#b08968', bottomAtZero: true, pos: [-1.42, 0.06, -1.32] });\nkit.cylinder(0.055, 0.065, 1.58, { color: '#b08968', bottomAtZero: true, pos: [1.42, 0.06, -1.32] });\nkit.box(3.08, 0.08, 0.11, { color: '#ddb892', edgeColor: '#9c6644', pos: [0, 1.62, -1.32] });\nconst bannerCard = kit.card('81个气球 · 平均分9组', { width: 2.25, depth: 0.34, height: 0.05, bg: '#fff8e7', color: '#2b2d42', border: '#e07a5f', pos: [0, 1.72, -1.28], rotation: [kit.deg(24), 0, 0] });\n\nconst groupColors = ['#ff6b6b', '#ff9f1c', '#f4c430', '#52b788', '#38b000', '#4ea8de', '#5e60ce', '#9b5de5', '#f15bb5'];\nconst padCenters = [];\nconst padLabels = [];\nconst balloons = [];\n\nfor (let g = 0; g < 9; g++) {\n  const col = g % 3;\n  const row = Math.floor(g / 3);\n  const px = (col - 1) * 1.48;\n  const pz = -0.22 + row * 0.72;\n  padCenters.push([px, 0.08, pz]);\n  kit.ring(0.24, 0.31, 0.03, { color: groupColors[g], edgeColor: '#ffffff', plane: 'xz', pos: [px, 0.075, pz] });\n  kit.cylinder(0.24, 0.24, 0.02, { color: '#ffffff', opacity: 0.55, pos: [px, 0.068, pz] });\n  const lbl = kit.label((g + 1) + '组: 0个', [px, 0.38, pz + 0.30], { bg: '#ffffff', color: '#2b2d42', border: groupColors[g], scale: 0.68 });\n  lbl._txt = (g + 1) + '组: 0个';\n  padLabels.push(lbl);\n\n  for (let k = 0; k < 9; k++) {\n    const startPos = [(k - 4) * 0.23, 0.32 + g * 0.13, -1.24];\n    const dropPos = [(k - 4) * 0.23, 0.66 + g * 0.13, -1.24];\n    const sc = k % 3;\n    const sr = Math.floor(k / 3);\n    const endPos = [px + (sc - 1) * 0.13, 0.14, pz + (sr - 1) * 0.13];\n    const orb = kit.sphere(0.056, { color: groupColors[g], edgeColor: '#ffffff', pos: dropPos });\n    balloons.push({ mesh: orb, group: g, dropPos, startPos, endPos });\n  }\n}\n\nconst formulaCard = kit.card('81 ÷ 9 = ？', { width: 2.35, depth: 0.38, height: 0.06, bg: '#fff3b0', color: '#3d405b', border: '#e09f3e', pos: [0, 0.10, 1.60], rotation: [kit.deg(16), 0, 0] });\nformulaCard._txt = '81 ÷ 9 = ？';\nformulaCard._hi = false;\n\nfunction setCardSafe(card, txt, hi) {\n  if (card._txt !== txt) {\n    card.setText(txt);\n    card._txt = txt;\n  }\n  if (card._hi !== hi) {\n    card.setHighlight(hi);\n    card._hi = hi;\n  }\n}\n\nfunction setLabelSafe(lbl, txt) {\n  if (lbl._txt !== txt) {\n    lbl.setText(txt);\n    lbl._txt = txt;\n  }\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      setCardSafe(formulaCard, '81 ÷ 9 = ？', false);\n      formulaCard.position.set(0, 0.10, 1.60);\n      for (let g = 0; g < 9; g++) {\n        setLabelSafe(padLabels[g], (g + 1) + '组: 0个');\n      }\n      for (let i = 0; i < balloons.length; i++) {\n        const b = balloons[i];\n        const t = kit.ease(kit.window(sp, 0.04 + b.group * 0.03, 0.66 + b.group * 0.03));\n        kit.lerpVec(b.mesh, b.dropPos, b.startPos, t);\n      }\n    } else if (stepIndex === 1) {\n      setCardSafe(formulaCard, '前5组：5 × 9 = 45（个）', false);\n      formulaCard.position.set(0, 0.10, 1.60);\n      const counts = [0, 0, 0, 0, 0, 0, 0, 0, 0];\n      for (let i = 0; i < balloons.length; i++) {\n        const b = balloons[i];\n        if (b.group < 5) {\n          const t = kit.ease(kit.window(sp, 0.04 + b.group * 0.08, 0.58 + b.group * 0.08));\n          kit.lerpVec(b.mesh, b.startPos, b.endPos, t);\n          b.mesh.position.y += Math.sin(t * Math.PI) * 0.42;\n          if (t > 0.85) counts[b.group]++;\n        } else {\n          b.mesh.position.set(b.startPos[0], b.startPos[1], b.startPos[2]);\n        }\n      }\n      for (let g = 0; g < 9; g++) {\n        setLabelSafe(padLabels[g], (g + 1) + '组: ' + counts[g] + '个');\n      }\n    } else if (stepIndex === 2) {\n      setCardSafe(formulaCard, '后4组：4 × 9 = 36（个）', false);\n      formulaCard.position.set(0, 0.10, 1.60);\n      const counts = [9, 9, 9, 9, 9, 0, 0, 0, 0];\n      for (let i = 0; i < balloons.length; i++) {\n        const b = balloons[i];\n        if (b.group < 5) {\n          b.mesh.position.set(b.endPos[0], b.endPos[1], b.endPos[2]);\n        } else {\n          const idx = b.group - 5;\n          const t = kit.ease(kit.window(sp, 0.04 + idx * 0.10, 0.62 + idx * 0.10));\n          kit.lerpVec(b.mesh, b.startPos, b.endPos, t);\n          b.mesh.position.y += Math.sin(t * Math.PI) * 0.42;\n          if (t > 0.85) counts[b.group]++;\n        }\n      }\n      for (let g = 0; g < 9; g++) {\n        setLabelSafe(padLabels[g], (g + 1) + '组: ' + counts[g] + '个');\n      }\n    } else {\n      const tRise = kit.ease(kit.window(sp, 0.08, 0.72));\n      setCardSafe(formulaCard, '81 ÷ 9 = 9（个） · 九九八十一', true);\n      formulaCard.position.set(0, kit.lerp(0.10, 0.24, tRise), 1.60);\n      const pulse = Math.sin(sp * Math.PI) * 0.10;\n      for (let g = 0; g < 9; g++) {\n        setLabelSafe(padLabels[g], (g + 1) + '组: 9个');\n      }\n      for (let i = 0; i < balloons.length; i++) {\n        const b = balloons[i];\n        b.mesh.position.set(b.endPos[0], b.endPos[1] + pulse, b.endPos[2]);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "构建气球嘉年华草坪舞台：后排9×9立体支架展示81个彩色气球，前方铺设9个带编号的草地分组圆环。分两批将45个和36个气球以柔和弧线错峰飘落进9个圆环内排成3×3点阵，最后呼应乘法口诀“九九八十一”验证每组9个。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "一共81个气球，平均分成9组",
+          "narration": "嘉年华草坪上有9个编号圆环，木架上整齐挂着9行9列共81个彩色气球。",
+          "title": "展示81个气球与9个分组圆环"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "5 × 9 = 45（个）",
+          "narration": "先把前5行共45个气球排着队慢慢飞入1号到5号圆环，每组正好摆成3×3一共9个。",
+          "title": "前5组圆环各分入9个气球"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4 × 9 = 36（个）",
+          "narration": "接着把剩下的4行共36个气球飞入6号到9号圆环，全部81个气球都分完了。",
+          "title": "后4组圆环各分入9个气球"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "81 ÷ 9 = 9（个）  口诀：九九八十一",
+          "narration": "每个圆环里都有9个气球，9个9合起来是81，用口诀“九九八十一”算出81 ÷ 9 = 9（个）。",
+          "title": "乘法口诀验证每组9个"
+        }
+      ],
+      "summaryText": "81个气球平均分成9组，每组有9个气球（81 ÷ 9 = 9）。"
+    },
+    {
+      "equationLines": [
+        "48 ÷ 8 = 6（篮）",
+        "6 - 2 = 4（篮）",
+        "4 × 8 = 32（根）"
+      ],
+      "fullAnswerText": "第一问：一共有48根胡萝卜，每8根装1篮，求可以装几篮，就是求48里面有几个8，列式48 ÷ 8 = 6（篮）（口诀：六八四十八）。第二问：运走2篮后，剩下的篮数是6 - 2 = 4（篮），每篮有8根，剩下的胡萝卜有4 × 8 = 32（根）（也可先算运走2 × 8 = 16根，再算48 - 16 = 32根）。答：可以装6篮；运走2篮后，还剩下32根胡萝卜。",
+      "id": "bsdb_2a_p089_02",
+      "sceneCode": "kit.box(4.8, 0.07, 3.6, { color: '#f3ead8', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0] });\nkit.box(1.52, 0.04, 2.75, { color: '#bc8a5f', edgeColor: '#8b5e34', pos: [-1.48, 0.09, 0] });\nkit.box(1.06, 0.03, 3.25, { color: '#d9dde2', edgeColor: '#adb5bd', pos: [1.62, 0.085, 0] });\n\nconst basketHomes = [];\nconst baskets = [];\nconst basketSigns = [];\n\nfor (let b = 0; b < 6; b++) {\n  const col = b % 2;\n  const row = Math.floor(b / 2);\n  const bx = -0.18 + col * 0.74;\n  const bz = -0.92 + row * 0.92;\n  basketHomes.push([bx, 0.07, bz]);\n\n  const grp = new THREE.Group();\n  grp.position.set(bx, 0.07, bz);\n  kit.cylinder(0.25, 0.19, 0.22, { color: '#e9c46a', edgeColor: '#b5835a', opacity: 0.92, bottomAtZero: true, parent: grp });\n  kit.ring(0.21, 0.26, 0.03, { color: '#b5835a', plane: 'xz', pos: [0, 0.22, 0], parent: grp });\n  root.add(grp);\n  baskets.push(grp);\n\n  const tag = kit.label((b + 1) + '篮: 0根', [bx, 0.44, bz], { bg: '#fff8eb', color: '#432818', border: '#d4a373', scale: 0.64 });\n  tag._text = (b + 1) + '篮: 0根';\n  basketSigns.push(tag);\n}\n\nconst cartStart = [1.62, 0.10, -0.45];\nconst cartEnd = [1.62, 0.10, 1.05];\nconst cartGrp = new THREE.Group();\ncartGrp.position.set(cartStart[0], cartStart[1], cartStart[2]);\nkit.box(0.74, 0.08, 1.32, { color: '#d4a373', edgeColor: '#9c6644', pos: [0, 0.15, 0], parent: cartGrp });\nkit.box(0.74, 0.14, 0.05, { color: '#bc8a5f', pos: [0, 0.24, -0.64], parent: cartGrp });\nconst wheelOffsets = [[-0.38, 0.10, -0.42], [0.38, 0.10, -0.42], [-0.38, 0.10, 0.42], [0.38, 0.10, 0.42]];\nfor (let w = 0; w < 4; w++) {\n  kit.cylinder(0.10, 0.10, 0.05, { color: '#582f0e', pos: wheelOffsets[w], rotation: [0, 0, kit.deg(90)], parent: cartGrp });\n}\nkit.prop('bunny', { scale: 0.42, pos: [0, 0.20, 0.52], parent: cartGrp });\nroot.add(cartGrp);\n\nconst carrots = [];\nfor (let b = 0; b < 6; b++) {\n  for (let k = 0; k < 8; k++) {\n    const soilPos = [-1.96 + k * 0.14, 0.15, -1.05 + b * 0.42];\n    const ang = (k / 8) * Math.PI * 2;\n    const localOffset = [Math.cos(ang) * 0.13, 0.23, Math.sin(ang) * 0.13];\n    const item = kit.prop('carrot', { scale: 0.42, pos: soilPos });\n    carrots.push({ mesh: item, basketIdx: b, soilPos, localOffset });\n  }\n}\n\nconst statusBoard = kit.card('一共48根胡萝卜，8根装1篮', { width: 2.55, depth: 0.40, height: 0.06, bg: '#fff8e7', color: '#432818', border: '#e07a5f', pos: [0, 0.11, 1.62], rotation: [kit.deg(18), 0, 0] });\nstatusBoard._text = '一共48根胡萝卜，8根装1篮';\nstatusBoard._hi = false;\n\nfunction refreshCard(card, text, hi) {\n  if (card._text !== text) {\n    card.setText(text);\n    card._text = text;\n  }\n  if (card._hi !== hi) {\n    card.setHighlight(hi);\n    card._hi = hi;\n  }\n}\n\nfunction refreshTag(tag, text) {\n  if (tag._text !== text) {\n    tag.setText(text);\n    tag._text = text;\n  }\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const activeBasketPos = basketHomes.map((p) => [p[0], p[1], p[2]]);\n\n    if (stepIndex === 0) {\n      refreshCard(statusBoard, '一共48根胡萝卜，8根装1篮', false);\n      cartGrp.position.set(cartStart[0], cartStart[1], cartStart[2]);\n      const bob = Math.sin(sp * Math.PI) * 0.06;\n      for (let b = 0; b < 6; b++) {\n        baskets[b].position.set(activeBasketPos[b][0], activeBasketPos[b][1], activeBasketPos[b][2]);\n        basketSigns[b].position.set(activeBasketPos[b][0], 0.44, activeBasketPos[b][2]);\n        refreshTag(basketSigns[b], (b + 1) + '篮: 0根');\n      }\n      for (let i = 0; i < carrots.length; i++) {\n        const c = carrots[i];\n        c.mesh.position.set(c.soilPos[0], c.soilPos[1] + bob, c.soilPos[2]);\n      }\n    } else if (stepIndex === 1) {\n      refreshCard(statusBoard, '48 ÷ 8 = 6（篮）', false);\n      cartGrp.position.set(cartStart[0], cartStart[1], cartStart[2]);\n      const counts = [0, 0, 0, 0, 0, 0];\n      for (let b = 0; b < 6; b++) {\n        baskets[b].position.set(activeBasketPos[b][0], activeBasketPos[b][1], activeBasketPos[b][2]);\n        basketSigns[b].position.set(activeBasketPos[b][0], 0.44, activeBasketPos[b][2]);\n      }\n      for (let i = 0; i < carrots.length; i++) {\n        const c = carrots[i];\n        const b = c.basketIdx;\n        const t = kit.ease(kit.window(sp, 0.04 + b * 0.07, 0.58 + b * 0.07));\n        const dest = [activeBasketPos[b][0] + c.localOffset[0], activeBasketPos[b][1] + c.localOffset[1], activeBasketPos[b][2] + c.localOffset[2]];\n        kit.lerpVec(c.mesh, c.soilPos, dest, t);\n        c.mesh.position.y += Math.sin(t * Math.PI) * 0.42;\n        if (t > 0.85) counts[b]++;\n      }\n      for (let b = 0; b < 6; b++) {\n        refreshTag(basketSigns[b], (b + 1) + '篮: ' + counts[b] + '根');\n      }\n    } else if (stepIndex === 2) {\n      refreshCard(statusBoard, '运走2篮（16根），剩4篮', false);\n      const tLoad = kit.ease(kit.window(sp, 0.04, 0.48));\n      const tDrive = kit.ease(kit.window(sp, 0.52, 0.96));\n      kit.lerpVec(cartGrp, cartStart, cartEnd, tDrive);\n\n      const cx = cartGrp.position.x;\n      const cz = cartGrp.position.z;\n      const cartSlot4 = [cx, 0.28, cz - 0.34];\n      const cartSlot5 = [cx, 0.28, cz + 0.16];\n\n      activeBasketPos[4] = [\n        kit.lerp(basketHomes[4][0], cartSlot4[0], tLoad),\n        kit.lerp(basketHomes[4][1], cartSlot4[1], tLoad) + Math.sin(tLoad * Math.PI) * 0.28,\n        kit.lerp(basketHomes[4][2], cartSlot4[2], tLoad)\n      ];\n      activeBasketPos[5] = [\n        kit.lerp(basketHomes[5][0], cartSlot5[0], tLoad),\n        kit.lerp(basketHomes[5][1], cartSlot5[1], tLoad) + Math.sin(tLoad * Math.PI) * 0.28,\n        kit.lerp(basketHomes[5][2], cartSlot5[2], tLoad)\n      ];\n\n      for (let b = 0; b < 6; b++) {\n        baskets[b].position.set(activeBasketPos[b][0], activeBasketPos[b][1], activeBasketPos[b][2]);\n        basketSigns[b].position.set(activeBasketPos[b][0], activeBasketPos[b][1] + 0.37, activeBasketPos[b][2]);\n        refreshTag(basketSigns[b], b < 4 ? (b + 1) + '篮: 8根' : '运走8根');\n      }\n      for (let i = 0; i < carrots.length; i++) {\n        const c = carrots[i];\n        const bp = activeBasketPos[c.basketIdx];\n        c.mesh.position.set(bp[0] + c.localOffset[0], bp[1] + c.localOffset[1], bp[2] + c.localOffset[2]);\n      }\n    } else {\n      refreshCard(statusBoard, '6 - 2 = 4（篮），4 × 8 = 32（根）', true);\n      cartGrp.position.set(cartEnd[0], cartEnd[1], cartEnd[2]);\n      activeBasketPos[4] = [cartEnd[0], 0.28, cartEnd[2] - 0.34];\n      activeBasketPos[5] = [cartEnd[0], 0.28, cartEnd[2] + 0.16];\n      const lift = Math.sin(sp * Math.PI) * 0.10;\n\n      for (let b = 0; b < 6; b++) {\n        const yOff = b < 4 ? lift : 0;\n        activeBasketPos[b][1] += yOff;\n        baskets[b].position.set(activeBasketPos[b][0], activeBasketPos[b][1], activeBasketPos[b][2]);\n        basketSigns[b].position.set(activeBasketPos[b][0], activeBasketPos[b][1] + 0.37, activeBasketPos[b][2]);\n        refreshTag(basketSigns[b], b < 4 ? '剩8根' : '已运走');\n      }\n      for (let i = 0; i < carrots.length; i++) {\n        const c = carrots[i];\n        const bp = activeBasketPos[c.basketIdx];\n        c.mesh.position.set(bp[0] + c.localOffset[0], bp[1] + c.localOffset[1], bp[2] + c.localOffset[2]);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "打造小兔农场菜地与装运工坊：左侧泥土菜畦排列6行×8列共48根胡萝卜，中间摆放6个编织木篮，右侧停靠小兔手推车。先将48根胡萝卜按每8根一篮错峰弧线装入6个篮子，再把其中2篮搬上手推车沿着石板路运走，最后高亮剩下的4篮共32根。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "共有48根胡萝卜，8根装1篮",
+          "narration": "菜畦里整整齐齐长着6行、每行8根共48根胡萝卜，中间准备了6个空木篮，右边停着小兔手推车。",
+          "title": "清点菜地里的48根胡萝卜"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "48 ÷ 8 = 6（篮）",
+          "narration": "把每行8根胡萝卜依次稳稳装进一个木篮里，48根胡萝卜正好装满6个木篮。",
+          "title": "每8根装1篮共装6篮"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 - 2 = 4（篮），运走2 × 8 = 16（根）",
+          "narration": "把其中2个装满的木篮搬上小兔手推车，手推车沿着石板路慢慢向前开走。",
+          "title": "搬上2篮并由小推车运走"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "4 × 8 = 32（根）",
+          "narration": "场地上还剩下4个木篮，每篮8根，四八三十二，还剩下32根胡萝卜。",
+          "title": "数出剩下的4篮共32根"
+        }
+      ],
+      "summaryText": "一共可以装6篮；运走2篮后，还剩下4篮，一共有32根胡萝卜。"
+    },
+    {
+      "equationLines": [
+        "24 ÷ 4 = 6（间）",
+        "24 ÷ 3 = 8（只）",
+        "24 ÷ 6 = 4（间）",
+        "24 ÷ 8 = 3（只）"
+      ],
+      "fullAnswerText": "一共有24只小兔，按4种方案平均分房子住：1. 每间住4只时，房子数为24 ÷ 4 = 6（间）（口诀：四六二十四）；2. 房子数为3时，每间住24 ÷ 3 = 8（只）（口诀：三八二十四）；3. 每间住6只时，房子数为24 ÷ 6 = 4（间）（口诀：四六二十四）；4. 房子数为8时，每间住24 ÷ 8 = 3（只）（口诀：三八二十四）。",
+      "id": "bsdb_2a_p089_03",
+      "sceneCode": "kit.box(4.8, 0.06, 3.6, { color: '#cce3de', edgeColor: '#a4c3b2', bottomAtZero: true, pos: [0, 0, 0] });\nkit.prop('tree', { scale: 0.62, pos: [-2.18, 0.06, -1.35] });\nkit.prop('tree', { scale: 0.62, pos: [2.18, 0.06, -1.35] });\nkit.box(3.1, 0.02, 0.48, { color: '#e6ccb2', pos: [0, 0.07, 1.38] });\n\nconst tableCards = [\n  kit.card('每间4只 → ？间', { width: 1.02, depth: 0.34, height: 0.05, bg: '#fff8e7', color: '#2b2d42', border: '#e07a5f', pos: [-1.62, 0.16, -1.48], rotation: [kit.deg(25), 0, 0] }),\n  kit.card('？只 → 3间', { width: 1.02, depth: 0.34, height: 0.05, bg: '#fff8e7', color: '#2b2d42', border: '#3d5a80', pos: [-0.54, 0.16, -1.48], rotation: [kit.deg(25), 0, 0] }),\n  kit.card('每间6只 → ？间', { width: 1.02, depth: 0.34, height: 0.05, bg: '#fff8e7', color: '#2b2d42', border: '#2a9d8f', pos: [0.54, 0.16, -1.48], rotation: [kit.deg(25), 0, 0] }),\n  kit.card('？只 → 8间', { width: 1.02, depth: 0.34, height: 0.05, bg: '#fff8e7', color: '#2b2d42', border: '#9b5de5', pos: [1.62, 0.16, -1.48], rotation: [kit.deg(25), 0, 0] })\n];\nconst defaultCardTitles = ['每间4只 → ？间', '？只 → 3间', '每间6只 → ？间', '？只 → 8间'];\nconst solvedCardTitles = ['每间4只 → 6间', '每间8只 → 3间', '每间6只 → 4间', '每间3只 → 8间'];\nfor (let c = 0; c < 4; c++) {\n  tableCards[c]._txt = defaultCardTitles[c];\n  tableCards[c]._hi = false;\n}\n\nconst cottagePositions = [];\nconst cottages = [];\nconst cottageTags = [];\n\nfor (let h = 0; h < 8; h++) {\n  const hc = h % 4;\n  const hr = Math.floor(h / 4);\n  const hx = -1.65 + hc * 1.10;\n  const hz = -0.82 + hr * 1.16;\n  cottagePositions.push([hx, 0.06, hz]);\n\n  const house = new THREE.Group();\n  house.position.set(hx, 0.06, hz);\n  kit.box(0.42, 0.27, 0.34, { color: '#fff1e6', edgeColor: '#cb997e', bottomAtZero: true, parent: house });\n  kit.cone(0.32, 0.22, { color: h < 4 ? '#e07a5f' : '#f28482', pos: [0, 0.38, 0], parent: house });\n  kit.box(0.10, 0.15, 0.02, { color: '#9c6644', pos: [0, 0.075, 0.175], parent: house });\n  root.add(house);\n  cottages.push(house);\n\n  const tag = kit.label((h + 1) + '号屋', [hx, 0.62, hz], { bg: '#ffffff', color: '#3d405b', border: '#cb997e', scale: 0.56 });\n  tag._txt = (h + 1) + '号屋';\n  cottageTags.push(tag);\n}\n\nconst posLawn = [];\nconst posSixHouses = [];\nconst posThreeHouses = [];\nconst posFourHouses = [];\nconst posEightHouses = [];\n\nfor (let i = 0; i < 24; i++) {\n  const lc = i % 8;\n  const lr = Math.floor(i / 8);\n  posLawn.push([-1.40 + lc * 0.40, 0.08, 1.24 + lr * 0.20]);\n\n  const h6 = Math.floor(i / 4);\n  const s6 = i % 4;\n  posSixHouses.push([cottagePositions[h6][0] + (s6 % 2 - 0.5) * 0.21, 0.07, cottagePositions[h6][2] + 0.30 + Math.floor(s6 / 2) * 0.18]);\n\n  const h3 = Math.floor(i / 8);\n  const s3 = i % 8;\n  posThreeHouses.push([cottagePositions[h3][0] + (s3 % 4 - 1.5) * 0.19, 0.07, cottagePositions[h3][2] + 0.30 + Math.floor(s3 / 4) * 0.18]);\n\n  const h4 = Math.floor(i / 6);\n  const s4 = i % 6;\n  posFourHouses.push([cottagePositions[h4][0] + (s4 % 3 - 1) * 0.19, 0.07, cottagePositions[h4][2] + 0.30 + Math.floor(s4 / 3) * 0.18]);\n\n  const h8 = Math.floor(i / 3);\n  const s8 = i % 3;\n  posEightHouses.push([cottagePositions[h8][0] + (s8 - 1) * 0.19, 0.07, cottagePositions[h8][2] + 0.34]);\n}\n\nconst bunnies = [];\nconst bunnyPalette = ['#ffffff', '#f8edeb', '#fae1dd', '#ffe5d9'];\nfor (let i = 0; i < 24; i++) {\n  bunnies.push(kit.prop('bunny', { scale: 0.32, color: bunnyPalette[i % 4], pos: posLawn[i] }));\n}\n\nfunction updateCardState(idx, txt, hi) {\n  const card = tableCards[idx];\n  if (card._txt !== txt) {\n    card.setText(txt);\n    card._txt = txt;\n  }\n  if (card._hi !== hi) {\n    card.setHighlight(hi);\n    card._hi = hi;\n  }\n}\n\nfunction updateHouseLabel(idx, txt) {\n  const lbl = cottageTags[idx];\n  if (lbl._txt !== txt) {\n    lbl.setText(txt);\n    lbl._txt = txt;\n  }\n}\n\nfunction moveBunnies(fromArr, toArr, sp) {\n  for (let i = 0; i < 24; i++) {\n    const wave = i % 12;\n    const t = kit.ease(kit.window(sp, 0.04 + wave * 0.025, 0.62 + wave * 0.025));\n    kit.lerpVec(bunnies[i], fromArr[i], toArr[i], t);\n    bunnies[i].position.y += Math.sin(t * Math.PI) * 0.32;\n  }\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      moveBunnies(posLawn, posSixHouses, sp);\n      for (let h = 0; h < 8; h++) {\n        kit.setOpacity(cottages[h], h < 6 ? 1.0 : 0.20);\n        updateHouseLabel(h, h < 6 ? '住4只' : '休息中');\n      }\n      updateCardState(0, sp > 0.85 ? solvedCardTitles[0] : defaultCardTitles[0], sp > 0.85);\n      for (let c = 1; c < 4; c++) updateCardState(c, defaultCardTitles[c], false);\n    } else if (stepIndex === 1) {\n      moveBunnies(posSixHouses, posThreeHouses, sp);\n      const fadeOut = kit.lerp(1.0, 0.20, kit.ease(kit.window(sp, 0.05, 0.65)));\n      for (let h = 0; h < 8; h++) {\n        kit.setOpacity(cottages[h], h < 3 ? 1.0 : (h < 6 ? fadeOut : 0.20));\n        updateHouseLabel(h, h < 3 ? '住8只' : '休息中');\n      }\n      updateCardState(0, solvedCardTitles[0], false);\n      updateCardState(1, sp > 0.85 ? solvedCardTitles[1] : defaultCardTitles[1], sp > 0.85);\n      updateCardState(2, defaultCardTitles[2], false);\n      updateCardState(3, defaultCardTitles[3], false);\n    } else if (stepIndex === 2) {\n      moveBunnies(posThreeHouses, posFourHouses, sp);\n      const fadeIn = kit.lerp(0.20, 1.0, kit.ease(kit.window(sp, 0.05, 0.55)));\n      for (let h = 0; h < 8; h++) {\n        kit.setOpacity(cottages[h], h < 3 ? 1.0 : (h === 3 ? fadeIn : 0.20));\n        updateHouseLabel(h, h < 4 ? '住6只' : '休息中');\n      }\n      updateCardState(0, solvedCardTitles[0], false);\n      updateCardState(1, solvedCardTitles[1], false);\n      updateCardState(2, sp > 0.85 ? solvedCardTitles[2] : defaultCardTitles[2], sp > 0.85);\n      updateCardState(3, defaultCardTitles[3], false);\n    } else {\n      moveBunnies(posFourHouses, posEightHouses, sp);\n      const fadeInAll = kit.lerp(0.20, 1.0, kit.ease(kit.window(sp, 0.05, 0.55)));\n      for (let h = 0; h < 8; h++) {\n        kit.setOpacity(cottages[h], h < 4 ? 1.0 : fadeInAll);\n        updateHouseLabel(h, '住3只');\n      }\n      updateCardState(0, solvedCardTitles[0], false);\n      updateCardState(1, solvedCardTitles[1], false);\n      updateCardState(2, solvedCardTitles[2], false);\n      updateCardState(3, sp > 0.85 ? solvedCardTitles[3] : defaultCardTitles[3], sp > 0.85);\n    }\n  }\n};",
+      "sceneDesignNote": "设计森林蘑菇小屋社区舞台：后方立有四格动态表格记录牌，草坪上建有8座红顶小木屋。随着四格填表推进，24只小兔分四步从集合草坪连续跳往6座、3座、4座和8座亮灯木屋门前，未启用木屋平滑淡化，直观呈现总数24不变时“每间只数”与“房子数”的对应变化。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "24 ÷ 4 = 6（间）",
+          "narration": "24只小兔从迎宾草坪排好队，每次4只跳进一座亮灯木屋门前，一共住进了6座木屋。",
+          "title": "每间住4只小兔需要6间房"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "24 ÷ 3 = 8（只）",
+          "narration": "现在只开放3座木屋，另外3座屋里的小兔慢慢跳过来汇合，每座木屋门前正好有8只小兔。",
+          "title": "有3间房子时每间住8只"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "24 ÷ 6 = 4（间）",
+          "narration": "打开第4座木屋，前3座木屋各分出2只小兔跳去新家，4座木屋每间正好住6只小兔。",
+          "title": "每间住6只小兔需要4间房"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "24 ÷ 8 = 3（只）",
+          "narration": "把后排4座木屋也全部点亮，8座木屋一起分住24只小兔，每座木屋门前正好住3只。",
+          "title": "有8间房子时每间住3只"
+        }
+      ],
+      "summaryText": "表格从左到右依次填：6间、8只、4间、3只（每间住4只→6间；3间→每间8只；每间6只→4间；8间→每间3只）。"
+    },
+    {
+      "equationLines": [
+        "7 × (8) = 56（口诀：七八五十六）",
+        "(5) × 9 = 45（口诀：五九四十五）",
+        "7 × (4) = 28（口诀：四七二十八）",
+        "(7) × 6 = 42（口诀：六七四十二）"
+      ],
+      "fullAnswerText": "利用乘法口诀求算式中的未知因数：1. 7 × □ = 56，想“七八五十六”，方框填8；2. □ × 9 = 45，想“五九四十五”，方框填5；3. 7 × □ = 28，想“四七二十八”，方框填4；4. □ × 6 = 42，想“六七四十二”，方框填7。",
+      "id": "bsdb_2a_p089_04",
+      "sceneCode": "kit.box(4.8, 0.07, 3.6, { color: '#fefae0', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0] });\nkit.box(4.4, 0.04, 0.42, { color: '#faedcd', edgeColor: '#d4a373', pos: [0, 0.08, 1.38] });\n\nconst stationSpecs = [\n  { x: -1.68, eqRaw: '7 × □ = 56', eqDone: '7 × 8 = 56', ans: 8, rows: 8, perRow: 7, rhyme: '七八五十六', color: '#e76f51' },\n  { x: -0.56, eqRaw: '□ × 9 = 45', eqDone: '5 × 9 = 45', ans: 5, rows: 5, perRow: 9, rhyme: '五九四十五', color: '#2a9d8f' },\n  { x: 0.56, eqRaw: '7 × □ = 28', eqDone: '7 × 4 = 28', ans: 4, rows: 4, perRow: 7, rhyme: '四七二十八', color: '#457b9d' },\n  { x: 1.68, eqRaw: '□ × 6 = 42', eqDone: '7 × 6 = 42', ans: 7, rows: 7, perRow: 6, rhyme: '六七四十二', color: '#9b5de5' }\n];\n\nconst easels = [];\nconst answerTiles = [];\nconst countLabels = [];\nconst rhymeLabels = [];\nconst allBars = [];\n\nfor (let s = 0; s < 4; s++) {\n  const st = stationSpecs[s];\n  kit.box(0.96, 0.03, 1.18, { color: '#ffffff', edgeColor: st.color, pos: [st.x, 0.08, 0.25] });\n\n  const easel = kit.card(st.eqRaw, { width: 0.96, depth: 0.34, height: 0.05, bg: '#ffffff', color: '#2b2d42', border: st.color, pos: [st.x, 0.28, -1.24], rotation: [kit.deg(26), 0, 0] });\n  easel._txt = st.eqRaw;\n  easel._hi = false;\n  easels.push(easel);\n\n  const tileStart = [st.x, 0.12, 1.38];\n  const tileEnd = [st.x, 0.18, -0.82];\n  const tile = kit.card(String(st.ans), { width: 0.34, depth: 0.28, height: 0.05, bg: '#ffd166', color: '#2b2d42', border: st.color, pos: tileStart, rotation: [kit.deg(14), 0, 0] });\n  answerTiles.push({ card: tile, start: tileStart, end: tileEnd });\n\n  const cntLbl = kit.label('0', [st.x, 0.42, 0.25], { bg: '#ffffff', color: st.color, border: st.color, scale: 0.68 });\n  cntLbl._txt = '0';\n  countLabels.push(cntLbl);\n\n  const rhyLbl = kit.label(st.rhyme, [st.x, 0.62, -1.20], { bg: '#fff8e7', color: '#3d405b', border: st.color, scale: 0.64 });\n  rhyLbl.setVisible(false);\n  rhyLbl._vis = false;\n  rhymeLabels.push(rhyLbl);\n\n  const barW = st.perRow * 0.088;\n  for (let r = 0; r < st.rows; r++) {\n    const startP = [st.x, 0.24 + r * 0.075, -0.58];\n    const endP = [st.x, 0.125, -0.26 + r * 0.125];\n    const bar = kit.box(barW, 0.06, 0.095, { color: st.color, edgeColor: '#ffffff', pos: startP });\n    allBars.push({ mesh: bar, station: s, row: r, totalRows: st.rows, startP, endP });\n  }\n}\n\nfunction setEasel(idx, txt, hi) {\n  const e = easels[idx];\n  if (e._txt !== txt) {\n    e.setText(txt);\n    e._txt = txt;\n  }\n  if (e._hi !== hi) {\n    e.setHighlight(hi);\n    e._hi = hi;\n  }\n}\n\nfunction setCnt(idx, txt) {\n  const lbl = countLabels[idx];\n  if (lbl._txt !== txt) {\n    lbl.setText(txt);\n    lbl._txt = txt;\n  }\n}\n\nfunction setRhymeVis(idx, vis) {\n  const lbl = rhymeLabels[idx];\n  if (lbl._vis !== vis) {\n    lbl.setVisible(vis);\n    lbl._vis = vis;\n  }\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const activeStation = kit.clamp(stepIndex, 0, 3);\n    const settledRows = [0, 0, 0, 0];\n\n    for (let i = 0; i < allBars.length; i++) {\n      const b = allBars[i];\n      if (b.station < activeStation) {\n        b.mesh.position.set(b.endP[0], b.endP[1], b.endP[2]);\n        settledRows[b.station]++;\n      } else if (b.station === activeStation) {\n        const span = 0.42 / Math.max(1, b.totalRows);\n        const t = kit.ease(kit.window(sp, 0.04 + b.row * span, 0.34 + b.row * span));\n        kit.lerpVec(b.mesh, b.startP, b.endP, t);\n        b.mesh.position.y += Math.sin(t * Math.PI) * 0.14;\n        if (t > 0.78) settledRows[b.station]++;\n      } else {\n        b.mesh.position.set(b.startP[0], b.startP[1], b.startP[2]);\n      }\n    }\n\n    for (let s = 0; s < 4; s++) {\n      const st = stationSpecs[s];\n      const tile = answerTiles[s];\n      if (s < activeStation) {\n        tile.card.position.set(tile.end[0], tile.end[1], tile.end[2]);\n        setEasel(s, st.eqDone, true);\n        setCnt(s, String(st.rows * st.perRow));\n        setRhymeVis(s, true);\n      } else if (s === activeStation) {\n        const tTile = kit.ease(kit.window(sp, 0.58, 0.94));\n        kit.lerpVec(tile.card, tile.start, tile.end, tTile);\n        tile.card.position.y += Math.sin(tTile * Math.PI) * 0.38;\n        const done = tTile > 0.88;\n        setEasel(s, done ? st.eqDone : st.eqRaw, done);\n        setCnt(s, String(settledRows[s] * st.perRow));\n        setRhymeVis(s, done);\n      } else {\n        tile.card.position.set(tile.start[0], tile.start[1], tile.start[2]);\n        setEasel(s, st.eqRaw, false);\n        setCnt(s, '0');\n        setRhymeVis(s, false);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "搭建四工位乘法积木拼图工作台：后排竖立4块算式展示板，前方是对应数量的彩色单位木条托盘与待选数字砖块。逐题把对应长度的乘法木条一块块平滑推进托盘累计数目，再让匹配的答案数字砖块划出柔和弧线嵌入算式方框中。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "7 × (8) = 56  口诀：七八五十六",
+          "narration": "1号工作台依次推入8根7格木条，总数累加到56，数字砖块8稳稳飞进算式方框。",
+          "title": "拼出7×8=56填出方框8"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "（5）× 9 = 45  口诀：五九四十五",
+          "narration": "2号工作台依次推入5根9格木条，总数正好凑成45，数字砖块5飞入第二道算式的方框。",
+          "title": "拼出5×9=45填出方框5"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "7 × (4) = 28  口诀：四七二十八",
+          "narration": "3号工作台依次推入4根7格木条，7、14、21、28，数字砖块4顺滑嵌入方框。",
+          "title": "拼出7×4=28填出方框4"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "（7）× 6 = 42  口诀：六七四十二",
+          "narration": "4号工作台推入7根6格木条凑齐42，数字砖块7落入方框，4道口诀拼图全部完成。",
+          "title": "拼出7×6=42填出方框7"
+        }
+      ],
+      "summaryText": "4道算式方框里依次填：8、5、4、7（7×8=56，5×9=45，7×4=28，7×6=42）。"
+    },
+    {
+      "equationLines": [
+        "8 × (8) < 70（8×8=64 < 70 < 8×9=72）",
+        "6 × (4) < 29（6×4=24 < 29 < 6×5=30）",
+        "9 × (5) < 50（9×5=45 < 50 < 9×6=54）",
+        "(6) × 9 < 55（6×9=54 < 55 < 7×9=63）",
+        "(9) × 7 < 65（9×7=63 < 65 < 10×7=70）",
+        "(9) × 5 < 48（9×5=45 < 48 < 10×5=50）"
+      ],
+      "fullAnswerText": "先用乘法口诀找出最接近右边数且严格小于它的积：1. 8×8=64 < 70，8×9=72 > 70，最大填8；2. 6×4=24 < 29，6×5=30 > 29，最大填4；3. 9×5=45 < 50，9×6=54 > 50，最大填5；4. 6×9=54 < 55，7×9=63 > 55，最大填6；5. 9×7=63 < 65，10×7=70 > 65，最大填9；6. 9×5=45 < 48，10×5=50 > 48，最大填9。",
+      "id": "bsdb_2a_p089_05",
+      "sceneCode": "kit.box(4.9, 0.06, 3.6, { color: '#edf2f4', edgeColor: '#8d99ae', bottomAtZero: true, pos: [0, 0, 0] });\n\nconst trackStartX = -1.98;\nconst trackSpan = 3.45;\nfunction valToX(v) {\n  return trackStartX + (v / 75) * trackSpan;\n}\n\nconst laneSpecs = [\n  { ask: '8×( )<70', solved: '8×(8)<70', safe: 64, over: 72, limit: 70, color: '#4cc9f0' },\n  { ask: '6×( )<29', solved: '6×(4)<29', safe: 24, over: 30, limit: 29, color: '#4895ef' },\n  { ask: '9×( )<50', solved: '9×(5)<50', safe: 45, over: 54, limit: 50, color: '#4361ee' },\n  { ask: '( )×9<55', solved: '(6)×9<55', safe: 54, over: 63, limit: 55, color: '#3f37c9' },\n  { ask: '( )×7<65', solved: '(9)×7<65', safe: 63, over: 70, limit: 65, color: '#7209b7' },\n  { ask: '( )×5<48', solved: '(9)×5<48', safe: 45, over: 50, limit: 48, color: '#b5179e' }\n];\n\nconst frogs = [];\nconst trails = [];\nconst valTags = [];\nconst eqCards = [];\n\nfor (let i = 0; i < 6; i++) {\n  const spec = laneSpecs[i];\n  const lz = -1.25 + i * 0.50;\n  kit.box(3.65, 0.03, 0.24, { color: '#ffffff', edgeColor: '#cbd5e1', pos: [-0.22, 0.075, lz] });\n\n  const lx = valToX(spec.limit);\n  kit.box(0.05, 0.26, 0.28, { color: '#e63946', edgeColor: '#9d0208', bottomAtZero: true, pos: [lx, 0.09, lz] });\n  kit.label('<' + spec.limit, [lx, 0.44, lz], { bg: '#ffe5e5', color: '#b51724', border: '#e63946', scale: 0.58 });\n\n  const trail = kit.segment3D([trackStartX, 0.11, lz], [trackStartX + 0.02, 0.11, lz], { radius: 0.03, color: spec.color });\n  trails.push(trail);\n\n  const frog = kit.prop('frog', { scale: 0.34, color: '#52b788', pos: [trackStartX, 0.12, lz] });\n  frogs.push({ mesh: frog, z: lz });\n\n  const tag = kit.label('0', [trackStartX, 0.38, lz], { bg: '#ffffff', color: '#1d3557', border: spec.color, scale: 0.56 });\n  tag._txt = '0';\n  valTags.push(tag);\n\n  const card = kit.card(spec.ask, { width: 0.84, depth: 0.34, height: 0.05, bg: '#ffffff', color: '#1d3557', border: spec.color, pos: [2.00, 0.10, lz], rotation: [kit.deg(14), 0, 0] });\n  card._txt = spec.ask;\n  card._hi = false;\n  eqCards.push(card);\n}\n\nfunction setEqCard(idx, txt, hi) {\n  const c = eqCards[idx];\n  if (c._txt !== txt) {\n    c.setText(txt);\n    c._txt = txt;\n  }\n  if (c._hi !== hi) {\n    c.setHighlight(hi);\n    c._hi = hi;\n  }\n}\n\nfunction setTagTxt(idx, txt) {\n  const t = valTags[idx];\n  if (t._txt !== txt) {\n    t.setText(txt);\n    t._txt = txt;\n  }\n}\n\nfunction placeFrogAtValue(idx, v, hopY) {\n  const fx = valToX(v);\n  const fz = frogs[idx].z;\n  frogs[idx].mesh.position.set(fx, 0.12 + hopY, fz);\n  trails[idx].setEndpoints([trackStartX, 0.105, fz], [Math.max(trackStartX + 0.02, fx), 0.105, fz]);\n  valTags[idx].position.set(fx, 0.39 + hopY, fz);\n  setTagTxt(idx, String(Math.round(v)));\n}\n\nfunction animateLane(idx, localSp) {\n  const spec = laneSpecs[idx];\n  let v = 0;\n  let hop = 0;\n  if (localSp < 0.60) {\n    const tGo = kit.ease(kit.window(localSp, 0.02, 0.60));\n    v = kit.lerp(0, spec.safe, tGo);\n    hop = Math.abs(Math.sin(tGo * Math.PI * 3)) * 0.14;\n  } else if (localSp < 0.78) {\n    const tProbe = kit.ease(kit.window(localSp, 0.60, 0.78));\n    v = kit.lerp(spec.safe, spec.over, tProbe);\n    hop = Math.sin(tProbe * Math.PI) * 0.11;\n  } else {\n    const tBack = kit.ease(kit.window(localSp, 0.78, 0.96));\n    v = kit.lerp(spec.over, spec.safe, tBack);\n    hop = Math.sin(tBack * Math.PI) * 0.09;\n  }\n  placeFrogAtValue(idx, v, hop);\n  const settled = localSp > 0.88;\n  setEqCard(idx, settled ? spec.solved : spec.ask, settled);\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      animateLane(0, kit.window(sp, 0.02, 0.92));\n      animateLane(1, kit.window(sp, 0.06, 0.96));\n      for (let i = 2; i < 6; i++) {\n        placeFrogAtValue(i, 0, 0);\n        setEqCard(i, laneSpecs[i].ask, false);\n      }\n    } else if (stepIndex === 1) {\n      for (let i = 0; i < 2; i++) {\n        placeFrogAtValue(i, laneSpecs[i].safe, 0);\n        setEqCard(i, laneSpecs[i].solved, true);\n      }\n      animateLane(2, kit.window(sp, 0.02, 0.92));\n      animateLane(3, kit.window(sp, 0.06, 0.96));\n      for (let i = 4; i < 6; i++) {\n        placeFrogAtValue(i, 0, 0);\n        setEqCard(i, laneSpecs[i].ask, false);\n      }\n    } else if (stepIndex === 2) {\n      for (let i = 0; i < 4; i++) {\n        placeFrogAtValue(i, laneSpecs[i].safe, 0);\n        setEqCard(i, laneSpecs[i].solved, true);\n      }\n      animateLane(4, kit.window(sp, 0.02, 0.92));\n      animateLane(5, kit.window(sp, 0.06, 0.96));\n    } else {\n      const cheerHop = Math.sin(sp * Math.PI) * 0.16;\n      for (let i = 0; i < 6; i++) {\n        placeFrogAtValue(i, laneSpecs[i].safe, cheerHop);\n        setEqCard(i, laneSpecs[i].solved, true);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "建造六赛道青蛙限高跳远竞技场：每条赛道右侧竖立红色限高门（70、29、50、55、65、48）。6只小青蛙从起点0出发，先慢动作连续跳到安全最大积位置，再轻轻试探向前多跳1步触碰超限红门并弹回安全点，直观证明再多1就会超过上限。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "8×(8)=64<70，6×(4)=24<29",
+          "narration": "第1、2道小青蛙稳稳跳到64和24停下，向前试探跳到72和30就超过了红门，弹回安全点确定最大填8和4。",
+          "title": "第1、2道赛道试跳找到最大数8和4"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9×(5)=45<50，(6)×9=54<55",
+          "narration": "第3、4道小青蛙跳到45和54，再多跳1步到54和63就撞上红门，弹回后确定括号最大填5和6。",
+          "title": "第3、4道赛道试跳找到最大数5和6"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "(9)×7=63<65，(9)×5=45<48",
+          "narration": "第5、6道小青蛙跳到63和45，向前试探到70和50都超出了限高红门，确定括号最大都填9。",
+          "title": "第5、6道赛道试跳找到最大数9和9"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "最大依次填：8、4、5、6、9、9",
+          "narration": "6只小青蛙全部停在各自红色限高门前的最大整数倍刻度上，所有算式都满足严格小于右边数。",
+          "title": "俯瞰六条赛道比对全部安全上限"
+        }
+      ],
+      "summaryText": "括号里最大依次能填：8、4、5、6、9、9。"
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "9 × 7 = 63（个）",
+        "5 × 3 = 15（个）",
+        "63 - 15 = 48（个）"
+      ],
+      "fullAnswerText": "整张点阵一共有 9 行、每行 7 列，总点数为 9 × 7 = 63（个）；中间红色空心区域有 5 行、每行 3 列，点数为 5 × 3 = 15（个）。用总点数减去红色空心区域的点数，得到黑色点阵总点数为 63 - 15 = 48（个）。",
+      "id": "bsdb_2a_p083_04",
+      "sceneCode": "// 场景一：枫木点阵棋盘与红宝石空心抽屉（补集法）\nconst boardX = -0.58;\nconst boardZ = 0.0;\nconst cols = 7;\nconst rows = 9;\nconst gapX = 0.29;\nconst gapZ = 0.25;\n\n// 棋盘底座与右侧红色空心收纳盘\nkit.box(2.38, 0.08, 2.58, { color: '#e9c46a', edgeColor: '#b58328', bottomAtZero: true, pos: [boardX, 0, boardZ] });\nkit.box(2.22, 0.03, 2.42, { color: '#fdf6e3', edgeColor: '#d4b483', bottomAtZero: true, pos: [boardX, 0.08, boardZ] });\nkit.box(1.36, 0.07, 1.72, { color: '#fde2e4', edgeColor: '#e63946', bottomAtZero: true, pos: [1.58, 0, 0.0] });\nkit.label('移出红色区 (5×3)', [1.58, 0.22, -1.04], { bg: '#fff0f3', color: '#c1121f', border: '#e63946', scale: 0.9 });\n\n// 维度标注：9行 与 7列\nconst xLeft = boardX - ((cols - 1) * gapX) / 2;\nconst zTop = boardZ - ((rows - 1) * gapZ) / 2;\nkit.dimension([xLeft - 0.34, 0.14, zTop], [xLeft - 0.34, 0.14, zTop + (rows - 1) * gapZ], '9行', { color: '#264653', offset: 0.16 });\nkit.dimension([xLeft, 0.14, zTop - 0.34], [xLeft + (cols - 1) * gapX, 0.14, zTop - 0.34], '7列', { color: '#264653', offset: 0.16 });\n\n// 红区边界框（5行3列居中：r=2..6, c=2..4）\nconst redMinX = xLeft + 2 * gapX - 0.14;\nconst redMaxX = xLeft + 4 * gapX + 0.14;\nconst redMinZ = zTop + 2 * gapZ - 0.12;\nconst redMaxZ = zTop + 6 * gapZ + 0.12;\nkit.line([\n  [redMinX, 0.13, redMinZ],\n  [redMaxX, 0.13, redMinZ],\n  [redMaxX, 0.13, redMaxZ],\n  [redMinX, 0.13, redMaxZ],\n  [redMinX, 0.13, redMinZ]\n], { color: '#e63946' });\n\nconst pegMatrix = [];\nconst rubyPegs = [];\nconst blackPegs = [];\n\nfor (let r = 0; r < rows; r++) {\n  for (let c = 0; c < cols; c++) {\n    const px = xLeft + c * gapX;\n    const pz = zTop + r * gapZ;\n    const inHole = r >= 2 && r <= 6 && c >= 2 && c <= 4;\n    // 棋盘凹槽底座\n    kit.ring(0.05, 0.085, 0.02, {\n      color: inHole ? '#ffb3c1' : '#d8e2dc',\n      plane: 'xz',\n      pos: [px, 0.115, pz]\n    });\n    const peg = kit.cylinder(0.072, 0.082, 0.13, {\n      color: inHole ? '#e63946' : '#1d3557',\n      edgeColor: inHole ? '#a4133c' : '#0b132b',\n      bottomAtZero: true,\n      pos: [px, 0.11, pz]\n    });\n    const item = { mesh: peg, r, c, inHole, home: [px, 0.11, pz], tray: null };\n    if (inHole) {\n      const hr = r - 2;\n      const hc = c - 2;\n      item.tray = [1.58 + (hc - 1) * 0.30, 0.08, (hr - 2) * 0.27];\n      item.idx = hr * 3 + hc;\n      rubyPegs.push(item);\n    } else {\n      blackPegs.push(item);\n    }\n    pegMatrix.push(item);\n  }\n}\n\nconst cardTotal = kit.card('总点数: 9×7=63', { width: 1.42, depth: 0.42, height: 0.06, bg: '#edf6f9', color: '#1d3557', border: '#457b9d', pos: [-0.58, 0.05, 1.56] });\nconst cardRed = kit.card('红区: ?×?=?', { width: 1.24, depth: 0.40, height: 0.06, bg: '#fff0f3', color: '#a4133c', border: '#e63946', pos: [1.58, 0.05, 1.15] });\nconst cardAns = kit.card('黑点: ? - ? = ?', { width: 1.38, depth: 0.44, height: 0.07, bg: '#d8f3dc', color: '#1b4332', border: '#2d6a4f', pos: [1.58, 0.05, 1.66] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = stepProgress;\n\n    // Step 0: 所有63颗棋子按行柔和升起展示 9×7=63\n    for (let i = 0; i < pegMatrix.length; i++) {\n      const p = pegMatrix[i];\n      const tRise = si > 0 ? 1 : (si === 0 ? kit.ease(kit.window(sp, 0.04 + p.r * 0.05, 0.48 + p.r * 0.05)) : 0);\n      const baseScaleY = kit.lerp(0.25, 1.0, tRise);\n      p.mesh.scale.set(1, baseScaleY, 1);\n\n      if (!p.inHole) {\n        // 黑点在 Step 2 柔和微抬强调剩余 48 个\n        const tGlow = si > 2 ? 1 : (si === 2 ? kit.ease(kit.window(sp, 0.08, 0.88)) : 0);\n        const yOff = Math.sin(tGlow * Math.PI) * 0.09 + tGlow * 0.04;\n        p.mesh.position.set(p.home[0], p.home[1] + yOff, p.home[2]);\n      }\n    }\n\n    // Step 1: 15颗红色棋子从容优雅滑翔移出到右侧托盘\n    for (let j = 0; j < rubyPegs.length; j++) {\n      const rp = rubyPegs[j];\n      const sWin = 0.04 + rp.idx * 0.025;\n      const eWin = sWin + 0.50;\n      const tMove = si > 1 ? 1 : (si === 1 ? kit.ease(kit.window(sp, sWin, eWin)) : 0);\n      kit.lerpVec(rp.mesh, rp.home, rp.tray, tMove);\n      rp.mesh.position.y += Math.sin(tMove * Math.PI) * 0.38;\n    }\n\n    // 卡片同步渐进提示\n    const tCard0 = si > 0 ? 1 : (si === 0 ? kit.ease(kit.window(sp, 0.12, 0.90)) : 0);\n    cardTotal.position.y = kit.lerp(0.04, 0.12, tCard0);\n    cardTotal.setHighlight(si === 0);\n\n    const tCard1 = si > 1 ? 1 : (si === 1 ? kit.ease(kit.window(sp, 0.10, 0.92)) : 0);\n    cardRed.position.y = kit.lerp(0.04, 0.12, tCard1);\n    cardRed.setText(tCard1 > 0.5 ? '红区: 5×3=15' : '红区: ?×?=?');\n    cardRed.setHighlight(si === 1);\n\n    const tCard2 = si > 2 ? 1 : (si === 2 ? kit.ease(kit.window(sp, 0.10, 0.92)) : 0);\n    cardAns.position.y = kit.lerp(0.04, 0.16, tCard2);\n    cardAns.setText(tCard2 > 0.5 ? '63 - 15 = 48(个)' : '黑点: ? - ? = ?');\n    cardAns.setHighlight(si === 2);\n  }\n};",
+      "sceneDesignNote": "打造“枫木棋盘与红宝石空心抽屉”专属舞台：9行7列棋子整齐立于凹槽中，居中5行3列红色棋子依次带着柔美抛物线滑翔移入右侧红色收纳盘，直观留下镂空窗口，展现63减15等于48的补集思想。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9 × 7 = 63（个）",
+          "narration": "先数完整的大点阵：一共有9行，每行7列，共9×7=63个点。",
+          "title": "算9行7列总点数"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "5 × 3 = 15（个）",
+          "narration": "再看中间红色空心区：有5行、每行3列，共5×3=15个红点，把它们缓缓移出到右侧盘中。",
+          "title": "移出5行3列红区"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "63 - 15 = 48（个）",
+          "narration": "用总点数63减去移出的15个红点，剩下的黑色点阵共有63-15=48个。",
+          "title": "求剩余黑点总数"
+        }
+      ],
+      "summaryText": "黑色点阵共有 48 个点。"
+    },
+    {
+      "equationLines": [
+        "1 × 3 = 3",
+        "2 × 3 = 6",
+        "3 × 3 = 9",
+        "4 × 3 = 12",
+        "5 × 3 = 15",
+        "6 × 3 = 18",
+        "7 × 3 = 21",
+        "8 × 3 = 24",
+        "9 × 3 = 27"
+      ],
+      "fullAnswerText": "表格第一行乘数依次填写 1、2、3、4、5、6、7、8、9；第二行乘数全部填写 3；第三行积按照 3 的乘法口诀依次填写 3、6、9、12、15、18、21、24、27。对应的 9 组算式为：1×3=3、2×3=6、3×3=9、4×3=12、5×3=15、6×3=18、7×3=21、8×3=24、9×3=27。",
+      "id": "bsdb_2a_p084_01",
+      "sceneCode": "// 场景二：青蛙荷叶塘与“3的乘法”三行数据展板\nkit.box(4.8, 0.06, 3.4, { color: '#d8f3dc', edgeColor: '#95d5b2', bottomAtZero: true, pos: [0, 0, 0] });\nkit.box(4.5, 0.08, 1.56, { color: '#fefae0', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0.06, -0.78] });\n\n// 三行表头卡片\nkit.card('乘数', { width: 0.52, depth: 0.36, height: 0.06, bg: '#e9edc9', color: '#283618', border: '#a3b18a', pos: [-2.02, 0.14, -1.26] });\nkit.card('乘数', { width: 0.52, depth: 0.36, height: 0.06, bg: '#e9edc9', color: '#283618', border: '#a3b18a', pos: [-2.02, 0.14, -0.78] });\nkit.card('积', { width: 0.52, depth: 0.36, height: 0.06, bg: '#faedcd', color: '#7f4f24', border: '#d4a373', pos: [-2.02, 0.14, -0.30] });\n\n// 右下角花朵供应篮\nkit.cylinder(0.30, 0.22, 0.14, { color: '#dda15e', edgeColor: '#bc6c25', bottomAtZero: true, pos: [2.05, 0.06, 1.25] });\nkit.label('每次加3朵花', [2.05, 0.34, 1.25], { bg: '#fff8e8', color: '#7f4f24', border: '#dda15e', scale: 0.85 });\n\nconst lilyStations = [];\nconst row1Cards = [];\nconst row2Cards = [];\nconst row3Cards = [];\nconst budClusters = [];\n\nfor (let i = 0; i < 9; i++) {\n  const factor = i + 1;\n  const cx = -1.52 + i * 0.43;\n  const padZ = 0.72;\n\n  // 荷叶圆盘\n  kit.cylinder(0.18, 0.18, 0.04, { color: '#52b788', edgeColor: '#2d6a4f', bottomAtZero: true, pos: [cx, 0.06, padZ] });\n  lilyStations.push([cx, 0.12, padZ]);\n\n  // 第一行、第二行、第三行卡片（前两列已有1,2和3,3）\n  const c1 = kit.card(factor <= 2 ? String(factor) : ' ', {\n    width: 0.38, depth: 0.36, height: 0.06,\n    bg: factor <= 2 ? '#cce3de' : '#ffffff',\n    color: '#1b4332', border: '#74c69d',\n    pos: [cx, 0.14, -1.26]\n  });\n  const c2 = kit.card(factor <= 2 ? '3' : ' ', {\n    width: 0.38, depth: 0.36, height: 0.06,\n    bg: factor <= 2 ? '#cce3de' : '#ffffff',\n    color: '#1b4332', border: '#74c69d',\n    pos: [cx, 0.14, -0.78]\n  });\n  const c3 = kit.card('?', {\n    width: 0.38, depth: 0.36, height: 0.06,\n    bg: '#fff3b0', color: '#9c6644', border: '#e09f3e',\n    pos: [cx, 0.14, -0.30]\n  });\n  row1Cards.push(c1);\n  row2Cards.push(c2);\n  row3Cards.push(c3);\n\n  // 每片荷叶准备3朵小花（代表每次×3的增量）\n  const trio = [];\n  for (let b = 0; b < 3; b++) {\n    const angle = (b * Math.PI * 2) / 3;\n    const fx = cx + Math.cos(angle) * 0.085;\n    const fz = padZ + Math.sin(angle) * 0.085;\n    const flw = kit.prop('flower', { color: '#ffb703', scale: 0.55, pos: [2.05, 0.18, 1.25] });\n    trio.push({\n      node: flw,\n      basket: [2.05, 0.18, 1.25],\n      target: [fx, 0.11, fz]\n    });\n  }\n  budClusters.push(trio);\n}\n\n// 计数小青蛙\nconst hopFrog = kit.prop('frog', { color: '#40916c', scale: 0.85, pos: [-1.52, 0.12, 1.28] });\nconst stepBanner = kit.label('1 × 3 = 3', [0, 0.72, 0.15], { bg: '#ffffff', color: '#1b4332', border: '#40916c', scale: 1.0 });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = stepProgress;\n\n    // Step 0: 前2组花朵飞入第1、2片荷叶，算出 1×3=3 与 2×3=6\n    for (let i = 0; i < 2; i++) {\n      const tInit = si > 0 ? 1 : (si === 0 ? kit.ease(kit.window(sp, 0.06 + i * 0.22, 0.54 + i * 0.22)) : 0);\n      for (let b = 0; b < 3; b++) {\n        const fl = budClusters[i][b];\n        kit.lerpVec(fl.node, fl.basket, fl.target, tInit);\n        fl.node.position.y += Math.sin(tInit * Math.PI) * 0.34;\n      }\n      row3Cards[i].setText(tInit > 0.5 ? String((i + 1) * 3) : '?');\n      row3Cards[i].position.y = kit.lerp(0.14, 0.19, tInit);\n      row3Cards[i].setHighlight(si === 0 && tInit > 0.2);\n    }\n\n    // Step 1: 补全第3~9列乘数(3..9 与 3..3)，花朵依次落到第3~9片荷叶\n    for (let i = 2; i < 9; i++) {\n      const sW = 0.04 + (i - 2) * 0.065;\n      const eW = sW + 0.45;\n      const tCol = si > 1 ? 1 : (si === 1 ? kit.ease(kit.window(sp, sW, eW)) : 0);\n      row1Cards[i].setText(tCol > 0.4 ? String(i + 1) : ' ');\n      row2Cards[i].setText(tCol > 0.4 ? '3' : ' ');\n      row1Cards[i].position.y = kit.lerp(0.14, 0.18, tCol);\n      row2Cards[i].position.y = kit.lerp(0.14, 0.18, tCol);\n      row1Cards[i].setHighlight(si === 1 && tCol > 0.1 && tCol < 0.99);\n      row2Cards[i].setHighlight(si === 1 && tCol > 0.1 && tCol < 0.99);\n\n      for (let b = 0; b < 3; b++) {\n        const fl = budClusters[i][b];\n        kit.lerpVec(fl.node, fl.basket, fl.target, tCol);\n        fl.node.position.y += Math.sin(tCol * Math.PI) * 0.42;\n      }\n    }\n\n    // Step 2: 小青蛙从第2站匀速轻盈跳到第9站，点亮第三行积 9..27\n    const tFrog0 = si > 0 ? 1 : (si === 0 ? kit.ease(kit.window(sp, 0.10, 0.86)) : 0);\n    const tFrog2 = si > 2 ? 1 : (si === 2 ? kit.ease(kit.window(sp, 0.05, 0.93)) : 0);\n\n    let frogX = -1.52;\n    let hopArc = 0;\n    if (si === 0) {\n      frogX = kit.lerp(-1.52, -1.09, tFrog0);\n      hopArc = Math.sin(tFrog0 * Math.PI) * 0.24;\n    } else if (si === 1) {\n      frogX = -1.09;\n      hopArc = 0;\n    } else {\n      frogX = kit.lerp(-1.09, 1.92, tFrog2);\n      hopArc = Math.abs(Math.sin(tFrog2 * 7 * Math.PI)) * 0.22;\n    }\n    hopFrog.position.set(frogX, 0.12 + hopArc, 1.28);\n\n    for (let i = 2; i < 9; i++) {\n      const thresh = (i - 2) / 7;\n      const tProd = si > 2 ? 1 : (si === 2 ? kit.ease(kit.window(sp, 0.06 + thresh * 0.65, 0.28 + thresh * 0.65)) : 0);\n      row3Cards[i].setText(tProd > 0.45 ? String((i + 1) * 3) : '?');\n      row3Cards[i].position.y = kit.lerp(0.14, 0.20, tProd);\n      row3Cards[i].setHighlight(si === 2 && tProd > 0.2);\n    }\n\n    if (si === 0) {\n      stepBanner.setText(tFrog0 > 0.5 ? '2 × 3 = 6' : '1 × 3 = 3');\n    } else if (si === 1) {\n      stepBanner.setText('乘数补齐 3~9 与 3');\n    } else {\n      const activeIdx = Math.min(8, 2 + Math.floor(tFrog2 * 6.99));\n      stepBanner.setText((activeIdx + 1) + ' × 3 = ' + ((activeIdx + 1) * 3));\n    }\n  }\n};",
+      "sceneDesignNote": "打造“青蛙荷叶塘与三行乘法展板”专属舞台：上方为三行实物化乘数表，下方9片绿色荷叶对应1到9组，每次从竹篮飞入3朵金花，小青蛙沿荷叶依次跳跃报出3、6、9……27。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1×3=3，2×3=6",
+          "narration": "先看已给出的前两列：1个3是3，2个3是6，第三行积先填出3和6。",
+          "title": "计算前两列乘积"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第一行填3~9，第二行填3",
+          "narration": "接着把第一行乘数依次补齐3到9，第二行全部填上乘数3，每片荷叶放入3朵花。",
+          "title": "补齐两行乘数表"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3×3=9 到 9×3=27",
+          "narration": "小青蛙每跳一格就多加1个3，依次得出积为9、12、15、18、21、24、27。",
+          "title": "连跳求3的乘积"
+        }
+      ],
+      "summaryText": "第一行乘数依次为 1、2、3、4、5、6、7、8、9；第二行乘数全为 3；第三行积依次为 3、6、9、12、15、18、21、24、27。"
+    },
+    {
+      "equationLines": [
+        "2 × 9 = 18",
+        "9 × 2 = 18",
+        "3 × 6 = 18",
+        "6 × 3 = 18"
+      ],
+      "fullAnswerText": "根据乘法口诀“二九十八”和“三六十八”，把乘数交换位置一共可以写出 4 组积是 18 的乘法算式：2 × 9 = 18、9 × 2 = 18、3 × 6 = 18、6 × 3 = 18。",
+      "id": "bsdb_2a_p084_02",
+      "sceneCode": "// 场景三：18颗草莓糖果方阵变形展示台\nconst totalCount = 18;\nkit.box(2.85, 0.08, 2.38, { color: '#fff1e6', edgeColor: '#e8b4bc', bottomAtZero: true, pos: [0, 0, -0.22] });\nkit.cylinder(1.08, 1.12, 0.03, { color: '#ffe5d9', edgeColor: '#f4acb7', bottomAtZero: true, pos: [0, 0.08, -0.22] });\n\n// 计算各种行列矩阵坐标的纯函数\nfunction layoutGrid(rows, cols, dx, dz, centerZ) {\n  const pts = [];\n  const x0 = -((cols - 1) * dx) / 2;\n  const z0 = centerZ - ((rows - 1) * dz) / 2;\n  for (let r = 0; r < rows; r++) {\n    for (let c = 0; c < cols; c++) {\n      pts.push([x0 + c * dx, 0.13, z0 + r * dz]);\n    }\n  }\n  return pts;\n}\n\nconst initRing = [];\nfor (let k = 0; k < totalCount; k++) {\n  const ang = (k * Math.PI * 2) / totalCount;\n  initRing.push([Math.cos(ang) * 0.72, 0.13, -0.22 + Math.sin(ang) * 0.56]);\n}\n\nconst pts2x9 = layoutGrid(2, 9, 0.27, 0.34, -0.22);\nconst pts9x2 = layoutGrid(9, 2, 0.34, 0.23, -0.22);\nconst pts3x6 = layoutGrid(3, 6, 0.34, 0.34, -0.22);\nconst pts6x3 = layoutGrid(6, 3, 0.34, 0.29, -0.22);\n\nconst berryTokens = [];\nfor (let i = 0; i < totalCount; i++) {\n  const b = kit.prop('strawberry', { scale: 0.72, pos: initRing[i] });\n  berryTokens.push(b);\n}\n\n// 4枚下方陈列奖牌卡片\nconst plaqueSpecs = [\n  { x: -1.68, txt: '2 × 9 = 18', bg: '#fde2e4', border: '#f28482' },\n  { x: -0.56, txt: '9 × 2 = 18', bg: '#e2ece9', border: '#84a59d' },\n  { x: 0.56, txt: '3 × 6 = 18', bg: '#fff1e6', border: '#f6bd60' },\n  { x: 1.68, txt: '6 × 3 = 18', bg: '#eae4e9', border: '#9d8189' }\n];\nconst plaqueRow = plaqueSpecs.map(spec =>\n  kit.card('? × ? = 18', {\n    width: 1.00, depth: 0.44, height: 0.06,\n    bg: spec.bg, color: '#3d405b', border: spec.border,\n    pos: [spec.x, 0.06, 1.38]\n  })\n);\n\nconst modeBadge = kit.label('共18颗草莓', [0, 0.65, -1.48], { bg: '#ffffff', color: '#9d0208', border: '#f28482', scale: 1.05 });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = stepProgress;\n\n    const t0 = si > 0 ? 1 : (si === 0 ? kit.ease(kit.window(sp, 0.06, 0.92)) : 0);\n    const t1 = si > 1 ? 1 : (si === 1 ? kit.ease(kit.window(sp, 0.06, 0.92)) : 0);\n    const t2 = si > 2 ? 1 : (si === 2 ? kit.ease(kit.window(sp, 0.06, 0.92)) : 0);\n    const t3 = si > 3 ? 1 : (si === 3 ? kit.ease(kit.window(sp, 0.06, 0.92)) : 0);\n\n    for (let i = 0; i < totalCount; i++) {\n      let fromP = initRing[i];\n      let toP = pts2x9[i];\n      let tActive = t0;\n\n      if (si === 1) {\n        fromP = pts2x9[i];\n        toP = pts9x2[i];\n        tActive = t1;\n      } else if (si === 2) {\n        fromP = pts9x2[i];\n        toP = pts3x6[i];\n        tActive = t2;\n      } else if (si >= 3) {\n        fromP = pts3x6[i];\n        toP = pts6x3[i];\n        tActive = t3;\n      }\n\n      kit.lerpVec(berryTokens[i], fromP, toP, tActive);\n      berryTokens[i].position.y += Math.sin(tActive * Math.PI) * 0.24;\n    }\n\n    const ts = [t0, t1, t2, t3];\n    for (let p = 0; p < 4; p++) {\n      const tp = ts[p];\n      plaqueRow[p].position.y = kit.lerp(0.06, 0.16, tp);\n      plaqueRow[p].setText(tp > 0.45 ? plaqueSpecs[p].txt : '? × ? = 18');\n      plaqueRow[p].setHighlight(si === p && tp > 0.2);\n    }\n\n    if (si === 0) modeBadge.setText('二九十八：2行9列 (2×9=18)');\n    else if (si === 1) modeBadge.setText('交换位置：9行2列 (9×2=18)');\n    else if (si === 2) modeBadge.setText('三六十八：3行6列 (3×6=18)');\n    else modeBadge.setText('交换位置：6行3列 (6×3=18)');\n  }\n};",
+      "sceneDesignNote": "打造“18颗草莓糖果方阵变形舞台”：同一批18颗草莓无需增减，平滑游走变形为2×9、9×2、3×6、6×3四种矩形方阵，并依次点亮前方4块算式奖牌。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2 × 9 = 18",
+          "narration": "想口诀“二九十八”，先把18颗草莓排成2行、每行9列，写出第1组算式 2×9=18。",
+          "title": "摆出2行9列方阵"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "9 × 2 = 18",
+          "narration": "交换乘数位置，把草莓平稳改排成9行、每行2列，得出第2组算式 9×2=18。",
+          "title": "改排9行2列方阵"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3 × 6 = 18",
+          "narration": "再想口诀“三六十八”，18颗草莓平滑重排成3行、每行6列，写出第3组算式 3×6=18。",
+          "title": "摆出3行6列方阵"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 × 3 = 18",
+          "narration": "最后交换乘数位置排成6行3列，得到第4组算式 6×3=18，四组算式全部找齐！",
+          "title": "改排6行3列集齐四组"
+        }
+      ],
+      "summaryText": "积是 18 的 4 组乘法算式分别是：2 × 9 = 18、9 × 2 = 18、3 × 6 = 18、6 × 3 = 18。"
+    },
+    {
+      "equationLines": [
+        "第1列(×1)：1×1=1, 2×1=2, 3×1=3, 4×1=4, 5×1=5, 6×1=6, 7×1=7, 8×1=8, 9×1=9",
+        "第2列(×2)：1×2=2, 2×2=4, 3×2=6, 4×2=8, 5×2=10, 6×2=12, 7×2=14, 8×2=16, 9×2=18",
+        "第3列(×3)：1×3=3, 2×3=6, 3×3=9, 4×3=12, 5×3=15, 6×3=18, 7×3=21, 8×3=24, 9×3=27",
+        "第4列(×4)：1×4=4, 2×4=8, 3×4=12, 4×4=16, 5×4=20, 6×4=24, 7×4=28, 8×4=32, 9×4=36",
+        "第5列(×5)：1×5=5, 2×5=10, 3×5=15, 4×5=20, 5×5=25, 6×5=30, 7×5=35, 8×5=40, 9×5=45",
+        "第6列(×6)：1×6=6, 2×6=12, 3×6=18, 4×6=24, 5×6=30, 6×6=36, 7×6=42, 8×6=48, 9×6=54",
+        "第7列(×7)：1×7=7, 2×7=14, 3×7=21, 4×7=28, 5×7=35, 6×7=42, 7×7=49, 8×7=56, 9×7=63",
+        "第8列(×8)：1×8=8, 2×8=16, 3×8=24, 4×8=32, 5×8=40, 6×8=48, 7×8=56, 8×8=64, 9×8=72",
+        "第9列(×9)：1×9=9, 2×9=18, 3×9=27, 4×9=36, 5×9=45, 6×9=54, 7×9=63, 8×9=72, 9×9=81"
+      ],
+      "fullAnswerText": "题目中已给出算式的完整结果为：1×1=1、8×1=8、2×2=4、7×2=14、6×3=18、2×4=8、9×4=36、3×5=15、5×5=25、4×6=24、2×7=14、7×7=49、9×7=63、4×8=32、5×8=40、3×9=27、6×9=54、8×9=72。其余空白处按“行×列”的乘法口诀补全如下：第1行(1×1~9)为1,2,3,4,5,6,7,8,9；第2行为2,4,6,8,10,12,14,16,18；第3行为3,6,9,12,15,18,21,24,27；第4行为4,8,12,16,20,24,28,32,36；第5行为5,10,15,20,25,30,35,40,45；第6行为6,12,18,24,30,36,42,48,54；第7行为7,14,21,28,35,42,49,56,63；第8行为8,16,24,32,40,48,56,64,72；第9行为9,18,27,36,45,54,63,72,81。",
+      "id": "bsdb_2a_p084_03",
+      "sceneCode": "// 场景四：妙想的9×9乘法阶梯宝塔棋盘\nconst ox = -1.68;\nconst oz = -1.16;\nconst stepX = 0.30;\nconst stepZ = 0.27;\n\n// 9×9 浅木底盘\nkit.box(3.32, 0.06, 2.98, { color: '#f4f1de', edgeColor: '#cb997e', bottomAtZero: true, pos: [-0.42, 0, -0.02] });\n\n// 已给出算式的坐标集合（行r:1..9, 列c:1..9）\nconst givenMap = {\n  '1_1': 1, '8_1': 8, '2_2': 4, '7_2': 14, '6_3': 18,\n  '2_4': 8, '9_4': 36, '3_5': 15, '5_5': 25, '4_6': 24,\n  '2_7': 14, '7_7': 49, '9_7': 63, '4_8': 32, '5_8': 40,\n  '3_9': 27, '6_9': 54, '8_9': 72\n};\n\n// 表头：上方列标 1..9，左侧行标 1..9\nfor (let k = 1; k <= 9; k++) {\n  kit.card('×' + k, {\n    width: 0.26, depth: 0.23, height: 0.05,\n    bg: '#caf0f8', color: '#03045e', border: '#0077b6',\n    pos: [ox + (k - 1) * stepX + 0.20, 0.09, oz - 0.26]\n  });\n  kit.card(String(k), {\n    width: 0.26, depth: 0.23, height: 0.05,\n    bg: '#caf0f8', color: '#03045e', border: '#0077b6',\n    pos: [ox - 0.12, 0.09, oz + (k - 1) * stepZ + 0.06]\n  });\n}\n\nconst cellTiles = [];\nfor (let r = 1; r <= 9; r++) {\n  for (let c = 1; c <= 9; c++) {\n    const key = r + '_' + c;\n    const isGiven = givenMap[key] !== undefined;\n    const isSolvedStart = key === '1_1' || key === '2_2';\n    const isDiag = r === c;\n    const px = ox + (c - 1) * stepX + 0.20;\n    const pz = oz + (r - 1) * stepZ + 0.06;\n    const targetH = 0.05 + r * c * 0.0042;\n\n    let colHex = '#a8dadc';\n    if (isSolvedStart) colHex = '#52b788';\n    else if (isGiven) colHex = '#ffb703';\n    else if (isDiag) colHex = '#ffd166';\n\n    const tile = kit.box(0.25, 1.0, 0.22, {\n      color: colHex,\n      edgeColor: '#457b9d',\n      bottomAtZero: true,\n      pos: [px, 0.06, pz]\n    });\n    tile.scale.set(1, isSolvedStart ? targetH : 0.03, 1);\n\n    cellTiles.push({\n      mesh: tile,\n      r, c,\n      isGiven,\n      isSolvedStart,\n      isDiag,\n      px, pz,\n      targetH\n    });\n  }\n}\n\n// 滑动引导标尺（沿列扫过）\nconst colRail = kit.rod(2.58, { radius: 0.025, color: '#e63946', anchor: 'center', pos: [ox + 0.20, 0.44, oz + 4 * stepZ + 0.06], rotation: [0, kit.deg(90), 0] });\n\n// 右侧四组解答卡片展示已填算式与对称规律\nconst infoCards = [\n  kit.card('1列~3列: 8×1=8 7×2=14 6×3=18', { width: 1.56, depth: 0.42, height: 0.06, bg: '#fff3b0', color: '#582f0e', border: '#e09f3e', pos: [1.62, 0.06, -0.95] }),\n  kit.card('4列~6列: 2×4=8 9×4=36 3×5=15', { width: 1.56, depth: 0.42, height: 0.06, bg: '#fff3b0', color: '#582f0e', border: '#e09f3e', pos: [1.62, 0.06, -0.42] }),\n  kit.card('5~7列: 5×5=25 4×6=24 2×7=14', { width: 1.56, depth: 0.42, height: 0.06, bg: '#fff3b0', color: '#582f0e', border: '#e09f3e', pos: [1.62, 0.06, 0.11] }),\n  kit.card('7~9列: 7×7=49 4×8=32 8×9=72', { width: 1.56, depth: 0.42, height: 0.06, bg: '#fff3b0', color: '#582f0e', border: '#e09f3e', pos: [1.62, 0.06, 0.64] })\n];\nconst symBanner = kit.card('81格乘法宝塔全部填满', { width: 1.56, depth: 0.46, height: 0.07, bg: '#d8f3dc', color: '#1b4332', border: '#2d6a4f', pos: [1.62, 0.06, 1.22] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = stepProgress;\n\n    const tAnchors = si > 0 ? 1 : (si === 0 ? kit.ease(kit.window(sp, 0.06, 0.92)) : 0);\n    const tWave = si > 1 ? 1 : (si === 1 ? kit.ease(kit.window(sp, 0.05, 0.94)) : 0);\n    const tDiag = si > 2 ? 1 : (si === 2 ? kit.ease(kit.window(sp, 0.08, 0.92)) : 0);\n\n    for (let i = 0; i < cellTiles.length; i++) {\n      const cell = cellTiles[i];\n      let h = 0.03;\n      if (cell.isSolvedStart) {\n        h = cell.targetH;\n      } else if (cell.isGiven) {\n        h = kit.lerp(0.03, cell.targetH, tAnchors);\n      } else {\n        // 按列波浪从容升起\n        const colWinStart = 0.04 + (cell.c - 1) * 0.07;\n        const colWinEnd = colWinStart + 0.34;\n        const tCol = si > 1 ? 1 : (si === 1 ? kit.ease(kit.window(sp, colWinStart, colWinEnd)) : 0);\n        h = kit.lerp(0.03, cell.targetH, tCol);\n      }\n\n      if (cell.isDiag) {\n        h += Math.sin(tDiag * Math.PI) * 0.06 + tDiag * 0.05;\n      }\n      cell.mesh.scale.set(1, h, 1);\n    }\n\n    // 引导横杆在第1步和第2步之间平滑扫过第1~9列\n    let railX = ox + 0.20;\n    if (si === 1) {\n      railX = kit.lerp(ox + 0.20, ox + 8 * stepX + 0.20, tWave);\n    } else if (si >= 2) {\n      railX = ox + 8 * stepX + 0.20;\n    }\n    colRail.position.x = railX;\n\n    for (let c = 0; c < infoCards.length; c++) {\n      const tc = si > 0 ? 1 : (si === 0 ? kit.ease(kit.window(sp, 0.08 + c * 0.14, 0.52 + c * 0.14)) : 0);\n      infoCards[c].position.y = kit.lerp(0.06, 0.15, tc);\n      infoCards[c].setHighlight(si === 0 && tc > 0.2);\n    }\n\n    symBanner.position.y = kit.lerp(0.06, 0.18, tDiag);\n    symBanner.setText(tDiag > 0.45 ? '对称规律: 2×7=7×2=14' : '81格乘法宝塔全部填满');\n    symBanner.setHighlight(si === 2 && tDiag > 0.2);\n  }\n};",
+      "sceneDesignNote": "打造“妙想的9×9乘法阶梯宝塔棋盘”：积越大的格子方块越高，16个已给算式先在棋盘上立起并配右侧摘要卡，随后红色导尺沿1~9列平缓推进升起其余63格，最后金色对角线凸显平方数与乘数交换对称美。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "8×1=8, 7×2=14, 6×3=18 ... 8×9=72",
+          "narration": "先补全已给出算式的16个空格：如8×1=8、7×2=14、6×3=18、9×4=36、7×7=49、8×9=72。",
+          "title": "填出已给算式的积"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第1列(×1) 到 第9列(×9) 逐列填满",
+          "narration": "导尺从第1列平稳滑向第9列，按1到9的乘法口诀把其余63个空格依次填成阶梯宝塔。",
+          "title": "逐列补齐完整乘法表"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1×1=1 到 9×9=81（全表共81格）",
+          "narration": "观察乘数相等的金色对角线与对称位置（如2×7=14和7×2=14），检查81格全部正确完成。",
+          "title": "验证对称与对角规律"
+        }
+      ],
+      "summaryText": "补全后共 81 格乘法表：已给 16 道未写积的算式依次为 8×1=8、7×2=14、6×3=18、2×4=8、9×4=36、3×5=15、5×5=25、4×6=24、2×7=14、7×7=49、9×7=63、4×8=32、5×8=40、3×9=27、6×9=54、8×9=72，其余各格按 1~9 乘法口诀填满。"
+    },
+    {
+      "equationLines": [
+        "列式：4 × 5",
+        "4 × 5 = 20（元）"
+      ],
+      "fullAnswerText": "文具店每支钢笔 4 元，买 5 支钢笔就是求 5 个 4 元合起来是多少元。用乘法列式为 4 × 5 = 20（元），运用乘法口诀“四五二十”，所以买 5 支钢笔一共需要 20 元。",
+      "id": "bsdb_2a_p085_01",
+      "sceneCode": "// 场景五：彩虹文具店柜台、钢笔货架与收银金币盘\n// 后排木质钢笔展示架\nkit.box(3.0, 0.08, 0.62, { color: '#dda15e', edgeColor: '#bc6c25', bottomAtZero: true, pos: [0, 0, -1.20] });\nkit.box(2.9, 0.36, 0.08, { color: '#fefae0', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0.08, -1.44] });\nkit.card('钢笔 每支4元', { width: 1.24, depth: 0.34, height: 0.05, bg: '#fff3b0', color: '#7f4f24', border: '#e09f3e', pos: [0, 0.56, -1.36], rotation: [kit.deg(-18), 0, 0] });\n\n// 前中绿色收银台垫板与右侧金库托盘\nkit.box(2.96, 0.05, 1.38, { color: '#d8f3dc', edgeColor: '#52b788', bottomAtZero: true, pos: [-0.26, 0, 0.42] });\nkit.cylinder(0.42, 0.46, 0.06, { color: '#ffd166', edgeColor: '#e09f3e', bottomAtZero: true, pos: [1.74, 0, 0.42] });\nkit.label('总价收银盘', [1.74, 0.72, 0.42], { bg: '#fff8e8', color: '#7f4f24', border: '#e09f3e', scale: 0.9 });\n\n// 左侧1元金币银行底座\nkit.cylinder(0.36, 0.40, 0.06, { color: '#faedcd', edgeColor: '#d4a373', bottomAtZero: true, pos: [-2.02, 0, 0.42] });\n\nconst penColors = ['#e63946', '#457b9d', '#2a9d8f', '#f4a261', '#7209b7'];\nconst penRack = [];\nconst coinPiles = [];\n\nfor (let i = 0; i < 5; i++) {\n  const px = -1.26 + i * 0.50;\n  // 构造一支多部件精致钢笔\n  const holder = kit.box(0.28, 0.06, 0.28, { color: '#faedcd', edgeColor: '#bc6c25', bottomAtZero: true, pos: [px, 0.08, -1.16] });\n  holder.scale.set(1, 1, 1);\n\n  const penBody = kit.cylinder(0.055, 0.065, 0.48, {\n    color: penColors[i],\n    edgeColor: '#2b2d42',\n    bottomAtZero: true,\n    pos: [px, 0.14, -1.16]\n  });\n  kit.cone(0.052, 0.14, { color: '#ffd166', edgeColor: '#b58328', bottomAtZero: true, pos: [0, 0.48, 0], parent: penBody });\n  kit.box(0.025, 0.22, 0.025, { color: '#ffd166', bottomAtZero: true, pos: [0.065, 0.12, 0], parent: penBody });\n\n  // 垫板上对应的第i个圆盘位置\n  kit.cylinder(0.18, 0.18, 0.02, { color: '#b7e4c7', edgeColor: '#40916c', bottomAtZero: true, pos: [px, 0.05, 0.68] });\n  kit.label('第' + (i + 1) + '支', [px, 0.12, 1.02], { bg: '#ffffff', color: '#1b4332', border: '#74c69d', scale: 0.72 });\n\n  penRack.push({\n    node: penBody,\n    rackPos: [px, 0.14, -1.16],\n    matPos: [px, 0.11, 0.06]\n  });\n\n  // 每支笔对应4枚1元金币\n  for (let c = 0; c < 4; c++) {\n    const coinIdx = i * 4 + c;\n    const bankRow = Math.floor(coinIdx / 4);\n    const bankCol = coinIdx % 4;\n    const bankPos = [-2.12 + (bankCol % 2) * 0.20, 0.06 + bankRow * 0.036, 0.32 + Math.floor(bankCol / 2) * 0.20];\n    const saucerPos = [px + (c % 2 - 0.5) * 0.13, 0.075, 0.68 + (Math.floor(c / 2) - 0.5) * 0.13];\n\n    // Step 2 汇总成两叠10元金塔（每叠10枚）\n    const towerIdx = Math.floor(coinIdx / 10);\n    const stackLevel = coinIdx % 10;\n    const towerPos = [1.60 + towerIdx * 0.28, 0.06 + stackLevel * 0.042, 0.42];\n\n    const coin = kit.cylinder(0.055, 0.055, 0.034, {\n      color: '#ffd166',\n      edgeColor: '#b58328',\n      bottomAtZero: true,\n      pos: bankPos\n    });\n\n    coinPiles.push({\n      node: coin,\n      group: i,\n      sub: c,\n      bankPos,\n      saucerPos,\n      towerPos\n    });\n  }\n}\n\nconst receiptBoard = kit.card('单价: 4元/支', {\n  width: 1.52, depth: 0.46, height: 0.07,\n  bg: '#ffffff', color: '#1d3557', border: '#457b9d',\n  pos: [0.22, 0.06, 1.52]\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = stepProgress;\n\n    // Step 0: 第1支钢笔滑上垫板，并配齐第1组4枚金币\n    const tPen0 = si > 0 ? 1 : (si === 0 ? kit.ease(kit.window(sp, 0.06, 0.88)) : 0);\n    kit.lerpVec(penRack[0].node, penRack[0].rackPos, penRack[0].matPos, tPen0);\n    penRack[0].node.position.y += Math.sin(tPen0 * Math.PI) * 0.32;\n    penRack[0].node.rotation.x = kit.lerp(0, kit.deg(90), tPen0);\n\n    // Step 1: 其余第2~5支钢笔错峰优雅滑上垫板\n    for (let i = 1; i < 5; i++) {\n      const sW = 0.04 + (i - 1) * 0.11;\n      const eW = sW + 0.48;\n      const tPi = si > 1 ? 1 : (si === 1 ? kit.ease(kit.window(sp, sW, eW)) : 0);\n      kit.lerpVec(penRack[i].node, penRack[i].rackPos, penRack[i].matPos, tPi);\n      penRack[i].node.position.y += Math.sin(tPi * Math.PI) * 0.34;\n      penRack[i].node.rotation.x = kit.lerp(0, kit.deg(90), tPi);\n    }\n\n    // 金币两段式平滑移动：Step 0/1 从银行飞入各支笔小盘；Step 2 汇总到收银双金塔\n    for (let k = 0; k < coinPiles.length; k++) {\n      const cp = coinPiles[k];\n      if (cp.group === 0) {\n        const tC0 = si > 0 ? 1 : (si === 0 ? kit.ease(kit.window(sp, 0.12 + cp.sub * 0.12, 0.56 + cp.sub * 0.10)) : 0);\n        if (si < 2) {\n          kit.lerpVec(cp.node, cp.bankPos, cp.saucerPos, tC0);\n          cp.node.position.y += Math.sin(tC0 * Math.PI) * 0.30;\n        } else {\n          const tSum = si > 2 ? 1 : kit.ease(kit.window(sp, 0.04 + k * 0.024, 0.48 + k * 0.024));\n          kit.lerpVec(cp.node, cp.saucerPos, cp.towerPos, tSum);\n          cp.node.position.y += Math.sin(tSum * Math.PI) * 0.36;\n        }\n      } else {\n        const gIdx = cp.group - 1;\n        const sWin = 0.08 + gIdx * 0.11 + cp.sub * 0.03;\n        const eWin = sWin + 0.42;\n        const tC1 = si > 1 ? 1 : (si === 1 ? kit.ease(kit.window(sp, sWin, eWin)) : 0);\n        if (si < 2) {\n          kit.lerpVec(cp.node, cp.bankPos, cp.saucerPos, tC1);\n          cp.node.position.y += Math.sin(tC1 * Math.PI) * 0.32;\n        } else {\n          const tSum = si > 2 ? 1 : kit.ease(kit.window(sp, 0.04 + k * 0.024, 0.48 + k * 0.024));\n          kit.lerpVec(cp.node, cp.saucerPos, cp.towerPos, tSum);\n          cp.node.position.y += Math.sin(tSum * Math.PI) * 0.36;\n        }\n      }\n    }\n\n    const tRec = si > 2 ? 1 : (si === 2 ? kit.ease(kit.window(sp, 0.12, 0.90)) : 0);\n    receiptBoard.position.y = kit.lerp(0.06, 0.16, tRec);\n    if (si === 0) {\n      receiptBoard.setText('1支钢笔: 4元');\n      receiptBoard.setHighlight(true);\n    } else if (si === 1) {\n      receiptBoard.setText('5支 = 5个4元');\n      receiptBoard.setHighlight(true);\n    } else {\n      receiptBoard.setText(tRec > 0.45 ? '4 × 5 = 20(元)' : '5个4元相加...');\n      receiptBoard.setHighlight(tRec > 0.2);\n    }\n  }\n};",
+      "sceneDesignNote": "打造“彩虹文具店柜台与收银金币盘”专属舞台：后排货架立着5支带金笔尖的彩色钢笔，第1步展示1支钢笔配4枚1元金币，第2步其余4支钢笔与4组金币依次滑入收银垫，第3步20枚金币汇集成两座10元金塔，直观呈现四五二十。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1支钢笔 = 4元",
+          "narration": "从标价牌可知每支钢笔售价4元。先把第1支钢笔移到垫板上，在旁边放入4枚1元金币。",
+          "title": "明确每支钢笔4元"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "买5支 = 5个4元",
+          "narration": "接着把其余4支钢笔依次拿下来，每支钢笔对应放4枚金币，买5支就是5个4元。",
+          "title": "摆出5支钢笔和金币"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4 × 5 = 20（元）",
+          "narration": "把5组金币缓缓汇总成两叠10元金塔，用乘法口诀“四五二十”算出 4×5=20（元）。",
+          "title": "乘法算出总价20元"
+        }
+      ],
+      "summaryText": "买 5 支钢笔一共需要 20 元。"
+    }
+  ]
+}

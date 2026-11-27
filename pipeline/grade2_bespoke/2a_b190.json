@@ -1,0 +1,195 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "已知条件：一共有 2 行飞机，每行有 6 架",
+        "乘法算式：2 × 6 = 12（架）（或 6 × 2 = 12（架））",
+        "口诀验算：二六十二，6 + 6 = 12（架）"
+      ],
+      "fullAnswerText": "图中飞机整齐排成 2 行，每行有 6 架，要求一共有多少架飞机，就是求 2 个 6 相加是多少，用乘法计算：2 × 6 = 12（架），也可以写作 6 × 2 = 12（架）。想乘法口诀“二六十二”，一共有 12 架飞机。",
+      "id": "bsdb_2a_p063_04",
+      "sceneCode": "const runwaySlab = kit.box(4.7, 0.06, 3.3, { color: '#495057', edgeColor: '#343a40', bottomAtZero: true, pos: [0, 0, 0] });\nconst grassNorth = kit.box(4.7, 0.05, 0.32, { color: '#74c69d', bottomAtZero: true, pos: [0, 0, -1.78] });\nconst grassSouth = kit.box(4.7, 0.05, 0.32, { color: '#74c69d', bottomAtZero: true, pos: [0, 0, 1.78] });\n\n// Painted dashed centerline and two horizontal parking lane mats\nfor (let m = 0; m < 7; m++) {\n  kit.box(0.42, 0.015, 0.07, { color: '#f8f9fa', bottomAtZero: true, pos: [-1.8 + m * 0.6, 0.06, 0.05] });\n}\nconst laneRowOne = kit.box(3.85, 0.018, 0.56, { color: '#ffd166', opacity: 0.38, bottomAtZero: true, pos: [0, 0.06, -0.35] });\nconst laneRowTwo = kit.box(3.85, 0.018, 0.56, { color: '#90e0ef', opacity: 0.38, bottomAtZero: true, pos: [0, 0.06, 0.45] });\n\n// Control tower at far left-back corner\nconst towerShaft = kit.cylinder(0.16, 0.22, 0.72, { color: '#f1faee', edgeColor: '#a8dadc', bottomAtZero: true, pos: [-2.12, 0.06, -1.35] });\nconst towerCabin = kit.cylinder(0.28, 0.22, 0.24, { color: '#457b9d', glass: true, opacity: 0.75, bottomAtZero: true, pos: [-2.12, 0.78, -1.35] });\nconst towerRoof = kit.cone(0.32, 0.16, { color: '#e63946', bottomAtZero: true, pos: [-2.12, 1.02, -1.35] });\n\nfunction buildJet(bodyHex, wingHex) {\n  const grp = new THREE.Group();\n  const fuselage = kit.cylinder(0.065, 0.075, 0.38, { color: bodyHex, rotation: [0, 0, Math.PI / 2], parent: grp });\n  kit.cone(0.065, 0.12, { color: '#ffd166', pos: [0.24, 0, 0], parent: grp }).rotation.z = -Math.PI / 2;\n  kit.box(0.14, 0.024, 0.42, { color: wingHex, pos: [-0.01, 0, 0], parent: grp });\n  kit.box(0.08, 0.11, 0.022, { color: bodyHex, pos: [-0.15, 0.07, 0], parent: grp });\n  kit.sphere(0.048, { color: '#caf0f8', pos: [0.09, 0.05, 0], parent: grp });\n  root.add(grp);\n  return grp;\n}\n\nconst slotX = [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5];\nconst row0Planes = [];\nconst row1Planes = [];\nfor (let i = 0; i < 6; i++) {\n  const j0 = buildJet('#ef476f', '#ff8fa3');\n  j0.position.set(slotX[i], 0.14, -1.35);\n  row0Planes.push(j0);\n\n  const j1 = buildJet('#118ab2', '#48cae4');\n  j1.position.set(slotX[i], 0.14, 1.35);\n  row1Planes.push(j1);\n}\n\nconst row1Badge = kit.card('第1行：6架', { width: 1.05, depth: 0.34, height: 0.06, bg: '#fff0f3', color: '#c9184a', border: '#ef476f', pos: [-1.85, 0.18, -0.35] });\nconst row2Badge = kit.card('第2行：6架', { width: 1.05, depth: 0.34, height: 0.06, bg: '#e0fbfc', color: '#0077b6', border: '#118ab2', pos: [-1.85, 0.18, 0.45] });\nrow1Badge.scale.setScalar(0.001);\nrow2Badge.scale.setScalar(0.001);\n\nconst dimWrap = new THREE.Group();\nkit.dimension([-1.5, 0.09, -0.78], [1.5, 0.09, -0.78], '每行 6 架', { color: '#ef476f', offset: [0, 0.06, -0.1], parent: dimWrap });\nkit.dimension([1.95, 0.09, -0.35], [1.95, 0.09, 0.45], '共 2 行', { color: '#118ab2', offset: [0.18, 0.06, 0], parent: dimWrap });\ndimWrap.scale.setScalar(0.001);\nroot.add(dimWrap);\n\nconst resultPlaque = kit.card('2 × 6 = 12（架）', { width: 1.75, depth: 0.46, height: 0.09, bg: '#fffbeb', color: '#b45309', border: '#f59e0b', pos: [0, 0.04, 1.28] });\nresultPlaque.scale.setScalar(0.001);\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      for (let i = 0; i < 6; i++) {\n        const ti = kit.ease(kit.window(sp, 0.05 + i * 0.06, 0.58 + i * 0.06));\n        kit.lerpVec(row0Planes[i], [slotX[i], 0.14, -1.35], [slotX[i], 0.14, -0.35], ti);\n        row0Planes[i].position.y += Math.sin(ti * Math.PI) * 0.22;\n        row0Planes[i].rotation.set(0, 0, 0);\n        row1Planes[i].position.set(slotX[i], 0.14, 1.35);\n        row1Planes[i].rotation.set(0, 0, 0);\n      }\n      row1Badge.scale.setScalar(kit.lerp(0.001, 1, kit.ease(kit.window(sp, 0.55, 0.92))));\n      row2Badge.scale.setScalar(0.001);\n      dimWrap.scale.setScalar(0.001);\n      resultPlaque.scale.setScalar(0.001);\n      resultPlaque.position.set(0, 0.04, 1.28);\n    } else if (stepIndex === 1) {\n      for (let i = 0; i < 6; i++) {\n        row0Planes[i].position.set(slotX[i], 0.14, -0.35);\n        row0Planes[i].rotation.set(0, 0, 0);\n        const ti = kit.ease(kit.window(sp, 0.05 + i * 0.06, 0.58 + i * 0.06));\n        kit.lerpVec(row1Planes[i], [slotX[i], 0.14, 1.35], [slotX[i], 0.14, 0.45], ti);\n        row1Planes[i].position.y += Math.sin(ti * Math.PI) * 0.22;\n        row1Planes[i].rotation.set(0, 0, 0);\n      }\n      row1Badge.scale.setScalar(1);\n      row2Badge.scale.setScalar(kit.lerp(0.001, 1, kit.ease(kit.window(sp, 0.55, 0.92))));\n      dimWrap.scale.setScalar(0.001);\n      resultPlaque.scale.setScalar(0.001);\n      resultPlaque.position.set(0, 0.04, 1.28);\n    } else if (stepIndex === 2) {\n      for (let i = 0; i < 6; i++) {\n        const b0 = kit.ease(kit.window(sp, 0.06 + i * 0.04, 0.42 + i * 0.04));\n        row0Planes[i].position.set(slotX[i], 0.14 + Math.sin(b0 * Math.PI) * 0.20, -0.35);\n        row0Planes[i].rotation.set(0, 0, 0);\n        const b1 = kit.ease(kit.window(sp, 0.52 + i * 0.04, 0.88 + i * 0.04));\n        row1Planes[i].position.set(slotX[i], 0.14 + Math.sin(b1 * Math.PI) * 0.20, 0.45);\n        row1Planes[i].rotation.set(0, 0, 0);\n      }\n      row1Badge.scale.setScalar(1);\n      row2Badge.scale.setScalar(1);\n      dimWrap.scale.setScalar(kit.lerp(0.001, 1, kit.ease(kit.window(sp, 0.08, 0.65))));\n      resultPlaque.scale.setScalar(0.001);\n      resultPlaque.position.set(0, 0.04, 1.28);\n    } else {\n      const tp = kit.ease(kit.window(sp, 0.10, 0.72));\n      for (let i = 0; i < 6; i++) {\n        row0Planes[i].position.set(slotX[i], 0.14, -0.35);\n        row0Planes[i].rotation.set(0, 0, kit.lerp(0, 0.14, tp));\n        row1Planes[i].position.set(slotX[i], 0.14, 0.45);\n        row1Planes[i].rotation.set(0, 0, kit.lerp(0, 0.14, tp));\n      }\n      row1Badge.scale.setScalar(1);\n      row2Badge.scale.setScalar(1);\n      dimWrap.scale.setScalar(1);\n      resultPlaque.scale.setScalar(kit.lerp(0.001, 1, tp));\n      kit.lerpVec(resultPlaque, [0, 0.04, 1.28], [0, 0.16, 1.28], tp);\n    }\n  }\n};",
+      "sceneDesignNote": "构建阳光机场跑道微缩场景：左后方配有红色塔台与彩色虚线跑道。第一行 6 架珊瑚红喷气机与第二行 6 架天蓝喷气机分别从南北待命区丝滑滑行入位，排成整齐的 2×6 矩阵，随后通过行列标注与汇总牌揭示 2 × 6 = 12 架。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第 1 行：6 架飞机",
+          "narration": "先看机场北侧停机坪，第1行的6架珊瑚红小飞机依次滑行进入第一排停机位。",
+          "title": "第1行6架飞机入列"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第 2 行：6 架飞机",
+          "narration": "接着第2行的6架天蓝色小飞机也依次滑行进入第二排停机位，两排整齐对齐。",
+          "title": "第2行6架飞机入列"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2 个 6 相加：6 + 6 = 12",
+          "narration": "从俯视方阵可以清楚数出，一共有2行，每行都有6架飞机。",
+          "title": "标出2行与每行6架"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 × 6 = 12（架）",
+          "narration": "求2个6是多少用乘法计算，列出算式 2 × 6 = 12（架），一共有12架飞机。",
+          "title": "列出乘法算式得总数"
+        }
+      ],
+      "summaryText": "一共有 12 架飞机，乘法算式为 2 × 6 = 12（架）（也可以写成 6 × 2 = 12（架））。"
+    },
+    {
+      "equationLines": [
+        "总数量：12 架飞机，每 3 架编成 1 组",
+        "乘法口诀：三四十二（4 × 3 = 12）",
+        "除法算式：12 ÷ 3 = 4（组），没有余数"
+      ],
+      "fullAnswerText": "一共有 12 架螺旋桨小飞机，按每 3 架编成一组的规则进行平均分，也就是求 12 里面包含几个 3，用除法计算：12 ÷ 3 = 4（组）。利用乘法口诀“三四十二”，正好可以编成 4 组，没有剩余。",
+      "id": "bsdb_2a_p063_05",
+      "sceneCode": "const skyMat = kit.box(4.8, 0.05, 3.5, { color: '#dbeafe', edgeColor: '#93c5fd', bottomAtZero: true, pos: [0, 0, 0] });\nconst northDeck = kit.box(4.55, 0.08, 0.54, { color: '#fde68a', edgeColor: '#f59e0b', bottomAtZero: true, pos: [0, 0.05, -1.05] });\n\nconst SQUAD_COLORS = ['#10b981', '#f59e0b', '#8b5cf6', '#f43f5e'];\nconst PAD_CENTERS = [-1.74, -0.58, 0.58, 1.74];\nconst LOCAL_TRIO = [\n  [-0.24, 0.22, 0.14],\n  [0.0, 0.22, -0.15],\n  [0.24, 0.22, 0.14]\n];\n\nconst cloudBasins = [];\nconst squadCards = [];\nfor (let g = 0; g < 4; g++) {\n  const cx = PAD_CENTERS[g];\n  const basin = new THREE.Group();\n  kit.cylinder(0.48, 0.52, 0.10, { color: '#ffffff', edgeColor: '#bfdbfe', bottomAtZero: true, parent: basin });\n  kit.ring(0.40, 0.48, 0.03, { color: SQUAD_COLORS[g], plane: 'xz', pos: [0, 0.11, 0], parent: basin });\n  kit.rod(0.46, { radius: 0.018, color: '#64748b', anchor: 'start', pos: [-0.36, 0.10, -0.28], parent: basin });\n  kit.box(0.24, 0.14, 0.02, { color: SQUAD_COLORS[g], pos: [-0.24, 0.48, -0.28], parent: basin });\n  basin.position.set(cx, 0.05, 0.62);\n  root.add(basin);\n  cloudBasins.push(basin);\n\n  const tag = kit.card('第' + (g + 1) + '组：3架', { width: 0.92, depth: 0.28, height: 0.06, bg: '#ffffff', color: '#1e293b', border: SQUAD_COLORS[g], pos: [cx, 0.14, 1.24] });\n  tag.scale.setScalar(0.001);\n  squadCards.push(tag);\n}\n\nfunction assembleBiplane(tintHex) {\n  const craft = new THREE.Group();\n  kit.box(0.11, 0.08, 0.24, { color: tintHex, parent: craft });\n  kit.box(0.32, 0.022, 0.09, { color: '#ffffff', pos: [0, 0.05, 0.02], parent: craft });\n  kit.sphere(0.045, { color: '#fbbf24', pos: [0, 0.01, 0.13], parent: craft });\n  kit.box(0.025, 0.07, 0.06, { color: tintHex, pos: [0, 0.05, -0.11], parent: craft });\n  root.add(craft);\n  return craft;\n}\n\nconst startPositions = [];\nconst endPositions = [];\nconst gliderList = [];\n\nfor (let idx = 0; idx < 12; idx++) {\n  const padIdx = Math.floor(idx / 3);\n  const slotIdx = idx % 3;\n  const sx = -2.09 + idx * 0.38;\n  const sPos = [sx, 0.19, -1.05];\n  const off = LOCAL_TRIO[slotIdx];\n  const ePos = [PAD_CENTERS[padIdx] + off[0], off[1], 0.62 + off[2]];\n  startPositions.push(sPos);\n  endPositions.push(ePos);\n\n  const gObj = assembleBiplane(SQUAD_COLORS[padIdx]);\n  gObj.position.set(sPos[0], sPos[1], sPos[2]);\n  gliderList.push(gObj);\n}\n\nconst eqPlaque = kit.card('12 ÷ 3 = 4（组）', { width: 1.85, depth: 0.44, height: 0.09, bg: '#ecfdf5', color: '#065f46', border: '#10b981', pos: [0, 0.06, -0.22] });\neqPlaque.scale.setScalar(0.001);\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      const cScale = kit.lerp(0.65, 1.0, kit.ease(kit.window(sp, 0.08, 0.78)));\n      for (let g = 0; g < 4; g++) {\n        cloudBasins[g].scale.setScalar(cScale);\n        squadCards[g].scale.setScalar(0.001);\n      }\n      for (let idx = 0; idx < 12; idx++) {\n        const sp0 = startPositions[idx];\n        gliderList[idx].position.set(sp0[0], sp0[1], sp0[2]);\n        gliderList[idx].rotation.set(0, 0, 0);\n      }\n      eqPlaque.scale.setScalar(0.001);\n    } else if (stepIndex === 1) {\n      for (let g = 0; g < 4; g++) {\n        cloudBasins[g].scale.setScalar(1);\n        const cardShow = g < 2 ? kit.lerp(0.001, 1, kit.ease(kit.window(sp, 0.25 + g * 0.35, 0.55 + g * 0.35))) : 0.001;\n        squadCards[g].scale.setScalar(cardShow);\n      }\n      for (let idx = 0; idx < 12; idx++) {\n        if (idx < 6) {\n          const ti = kit.ease(kit.window(sp, 0.04 + idx * 0.08, 0.48 + idx * 0.08));\n          kit.lerpVec(gliderList[idx], startPositions[idx], endPositions[idx], ti);\n          gliderList[idx].position.y += Math.sin(ti * Math.PI) * 0.38;\n          gliderList[idx].rotation.z = Math.sin(ti * Math.PI) * 0.16;\n        } else {\n          const sp0 = startPositions[idx];\n          gliderList[idx].position.set(sp0[0], sp0[1], sp0[2]);\n          gliderList[idx].rotation.set(0, 0, 0);\n        }\n      }\n      eqPlaque.scale.setScalar(0.001);\n    } else if (stepIndex === 2) {\n      for (let g = 0; g < 4; g++) {\n        cloudBasins[g].scale.setScalar(1);\n        const cardShow = g < 2 ? 1 : kit.lerp(0.001, 1, kit.ease(kit.window(sp, 0.25 + (g - 2) * 0.35, 0.55 + (g - 2) * 0.35)));\n        squadCards[g].scale.setScalar(cardShow);\n      }\n      for (let idx = 0; idx < 12; idx++) {\n        if (idx < 6) {\n          const ep = endPositions[idx];\n          gliderList[idx].position.set(ep[0], ep[1], ep[2]);\n          gliderList[idx].rotation.set(0, 0, 0);\n        } else {\n          const m = idx - 6;\n          const ti = kit.ease(kit.window(sp, 0.04 + m * 0.08, 0.48 + m * 0.08));\n          kit.lerpVec(gliderList[idx], startPositions[idx], endPositions[idx], ti);\n          gliderList[idx].position.y += Math.sin(ti * Math.PI) * 0.38;\n          gliderList[idx].rotation.z = Math.sin(ti * Math.PI) * 0.16;\n        }\n      }\n      eqPlaque.scale.setScalar(0.001);\n    } else {\n      const te = kit.ease(kit.window(sp, 0.12, 0.72));\n      for (let g = 0; g < 4; g++) {\n        cloudBasins[g].scale.setScalar(1);\n        squadCards[g].scale.setScalar(1);\n      }\n      for (let idx = 0; idx < 12; idx++) {\n        const ep = endPositions[idx];\n        gliderList[idx].position.set(ep[0], ep[1], ep[2]);\n        gliderList[idx].rotation.set(0, 0, 0);\n      }\n      eqPlaque.scale.setScalar(kit.lerp(0.001, 1, te));\n      kit.lerpVec(eqPlaque, [0, 0.06, -0.22], [0, 0.16, -0.22], te);\n    }\n  }\n};",
+      "sceneDesignNote": "设计云朵编队试飞场微缩场景：北侧木质起飞甲板停放 12 架四色螺旋桨小飞机，南侧排列 4 座带小旗的白色云朵停机岛。小飞机以每 3 架为一组，分两步划出柔和弧线飞入 4 座云岛，直观演示 12 ÷ 3 = 4（组）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数：12 架，每组 3 架",
+          "narration": "北侧甲板上一共停放着12架螺旋桨小飞机，前方有4座云朵停机岛准备按每组3架来编队。",
+          "title": "清点12架飞机与编队规则"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "12 - 3 - 3 = 6（架）",
+          "narration": "第1组和第2组各3架小飞机依次拉出弧线起飞，稳稳落入第1、第2座云朵停机岛。",
+          "title": "前两组按3架飞入云岛"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 - 3 - 3 = 0（架）",
+          "narration": "剩下的第3组和第4组各3架小飞机继续起飞，正好落入第3、第4座云朵停机岛。",
+          "title": "后两组按3架飞入云岛"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "12 ÷ 3 = 4（组）",
+          "narration": "每3架编成一组，一共装满了4座云朵岛，所以除法算式是 12 ÷ 3 = 4（组）。",
+          "title": "得出可以编成4组"
+        }
+      ],
+      "summaryText": "可以编成 4 组，除法算式为 12 ÷ 3 = 4（组）。"
+    },
+    {
+      "equationLines": [
+        "总数量：12 架飞机，平均编成 6 组",
+        "乘法口诀：二六十二（6 × 2 = 12）",
+        "除法算式：12 ÷ 6 = 2（架），每组 2 架"
+      ],
+      "fullAnswerText": "把 12 架飞机平均编成 6 组，求每组有多少架飞机，用除法计算：12 ÷ 6 = 2（架）。可以模拟两轮平均分发：第一轮先给 6 个机库各分 1 架（分去 6 架），第二轮再给 6 个机库各分 1 架（分完剩下的 6 架），因此每组正好有 2 架飞机。",
+      "id": "bsdb_2a_p063_06",
+      "sceneCode": "const plazaFloor = kit.box(4.8, 0.05, 3.4, { color: '#fef3c7', edgeColor: '#f59e0b', bottomAtZero: true, pos: [0, 0, 0] });\nconst apronBridge = kit.box(4.4, 0.07, 0.96, { color: '#e2e8f0', edgeColor: '#94a3b8', bottomAtZero: true, pos: [0, 0.05, -1.03] });\n\nconst BAY_X = [-1.95, -1.17, -0.39, 0.39, 1.17, 1.95];\nconst BAY_PALETTE = ['#f87171', '#fb923c', '#eab308', '#4ade80', '#38bdf8', '#c084fc'];\n\nconst bayCountCards = [];\nfor (let b = 0; b < 6; b++) {\n  const bx = BAY_X[b];\n  const bayGrp = new THREE.Group();\n  kit.box(0.66, 0.04, 0.68, { color: '#ffffff', edgeColor: BAY_PALETTE[b], bottomAtZero: true, parent: bayGrp });\n  kit.box(0.05, 0.22, 0.64, { color: BAY_PALETTE[b], bottomAtZero: true, pos: [-0.31, 0.04, 0], parent: bayGrp });\n  kit.box(0.05, 0.22, 0.64, { color: BAY_PALETTE[b], bottomAtZero: true, pos: [0.31, 0.04, 0], parent: bayGrp });\n  kit.box(0.67, 0.04, 0.16, { color: BAY_PALETTE[b], bottomAtZero: true, pos: [0, 0.26, -0.24], parent: bayGrp });\n  bayGrp.position.set(bx, 0.05, 0.72);\n  root.add(bayGrp);\n\n  kit.card((b + 1) + '号组', { width: 0.56, depth: 0.22, height: 0.04, bg: '#fffbeb', color: '#334155', border: BAY_PALETTE[b], pos: [bx, 0.08, 1.24] });\n\n  const cBadge = kit.card('每组2架', { width: 0.62, depth: 0.22, height: 0.05, bg: '#ffffff', color: '#0f172a', border: BAY_PALETTE[b], pos: [bx, 0.36, 0.48] });\n  cBadge.scale.setScalar(0.001);\n  bayCountCards.push(cBadge);\n}\n\nfunction craftOrigamiDart(wingTint) {\n  const dart = new THREE.Group();\n  kit.cone(0.075, 0.28, { color: wingTint, parent: dart }).rotation.x = Math.PI / 2;\n  kit.box(0.28, 0.018, 0.14, { color: '#f8fafc', edgeColor: wingTint, pos: [0, -0.01, -0.03], parent: dart });\n  kit.box(0.02, 0.075, 0.08, { color: wingTint, pos: [0, 0.035, -0.08], parent: dart });\n  root.add(dart);\n  return dart;\n}\n\nconst homePts = [];\nconst dockPts = [];\nconst dartFleet = [];\n\nfor (let k = 0; k < 12; k++) {\n  const bIdx = k % 6;\n  const isSecondRound = k >= 6;\n  const hPt = [BAY_X[bIdx], 0.17, isSecondRound ? -1.26 : -0.80];\n  const dPt = [BAY_X[bIdx] + (isSecondRound ? 0.15 : -0.15), 0.14, 0.72];\n  homePts.push(hPt);\n  dockPts.push(dPt);\n\n  const dObj = craftOrigamiDart(BAY_PALETTE[bIdx]);\n  dObj.position.set(hPt[0], hPt[1], hPt[2]);\n  dartFleet.push(dObj);\n}\n\nconst roundCard = kit.card('第1轮：每组先分1架', { width: 2.0, depth: 0.36, height: 0.06, bg: '#eff6ff', color: '#1d4ed8', border: '#60a5fa', pos: [0, 0.12, -0.06] });\nroundCard.scale.setScalar(0.001);\n\nconst finalBanner = kit.card('12 ÷ 6 = 2（架）', { width: 1.9, depth: 0.44, height: 0.09, bg: '#fef2f2', color: '#b91c1c', border: '#ef4444', pos: [0, 0.08, 1.56] });\nfinalBanner.scale.setScalar(0.001);\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      for (let k = 0; k < 12; k++) {\n        const hp = homePts[k];\n        dartFleet[k].position.set(hp[0], hp[1], hp[2]);\n        dartFleet[k].rotation.set(0, 0, 0);\n      }\n      for (let b = 0; b < 6; b++) bayCountCards[b].scale.setScalar(0.001);\n      roundCard.scale.setScalar(0.001);\n      finalBanner.scale.setScalar(0.001);\n    } else if (stepIndex === 1) {\n      roundCard.setText('第1轮：每组先分1架');\n      roundCard.scale.setScalar(kit.lerp(0.001, 1, kit.ease(kit.window(sp, 0.02, 0.24))));\n      for (let k = 0; k < 6; k++) {\n        const ti = kit.ease(kit.window(sp, 0.05 + k * 0.07, 0.55 + k * 0.07));\n        kit.lerpVec(dartFleet[k], homePts[k], dockPts[k], ti);\n        dartFleet[k].position.y += Math.sin(ti * Math.PI) * 0.28;\n      }\n      for (let k = 6; k < 12; k++) {\n        const hp = homePts[k];\n        dartFleet[k].position.set(hp[0], hp[1], hp[2]);\n      }\n      for (let b = 0; b < 6; b++) bayCountCards[b].scale.setScalar(0.001);\n      finalBanner.scale.setScalar(0.001);\n    } else if (stepIndex === 2) {\n      roundCard.setText('第2轮：每组再分1架');\n      roundCard.scale.setScalar(1);\n      for (let k = 0; k < 6; k++) {\n        const dp = dockPts[k];\n        dartFleet[k].position.set(dp[0], dp[1], dp[2]);\n      }\n      for (let k = 6; k < 12; k++) {\n        const j = k - 6;\n        const ti = kit.ease(kit.window(sp, 0.05 + j * 0.07, 0.55 + j * 0.07));\n        kit.lerpVec(dartFleet[k], homePts[k], dockPts[k], ti);\n        dartFleet[k].position.y += Math.sin(ti * Math.PI) * 0.28;\n      }\n      for (let b = 0; b < 6; b++) bayCountCards[b].scale.setScalar(0.001);\n      finalBanner.scale.setScalar(0.001);\n    } else {\n      const tf = kit.ease(kit.window(sp, 0.10, 0.72));\n      roundCard.scale.setScalar(kit.lerp(1, 0.001, kit.ease(kit.window(sp, 0.02, 0.30))));\n      for (let k = 0; k < 12; k++) {\n        const dp = dockPts[k];\n        dartFleet[k].position.set(dp[0], dp[1], dp[2]);\n      }\n      for (let b = 0; b < 6; b++) {\n        const tb = kit.ease(kit.window(sp, 0.06 + b * 0.06, 0.45 + b * 0.06));\n        bayCountCards[b].scale.setScalar(kit.lerp(0.001, 1, tb));\n      }\n      finalBanner.scale.setScalar(kit.lerp(0.001, 1, tf));\n      kit.lerpVec(finalBanner, [0, 0.08, 1.56], [0, 0.16, 1.56], tf);\n    }\n  }\n};",
+      "sceneDesignNote": "打造六号彩虹机库广场：北侧高台停放 2 排共 12 架纸飞机，南侧建有 1 号至 6 号六座彩色机库。通过“第一轮每组先分 1 架、第二轮每组再分 1 架”的慢速平分过程，清晰呈现 12 ÷ 6 = 2（架）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数：12 架，平均分成 6 组",
+          "narration": "高台上有12架纸飞机，前方有6座彩色机库，我们要把12架飞机平均分配到这6个组里。",
+          "title": "观察12架飞机与6座机库"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第 1 轮：分去 6 架，每组 1 架",
+          "narration": "开始第一轮平均分，前6架飞机依次滑进1号到6号机库，每个机库先分到1架。",
+          "title": "第一轮每组先分1架"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第 2 轮：再分 6 架，每组 2 架",
+          "narration": "继续第二轮平均分，剩下的6架飞机依次滑进1号到6号机库，12架飞机正好分完。",
+          "title": "第二轮每组再分1架"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "12 ÷ 6 = 2（架）",
+          "narration": "现在1号到6号机库里各有2架飞机，所以除法算式是 12 ÷ 6 = 2（架），每组有2架飞机。",
+          "title": "得出每组有2架飞机"
+        }
+      ],
+      "summaryText": "每组有 2 架飞机，除法算式为 12 ÷ 6 = 2（架）。"
+    },
+    {
+      "equationLines": [
+        "总钱数：20 元，每辆玩具汽车 5 元",
+        "乘法口诀：四五二十（4 × 5 = 20）",
+        "除法算式：20 ÷ 5 = 4（辆）"
+      ],
+      "fullAnswerText": "玩具汽车每辆售价 5 元，共有 20 元，求可以买几辆玩具汽车，就是求 20 元里面有几个 5 元，用除法计算：20 ÷ 5 = 4（辆）。想乘法口诀“四五二十”，4 × 5 = 20 元，所以 20 元正好可以买 4 辆玩具汽车。",
+      "id": "bsdb_2a_p064_01",
+      "sceneCode": "// Little Bear's Toy Car Counter\nconst shopMat = kit.box(4.8, 0.04, 3.4, { color: '#fefae0', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0] });\nconst oakCounter = kit.box(3.8, 0.34, 0.62, { color: '#ddb892', edgeColor: '#b08968', bottomAtZero: true, pos: [-0.1, 0.04, -0.45] });\nconst carShelf = kit.box(3.8, 0.56, 0.58, { color: '#e6ccb2', edgeColor: '#9c6644', bottomAtZero: true, pos: [-0.1, 0.04, -1.25] });\n\n// Canopy posts and striped awning roof\nkit.cylinder(0.05, 0.05, 1.35, { color: '#9c6644', bottomAtZero: true, pos: [-2.05, 0.04, -1.45] });\nkit.cylinder(0.05, 0.05, 1.35, { color: '#9c6644', bottomAtZero: true, pos: [1.85, 0.04, -1.45] });\nkit.box(4.2, 0.12, 0.55, { color: '#52b788', edgeColor: '#2d6a4f', pos: [-0.1, 1.42, -1.35], rotation: [0.22, 0, 0] });\n\nfunction createBearClerk() {\n  const bear = new THREE.Group();\n  kit.cylinder(0.18, 0.22, 0.38, { color: '#bc6c25', bottomAtZero: true, parent: bear });\n  kit.box(0.24, 0.26, 0.08, { color: '#52b788', pos: [0, 0.22, 0.16], parent: bear });\n  kit.sphere(0.18, { color: '#bc6c25', pos: [0, 0.50, 0], parent: bear });\n  kit.sphere(0.06, { color: '#bc6c25', pos: [-0.14, 0.66, 0], parent: bear });\n  kit.sphere(0.06, { color: '#bc6c25', pos: [0.14, 0.66, 0], parent: bear });\n  kit.sphere(0.07, { color: '#faedcd', pos: [0, 0.46, 0.15], parent: bear });\n  bear.position.set(1.75, 0.38, -0.92);\n  root.add(bear);\n  return bear;\n}\ncreateBearClerk();\n\nfunction createToyCar(bodyCol) {\n  const car = new THREE.Group();\n  kit.box(0.36, 0.11, 0.22, { color: bodyCol, edgeColor: '#1e293b', pos: [0, 0.09, 0], parent: car });\n  kit.box(0.20, 0.10, 0.19, { color: '#f8fafc', pos: [-0.02, 0.18, 0], parent: car });\n  const wheelPts = [[-0.11, 0.045, 0.11], [0.11, 0.045, 0.11], [-0.11, 0.045, -0.11], [0.11, 0.045, -0.11]];\n  for (let w = 0; w < 4; w++) {\n    kit.cylinder(0.048, 0.048, 0.035, { color: '#1e293b', pos: wheelPts[w], rotation: [Math.PI / 2, 0, 0], parent: car });\n  }\n  root.add(car);\n  return car;\n}\n\nconst CAR_TINTS = ['#ef476f', '#118ab2', '#ffd166', '#06d6a0', '#f77f00'];\nconst shelfPos = [];\nconst buyerPos = [];\nconst toyCars = [];\n\nfor (let i = 0; i < 5; i++) {\n  const sP = [-1.52 + i * 0.72, 0.60, -1.25];\n  shelfPos.push(sP);\n  if (i < 4) buyerPos.push([-0.15 + i * 0.56, 0.06, 0.88]);\n  const cObj = createToyCar(CAR_TINTS[i]);\n  cObj.position.set(sP[0], sP[1], sP[2]);\n  toyCars.push(cObj);\n}\n\n// Left customer coin tray & 4 stacks of 5 gold coins (= 20 yuan)\nkit.box(1.42, 0.03, 0.76, { color: '#fde68a', edgeColor: '#d97706', bottomAtZero: true, pos: [-1.25, 0.04, 0.78] });\nkit.box(0.78, 0.06, 0.64, { color: '#9c6644', edgeColor: '#7f5539', bottomAtZero: true, pos: [1.18, 0.38, -0.45] });\nkit.box(2.35, 0.03, 0.72, { color: '#d8f3dc', edgeColor: '#52b788', bottomAtZero: true, pos: [0.68, 0.04, 0.88] });\n\nfunction createCoinStack() {\n  const stack = new THREE.Group();\n  for (let c = 0; c < 5; c++) {\n    kit.cylinder(0.11, 0.11, 0.042, { color: '#fbbf24', edgeColor: '#b45309', bottomAtZero: true, pos: [0, c * 0.044, 0], parent: stack });\n  }\n  root.add(stack);\n  return stack;\n}\n\nconst pursePos = [];\nconst tillPos = [];\nconst coinStacks = [];\nfor (let k = 0; k < 4; k++) {\n  const pP = [-1.68 + k * 0.29, 0.07, 0.78];\n  const tP = [1.04 + (k % 2) * 0.28, 0.44, -0.34 - Math.floor(k / 2) * 0.24];\n  pursePos.push(pP);\n  tillPos.push(tP);\n  const cs = createCoinStack();\n  cs.position.set(pP[0], pP[1], pP[2]);\n  coinStacks.push(cs);\n}\n\nkit.card('每辆 5 元', { width: 1.25, depth: 0.30, height: 0.05, bg: '#fff1f2', color: '#be123c', border: '#fb7185', pos: [-0.95, 1.30, -1.05] });\nconst countSign = kit.card('共 20 元', { width: 1.45, depth: 0.34, height: 0.06, bg: '#fef3c7', color: '#92400e', border: '#f59e0b', pos: [-1.25, 0.12, 1.34] });\nconst answerSign = kit.card('20 ÷ 5 = 4（辆）', { width: 1.85, depth: 0.42, height: 0.08, bg: '#ecfdf5', color: '#065f46', border: '#10b981', pos: [0.68, 0.08, 1.44] });\nanswerSign.scale.setScalar(0.001);\n\nfunction movePair(idx, t) {\n  kit.lerpVec(coinStacks[idx], pursePos[idx], tillPos[idx], t);\n  coinStacks[idx].position.y += Math.sin(t * Math.PI) * 0.30;\n  kit.lerpVec(toyCars[idx], shelfPos[idx], buyerPos[idx], t);\n  toyCars[idx].position.y += Math.sin(t * Math.PI) * 0.34;\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      countSign.setText('总钱数：20 元');\n      for (let i = 0; i < 5; i++) {\n        toyCars[i].position.set(shelfPos[i][0], shelfPos[i][1], shelfPos[i][2]);\n      }\n      for (let k = 0; k < 4; k++) {\n        coinStacks[k].position.set(pursePos[k][0], pursePos[k][1], pursePos[k][2]);\n      }\n      answerSign.scale.setScalar(0.001);\n    } else if (stepIndex === 1) {\n      countSign.setText('已花 10 元 → 买 2 辆');\n      movePair(0, kit.ease(kit.window(sp, 0.05, 0.47)));\n      movePair(1, kit.ease(kit.window(sp, 0.52, 0.94)));\n      for (let k = 2; k < 4; k++) {\n        coinStacks[k].position.set(pursePos[k][0], pursePos[k][1], pursePos[k][2]);\n        toyCars[k].position.set(shelfPos[k][0], shelfPos[k][1], shelfPos[k][2]);\n      }\n      toyCars[4].position.set(shelfPos[4][0], shelfPos[4][1], shelfPos[4][2]);\n      answerSign.scale.setScalar(0.001);\n    } else if (stepIndex === 2) {\n      countSign.setText('20 元花完 → 买 4 辆');\n      for (let k = 0; k < 2; k++) {\n        coinStacks[k].position.set(tillPos[k][0], tillPos[k][1], tillPos[k][2]);\n        toyCars[k].position.set(buyerPos[k][0], buyerPos[k][1], buyerPos[k][2]);\n      }\n      movePair(2, kit.ease(kit.window(sp, 0.05, 0.47)));\n      movePair(3, kit.ease(kit.window(sp, 0.52, 0.94)));\n      toyCars[4].position.set(shelfPos[4][0], shelfPos[4][1], shelfPos[4][2]);\n      answerSign.scale.setScalar(0.001);\n    } else {\n      const ta = kit.ease(kit.window(sp, 0.12, 0.72));\n      countSign.setText('4 × 5 = 20 元');\n      for (let k = 0; k < 4; k++) {\n        coinStacks[k].position.set(tillPos[k][0], tillPos[k][1], tillPos[k][2]);\n        const bk = kit.ease(kit.window(sp, 0.06 + k * 0.10, 0.48 + k * 0.10));\n        toyCars[k].position.set(buyerPos[k][0], buyerPos[k][1] + Math.sin(bk * Math.PI) * 0.15, buyerPos[k][2]);\n      }\n      toyCars[4].position.set(shelfPos[4][0], shelfPos[4][1], shelfPos[4][2]);\n      answerSign.scale.setScalar(kit.lerp(0.001, 1, ta));\n      kit.lerpVec(answerSign, [0.68, 0.08, 1.44], [0.68, 0.18, 1.44], ta);\n    }\n  }\n};",
+      "sceneDesignNote": "打造小熊玩具车柜台：小熊店长站在橡木柜台后方，货架上摆着 5 辆标价“每辆 5 元”的彩色小汽车；左侧托盘放着 4 叠各 5 枚金币（共 20 元）。每付 1 叠 5 元金币滑入钱箱，就买下 1 辆小汽车滑到买车垫，4 叠金币正好买下 4 辆汽车。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总钱数：20 元，每辆 5 元",
+          "narration": "欢迎来到小熊玩具店！货架上每辆玩具汽车卖5元，左侧托盘里有4叠5元金币，一共20元。",
+          "title": "查看货架价格与20元金币"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 个 5 元 = 10 元 → 买 2 辆",
+          "narration": "先付出第1叠5元买下第1辆汽车，再付出第2叠5元买下第2辆汽车，一共花了10元买到2辆。",
+          "title": "付两个5元买2辆汽车"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "再付 2 个 5 元 → 共买 4 辆",
+          "narration": "继续付出第3叠和第4叠5元金币，又买下第3辆和第4辆汽车，20元正好全部花完。",
+          "title": "再付两个5元买满4辆"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "20 ÷ 5 = 4（辆）",
+          "narration": "想口诀“四五二十”，20元里包含4个5元，所以除法算式是 20 ÷ 5 = 4（辆），可以买4辆玩具汽车。",
+          "title": "口诀验算得买4辆汽车"
+        }
+      ],
+      "summaryText": "20 元可以买 4 辆玩具汽车，除法算式为 20 ÷ 5 = 4（辆）。"
+    },
+    {
+      "equationLines": [
+        "总钱数：36 元，每个布娃娃 9 元",
+        "乘法口诀：四九三十六（4 × 9 = 36）",
+        "除法算式：36 ÷ 9 = 4（个）"
+      ],
+      "fullAnswerText": "小熊精品屋里的布娃娃每个售价 9 元，现有 36 元，求可以买几个布娃娃，就是求 36 里面有几个 9，用除法计算：36 ÷ 9 = 4（个）。想乘法口诀“四九三十六”，4 × 9 = 36 元，因此 36 元正好可以买 4 个布娃娃。",
+      "id": "bsdb_2a_p064_02",
+      "sceneCode": "const boutiqueMat = kit.box(4.8, 0.04, 3.4, { color: '#fff1f2', edgeColor: '#f472b6', bottomAtZero: true, pos: [0, 0, 0] });\nconst archBackdrop = kit.box(4.0, 0.92, 0.14, { color: '#fce7f3', edgeColor: '#db2777', bottomAtZero: true, pos: [0, 0.04, -1.36] });\nconst showcaseStep = kit.box(3.85, 0.26, 0.64, { color: '#fbcfe8', edgeColor: '#ec4899', bottomAtZero: true, pos: [0, 0.04, -1.0] });\n\nconst DOLL_PALETTES = ['#f43f5e', '#a855f7', '#0ea5e9', '#10b981', '#f59e0b'];\nconst displaySlots = [];\nconst giftSlots = [];\nconst ragdollMeshes = [];\nconst giftPads = [];\nconst giftRings = [];\n\nfor (let i = 0; i < 5; i++) {\n  const dx = -1.52 + i * 0.76;\n  kit.cylinder(0.24, 0.26, 0.05, { color: '#ffffff', edgeColor: '#f472b6', bottomAtZero: true, pos: [dx, 0.30, -1.0] });\n  displaySlots.push([dx, 0.35, -1.0]);\n\n  const doll = new THREE.Group();\n  kit.cone(0.16, 0.28, { color: DOLL_PALETTES[i], bottomAtZero: true, parent: doll });\n  kit.sphere(0.125, { color: '#fde68a', pos: [0, 0.36, 0], parent: doll });\n  kit.sphere(0.055, { color: DOLL_PALETTES[i], pos: [-0.11, 0.45, 0], parent: doll });\n  kit.sphere(0.055, { color: DOLL_PALETTES[i], pos: [0.11, 0.45, 0], parent: doll });\n  kit.box(0.11, 0.05, 0.04, { color: '#ffffff', pos: [0, 0.25, 0.11], parent: doll });\n  doll.position.set(dx, 0.35, -1.0);\n  root.add(doll);\n  ragdollMeshes.push(doll);\n}\n\nfor (let g = 0; g < 4; g++) {\n  const gx = -0.22 + g * 0.60;\n  giftSlots.push([gx, 0.12, 0.88]);\n  const pad = kit.cylinder(0.23, 0.25, 0.08, { color: '#fdf2f8', edgeColor: DOLL_PALETTES[g], bottomAtZero: true, pos: [gx, 0.04, 0.88] });\n  giftPads.push(pad);\n  const ring = kit.ring(0.24, 0.29, 0.025, { color: DOLL_PALETTES[g], plane: 'xz', pos: [gx, 0.13, 0.88] });\n  ring.scale.setScalar(0.001);\n  giftRings.push(ring);\n}\n\n// Left velvet wallet & right cash coffer\nkit.box(1.52, 0.04, 0.72, { color: '#ede9fe', edgeColor: '#8b5cf6', bottomAtZero: true, pos: [-1.28, 0.04, 0.82] });\nconst cashCoffer = kit.box(0.84, 0.16, 0.68, { color: '#be185d', edgeColor: '#831843', bottomAtZero: true, pos: [1.38, 0.04, -0.22] });\n\nconst walletSlots = [];\nconst cofferSlots = [];\nconst voucherNotes = [];\n\nfor (let v = 0; v < 4; v++) {\n  const wPos = [-1.74 + v * 0.31, 0.11, 0.82];\n  const cPos = [1.22 + (v % 2) * 0.32, 0.23, -0.11 - Math.floor(v / 2) * 0.22];\n  walletSlots.push(wPos);\n  cofferSlots.push(cPos);\n\n  const note = kit.card('9元', { width: 0.26, depth: 0.44, height: 0.04, bg: '#fef3c7', color: '#b45309', border: '#f59e0b', pos: wPos });\n  voucherNotes.push(note);\n}\n\nkit.card('布娃娃 每个 9 元', { width: 1.75, depth: 0.32, height: 0.05, bg: '#ffffff', color: '#be185d', border: '#f472b6', pos: [0, 1.04, -1.24] });\nconst purseBanner = kit.card('零钱盒：共 36 元', { width: 1.48, depth: 0.32, height: 0.05, bg: '#f5f3ff', color: '#6d28d9', border: '#a78bfa', pos: [-1.28, 0.10, 1.36] });\nconst marqueeSign = kit.card('36 ÷ 9 = 4（个）', { width: 1.90, depth: 0.44, height: 0.08, bg: '#fdf2f8', color: '#9d174d', border: '#ec4899', pos: [0.68, 0.08, 1.44] });\nmarqueeSign.scale.setScalar(0.001);\n\nconst PURCHASE_TIMELINE = [\n  { step: 1, s: 0.05, e: 0.47 },\n  { step: 1, s: 0.52, e: 0.94 },\n  { step: 2, s: 0.05, e: 0.47 },\n  { step: 2, s: 0.52, e: 0.94 }\n];\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let idx = 0; idx < 4; idx++) {\n      const sched = PURCHASE_TIMELINE[idx];\n      let t = 0;\n      if (stepIndex > sched.step) t = 1;\n      else if (stepIndex === sched.step) t = kit.ease(kit.window(sp, sched.s, sched.e));\n\n      kit.lerpVec(voucherNotes[idx], walletSlots[idx], cofferSlots[idx], t);\n      voucherNotes[idx].position.y += Math.sin(t * Math.PI) * 0.30;\n\n      kit.lerpVec(ragdollMeshes[idx], displaySlots[idx], giftSlots[idx], t);\n      ragdollMeshes[idx].position.y += Math.sin(t * Math.PI) * 0.36;\n\n      giftRings[idx].scale.setScalar(t > 0.001 ? kit.lerp(0.001, 1, t) : 0.001);\n    }\n\n    // 5th doll remains quietly on showcase\n    ragdollMeshes[4].position.set(displaySlots[4][0], displaySlots[4][1], displaySlots[4][2]);\n\n    if (stepIndex === 0) {\n      purseBanner.setText('零钱盒：4个9元 = 36元');\n      marqueeSign.scale.setScalar(0.001);\n    } else if (stepIndex === 1) {\n      purseBanner.setText('已付 18 元 → 买 2 个');\n      marqueeSign.scale.setScalar(0.001);\n    } else if (stepIndex === 2) {\n      purseBanner.setText('36 元付完 → 买 4 个');\n      marqueeSign.scale.setScalar(0.001);\n    } else {\n      purseBanner.setText('4 × 9 = 36 元');\n      const tm = kit.ease(kit.window(sp, 0.12, 0.72));\n      marqueeSign.scale.setScalar(kit.lerp(0.001, 1, tm));\n      kit.lerpVec(marqueeSign, [0.68, 0.08, 1.44], [0.68, 0.18, 1.44], tm);\n      for (let idx = 0; idx < 4; idx++) {\n        const bj = kit.ease(kit.window(sp, 0.08 + idx * 0.08, 0.48 + idx * 0.08));\n        ragdollMeshes[idx].position.y = giftSlots[idx][1] + Math.sin(bj * Math.PI) * 0.14;\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "打造小熊布娃娃精品橱窗：粉色拱门展台上摆着 5 个各具配色的布娃娃，标价“每个 9 元”；左侧紫色零钱盒中整齐放着 4 张“9元”代金券（共 36 元）。每付 1 张 9 元券滑入玫红钱箱，对应 1 个布娃娃缓缓飞落到礼盒圆台上，直观展现 36 ÷ 9 = 4（个）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总钱数：36 元，每个 9 元",
+          "narration": "橱窗展台上的布娃娃每个售价9元，左边零钱盒里共有4张9元券，合起来一共是36元。",
+          "title": "查看布娃娃标价与36元零钱"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9 + 9 = 18（元）→ 买 2 个",
+          "narration": "先付第1张9元券买下第1个布娃娃，再付第2张9元券买下第2个布娃娃，共花18元买到2个。",
+          "title": "付两个9元买2个布娃娃"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "18 + 9 + 9 = 36（元）→ 共买 4 个",
+          "narration": "继续付出第3张和第4张9元券，第3个和第4个布娃娃也稳稳落到礼盒圆台上，36元正好用完。",
+          "title": "再付两个9元买满4个"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "36 ÷ 9 = 4（个）",
+          "narration": "想口诀“四九三十六”，36里面有4个9，所以算式是 36 ÷ 9 = 4（个），一共可以买4个布娃娃。",
+          "title": "口诀验算得买4个布娃娃"
+        }
+      ],
+      "summaryText": "36 元可以买 4 个布娃娃，除法算式为 36 ÷ 9 = 4（个）。"
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "bookId": "1B",
+  "scenes": [
+    {
+      "id": "bsdb_1b_p079_01",
+      "sceneCode": "const skyMat = kit.box(4.2, 0.03, 3.2, { color: '#dbeafe', edgeColor: '#60a5fa', pos: [0, 0.015, 0] });\nkit.line([[-1.8, 0.033, 0], [1.8, 0.033, 0]], { color: '#ffffff', dashed: true, opacity: 0.85 });\nkit.line([[0, 0.033, -1.4], [0, 0.033, 1.4]], { color: '#f43f5e', dashed: true, opacity: 0.65 });\n\n[-1.65, 1.65].forEach((fx) => {\n  kit.rod(0.42, { radius: 0.018, color: '#94a3b8', pos: [fx, 0.03, -1.25] });\n  kit.polygon3D([[0, 0], [0.28, 0.09], [0, 0.18]], { depth: 0.015, color: '#fb7185', plane: 'xy', pos: [fx, 0.27, -1.25] });\n});\nconst puffA = new THREE.Group();\npuffA.position.set(-1.55, 0.22, 1.08);\nroot.add(puffA);\nkit.sphere(0.16, { color: '#ffffff', pos: [0, 0, 0], parent: puffA });\nkit.sphere(0.12, { color: '#ffffff', pos: [-0.14, -0.02, 0.03], parent: puffA });\nkit.sphere(0.13, { color: '#ffffff', pos: [0.15, -0.02, -0.02], parent: puffA });\n\nconst stageCrease = new THREE.Group();\nroot.add(stageCrease);\nconst leftLeafHinge = kit.hinge([0, 0.04, 0], [0, 0, 1], { parent: stageCrease });\nkit.polygon3D([[-0.8, -1.05], [0, -1.05], [0, 1.05], [-0.8, 1.05]], {\n  depth: 0.014, color: '#fef9c3', edgeColor: '#ca8a04', plane: 'xz', pos: [0, 0, 0], parent: leftLeafHinge\n});\nconst rightLeafHinge = kit.hinge([0, 0.04, 0], [0, 0, 1], { parent: stageCrease });\nkit.polygon3D([[0, -1.05], [0.8, -1.05], [0.8, 1.05], [0, 1.05]], {\n  depth: 0.014, color: '#fef9c3', edgeColor: '#ca8a04', plane: 'xz', pos: [0, 0, 0], parent: rightLeafHinge\n});\n\nconst stageDart = new THREE.Group();\nroot.add(stageDart);\nkit.polygon3D([[-0.46, 1.05], [-0.8, -0.25], [0, -1.05], [0.8, -0.25], [0.46, 1.05]], {\n  depth: 0.014, color: '#fef9c3', edgeColor: '#ca8a04', plane: 'xz', pos: [0, 0.036, 0], parent: stageDart\n});\nconst sideBaseGrpL = new THREE.Group();\nstageDart.add(sideBaseGrpL);\nkit.polygon3D([[-0.8, -0.25], [-0.46, 1.05], [-0.8, 1.05]], {\n  depth: 0.014, color: '#fef9c3', edgeColor: '#ca8a04', plane: 'xz', pos: [0, 0.036, 0], parent: sideBaseGrpL\n});\nconst sideBaseGrpR = new THREE.Group();\nstageDart.add(sideBaseGrpR);\nkit.polygon3D([[0.8, -0.25], [0.8, 1.05], [0.46, 1.05]], {\n  depth: 0.014, color: '#fef9c3', edgeColor: '#ca8a04', plane: 'xz', pos: [0, 0.036, 0], parent: sideBaseGrpR\n});\n\nconst cornerHingeL = kit.hinge([0, 0.044, -1.05], [-0.8, 0, 0.8], { parent: stageDart });\nkit.polygon3D([[-0.8, 0], [0, 0], [-0.8, 0.8]], {\n  depth: 0.012, color: '#93c5fd', edgeColor: '#2563eb', plane: 'xz', pos: [0, 0, 0], parent: cornerHingeL\n});\nconst cornerHingeR = kit.hinge([0, 0.044, -1.05], [0.8, 0, 0.8], { parent: stageDart });\nkit.polygon3D([[0, 0], [0.8, 0], [0.8, 0.8]], {\n  depth: 0.012, color: '#93c5fd', edgeColor: '#2563eb', plane: 'xz', pos: [0, 0, 0], parent: cornerHingeR\n});\n\nconst dartWrapL = new THREE.Group();\nstageDart.add(dartWrapL);\nconst dartHingeL = kit.hinge([0, 0.056, -1.05], [-0.46, 0, 2.1], { parent: dartWrapL });\nkit.polygon3D([[-0.8, 0.8], [0, 0], [-0.46, 2.1], [-0.8, 2.1]], {\n  depth: 0.011, color: '#60a5fa', edgeColor: '#1d4ed8', plane: 'xz', pos: [0, 0, 0], parent: dartHingeL\n});\nconst dartWrapR = new THREE.Group();\nstageDart.add(dartWrapR);\nconst dartHingeR = kit.hinge([0, 0.056, -1.05], [0.46, 0, 2.1], { parent: dartWrapR });\nkit.polygon3D([[0, 0], [0.8, 0.8], [0.8, 2.1], [0.46, 2.1]], {\n  depth: 0.011, color: '#60a5fa', edgeColor: '#1d4ed8', plane: 'xz', pos: [0, 0, 0], parent: dartHingeR\n});\n\nconst gliderRoot = new THREE.Group();\ngliderRoot.position.set(0, 0.16, 0);\nroot.add(gliderRoot);\nconst keelHolder = new THREE.Group();\nkeelHolder.rotation.y = -Math.PI * 0.5;\ngliderRoot.add(keelHolder);\nkit.polygon3D([[-1.05, 0.12], [0.95, 0.12], [0.95, -0.14]], {\n  depth: 0.026, color: '#fef08a', edgeColor: '#ca8a04', plane: 'xy', pos: [0, 0, -0.013], parent: keelHolder\n});\nconst wingPivotL = kit.hinge([0, 0.12, 0], [0, 0, 1], { parent: gliderRoot });\nkit.polygon3D([[0, -1.05], [-0.72, 0.95], [0, 0.95]], {\n  depth: 0.014, color: '#3b82f6', edgeColor: '#1d4ed8', plane: 'xz', pos: [0, 0, 0], parent: wingPivotL\n});\nconst wingPivotR = kit.hinge([0, 0.12, 0], [0, 0, 1], { parent: gliderRoot });\nkit.polygon3D([[0, -1.05], [0, 0.95], [0.72, 0.95]], {\n  depth: 0.014, color: '#3b82f6', edgeColor: '#1d4ed8', plane: 'xz', pos: [0, 0, 0], parent: wingPivotR\n});\n\nconst arcGrp = new THREE.Group();\nroot.add(arcGrp);\nconst flightPts = [];\nfor (let i = 0; i <= 24; i++) {\n  const s = i / 24;\n  flightPts.push([0, 0.25 + Math.sin(s * Math.PI) * 0.85 + s * 0.22, 0.65 - s * 2.15]);\n}\nkit.line(flightPts, { color: '#f97316', dashed: true, opacity: 0.9, parent: arcGrp });\nconst badgeShape = kit.card('长方形纸', { width: 1.05, depth: 0.36, height: 0.04, bg: '#ffffff', color: '#1e3a8a', border: '#3b82f6', pos: [-1.42, 0.06, -0.6] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const p = kit.ease(stepProgress);\n    stageCrease.visible = stepIndex === 0;\n    stageDart.visible = stepIndex === 1;\n    gliderRoot.visible = stepIndex >= 2;\n    arcGrp.visible = stepIndex === 3;\n\n    if (stepIndex === 0) {\n      const creaseLift = Math.sin(Math.min(1, p * 1.15) * Math.PI) * 1.15;\n      leftLeafHinge.setAngle(-creaseLift);\n      rightLeafHinge.setAngle(creaseLift);\n      badgeShape.setText('长方形 (对折中线)');\n      badgeShape.setHighlight(p > 0.4);\n    } else if (stepIndex === 1) {\n      const cornerAmt = kit.ease(kit.window(stepProgress, 0.0, 0.46));\n      const dartAmt = kit.ease(kit.window(stepProgress, 0.52, 0.96));\n      cornerHingeL.setAngle(-Math.PI * 0.96 * cornerAmt);\n      cornerHingeR.setAngle(Math.PI * 0.96 * cornerAmt);\n      dartWrapL.visible = stepProgress >= 0.48;\n      dartWrapR.visible = stepProgress >= 0.48;\n      sideBaseGrpL.visible = stepProgress < 0.48;\n      sideBaseGrpR.visible = stepProgress < 0.48;\n      dartHingeL.setAngle(-Math.PI * 0.95 * dartAmt);\n      dartHingeR.setAngle(Math.PI * 0.95 * dartAmt);\n      badgeShape.setText(dartAmt > 0.2 ? '尖角三角形/梯形' : '五边形对称尖头');\n      badgeShape.setHighlight(true);\n    } else if (stepIndex === 2) {\n      const wingSpread = kit.ease(stepProgress);\n      const foldAng = kit.lerp(1.22, 0.11, wingSpread);\n      wingPivotL.setAngle(-foldAng);\n      wingPivotR.setAngle(foldAng);\n      gliderRoot.position.set(0, kit.lerp(0.16, 0.24, wingSpread), 0);\n      gliderRoot.rotation.set(0, 0, 0);\n      badgeShape.setText('对称机翼纸飞机');\n      badgeShape.setHighlight(true);\n    } else {\n      wingPivotL.setAngle(-0.11);\n      wingPivotR.setAngle(0.11);\n      const flyT = kit.ease(stepProgress);\n      const alt = 0.24 + Math.sin(flyT * Math.PI) * 0.85 + flyT * 0.22;\n      const zPos = kit.lerp(0.65, -1.35, flyT);\n      gliderRoot.position.set(Math.sin(elapsedSec * 2.5) * 0.04, alt, zPos);\n      gliderRoot.rotation.set(kit.lerp(0.22, -0.08, flyT), 0, Math.sin(elapsedSec * 2.4) * 0.07);\n      badgeShape.setText('长方形→三角形→飞机');\n      badgeShape.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "蓝天跑道手工地台+小红旗+小云朵，4阶段真3D铰链折纸：长方形对折中线→对称折双角成五边形与尖角三角形→压出对称机翼→沿抛物线轨迹起飞。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第1-2步：长方形对折中线",
+          "narration": "先拿出一张长方形的纸平放在跑道垫上，左右对齐轻轻对折再展开，在正中间压出一条笔直的对称中线。",
+          "title": "长方形纸对折出中线"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第3-5步：左右对称折成尖角三角形",
+          "narration": "沿着中线把上面两个角对称向下折，变成像小房子一样的五边形；接着再把两边斜边向中线折齐，变成尖尖的三角形机头和梯形尾翼。",
+          "title": "对称折出尖角与机头"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第6-8步：对折机身，折出对称机翼",
+          "narration": "把飞机沿着中线对折立起机身，再把左右两片大三角形机翼对称向外折平，一架漂亮的纸飞机就折好啦！",
+          "title": "对折机身折出双翼"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "长方形 → 三角形 / 梯形 → 对称纸飞机",
+          "narration": "让纸飞机沿弧线飞起来吧！每一步对称折叠，都在把长方形变成三角形、梯形和对称的机翼。",
+          "title": "纸飞机起飞观察对称图形"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p079_02",
+      "sceneCode": "kit.box(4.0, 0.03, 2.7, { color: '#d8f3dc', edgeColor: '#52b788', pos: [0, 0.015, 0] });\nfor (let gx = -1.6; gx <= 1.61; gx += 0.4) {\n  kit.line([[gx, 0.032, -1.2], [gx, 0.032, 1.2]], { color: '#95d5b2', opacity: 0.7 });\n}\nfor (let gz = -1.0; gz <= 1.01; gz += 0.4) {\n  kit.line([[-1.8, 0.032, gz], [1.8, 0.032, gz]], { color: '#95d5b2', opacity: 0.7 });\n}\nkit.box(2.8, 0.025, 0.22, { color: '#eab308', edgeColor: '#a16207', pos: [-0.2, 0.042, 1.08] });\n\nconst sqSheet = kit.foldedPaper({\n  width: 1.6,\n  depth: 1.6,\n  crease: [[-0.8, -0.8], [0.8, 0.8]],\n  stationaryPoint: [0.5, -0.5],\n  color: '#fde047',\n  backColor: '#fef9c3',\n  initialFold: 0,\n  pos: [-0.4, 0.038, 0]\n});\n\nconst stripGrp = new THREE.Group();\nroot.add(stripGrp);\nconst extraStrip = kit.box(0.8, 0.016, 1.6, {\n  color: '#fde047', edgeColor: '#ca8a04', pos: [0.8, 0.038, 0], parent: stripGrp\n});\nconst cutGrp = new THREE.Group();\nroot.add(cutGrp);\nkit.line([[0.4, 0.055, -0.92], [0.4, 0.055, 0.92]], { color: '#ef4444', dashed: true, parent: cutGrp });\n\nconst shears = new THREE.Group();\nshears.position.set(1.45, 0.08, 0.95);\nroot.add(shears);\nconst bladeA = kit.rod(0.48, { radius: 0.016, color: '#cbd5e1', anchor: 'center', pos: [0, 0, 0], parent: shears });\nconst bladeB = kit.rod(0.48, { radius: 0.016, color: '#94a3b8', anchor: 'center', pos: [0, 0.006, 0], parent: shears });\nkit.ring(0.05, 0.085, 0.02, { color: '#ef4444', plane: 'xz', pos: [-0.07, 0, 0.28], parent: shears });\nkit.ring(0.05, 0.085, 0.02, { color: '#ef4444', plane: 'xz', pos: [0.07, 0.006, 0.28], parent: shears });\n\nkit.dimension([-1.36, 0.06, -0.8], [-1.36, 0.06, 0.8], '短边', { color: '#0369a1', offset: 0.02 });\nconst dimTopGrp = new THREE.Group();\nroot.add(dimTopGrp);\nkit.dimension([-1.2, 0.06, -0.96], [1.2, 0.06, -0.96], '长边', { color: '#b45309', offset: 0.02, parent: dimTopGrp });\nconst tagSquare = kit.label('正方形: 四边都等于短边!', [0.1, 0.22, -1.02], { bg: '#fef3c7', color: '#92400e', border: '#f59e0b' });\n\nconst tickGrp = new THREE.Group();\nroot.add(tickGrp);\nkit.segment3D([-1.2, 0.062, -0.8], [0.4, 0.062, -0.8], { radius: 0.016, color: '#16a34a', parent: tickGrp });\nkit.segment3D([0.4, 0.062, -0.8], [0.4, 0.062, 0.8], { radius: 0.016, color: '#16a34a', parent: tickGrp });\nkit.segment3D([0.4, 0.062, 0.8], [-1.2, 0.062, 0.8], { radius: 0.016, color: '#16a34a', parent: tickGrp });\nkit.segment3D([-1.2, 0.062, 0.8], [-1.2, 0.062, -0.8], { radius: 0.016, color: '#16a34a', parent: tickGrp });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const t = kit.ease(stepProgress);\n    let foldVal = 0;\n    let stripShift = 0;\n    let showEqual = false;\n\n    if (stepIndex === 0) {\n      foldVal = 0;\n      stripShift = 0;\n      shears.position.set(1.52, 0.08, 0.85);\n      bladeA.rotation.set(Math.PI * 0.5, 0, 0.18);\n      bladeB.rotation.set(Math.PI * 0.5, 0, -0.18);\n      dimTopGrp.visible = true;\n      cutGrp.visible = false;\n    } else if (stepIndex === 1) {\n      foldVal = t;\n      stripShift = 0;\n      shears.position.set(1.52, 0.08, 0.85);\n      dimTopGrp.visible = false;\n      cutGrp.visible = t > 0.55;\n    } else if (stepIndex === 2) {\n      foldVal = 1;\n      const snipU = kit.clamp(stepProgress / 0.72, 0, 1);\n      const slideU = kit.ease(kit.window(stepProgress, 0.65, 1.0));\n      stripShift = 0.68 * slideU;\n      shears.position.set(0.4, 0.09, kit.lerp(0.95, -0.95, snipU));\n      const chomp = 0.22 * Math.abs(Math.sin(snipU * Math.PI * 6));\n      bladeA.rotation.set(Math.PI * 0.5, 0, chomp);\n      bladeB.rotation.set(Math.PI * 0.5, 0, -chomp);\n      dimTopGrp.visible = false;\n      cutGrp.visible = true;\n    } else {\n      foldVal = 1 - t;\n      stripShift = 0.68;\n      shears.position.set(1.52, 0.08, -0.88);\n      showEqual = t > 0.65;\n      dimTopGrp.visible = false;\n      cutGrp.visible = false;\n    }\n\n    sqSheet.setFold(foldVal);\n    stripGrp.position.x = stripShift;\n    kit.setOpacity(extraStrip, stepIndex >= 2 ? 0.45 : 1.0);\n    tagSquare.setVisible(showEqual);\n    tickGrp.visible = showEqual;\n  }\n};",
+      "sceneDesignNote": "绿色手工切割垫+网格标尺+黄铜直尺+3D剪刀，使用foldedPaper将长方形短边斜折到长边上对齐，动态剪去右侧多余小长方形，展开并用绿色等边线框验证正方形四条边相等。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "长方形：长边 > 短边",
+          "narration": "手工垫上放着一张长方形纸，它的长边比短边长出一截。我们要把长边截成和短边一样长！",
+          "title": "观察长方形的长边和短边"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "沿对角斜折，使邻边重合",
+          "narration": "把左边这条短边沿着对角线斜折上去，和上面的长边紧紧对齐，这样就量出了和短边一样长的线段。",
+          "title": "短边沿对角线折到长边上"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "剪去多余的小长方形条",
+          "narration": "沿着红色虚线，用剪刀咔嚓咔嚓把右边多出来的小长方形纸条剪掉，放到一边。",
+          "title": "沿边剪掉多余的小长方形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "使邻边相等（长边截取等于短边）→ 正方形",
+          "narration": "把折起来的三角形轻轻展开，瞧！四条边的长度都等于原来的短边，一个标准的正方形就折出来啦！",
+          "title": "展开得到四边相等的正方形"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p079_03",
+      "sceneCode": "kit.box(4.2, 0.03, 2.8, { color: '#fefae0', edgeColor: '#d4a373', pos: [0, 0.015, 0.05] });\nkit.box(4.2, 0.09, 0.1, { color: '#bc6c25', pos: [0, 0.045, -1.35] });\nkit.box(4.2, 0.09, 0.1, { color: '#bc6c25', pos: [0, 0.045, 1.45] });\n\nconst plaqueTexts = ['正方形', '大三角形', '长方形', '平行四边形'];\nconst plaques = plaqueTexts.map((txt, idx) =>\n  kit.card(txt, {\n    width: 0.9, depth: 0.34, height: 0.04,\n    bg: '#ffffff', color: '#475569', border: '#cbd5e1',\n    pos: [-1.42 + idx * 0.95, 0.05, -1.12]\n  })\n);\n\nconst legLen = 1.6 / Math.SQRT2;\nconst triPalette = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2'];\nconst triBorders = ['#9f1239', '#b45309', '#047857', '#1e3a8a'];\n\nconst pieces = triPalette.map((col, idx) => {\n  const holder = new THREE.Group();\n  root.add(holder);\n  kit.polygon3D([[0, 0], [legLen, 0], [0, legLen]], {\n    depth: 0.048, color: col, edgeColor: triBorders[idx], plane: 'xz', pos: [0, 0, 0], parent: holder\n  });\n  kit.line([[0.17, 0.052, 0.03], [0.17, 0.052, 0.17], [0.03, 0.052, 0.17]], {\n    color: '#ffffff', opacity: 0.95, parent: holder\n  });\n  return holder;\n});\n\nconst diagGrp = new THREE.Group();\nroot.add(diagGrp);\nkit.line([[-0.9, 0.09, -0.9], [0.9, 0.09, 0.9]], { color: '#dc2626', dashed: true, parent: diagGrp });\nkit.line([[-0.9, 0.09, 0.9], [0.9, 0.09, -0.9]], { color: '#dc2626', dashed: true, parent: diagGrp });\n\nconst poseSquare = [\n  [0, 0, Math.PI * 0.25],\n  [0, 0, Math.PI * 0.75],\n  [0, 0, Math.PI * 1.25],\n  [0, 0, Math.PI * 1.75]\n];\nconst poseBigTri = [\n  [-0.8, 0.15, Math.PI * 0.25],\n  [-0.8, 0.15, -Math.PI * 0.25],\n  [0.8, 0.15, Math.PI * 1.25],\n  [0.8, 0.15, Math.PI * 1.75]\n];\nconst poseRect = [\n  [-legLen, -legLen * 0.5 + 0.12, 0],\n  [0, legLen * 0.5 + 0.12, Math.PI],\n  [0, -legLen * 0.5 + 0.12, 0],\n  [legLen, legLen * 0.5 + 0.12, Math.PI]\n];\nconst posePara = [\n  [-0.5 * legLen, legLen * 0.5 + 0.12, Math.PI],\n  [-0.5 * legLen, -legLen * 0.5 + 0.12, 0],\n  [0.5 * legLen, legLen * 0.5 + 0.12, Math.PI],\n  [0.5 * legLen, -legLen * 0.5 + 0.12, 0]\n];\n\nfunction lerpAngle(a, b, u) {\n  let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;\n  if (diff < -Math.PI) diff += Math.PI * 2;\n  return a + diff * u;\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const u = kit.ease(stepProgress);\n    plaques.forEach((pl, i) => pl.setHighlight(i === stepIndex));\n\n    if (stepIndex === 0) {\n      const splitGap = kit.ease(kit.window(stepProgress, 0.45, 0.95)) * 0.14;\n      const dirs = [[1, 0], [0, -1], [-1, 0], [0, 1]];\n      pieces.forEach((pObj, i) => {\n        const [bx, bz, bry] = poseSquare[i];\n        pObj.position.set(bx + dirs[i][0] * splitGap, 0.038, bz + dirs[i][1] * splitGap);\n        pObj.rotation.y = bry;\n      });\n      diagGrp.visible = true;\n    } else {\n      diagGrp.visible = false;\n      const fromPose = stepIndex === 1 ? poseSquare : stepIndex === 2 ? poseBigTri : poseRect;\n      const toPose = stepIndex === 1 ? poseBigTri : stepIndex === 2 ? poseRect : posePara;\n      const hop = Math.sin(u * Math.PI) * 0.22;\n      pieces.forEach((pObj, i) => {\n        const x = kit.lerp(fromPose[i][0], toPose[i][0], u);\n        const z = kit.lerp(fromPose[i][1], toPose[i][1], u);\n        const ry = lerpAngle(fromPose[i][2], toPose[i][2], u);\n        pObj.position.set(x, 0.038 + hop * (0.4 + i * 0.2), z);\n        pObj.rotation.y = ry;\n      });\n    }\n  }\n};",
+      "sceneDesignNote": "木框拼图操作盘+4块带白色直角标记的彩色等腰直角三角形木片，演示沿两条对角线剪成4块后，无缝移动旋转拼出大三角形、长方形和平行四边形。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1 个正方形 → 4 个等腰直角三角形",
+          "narration": "沿着正方形的两条红色对角线剪开，就得到了 4 个大小完全一样的等腰直角三角形！每个上面都有白色直角小标记。",
+          "title": "沿两条对角线剪成四个三角形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "4 个等腰直角三角形 → 大三角形",
+          "narration": "先用这 4 块三角形把直角边和斜边靠在一起拼一拼，看！它们严丝合缝地拼成了一个大三角形！",
+          "title": "用四个三角形拼出大三角形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "4 个等腰直角三角形 → 长方形",
+          "narration": "两块三角形斜边相拼能组成小正方形，把两个小正方形并排摆在一起，就变成了一个长方形。",
+          "title": "把三角形重新拼成长方形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4 个等腰直角三角形 → 正方形 / 长方形 / 大三角形 / 平行四边形",
+          "narration": "再把三角形一正一反错开排成一排，就拼出了斜斜的平行四边形！4 块同样的三角形能变出这么多图形呢。",
+          "title": "错开排布拼出平行四边形"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p080_01",
+      "sceneCode": "kit.box(4.4, 0.028, 3.0, { color: '#f8edeb', edgeColor: '#d8a48f', pos: [0, 0.014, 0] });\n\nconst woodFrame = new THREE.Group();\nwoodFrame.position.set(0, 0.03, 0.15);\nroot.add(woodFrame);\nkit.box(2.04, 0.06, 0.1, { color: '#8b5e34', pos: [0, 0.03, -0.97], parent: woodFrame });\nkit.box(2.04, 0.06, 0.1, { color: '#8b5e34', pos: [0, 0.03, 0.97], parent: woodFrame });\nkit.box(0.1, 0.06, 1.84, { color: '#8b5e34', pos: [-0.97, 0.03, 0], parent: woodFrame });\nkit.box(0.1, 0.06, 1.84, { color: '#8b5e34', pos: [0.97, 0.03, 0], parent: woodFrame });\n\nconst padsGrp = new THREE.Group();\nroot.add(padsGrp);\nkit.card('三角形 (5个)', { width: 1.85, depth: 1.55, height: 0.03, bg: '#fff1f2', color: '#be123c', border: '#fb7185', pos: [-0.98, 0.03, -0.15], parent: padsGrp });\nkit.card('正方形 (1个)', { width: 0.95, depth: 0.85, height: 0.03, bg: '#e0f2fe', color: '#0369a1', border: '#38bdf8', pos: [0.92, 0.03, -0.5], parent: padsGrp });\nkit.card('平行四边形 (1个)', { width: 1.15, depth: 0.85, height: 0.03, bg: '#fef9c3', color: '#a16207', border: '#facc15', pos: [0.92, 0.03, 0.55], parent: padsGrp });\nconst infoBanner = kit.label('3种图形 · 5个三角形', [0, 0.25, -1.25], { bg: '#ffffff', color: '#1e293b', border: '#64748b' });\n\nconst defs = [\n  { id: '1', pts: [[-0.9,-0.9], [0.9,-0.9], [0,0]], c: [0, -0.6], col: '#ef476f', edge: '#9f1239' },\n  { id: '2', pts: [[-0.9,-0.9], [0,0], [-0.9,0.9]], c: [-0.6, 0], col: '#f78c6b', edge: '#c2410c' },\n  { id: '3', pts: [[0.45,-0.45], [0.9,-0.9], [0.9,0], [0.45,0.45]], c: [0.675, -0.225], col: '#ffd166', edge: '#b45309' },\n  { id: '4', pts: [[0,0], [0.45,-0.45], [0.45,0.45]], c: [0.3, 0], col: '#06d6a0', edge: '#047857' },\n  { id: '5', pts: [[0,0], [0.45,0.45], [0,0.9], [-0.45,0.45]], c: [0, 0.45], col: '#118ab2', edge: '#0369a1' },\n  { id: '6', pts: [[-0.9,0.9], [-0.45,0.45], [0,0.9]], c: [-0.45, 0.75], col: '#4cc9f0', edge: '#0284c7' },\n  { id: '7', pts: [[0.9,0], [0.9,0.9], [0,0.9]], c: [0.6, 0.6], col: '#9b5de5', edge: '#6d28d9' }\n];\n\nconst tans = defs.map((d) => {\n  const g = new THREE.Group();\n  root.add(g);\n  const localPts = d.pts.map(([x, z]) => [x - d.c[0], z - d.c[1]]);\n  kit.polygon3D(localPts, { depth: 0.05, color: d.col, edgeColor: d.edge, plane: 'xz', pos: [0, 0, 0], parent: g });\n  kit.label(d.id, [0, 0.11, 0], { bg: '#ffffff', color: '#0f172a', border: d.edge, scale: 0.75, parent: g });\n  return { g, home: [d.c[0], 0.036, d.c[1] + 0.15] };\n});\n\nconst sortPos = [\n  [-1.25, 0.055, -0.45, 0],\n  [-0.55, 0.055, -0.45, -Math.PI * 0.5],\n  [0.92, 0.055, 0.55, 0],\n  [-1.35, 0.055, 0.35, 0],\n  [0.92, 0.055, -0.5, 0],\n  [-0.95, 0.055, 0.35, Math.PI * 0.5],\n  [-0.5, 0.055, 0.35, 0]\n];\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const u = kit.ease(stepProgress);\n    woodFrame.visible = stepIndex === 0;\n    padsGrp.visible = stepIndex === 1;\n\n    if (stepIndex === 0) {\n      tans.forEach((t, i) => {\n        const pop = Math.sin(kit.clamp((stepProgress * 7 - i) * 1.4, 0, 1) * Math.PI) * 0.14;\n        t.g.position.set(t.home[0], t.home[1] + pop, t.home[2]);\n        t.g.rotation.y = 0;\n        t.g.visible = true;\n      });\n      infoBanner.setText('七巧板：1~7号共7块 (3号是平行四边形)');\n    } else if (stepIndex === 1) {\n      tans.forEach((t, i) => {\n        const sp = sortPos[i];\n        t.g.position.set(kit.lerp(t.home[0], sp[0], u), kit.lerp(t.home[1], sp[1], u), kit.lerp(t.home[2], sp[2], u));\n        t.g.rotation.y = kit.lerp(0, sp[3], u);\n        t.g.visible = true;\n      });\n      infoBanner.setText('3种图形：三角形(5个)、正方形(1个)、平行四边形(1个)');\n    } else if (stepIndex === 2) {\n      const stackU = kit.ease(kit.window(stepProgress, 0.45, 0.85)) * (1 - kit.ease(kit.window(stepProgress, 0.88, 1.0)) * 0.35);\n      tans.forEach((t, i) => {\n        if (i === 0) {\n          t.g.visible = true;\n          t.g.position.set(-0.6, 0.05, 0.1);\n          t.g.rotation.y = 0;\n        } else if (i === 1) {\n          t.g.visible = true;\n          t.g.position.set(kit.lerp(0.65, -0.6, stackU), 0.05 + stackU * 0.07, 0.1);\n          t.g.rotation.y = -Math.PI * 0.5;\n        } else {\n          t.g.visible = false;\n        }\n      });\n      infoBanner.setText('1号大三角形 = 2号大三角形 (完全一样)');\n    } else {\n      const stackU = kit.ease(kit.window(stepProgress, 0.45, 0.85)) * (1 - kit.ease(kit.window(stepProgress, 0.88, 1.0)) * 0.35);\n      tans.forEach((t, i) => {\n        if (i === 3) {\n          t.g.visible = true;\n          t.g.position.set(-0.48, 0.05, 0.1);\n          t.g.rotation.y = 0;\n        } else if (i === 5) {\n          t.g.visible = true;\n          t.g.position.set(kit.lerp(0.48, -0.48, stackU), 0.05 + stackU * 0.07, 0.1);\n          t.g.rotation.y = Math.PI * 0.5;\n        } else {\n          t.g.visible = false;\n        }\n      });\n      infoBanner.setText('4号小三角形 = 6号小三角形 (完全一样)');\n    }\n  }\n};",
+      "sceneDesignNote": "木框七巧板盒与三色图形分类垫，精准还原北师大版1-7号七巧板：逐块点名→按3种图形分类统计5个三角形→旋转叠合比较1号与2号大三角形→旋转叠合比较4号与6号小三角形。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1~7号共 7 块七巧板（3号是平行四边形）",
+          "narration": "木盒里装了一副七巧板，共有 1 到 7 号这 7 块板子，其中 3 号是斜斜的平行四边形。",
+          "title": "认识七巧板的1至7号图形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3种图形（三角形、正方形、平行四边形），5个三角形",
+          "narration": "把七巧板按形状分到三个盘子里：三角形有 1、2、4、6、7 号共 5 个，5 号是 1 个正方形，3 号是 1 个平行四边形，一共有 3 种图形！",
+          "title": "按三种图形分类数出三角形个数"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1号和 2 号完全一样（大三角形）",
+          "narration": "把 1 号和 2 号大三角形拿出来转一转、叠在一起比一比，边和角完全重合，说明 1 号和 2 号图形是完全一样的！",
+          "title": "叠合对比1号和2号图形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4号和 6 号完全一样（小三角形）",
+          "narration": "再把 4 号和 6 号小三角形叠在一起比一比，也完全重合！所以 4 号和 6 号图形也是完全一样的。",
+          "title": "叠合对比4号和6号图形"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p080_02",
+      "sceneCode": "kit.box(3.85, 0.028, 1.85, { color: '#ffffff', edgeColor: '#cbd5e1', pos: [0, 0.014, 0.32] });\nfor (let r = -1.6; r <= 1.61; r += 0.4) {\n  kit.ring(0.035, 0.058, 0.02, { color: '#94a3b8', plane: 'xy', pos: [r, 0.04, -0.6], rotation: [0, Math.PI * 0.5, 0] });\n}\nkit.box(1.15, 0.025, 0.96, { color: '#fef3c7', edgeColor: '#d97706', pos: [0, 0.013, -1.24] });\n\nconst miniShelf = new THREE.Group();\nminiShelf.position.set(0, 0.03, -1.24);\nminiShelf.scale.set(0.42, 1, 0.42);\nroot.add(miniShelf);\n[\n  [[-0.9,-0.9], [0.9,-0.9], [0,0]],\n  [[-0.9,-0.9], [0,0], [-0.9,0.9]],\n  [[0.45,-0.45], [0.9,-0.9], [0.9,0], [0.45,0.45]],\n  [[0,0], [0.45,-0.45], [0.45,0.45]],\n  [[0,0], [0.45,0.45], [0,0.9], [-0.45,0.45]],\n  [[-0.9,0.9], [-0.45,0.45], [0,0.9]],\n  [[0.9,0], [0.9,0.9], [0,0.9]]\n].forEach((pts, idx) => {\n  const palette = ['#ef476f', '#f78c6b', '#ffd166', '#06d6a0', '#118ab2', '#4cc9f0', '#9b5de5'];\n  kit.polygon3D(pts, { depth: 0.035, color: palette[idx], edgeColor: '#334155', plane: 'xz', pos: [0, 0, 0], parent: miniShelf });\n});\n\nconst stations = [\n  {\n    name: '正方形 (5号)',\n    center: [-1.25, 0.34],\n    col: '#118ab2',\n    edgeCol: '#0369a1',\n    ink: '#0284c7',\n    verts: [[-1.59, 0.0], [-0.91, 0.0], [-0.91, 0.68], [-1.59, 0.68]]\n  },\n  {\n    name: '平行四边形 (3号)',\n    center: [0.0, 0.34],\n    col: '#ffd166',\n    edgeCol: '#b45309',\n    ink: '#d97706',\n    verts: [[-0.52, 0.62], [0.22, 0.62], [0.52, 0.06], [-0.22, 0.06]]\n  },\n  {\n    name: '三角形 (7号)',\n    center: [1.25, 0.34],\n    col: '#9b5de5',\n    edgeCol: '#6d28d9',\n    ink: '#7c3aed',\n    verts: [[0.81, 0.66], [1.69, 0.66], [1.25, 0.02]]\n  }\n];\n\nconst boards = stations.map((st) => {\n  const bGrp = new THREE.Group();\n  root.add(bGrp);\n  const localV = st.verts.map(([vx, vz]) => [vx - st.center[0], vz - st.center[1]]);\n  kit.polygon3D(localV, { depth: 0.045, color: st.col, edgeColor: st.edgeCol, plane: 'xz', pos: [0, 0, 0], parent: bGrp });\n  kit.label(st.name, [st.center[0], 0.06, 0.96], { bg: '#f8fafc', color: st.edgeCol, border: st.col, scale: 0.85 });\n  const strokes = st.verts.map((v, i) => {\n    const nxt = st.verts[(i + 1) % st.verts.length];\n    const sGrp = new THREE.Group();\n    root.add(sGrp);\n    const seg = kit.segment3D([v[0], 0.032, v[1]], [nxt[0], 0.032, nxt[1]], { radius: 0.015, color: st.ink, parent: sGrp });\n    return { sGrp, seg };\n  });\n  return { bGrp, st, strokes };\n});\n\nconst pencil = new THREE.Group();\nroot.add(pencil);\nkit.cone(0.055, 0.16, { color: '#fde68a', bottomAtZero: true, pos: [0, 0.16, 0], rotation: [Math.PI, 0, 0], parent: pencil });\nkit.cone(0.02, 0.06, { color: '#1e293b', bottomAtZero: true, pos: [0, 0.06, 0], rotation: [Math.PI, 0, 0], parent: pencil });\nkit.cylinder(0.055, 0.055, 0.55, { color: '#fbbf24', bottomAtZero: true, pos: [0, 0.16, 0], parent: pencil });\nkit.cylinder(0.056, 0.056, 0.09, { color: '#fb7185', bottomAtZero: true, pos: [0, 0.71, 0], parent: pencil });\npencil.rotation.z = -0.22;\n\nfunction animateTrace(item, progress) {\n  const n = item.st.verts.length;\n  const tracePhase = kit.clamp(progress / 0.72, 0, 1);\n  const liftPhase = kit.ease(kit.window(progress, 0.74, 1.0));\n  const totalSeg = tracePhase * n;\n  const activeIdx = Math.min(n - 1, Math.floor(totalSeg));\n  const segFrac = totalSeg - activeIdx;\n\n  item.strokes.forEach((obj, idx) => {\n    const pA = [item.st.verts[idx][0], 0.034, item.st.verts[idx][1]];\n    const pB = [item.st.verts[(idx + 1) % n][0], 0.034, item.st.verts[(idx + 1) % n][1]];\n    if (idx < activeIdx || tracePhase >= 0.999) {\n      obj.sGrp.visible = true;\n      obj.seg.setEndpoints(pA, pB);\n    } else if (idx === activeIdx && tracePhase > 0.01) {\n      obj.sGrp.visible = true;\n      obj.seg.setEndpoints(pA, [kit.lerp(pA[0], pB[0], segFrac), 0.034, kit.lerp(pA[2], pB[2], segFrac)]);\n    } else {\n      obj.sGrp.visible = false;\n    }\n  });\n\n  if (tracePhase < 0.999) {\n    const pA = item.st.verts[activeIdx];\n    const pB = item.st.verts[(activeIdx + 1) % n];\n    pencil.position.set(kit.lerp(pA[0], pB[0], segFrac), 0.034, kit.lerp(pA[1], pB[1], segFrac));\n  }\n  item.bGrp.position.set(item.st.center[0], 0.036 + liftPhase * 0.32, item.st.center[1] - liftPhase * 0.25);\n  kit.setOpacity(item.bGrp, 1 - liftPhase * 0.35);\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const u = kit.ease(stepProgress);\n    if (stepIndex === 0) {\n      boards.forEach((b) => {\n        b.bGrp.position.set(kit.lerp(0, b.st.center[0], u), kit.lerp(0.08, 0.036, u) + Math.sin(u * Math.PI) * 0.25, kit.lerp(-1.24, b.st.center[1], u));\n        b.bGrp.scale.setScalar(kit.lerp(0.45, 1, u));\n        kit.setOpacity(b.bGrp, 1);\n        b.strokes.forEach((s) => { s.sGrp.visible = false; });\n      });\n      pencil.position.set(1.6, 0.24, 0.95);\n    } else {\n      boards.forEach((b) => { b.bGrp.scale.setScalar(1); });\n      const activeBoard = stepIndex - 1;\n      boards.forEach((b, idx) => {\n        if (idx < activeBoard) {\n          animateTrace(b, 1);\n        } else if (idx === activeBoard) {\n          animateTrace(b, stepProgress);\n        } else {\n          b.bGrp.position.set(b.st.center[0], 0.036, b.st.center[1]);\n          kit.setOpacity(b.bGrp, 1);\n          b.strokes.forEach((s) => { s.sGrp.visible = false; });\n        }\n      });\n      if (stepIndex === 3 && stepProgress > 0.75) {\n        pencil.position.set(1.65, 0.26 + Math.sin(elapsedSec * 3) * 0.04, 0.92);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "线圈白色速写本+顶部迷你七巧板盘+3D木铅笔逐边描红动画，依次从七巧板取出5号正方形、3号平行四边形与7号三角形板按住描出封闭边线并抬起板子展示拓印图形。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "选出 5号正方形、3号平行四边形、1块三角形板",
+          "narration": "从上面的七巧板小盘里，挑出 3 块形状不同的板子摆在白色画本上：5 号正方形、3 号平行四边形和 7 号三角形。",
+          "title": "选出三种不同形状的板子"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "正方形：4 条直边一样长",
+          "narration": "小铅笔沿着 5 号正方形的四条边一笔一笔描下来，再轻轻拿开板子，纸上就留下了一个四边等长的正方形！",
+          "title": "沿5号正方形描出四条等边"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "平行四边形：对边平行且倾斜",
+          "narration": "接着按住 3 号平行四边形，用铅笔紧贴它的四条边描一圈，拿开板子就能看清它斜斜的平行对边啦。",
+          "title": "沿3号平行四边形描出倾斜对边"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "七巧板 3 种基本形状：正方形、平行四边形、三角形",
+          "narration": "最后描出三角形的 3 条边，拿开板子看一看：画本上整整齐齐留下了正方形、平行四边形和三角形三种平面图形！",
+          "title": "沿三角形板描出三条边完成对比"
+        }
+      ]
+    }
+  ]
+}

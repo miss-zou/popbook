@@ -1,0 +1,200 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "图形特征：平行四边形有4条直边、4个角，两组对边分别相等且平行",
+        "拆分观察：沿平行四边形的一条对角线剪开 = 2个完全一样的三角形",
+        "拼图方法：固定三角形①，将三角形②旋转180°并对齐最长斜边拼合",
+        "检验结论：2个完全一样的三角形拼合后，对边平行且相等，正好拼出平行四边形"
+      ],
+      "fullAnswerText": "可以拼出下面的平行四边形。具体拼法如下：第一步，从附页3中的图2找出两个完全一样的三角形拼片（正好是平行四边形沿对角线平分后的两半）；第二步，把第一块三角形底边水平放好，再把第二块三角形旋转180°倒转过来，使两块三角形的等长斜边严丝合缝地拼在一起；第三步，拼好后可以观察到新图形有4条直边、4个角，上下两条边一样长、左右两条斜边也一样长且方向平行，正好填满目标平行四边形。",
+      "id": "bsdb_2b_p059_03",
+      "sceneCode": "// 拼平行四边形微缩手工台\nconst matBase = kit.box(4.8, 0.06, 3.3, { color: '#f3ead8', edgeColor: '#d4c3a3', bottomAtZero: true, pos: [0, 0, 0] });\nconst craftTray = kit.box(1.9, 0.08, 2.7, { color: '#e6ccb2', edgeColor: '#b08968', bottomAtZero: true, pos: [-1.28, 0.06, 0] });\nconst trayTag = kit.label('附页3·图2 拼片盘', [-1.28, 0.25, -1.48], { bg: '#fff8e7', color: '#7f5539', border: '#ddb892', scale: 0.9 });\n\n// 右侧平行四边形凹槽底板与边框（全部使用同一 polygon3D xz 坐标系，零偏差对齐）\nconst pA = [-0.88, -0.48];\nconst pB = [0.42, -0.48];\nconst pC = [0.88, 0.48];\nconst pD = [-0.42, 0.48];\nconst outerFrame = [[-1.02, -0.58], [0.54, -0.58], [1.02, 0.58], [-0.54, 0.58]];\nconst slotWell = kit.polygon3D([pA, pB, pC, pD], { depth: 0.05, color: '#dde5b6', edgeColor: '#6c757d', plane: 'xz', pos: [0.95, 0.06, 0] });\nconst slotRim = kit.polygon3D(outerFrame, { depth: 0.09, color: '#a3b18a', edgeColor: '#344e41', plane: 'xz', holes: [[pA, pB, pC, pD]], pos: [0.95, 0.06, 0] });\nconst goalTag = kit.label('目标：平行四边形', [0.95, 0.28, -0.95], { bg: '#edf6f9', color: '#1d3557', border: '#457b9d', scale: 0.92 });\n\n// 两块全等三角形拼片（本地顶点一致，第二块旋转180°正好严丝合缝）\nconst triVerts = [pA, pB, pC];\nconst triRedGrp = new THREE.Group();\nconst triRedStart = [-1.28, 0.15, 0.68];\ntriRedGrp.position.set(triRedStart[0], triRedStart[1], triRedStart[2]);\nroot.add(triRedGrp);\nkit.polygon3D(triVerts, { depth: 0.09, color: '#ff7b54', edgeColor: '#9b2226', plane: 'xz', pos: [0, 0, 0], parent: triRedGrp });\nconst redBadge = kit.label('三角形①', [0, 0.22, 0.18], { bg: '#fff1e6', color: '#9b2226', border: '#ff7b54', scale: 0.78, parent: triRedGrp });\n\nconst triBlueGrp = new THREE.Group();\nconst triBlueStart = [-1.28, 0.15, -0.68];\ntriBlueGrp.position.set(triBlueStart[0], triBlueStart[1], triBlueStart[2]);\nroot.add(triBlueGrp);\nkit.polygon3D(triVerts, { depth: 0.09, color: '#4cc9f0', edgeColor: '#1d3557', plane: 'xz', pos: [0, 0, 0], parent: triBlueGrp });\nconst blueBadge = kit.label('三角形②', [0, 0.22, 0.18], { bg: '#e0fbfc', color: '#1d3557', border: '#4cc9f0', scale: 0.78, parent: triBlueGrp });\n\n// 四条对边验证光带（同样采用 polygon3D xz 平面构建，确保与平行四边形四边完全重合）\nconst topRibbon = kit.polygon3D([pD, pC, [pC[0], pC[1] + 0.06], [pD[0], pD[1] + 0.06]], { depth: 0.04, color: '#2a9d8f', plane: 'xz', pos: [0.95, 0.22, 0] });\nconst botRibbon = kit.polygon3D([[pA[0], pA[1] - 0.06], [pB[0], pB[1] - 0.06], pB, pA], { depth: 0.04, color: '#2a9d8f', plane: 'xz', pos: [0.95, 0.22, 0] });\nconst leftRibbon = kit.polygon3D([[pA[0] - 0.06, pA[1]], pA, pD, [pD[0] - 0.06, pD[1]]], { depth: 0.04, color: '#e9c46a', plane: 'xz', pos: [0.95, 0.24, 0] });\nconst rightRibbon = kit.polygon3D([pB, [pB[0] + 0.06, pB[1]], [pC[0] + 0.06, pC[1]], pC], { depth: 0.04, color: '#e9c46a', plane: 'xz', pos: [0.95, 0.24, 0] });\n[topRibbon, botRibbon, leftRibbon, rightRibbon].forEach((rb) => kit.setOpacity(rb, 0.0));\n\nconst statusCard = kit.card('准备拼图：观察4条边', { width: 1.85, depth: 0.56, height: 0.06, bg: '#ffffff', color: '#264653', border: '#2a9d8f', pos: [0.95, 0.09, 1.18] });\nconst pointerCone = kit.cone(0.08, 0.24, { color: '#e76f51', edgeColor: '#7f4f24', bottomAtZero: true, pos: [0.25, 0.44, 0.0], rotation: [Math.PI, 0, 0] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    // Step 0: 观察空平行四边形外框与对边特征\n    if (stepIndex === 0) {\n      triRedGrp.position.set(triRedStart[0], triRedStart[1], triRedStart[2]);\n      triBlueGrp.position.set(triBlueStart[0], triBlueStart[1], triBlueStart[2]);\n      triBlueGrp.rotation.y = 0;\n      const tour = kit.ease(kit.window(sp, 0.08, 0.92));\n      kit.lerpVec(pointerCone, [0.25, 0.44, 0.0], [1.65, 0.44, 0.0], tour);\n      pointerCone.position.y += Math.sin(tour * Math.PI) * 0.16;\n      [topRibbon, botRibbon, leftRibbon, rightRibbon].forEach((rb) => kit.setOpacity(rb, 0.0));\n      statusCard.setText('4条直边：对边等长且平行');\n      statusCard.setHighlight(false);\n    }\n\n    // Step 1: 三角形①从托盘缓缓升起并滑入左半槽\n    if (stepIndex === 1) {\n      const t1 = kit.ease(kit.window(sp, 0.06, 0.94));\n      kit.lerpVec(pointerCone, [1.65, 0.44, 0.0], [0.95, 0.48, 0.0], t1);\n      kit.lerpVec(triRedGrp, triRedStart, [0.95, 0.12, 0.0], t1);\n      triRedGrp.position.y += Math.sin(t1 * Math.PI) * 0.42;\n      triBlueGrp.position.set(triBlueStart[0], triBlueStart[1], triBlueStart[2]);\n      triBlueGrp.rotation.y = 0;\n      statusCard.setText('三角形① 滑入左下区域');\n    } else if (stepIndex > 1) {\n      triRedGrp.position.set(0.95, 0.12, 0.0);\n    }\n\n    // Step 2: 三角形②凌空缓缓翻转180度并沿弧线对齐斜边拼入\n    if (stepIndex === 2) {\n      const t2 = kit.ease(kit.window(sp, 0.06, 0.94));\n      kit.lerpVec(triBlueGrp, triBlueStart, [0.95, 0.12, 0.0], t2);\n      triBlueGrp.position.y += Math.sin(t2 * Math.PI) * 0.52;\n      triBlueGrp.rotation.y = kit.lerp(0, Math.PI, t2);\n      kit.lerpVec(pointerCone, [0.95, 0.48, 0.0], [0.95, 0.42, 0.0], t2);\n      statusCard.setText('三角形② 旋转180° 对齐拼合');\n    } else if (stepIndex > 2) {\n      triBlueGrp.position.set(0.95, 0.12, 0.0);\n      triBlueGrp.rotation.y = Math.PI;\n    }\n\n    // Step 3: 验证上下、左右两组对边相等且平行\n    if (stepIndex === 3) {\n      const hProg = kit.ease(kit.window(sp, 0.05, 0.50));\n      const vProg = kit.ease(kit.window(sp, 0.48, 0.94));\n      kit.setOpacity(topRibbon, hProg);\n      kit.setOpacity(botRibbon, hProg);\n      kit.setOpacity(leftRibbon, vProg);\n      kit.setOpacity(rightRibbon, vProg);\n      kit.lerpVec(pointerCone, [0.95, 0.42, 0.0], [0.95, 0.56, 0.0], vProg);\n      statusCard.setText('拼图成功！两组对边平行相等');\n      statusCard.setHighlight(vProg > 0.5);\n    } else {\n      [topRibbon, botRibbon, leftRibbon, rightRibbon].forEach((rb) => kit.setOpacity(rb, 0.0));\n    }\n  }\n};",
+      "sceneDesignNote": "微缩几何手工拼图台：右侧设置浅橡木凹槽平行四边形拼图底板与带孔立体框，左侧木纹收纳托盘摆放红蓝两块全等三角形木质拼片；四步慢动作依次展示外框观察、三角形①弧线滑入底槽、三角形②凌空缓缓翻转180°对齐斜边拼合、最后双色对边验证光带渐显确认两组对边分别平行且相等。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "平行四边形：4条边，对边平行且相等",
+          "narration": "先观察右侧目标平行四边形凹槽，它有四条直边，上下对边一样长，左右斜边也平行且等长。",
+          "title": "观察平行四边形外框"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "三角形① 放平底边，占去左下半区",
+          "narration": "把第一块橘红色三角形拼片从左侧托盘缓缓托起，沿着柔和弧线稳稳滑入平行四边形框的左半部分。",
+          "title": "一号三角形滑入底槽"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "三角形② 旋转 180° + 对齐斜边拼合",
+          "narration": "把第二块天蓝色三角形拼片缓缓抬起，同时旋转一百八十度倒转，让它的斜边和第一块对齐，严丝合缝拼满整个框。",
+          "title": "二号三角形旋转拼合"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "上下对边等长平行，左右对边等长平行",
+          "narration": "点亮上下和左右两组对边验证光带，清楚看到两组对边分别平行且相等，平行四边形拼图成功！",
+          "title": "检验对边平行相等"
+        }
+      ],
+      "summaryText": "可以拼出！用附页3图2中两个完全一样的三角形，把其中一块旋转180°后让长度相等的边拼在一起，就能拼成目标平行四边形。"
+    },
+    {
+      "equationLines": [
+        "奇思说喜欢戏曲 → 奇思 = 戏曲小组",
+        "淘气不是书法小组，且戏曲已被选走 → 淘气 = 足球小组",
+        "笑笑不喜欢踢足球，且戏曲已被选走 → 笑笑 = 书法小组",
+        "结论：奇思在戏曲小组，淘气在足球小组，笑笑在书法小组"
+      ],
+      "fullAnswerText": "通过列表排除推理可以得出：奇思在戏曲小组，淘气在足球小组，笑笑在书法小组。推理过程如下：1. 先找最确定的条件：奇思说“我喜欢戏曲”，所以奇思一定在戏曲小组；2. 三人不在同一个组，戏曲小组被奇思选走后，剩下的足球和书法留给淘气和笑笑；3. 淘气说“我不是书法小组的”，排除书法后，淘气只能在足球小组；4. 笑笑说“我不喜欢踢足球”，排除足球和已被占用的戏曲后，笑笑只能在书法小组。",
+      "id": "bsdb_2b_p060_01",
+      "sceneCode": "// 校园社团招新三维推理沙盘\nconst stageDeck = kit.box(4.8, 0.06, 3.4, { color: '#f8f9fa', edgeColor: '#ced4da', bottomAtZero: true, pos: [0, 0, 0] });\n\n// 后排三个特色兴趣小组微缩展台：足球(-1.45), 戏曲(0), 书法(1.45)\nconst boothXs = [-1.45, 0, 1.45];\nconst boothZ = -1.28;\n\n// 1. 足球草坪展台 + 球门 + 足球\nkit.box(1.15, 0.08, 0.78, { color: '#52b788', edgeColor: '#2d6a4f', bottomAtZero: true, pos: [-1.45, 0.06, boothZ] });\nkit.cylinder(0.025, 0.025, 0.55, { color: '#ffffff', bottomAtZero: true, pos: [-1.72, 0.14, boothZ - 0.15] });\nkit.cylinder(0.025, 0.025, 0.55, { color: '#ffffff', bottomAtZero: true, pos: [-1.18, 0.14, boothZ - 0.15] });\nkit.cylinder(0.025, 0.025, 0.58, { color: '#ffffff', pos: [-1.45, 0.69, boothZ - 0.15], rotation: [0, 0, Math.PI / 2] });\nkit.sphere(0.11, { color: '#ffffff', edgeColor: '#212529', bottomAtZero: true, pos: [-1.45, 0.14, boothZ + 0.12] });\nkit.label('足球小组', [-1.45, 0.92, boothZ], { bg: '#d8f3dc', color: '#1b4332', border: '#40916c', scale: 0.85 });\n\n// 2. 戏曲红金小戏台\nkit.box(1.15, 0.14, 0.78, { color: '#e63946', edgeColor: '#9b2226', bottomAtZero: true, pos: [0, 0.06, boothZ] });\nkit.box(0.82, 0.42, 0.06, { color: '#ffb703', edgeColor: '#9b2226', bottomAtZero: true, pos: [0, 0.20, boothZ - 0.28] });\nkit.cylinder(0.14, 0.14, 0.05, { color: '#ffffff', edgeColor: '#d90429', bottomAtZero: true, pos: [0, 0.36, boothZ - 0.22], rotation: [Math.PI / 2, 0, 0] });\nkit.label('戏曲小组', [0, 0.92, boothZ], { bg: '#ffe5ec', color: '#9b2226', border: '#e63946', scale: 0.85 });\n\n// 3. 书法墨韵案台\nkit.box(1.15, 0.10, 0.78, { color: '#d4a373', edgeColor: '#7f5539', bottomAtZero: true, pos: [1.45, 0.06, boothZ] });\nkit.box(0.56, 0.03, 0.36, { color: '#fefae0', edgeColor: '#adb5bd', bottomAtZero: true, pos: [1.45, 0.16, boothZ] });\nkit.cylinder(0.08, 0.08, 0.04, { color: '#212529', bottomAtZero: true, pos: [1.80, 0.16, boothZ - 0.12] });\nkit.label('书法小组', [1.45, 0.92, boothZ], { bg: '#faedcd', color: '#5c3d2e', border: '#d4a373', scale: 0.85 });\n\n// 中央 3x3 推理棋盘（行：淘气/笑笑/奇思；列：足球/戏曲/书法）\nconst rowZs = [-0.42, 0.04, 0.50];\nconst colXs = [-0.55, 0.35, 1.25];\nconst boardFrame = kit.box(2.7, 0.05, 1.48, { color: '#edf2f4', edgeColor: '#8d99ae', bottomAtZero: true, pos: [0.35, 0.06, 0.04] });\nconst kidNames = ['淘气', '笑笑', '奇思'];\nconst rowHeaders = kidNames.map((nm, r) => kit.card(nm, { width: 0.68, depth: 0.36, height: 0.05, bg: '#fff3b0', color: '#335c67', border: '#e09f3e', pos: [-1.42, 0.08, rowZs[r]] }));\n\n// 棋盘格子标记底座\nfor (let r = 0; r < 3; r++) {\n  for (let c = 0; c < 3; c++) {\n    kit.box(0.76, 0.02, 0.38, { color: '#ffffff', edgeColor: '#adb5bd', bottomAtZero: true, pos: [colXs[c], 0.11, rowZs[r]] });\n  }\n}\n\n// 棋子筹码停放区（右侧备子条）：3个绿色对勾、6个红色叉号\nfunction buildMarkToken(isCheck, startPos) {\n  const grp = new THREE.Group();\n  grp.position.set(startPos[0], startPos[1], startPos[2]);\n  root.add(grp);\n  kit.cylinder(0.15, 0.15, 0.05, { color: isCheck ? '#74c69d' : '#ffccd5', edgeColor: isCheck ? '#1b4332' : '#c9184a', bottomAtZero: true, pos: [0, 0, 0], parent: grp });\n  kit.label(isCheck ? '✓' : '✗', [0, 0.10, 0], { bg: isCheck ? '#2d6a4f' : '#d90429', color: '#ffffff', scale: 0.72, parent: grp });\n  return { grp, startPos };\n}\n\nconst checks = [\n  buildMarkToken(true, [2.05, 0.09, -0.38]), // 0: 奇思-戏曲\n  buildMarkToken(true, [2.05, 0.09, 0.02]),  // 1: 淘气-足球\n  buildMarkToken(true, [2.05, 0.09, 0.42])   // 2: 笑笑-书法\n];\nconst crosses = [\n  buildMarkToken(false, [2.36, 0.09, -0.52]), // 0: 奇思-足球\n  buildMarkToken(false, [2.36, 0.09, -0.24]), // 1: 奇思-书法\n  buildMarkToken(false, [2.36, 0.09, 0.04]),  // 2: 淘气-戏曲\n  buildMarkToken(false, [2.36, 0.09, 0.32]),  // 3: 笑笑-戏曲\n  buildMarkToken(false, [2.36, 0.09, 0.60]),  // 4: 淘气-书法\n  buildMarkToken(false, [2.36, 0.09, 0.88])   // 5: 笑笑-足球\n];\n\n// 三位小人偶前排就位\nconst kidWaitPos = [\n  [-0.95, 0.06, 1.06], // 淘气\n  [0.0, 0.06, 1.06],   // 笑笑\n  [0.95, 0.06, 1.06]   // 奇思\n];\nconst kidTargets = [\n  [-1.45, 0.14, boothZ + 0.25], // 淘气 -> 足球\n  [1.45, 0.16, boothZ + 0.25],  // 笑笑 -> 书法\n  [0.0, 0.20, boothZ + 0.25]    // 奇思 -> 戏曲\n];\nconst kids = [\n  kit.pawn('淘气', { color: '#3a86ff', kind: 'person', scale: 0.92, pos: kidWaitPos[0] }),\n  kit.pawn('笑笑', { color: '#ff006e', kind: 'person', scale: 0.92, pos: kidWaitPos[1] }),\n  kit.pawn('奇思', { color: '#fb8500', kind: 'person', scale: 0.92, pos: kidWaitPos[2] })\n];\n\nconst clueBanner = kit.card('条件：三人不同组', { width: 2.35, depth: 0.40, height: 0.05, bg: '#ffffff', color: '#1d3557', border: '#457b9d', pos: [0.0, 0.08, 1.54] });\n\nfunction placeToken(tok, target, t) {\n  kit.lerpVec(tok.grp, tok.startPos, target, t);\n  tok.grp.position.y += Math.sin(t * Math.PI) * 0.28;\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    // Step 0: 展开列表与角色卡轻轻亮起对齐\n    if (stepIndex === 0) {\n      const w0 = kit.ease(kit.window(sp, 0.06, 0.92));\n      checks.forEach((c) => c.grp.position.set(c.startPos[0], c.startPos[1], c.startPos[2]));\n      crosses.forEach((x) => x.grp.position.set(x.startPos[0], x.startPos[1], x.startPos[2]));\n      kids.forEach((kd, idx) => {\n        kit.lerpVec(kd, [kidWaitPos[idx][0], 0.06, 1.55], kidWaitPos[idx], w0);\n      });\n      clueBanner.setText('列表：淘气、笑笑、奇思各选1组');\n    } else {\n      if (stepIndex < 3) {\n        kids.forEach((kd, idx) => kd.position.set(kidWaitPos[idx][0], kidWaitPos[idx][1], kidWaitPos[idx][2]));\n      }\n    }\n\n    // Step 1: 奇思喜欢戏曲 -> (奇思, 戏曲)放✓，同行同列4个✗\n    if (stepIndex === 1) {\n      const tYes = kit.ease(kit.window(sp, 0.06, 0.50));\n      placeToken(checks[0], [colXs[1], 0.13, rowZs[2]], tYes);\n      const xTargets = [\n        [colXs[0], 0.13, rowZs[2]],\n        [colXs[2], 0.13, rowZs[2]],\n        [colXs[1], 0.13, rowZs[0]],\n        [colXs[1], 0.13, rowZs[1]]\n      ];\n      for (let i = 0; i < 4; i++) {\n        const tx = kit.ease(kit.window(sp, 0.32 + i * 0.08, 0.70 + i * 0.08));\n        placeToken(crosses[i], xTargets[i], tx);\n      }\n      clueBanner.setText('奇思喜欢戏曲 → 奇思=戏曲 ✓');\n    } else if (stepIndex > 1) {\n      checks[0].grp.position.set(colXs[1], 0.13, rowZs[2]);\n      crosses[0].grp.position.set(colXs[0], 0.13, rowZs[2]);\n      crosses[1].grp.position.set(colXs[2], 0.13, rowZs[2]);\n      crosses[2].grp.position.set(colXs[1], 0.13, rowZs[0]);\n      crosses[3].grp.position.set(colXs[1], 0.13, rowZs[1]);\n    }\n\n    // Step 2: 淘气≠书法 -> 淘气=足球；笑笑≠足球 -> 笑笑=书法\n    if (stepIndex === 2) {\n      const tX4 = kit.ease(kit.window(sp, 0.05, 0.45));\n      const tC1 = kit.ease(kit.window(sp, 0.25, 0.65));\n      const tX5 = kit.ease(kit.window(sp, 0.35, 0.75));\n      const tC2 = kit.ease(kit.window(sp, 0.52, 0.94));\n      placeToken(crosses[4], [colXs[2], 0.13, rowZs[0]], tX4);\n      placeToken(checks[1], [colXs[0], 0.13, rowZs[0]], tC1);\n      placeToken(crosses[5], [colXs[0], 0.13, rowZs[1]], tX5);\n      placeToken(checks[2], [colXs[2], 0.13, rowZs[1]], tC2);\n      clueBanner.setText('淘气=足球 ✓   笑笑=书法 ✓');\n    } else if (stepIndex > 2) {\n      crosses[4].grp.position.set(colXs[2], 0.13, rowZs[0]);\n      checks[1].grp.position.set(colXs[0], 0.13, rowZs[0]);\n      crosses[5].grp.position.set(colXs[0], 0.13, rowZs[1]);\n      checks[2].grp.position.set(colXs[2], 0.13, rowZs[1]);\n    }\n\n    // Step 3: 三位小朋友沿弧线步入各自社团展台\n    if (stepIndex === 3) {\n      for (let i = 0; i < 3; i++) {\n        const tk = kit.ease(kit.window(sp, 0.06 + i * 0.08, 0.76 + i * 0.08));\n        kit.lerpVec(kids[i], kidWaitPos[i], kidTargets[i], tk);\n        kids[i].position.y += Math.sin(tk * Math.PI) * 0.34;\n      }\n      clueBanner.setText('奇思→戏曲  淘气→足球  笑笑→书法');\n      clueBanner.setHighlight(sp > 0.6);\n    }\n  }\n};",
+      "sceneDesignNote": "校园社团招新三维推理沙盘：后排搭建绿茵足球门展台、红金戏曲小戏台、墨韵毛笔书法桌三大微缩展台，中间铺设3×3立体木纹推理棋盘，右侧放置“✓”与“✗”立体筹码，前排三位小学生人偶就位；随着逐步列表排除，“✓”和“✗”筹码缓缓落子，最后三位同学沿优雅弧线步入对应社团。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "三人不同组：足球、戏曲、书法",
+          "narration": "校园三个兴趣小组展台已经搭好！先把淘气、笑笑、奇思和足球、戏曲、书法列成三乘三推理表格。",
+          "title": "列出三人三组推理表"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "奇思喜欢戏曲 → 奇思 = 戏曲（✓）",
+          "narration": "先找最确定的条件：奇思说自己喜欢戏曲，在奇思与戏曲格放上绿色对勾，再把同行同列其余四格划叉排除。",
+          "title": "锁定奇思在戏曲小组"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "淘气≠书法→足球；笑笑≠足球→书法",
+          "narration": "淘气不是书法小组，戏曲又被奇思选走，所以淘气在足球小组；笑笑不喜欢踢足球，因此笑笑在书法小组。",
+          "title": "排除确定淘气和笑笑"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "奇思→戏曲，淘气→足球，笑笑→书法",
+          "narration": "推理完成！奇思缓缓走到戏曲小戏台，淘气来到绿茵足球门，笑笑走进书法案前，三人各不相同。",
+          "title": "三位同学走进对应小组"
+        }
+      ],
+      "summaryText": "奇思在戏曲小组，淘气在足球小组，笑笑在书法小组。"
+    },
+    {
+      "equationLines": [
+        "已知标注：①号 = 教练号（上左），②号 = 淘气号（中左）",
+        "条件1（淘气、乐乐在左侧且淘气在乐乐上）→ ③号 = 乐乐号（下左）",
+        "条件3（妙想不在最上也不在最下）→ ⑤号 = 妙想号（中右）",
+        "条件4（奇思不在教练旁④号）→ ⑥号 = 奇思号（下右），剩下 ④号 = 笑笑号（上右）"
+      ],
+      "fullAnswerText": "其余飞机模型对应的位置分别是：③号位置是乐乐号，⑤号位置是妙想号，⑥号位置是奇思号，④号位置是笑笑号（左列从上到下为①教练号、②淘气号、③乐乐号；右列从上到下为④笑笑号、⑤妙想号、⑥奇思号）。推理步骤：1. 已知①号是教练号、②号是淘气号，因为淘气号和乐乐号都在左侧且淘气号在乐乐号上面，左列只剩最下方③号，所以③号是乐乐号；2. 妙想号不在最上面（①④）也不在最下面（③⑥），只能在中间排（②⑤），而②号已有淘气号，所以⑤号是妙想号；3. 奇思号没放在教练号①的旁边（即不在④号），右侧只剩④和⑥，所以⑥号是奇思号；4. 最后剩下的④号位置就是笑笑号。",
+      "id": "bsdb_2b_p061_01",
+      "sceneCode": "// 航空模型双列三层陈列柜场景\nconst floorMat = kit.box(4.8, 0.05, 3.4, { color: '#edf6f9', edgeColor: '#a8dadc', bottomAtZero: true, pos: [0, 0, 0] });\n\n// 立式双列三层陈列柜（位于 z = -0.68，左右两列 x = -0.68 / +0.68，三层 y = 0.25 / 0.85 / 1.45）\nconst rackGroup = new THREE.Group();\nrackGroup.position.set(0, 0.05, -0.68);\nroot.add(rackGroup);\n\nconst pillarXs = [-1.36, 0.0, 1.36];\npillarXs.forEach((px) => {\n  kit.box(0.08, 1.92, 0.76, { color: '#3d5a80', edgeColor: '#293241', bottomAtZero: true, pos: [px, 0, 0], parent: rackGroup });\n});\nconst shelfYs = [0.0, 0.62, 1.24, 1.86];\nshelfYs.forEach((sy) => {\n  kit.box(2.80, 0.06, 0.78, { color: '#98c1d9', edgeColor: '#293241', bottomAtZero: true, pos: [0, sy, 0], parent: rackGroup });\n});\nkit.box(2.80, 1.92, 0.04, { color: '#e0fbfc', edgeColor: '#3d5a80', opacity: 0.45, bottomAtZero: true, pos: [0, 0, -0.37], parent: rackGroup });\n\n// 6个格位坐标（世界坐标）及编号牌\nconst bayCoords = [\n  [-0.68, 1.35, -0.66], // ① 上左\n  [-0.68, 0.73, -0.66], // ② 中左\n  [-0.68, 0.11, -0.66], // ③ 下左\n  [0.68, 1.35, -0.66],  // ④ 上右\n  [0.68, 0.73, -0.66],  // ⑤ 中右\n  [0.68, 0.11, -0.66]   // ⑥ 下右\n];\nconst bayLabels = ['①', '②', '③', '④', '⑤', '⑥'];\nbayCoords.forEach((bc, idx) => {\n  kit.label(bayLabels[idx], [bc[0] - 0.46, bc[1] + 0.36, bc[2] + 0.34], { bg: '#fff3b0', color: '#293241', border: '#ee9b00', scale: 0.76 });\n});\n\n// 中排提示光框（用于第3步突出中间排 ②⑤）\nconst midRowGlow = kit.box(2.68, 0.56, 0.74, { color: '#ffd166', opacity: 0.12, bottomAtZero: true, pos: [0, 0.67, -0.68] });\nkit.setOpacity(midRowGlow, 0.0);\n\n// 前方跑道停机坪\nkit.box(4.4, 0.04, 1.25, { color: '#cad2c5', edgeColor: '#84a98c', bottomAtZero: true, pos: [0, 0.05, 0.85] });\n\nfunction makeAircraft(bodyColor, wingColor, titleText, parkPos) {\n  const hull = new THREE.Group();\n  hull.position.set(parkPos[0], parkPos[1], parkPos[2]);\n  root.add(hull);\n  kit.cylinder(0.06, 0.08, 0.52, { color: bodyColor, edgeColor: '#1d3557', pos: [0, 0.09, 0], rotation: [Math.PI / 2, 0, 0], parent: hull });\n  kit.cone(0.06, 0.14, { color: '#ffb703', pos: [0, 0.09, -0.32], rotation: [-Math.PI / 2, 0, 0], parent: hull });\n  kit.box(0.56, 0.025, 0.16, { color: wingColor, edgeColor: '#1d3557', pos: [0, 0.10, -0.02], parent: hull });\n  kit.box(0.22, 0.02, 0.09, { color: wingColor, pos: [0, 0.12, 0.21], parent: hull });\n  kit.box(0.02, 0.13, 0.10, { color: bodyColor, pos: [0, 0.18, 0.21], parent: hull });\n  kit.label(titleText, [0, 0.32, 0.08], { bg: '#ffffff', color: '#1d3557', border: bodyColor, scale: 0.72, parent: hull });\n  return { hull, parkPos };\n}\n\nconst fleet = {\n  coach: makeAircraft('#e63946', '#ffb703', '教练号', [-1.80, 0.09, 0.58]),\n  taotao: makeAircraft('#219ebc', '#8ecae6', '淘气号', [-1.08, 0.09, 0.58]),\n  lele: makeAircraft('#2a9d8f', '#a8dadc', '乐乐号', [-0.36, 0.09, 0.58]),\n  miaoxiang: makeAircraft('#ff7b00', '#ffd166', '妙想号', [0.36, 0.09, 0.58]),\n  qisi: makeAircraft('#8338ec', '#cdb4db', '奇思号', [1.08, 0.09, 0.58]),\n  xiaoxiao: makeAircraft('#ff006e', '#ffafcc', '笑笑号', [1.80, 0.09, 0.58])\n};\n\nconst noteCard = kit.card('已知：①教练号  ②淘气号', { width: 2.5, depth: 0.44, height: 0.05, bg: '#ffffff', color: '#1d3557', border: '#3d5a80', pos: [0, 0.09, 1.38] });\n\nfunction flyAircraft(plane, slotIdx, t) {\n  const dst = bayCoords[slotIdx];\n  kit.lerpVec(plane.hull, plane.parkPos, dst, t);\n  plane.hull.position.y += Math.sin(t * Math.PI) * 0.35;\n  plane.hull.rotation.x = Math.sin(t * Math.PI) * 0.18;\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    // Step 0: 教练号 -> ①(0), 淘气号 -> ②(1)\n    if (stepIndex === 0) {\n      flyAircraft(fleet.coach, 0, kit.ease(kit.window(sp, 0.05, 0.55)));\n      flyAircraft(fleet.taotao, 1, kit.ease(kit.window(sp, 0.36, 0.92)));\n      [fleet.lele, fleet.miaoxiang, fleet.qisi, fleet.xiaoxiao].forEach((p) => p.hull.position.set(p.parkPos[0], p.parkPos[1], p.parkPos[2]));\n      kit.setOpacity(midRowGlow, 0.0);\n      noteCard.setText('已知标注：①教练号(上左) ②淘气号(中左)');\n    } else {\n      fleet.coach.hull.position.set(bayCoords[0][0], bayCoords[0][1], bayCoords[0][2]);\n      fleet.coach.hull.rotation.x = 0;\n      fleet.taotao.hull.position.set(bayCoords[1][0], bayCoords[1][1], bayCoords[1][2]);\n      fleet.taotao.rotation = fleet.taotao.hull.rotation;\n      fleet.taotao.hull.rotation.x = 0;\n    }\n\n    // Step 1: 淘气在乐乐上且都在左侧 -> 乐乐号飞入 ③(2)\n    if (stepIndex === 1) {\n      flyAircraft(fleet.lele, 2, kit.ease(kit.window(sp, 0.08, 0.92)));\n      [fleet.miaoxiang, fleet.qisi, fleet.xiaoxiao].forEach((p) => p.hull.position.set(p.parkPos[0], p.parkPos[1], p.parkPos[2]));\n      kit.setOpacity(midRowGlow, 0.0);\n      noteCard.setText('乐乐在左侧且在淘气下 → ③号=乐乐号');\n    } else if (stepIndex > 1) {\n      fleet.lele.hull.position.set(bayCoords[2][0], bayCoords[2][1], bayCoords[2][2]);\n      fleet.lele.hull.rotation.x = 0;\n    }\n\n    // Step 2: 妙想不在最上也不在最下 -> 飞入 ⑤(4)\n    if (stepIndex === 2) {\n      const glowA = Math.sin(kit.window(sp, 0.04, 0.90) * Math.PI) * 0.28;\n      kit.setOpacity(midRowGlow, glowA);\n      flyAircraft(fleet.miaoxiang, 4, kit.ease(kit.window(sp, 0.10, 0.94)));\n      [fleet.qisi, fleet.xiaoxiao].forEach((p) => p.hull.position.set(p.parkPos[0], p.parkPos[1], p.parkPos[2]));\n      noteCard.setText('妙想只在中间排，②满 → ⑤号=妙想号');\n    } else if (stepIndex > 2) {\n      kit.setOpacity(midRowGlow, 0.0);\n      fleet.miaoxiang.hull.position.set(bayCoords[4][0], bayCoords[4][1], bayCoords[4][2]);\n      fleet.miaoxiang.hull.rotation.x = 0;\n    }\n\n    // Step 3: 奇思不在教练旁④ -> 飞入 ⑥(5)，最后笑笑号飞入 ④(3)\n    if (stepIndex === 3) {\n      flyAircraft(fleet.qisi, 5, kit.ease(kit.window(sp, 0.06, 0.54)));\n      flyAircraft(fleet.xiaoxiao, 3, kit.ease(kit.window(sp, 0.42, 0.94)));\n      noteCard.setText('奇思≠④ → ⑥奇思号，剩 ④笑笑号');\n      noteCard.setHighlight(sp > 0.7);\n    } else {\n      noteCard.setHighlight(false);\n    }\n  }\n};",
+      "sceneDesignNote": "航空模型双列三层陈列柜：立式深蓝木框六格停机柜（左列上中下①②③、右列上中下④⑤⑥），前方停机坪跑道停放着六架由机身、机翼、尾翼拼搭的彩色微缩飞机模型；四步动画依次将已知的教练号、淘气号飞入①②格，再按逻辑先后将乐乐号、妙想号、奇思号、笑笑号沿弧线航道缓缓飞入③⑤⑥④格。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "①上左 = 教练号，②中左 = 淘气号",
+          "narration": "双列三层飞机展柜共六个格位。先把已知的教练号飞入左上①号格，淘气号飞入中左②号格。",
+          "title": "已知①教练号与②淘气号就位"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "淘气、乐乐在左侧且淘气在乐乐上 → ③ = 乐乐号",
+          "narration": "淘气号和乐乐号都在左列，而且淘气号在乐乐号上面，左列只剩最下方③号格，乐乐号飞入③号位！",
+          "title": "确定左下③号是乐乐号"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "妙想不在最上也不在最下 → ⑤ = 妙想号",
+          "narration": "妙想号既不在最上排也不在最下排，只能在中间一排；②号已被淘气号占满，所以妙想号稳稳飞入右列中间⑤号格！",
+          "title": "确定中右⑤号是妙想号"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "奇思≠④（教练旁）→ ⑥奇思号，剩 ④笑笑号",
+          "narration": "奇思号没放在教练号旁边的④号格，所以奇思号飞入右下⑥号格；最后剩下的右上④号格就是笑笑号！",
+          "title": "确定⑥奇思号与④笑笑号"
+        }
+      ],
+      "summaryText": "①号教练号、②号淘气号、③号乐乐号、④号笑笑号、⑤号妙想号、⑥号奇思号。"
+    },
+    {
+      "equationLines": [
+        "竖式对齐：400 + 300（相同数位上下对齐，从个位算起）",
+        "个位：0 + 0 = 0；十位：0 + 0 = 0",
+        "百位：4个百 + 3个百 = 7个百（400 + 300 = 700）",
+        "答：第一批一共种了700棵菜"
+      ],
+      "fullAnswerText": "第一批一共种了700棵菜。计算过程：求第一批一共种了多少棵菜用加法，列式为 400 + 300。竖式计算时先把相同数位上下对齐，从个位算起：个位 0 + 0 = 0，十位 0 + 0 = 0，百位 4 + 3 = 7（即4个百加3个百等于7个百），合起来就是 700（棵）。",
+      "id": "bsdb_2b_p062_01",
+      "sceneCode": "// 鱼菜共生第一批种菜总数：400 + 300 = 700\nconst greenFloor = kit.box(4.9, 0.05, 3.4, { color: '#e9f5db', edgeColor: '#b5c99a', bottomAtZero: true, pos: [0, 0, 0] });\n\n// 下层生态鱼池水箱\nkit.box(4.3, 0.30, 0.65, { color: '#90e0ef', edgeColor: '#0077b6', glass: true, water: true, opacity: 0.55, bottomAtZero: true, pos: [0, 0.05, -1.25] });\nkit.label('鱼菜共生循环水池', [0, 0.48, -1.25], { bg: '#caf0f8', color: '#03045e', border: '#00b4d8', scale: 0.85 });\n\n// 上层水培长种植槽\nconst hydroBed = kit.box(4.5, 0.14, 1.35, { color: '#ffffff', edgeColor: '#74c69d', bottomAtZero: true, pos: [0, 0.05, -0.15] });\n\n// 构建百格菜苗方盘（每盘代表100棵菜）\nfunction createHundredTray(leafColor, rimColor, initPos) {\n  const tray = new THREE.Group();\n  tray.position.set(initPos[0], initPos[1], initPos[2]);\n  root.add(tray);\n  kit.box(0.46, 0.05, 0.46, { color: '#fefae0', edgeColor: rimColor, bottomAtZero: true, pos: [0, 0, 0], parent: tray });\n  for (let gx = -1; gx <= 1; gx++) {\n    for (let gz = -1; gz <= 1; gz++) {\n      kit.prop('flower', { color: leafColor, scale: 0.36, pos: [gx * 0.13, 0.05, gz * 0.13], parent: tray });\n    }\n  }\n  return { tray, initPos };\n}\n\n// 左边4盘小白菜（400棵），右边3盘生菜（300棵）\nconst cabbageInit = [\n  [-1.92, 0.19, -0.42], [-1.38, 0.19, -0.42],\n  [-1.92, 0.19, 0.12],  [-1.38, 0.19, 0.12]\n];\nconst cabbageMerged = [\n  [-1.65, 0.19, -0.42], [-1.12, 0.19, -0.42],\n  [-1.65, 0.19, 0.12],  [-1.12, 0.19, 0.12]\n];\nconst cabbages = cabbageInit.map((p) => createHundredTray('#74c69d', '#2d6a4f', p));\n\nconst lettuceInit = [\n  [0.85, 0.19, -0.42], [1.40, 0.19, -0.42], [1.95, 0.19, -0.42]\n];\nconst lettuceMerged = [\n  [-0.55, 0.19, -0.42], [0.00, 0.19, -0.42], [-0.55, 0.19, 0.12]\n];\nconst lettuces = lettuceInit.map((p) => createHundredTray('#95d5b2', '#40916c', p));\n\nkit.label('小白菜 400棵 (4个百)', [-1.62, 0.56, -0.78], { bg: '#d8f3dc', color: '#1b4332', border: '#52b788', scale: 0.8 });\nconst lettuceTag = kit.label('生菜 300棵 (3个百)', [1.40, 0.56, -0.78], { bg: '#e9edc9', color: '#3a5a40', border: '#84a98c', scale: 0.8 });\n\n// 右前方百十个计数器架（手搓清晰算珠杆：百位、十位、个位）\nconst rackBase = kit.box(1.55, 0.08, 0.55, { color: '#ddb892', edgeColor: '#7f5539', bottomAtZero: true, pos: [1.35, 0.05, 1.15] });\nconst rodXs = [0.92, 1.35, 1.78];\n['百', '十', '个'].forEach((t, idx) => {\n  kit.cylinder(0.022, 0.022, 0.88, { color: '#6c757d', bottomAtZero: true, pos: [rodXs[idx], 0.13, 1.15] });\n  kit.label(t, [rodXs[idx], 0.14, 1.48], { bg: '#fff8e7', color: '#5c3d2e', border: '#b08968', scale: 0.72 });\n});\n\n// 百位算珠：4颗常驻下方已拨位，3颗待拨（从顶部悬停槽位缓缓落入第5~7层）\nconst baseBeads = [0, 1, 2, 3].map((i) => kit.prop('bead', { color: '#e76f51', scale: 0.78, pos: [rodXs[0], 0.19 + i * 0.09, 1.15] }));\nconst addBeads = [0, 1, 2].map((i) => ({\n  mesh: kit.prop('bead', { color: '#2a9d8f', scale: 0.78, pos: [rodXs[0], 0.94 - i * 0.08, 1.15] }),\n  startY: 0.94 - i * 0.08,\n  endY: 0.55 + i * 0.09\n}));\n\nconst sumDisplay = kit.card('400 + 300 = ?', { width: 2.25, depth: 0.48, height: 0.05, bg: '#ffffff', color: '#1b4332', border: '#52b788', pos: [-0.95, 0.08, 1.15] });\nconst alignGuide = kit.box(1.50, 0.02, 0.50, { color: '#ffd166', opacity: 0.0, bottomAtZero: true, pos: [1.35, 0.14, 1.15] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    // Step 0: 展示400与300两组百格菜盘入位\n    if (stepIndex === 0) {\n      const t0 = kit.ease(kit.window(sp, 0.06, 0.90));\n      cabbages.forEach((cb, i) => {\n        kit.lerpVec(cb.tray, [cabbageInit[i][0], 0.45, cabbageInit[i][2]], cabbageInit[i], t0);\n      });\n      lettuces.forEach((lt, i) => {\n        kit.lerpVec(lt.tray, [lettuceInit[i][0], 0.45, lettuceInit[i][2]], lettuceInit[i], t0);\n      });\n      addBeads.forEach((b) => { b.mesh.position.y = b.startY; });\n      kit.setOpacity(alignGuide, 0.0);\n      sumDisplay.setText('小白菜 400 + 生菜 300');\n    }\n\n    // Step 1: 竖式数位对齐，个位0+0=0、十位0+0=0\n    if (stepIndex === 1) {\n      cabbages.forEach((cb, i) => cb.tray.position.set(cabbageInit[i][0], cabbageInit[i][1], cabbageInit[i][2]));\n      lettuces.forEach((lt, i) => lt.tray.position.set(lettuceInit[i][0], lettuceInit[i][1], lettuceInit[i][2]));\n      addBeads.forEach((b) => { b.mesh.position.y = b.startY; });\n      const glow = Math.sin(kit.window(sp, 0.08, 0.92) * Math.PI) * 0.45;\n      kit.setOpacity(alignGuide, glow);\n      sumDisplay.setText('个位 0+0=0，十位 0+0=0');\n    } else if (stepIndex > 1) {\n      kit.setOpacity(alignGuide, 0.0);\n    }\n\n    // Step 2: 生菜3盘缓缓向左侧靠拢，4个百 + 3个百 = 7个百\n    if (stepIndex === 2) {\n      const tc = kit.ease(kit.window(sp, 0.05, 0.65));\n      cabbages.forEach((cb, i) => kit.lerpVec(cb.tray, cabbageInit[i], cabbageMerged[i], tc));\n      lettuces.forEach((lt, i) => {\n        const tl = kit.ease(kit.window(sp, 0.12 + i * 0.10, 0.72 + i * 0.10));\n        kit.lerpVec(lt.tray, lettuceInit[i], lettuceMerged[i], tl);\n        lt.tray.position.y += Math.sin(tl * Math.PI) * 0.34;\n      });\n      addBeads.forEach((b) => { b.mesh.position.y = b.startY; });\n      sumDisplay.setText('百位：4个百 + 3个百 = 7个百');\n    } else if (stepIndex > 2) {\n      cabbages.forEach((cb, i) => cb.tray.position.set(cabbageMerged[i][0], cabbageMerged[i][1], cabbageMerged[i][2]));\n      lettuces.forEach((lt, i) => lt.tray.position.set(lettuceMerged[i][0], lettuceMerged[i][1], lettuceMerged[i][2]));\n    }\n\n    // Step 3: 百位计数杆再拨下3颗珠，读出总数 700 棵\n    if (stepIndex === 3) {\n      addBeads.forEach((b, i) => {\n        const tb = kit.ease(kit.window(sp, 0.08 + i * 0.14, 0.60 + i * 0.14));\n        b.mesh.position.y = kit.lerp(b.startY, b.endY, tb);\n      });\n      sumDisplay.setText('400 + 300 = 700（棵）');\n      sumDisplay.setHighlight(sp > 0.6);\n    } else {\n      sumDisplay.setHighlight(false);\n    }\n  }\n};",
+      "sceneDesignNote": "鱼菜共生生态种植架舞台：后侧设置透明玻璃循环水池，中间白色水培槽摆放4盘百格小白菜苗（400棵）与3盘百格生菜苗（300棵），右前方立起百十个三维算珠计数器；动画依次展示菜盘落位、相同数位对齐、3盘生菜缓缓推向左侧合拢为7个百、百位算珠再拨入3颗读出700棵。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "小白菜 400 棵 + 生菜 300 棵",
+          "narration": "在鱼菜共生水培槽上，左边摆出4盘百格小白菜代表400棵，右边摆出3盘百格生菜代表300棵。",
+          "title": "摆出400棵与300棵菜盘"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "个位 0 + 0 = 0，十位 0 + 0 = 0",
+          "narration": "列竖式把相同数位上下对齐：个位0加0等于0，十位0加0等于0，接着重点把百位合起来。",
+          "title": "对齐数位算个位和十位"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "百位：4个百 + 3个百 = 7个百",
+          "narration": "把右边3盘生菜沿着弧线缓缓推到左边，和4盘小白菜合拢成一排，数一数一共有7个百！",
+          "title": "百格菜盘合拢成7个百"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "400 + 300 = 700（棵）",
+          "narration": "百位计数器上再拨下3颗算珠，和原来的4颗合起来共7颗百位珠，第一批一共种了700棵菜！",
+          "title": "计数器拨珠读出700棵"
+        }
+      ],
+      "summaryText": "第一批一共种了700棵菜（400 + 300 = 700）。"
+    },
+    {
+      "equationLines": [
+        "竖式对齐：340 - 200（相同数位对齐，从个位减起）",
+        "个位：0 - 0 = 0；十位：4 - 0 = 4",
+        "百位：3个百 - 2个百 = 1个百（340 - 200 = 140）",
+        "答：第二批养的草鱼比第一批多140条"
+      ],
+      "fullAnswerText": "第二批养的草鱼比第一批多140条。计算过程：求第二批比第一批多多少条用减法，列式为 340 - 200。竖式计算时相同数位对齐，从个位减起：个位 0 - 0 = 0；十位 4 - 0 = 4（4个十不变）；百位 3 - 2 = 1（3个百减去2个百还剩1个百）。剩下的1个百和4个十合起来就是 140（条）。",
+      "id": "bsdb_2b_p062_02",
+      "sceneCode": "// 鱼菜共生第二批草鱼数量差：340 - 200 = 140\nconst studioBase = kit.box(4.9, 0.05, 3.4, { color: '#e0fbfc', edgeColor: '#98c1d9', bottomAtZero: true, pos: [0, 0, 0] });\n\n// 左右两个透明循环养鱼池\nkit.box(1.55, 0.56, 1.05, { color: '#90e0ef', edgeColor: '#0077b6', glass: true, water: true, opacity: 0.42, bottomAtZero: true, pos: [-1.45, 0.05, -0.95] });\nkit.label('第一批：200条', [-1.45, 0.78, -0.95], { bg: '#caf0f8', color: '#03045e', border: '#0077b6', scale: 0.85 });\n\nkit.box(2.15, 0.56, 1.05, { color: '#48cae4', edgeColor: '#023e8a', glass: true, water: true, opacity: 0.42, bottomAtZero: true, pos: [0.95, 0.05, -0.95] });\nkit.label('第二批：340条', [0.95, 0.78, -0.95], { bg: '#ade8f4', color: '#03045e', border: '#023e8a', scale: 0.85 });\n\n// 在鱼池里制作几条可爱草鱼模型（球身+锥尾）\nfunction spawnFish(x, y, z, color) {\n  const fg = new THREE.Group();\n  fg.position.set(x, y, z);\n  root.add(fg);\n  kit.sphere(0.08, { color, edgeColor: '#2b2d42', pos: [0, 0, 0], parent: fg });\n  kit.cone(0.06, 0.11, { color, pos: [0.10, 0, 0], rotation: [0, 0, Math.PI / 2], parent: fg });\n  return fg;\n}\nspawnFish(-1.68, 0.30, -0.92, '#ff9f1c');\nspawnFish(-1.25, 0.38, -1.02, '#ffbf69');\nspawnFish(0.55, 0.30, -0.98, '#ff9f1c');\nspawnFish(0.95, 0.40, -0.88, '#ffbf69');\nspawnFish(1.38, 0.28, -1.02, '#f77f00');\n\n// 中央木质计数积木比较区\n// 第一批 200（2个百板）固定在左侧对比台 [-1.45, 0.08, 0.30]\n[-1.72, -1.18].forEach((px) => {\n  kit.box(0.44, 0.08, 0.44, { color: '#4ea8de', edgeColor: '#1d3557', bottomAtZero: true, pos: [px, 0.05, 0.30] });\n});\n\n// 第二批 340：3个百板 + 4个十条（位于右侧操作台）\nconst bigHundredsInit = [\n  [0.25, 0.05, 0.30],\n  [0.78, 0.05, 0.30],\n  [1.31, 0.05, 0.30]\n];\nconst subDumpPos = [\n  [-1.72, 0.15, 0.30], // 叠放到左边200上方表示“抵消减掉”\n  [-1.18, 0.15, 0.30]\n];\nconst remainHundredCenter = [0.55, 0.05, 0.72];\n\nconst bigSlabs = bigHundredsInit.map((p, idx) =>\n  kit.box(0.44, 0.08, 0.44, { color: idx < 2 ? '#ff7b54' : '#ffb703', edgeColor: '#9b2226', bottomAtZero: true, pos: p })\n);\n\nconst tenRodsInit = [0, 1, 2, 3].map((i) => [1.74 + i * 0.13, 0.05, 0.30]);\nconst tenRodsFinal = [0, 1, 2, 3].map((i) => [0.96 + i * 0.13, 0.05, 0.72]);\nconst tenRods = tenRodsInit.map((p) =>\n  kit.box(0.08, 0.08, 0.44, { color: '#52b788', edgeColor: '#1b4332', bottomAtZero: true, pos: p })\n);\n\n// 一一对应虚线对比指示带\nconst linkTape = kit.line([[-1.45, 0.28, 0.30], [0.52, 0.28, 0.30]], { color: '#e63946', dashed: true, opacity: 0.0 });\nconst diffCard = kit.card('340 - 200 = ?', { width: 2.35, depth: 0.48, height: 0.05, bg: '#ffffff', color: '#023e8a', border: '#0077b6', pos: [0.0, 0.08, 1.32] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    // Step 0: 积木从池边滑到比较台，展示 200 vs 340\n    if (stepIndex === 0) {\n      const t0 = kit.ease(kit.window(sp, 0.06, 0.90));\n      bigSlabs.forEach((slab, idx) => {\n        kit.lerpVec(slab, [bigHundredsInit[idx][0], 0.38, -0.15], bigHundredsInit[idx], t0);\n        kit.setOpacity(slab, 1.0);\n      });\n      tenRods.forEach((rod, idx) => {\n        kit.lerpVec(rod, [tenRodsInit[idx][0], 0.38, -0.15], tenRodsInit[idx], t0);\n      });\n      kit.setOpacity(linkTape, 0.0);\n      diffCard.setText('第一批 200 条  vs  第二批 340 条');\n    }\n\n    // Step 1: 竖式数位对齐，个位 0-0=0，十位 4-0=4（4个十轻轻上浮强调保留）\n    if (stepIndex === 1) {\n      bigSlabs.forEach((slab, idx) => {\n        slab.position.set(bigHundredsInit[idx][0], bigHundredsInit[idx][1], bigHundredsInit[idx][2]);\n        kit.setOpacity(slab, 1.0);\n      });\n      const lift = Math.sin(kit.window(sp, 0.08, 0.92) * Math.PI) * 0.24;\n      tenRods.forEach((rod, idx) => {\n        rod.position.set(tenRodsInit[idx][0], tenRodsInit[idx][1] + lift, tenRodsInit[idx][2]);\n      });\n      kit.setOpacity(linkTape, kit.window(sp, 0.15, 0.85));\n      diffCard.setText('个位 0-0=0，十位 4-0=4（留4个十）');\n    } else if (stepIndex > 1) {\n      kit.setOpacity(linkTape, 0.0);\n    }\n\n    // Step 2: 从340里缓缓移走与第一批相等的2个百\n    if (stepIndex === 2) {\n      for (let k = 0; k < 2; k++) {\n        const tk = kit.ease(kit.window(sp, 0.06 + k * 0.14, 0.68 + k * 0.14));\n        kit.lerpVec(bigSlabs[k], bigHundredsInit[k], subDumpPos[k], tk);\n        bigSlabs[k].position.y += Math.sin(tk * Math.PI) * 0.38;\n        kit.setOpacity(bigSlabs[k], kit.lerp(1.0, 0.45, tk));\n      }\n      bigSlabs[2].position.set(bigHundredsInit[2][0], bigHundredsInit[2][1], bigHundredsInit[2][2]);\n      tenRods.forEach((rod, idx) => rod.position.set(tenRodsInit[idx][0], tenRodsInit[idx][1], tenRodsInit[idx][2]));\n      diffCard.setText('百位：3个百 - 2个百 = 1个百');\n    } else if (stepIndex > 2) {\n      for (let k = 0; k < 2; k++) {\n        bigSlabs[k].position.set(subDumpPos[k][0], subDumpPos[k][1], subDumpPos[k][2]);\n        kit.setOpacity(bigSlabs[k], 0.45);\n      }\n    }\n\n    // Step 3: 剩余的1个百与4个十合拢读出 140 条\n    if (stepIndex === 3) {\n      const tf = kit.ease(kit.window(sp, 0.08, 0.90));\n      kit.lerpVec(bigSlabs[2], bigHundredsInit[2], remainHundredCenter, tf);\n      bigSlabs[2].position.y += Math.sin(tf * Math.PI) * 0.20;\n      tenRods.forEach((rod, idx) => {\n        kit.lerpVec(rod, tenRodsInit[idx], tenRodsFinal[idx], tf);\n        rod.position.y += Math.sin(tf * Math.PI) * 0.20;\n      });\n      diffCard.setText('340 - 200 = 140（条）');\n      diffCard.setHighlight(sp > 0.6);\n    } else {\n      diffCard.setHighlight(false);\n    }\n  }\n};",
+      "sceneDesignNote": "双透明生态养鱼池对比舞台：左侧透明水箱展示第一批200条草鱼与2块蓝色百格板，右侧大透明水箱展示第二批340条草鱼与3块百格板、4条十格棒；动画依次展示两组积木落台对比、十位4-0=4保留演示、从340中将2个百缓缓移走抵消、剩余1个百与4个十合拢读出多出140条。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第一批 200 条，第二批 340 条",
+          "narration": "看两个透明养鱼池：左边第一批200条草鱼对应2个百，右边第二批340条草鱼对应3个百和4个十。",
+          "title": "摆出200与340计数积木"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "个位 0 - 0 = 0，十位 4 - 0 = 4",
+          "narration": "竖式相同数位对齐：个位0减0还是0；十位上4个十减0个十，4个十完整保留下来。",
+          "title": "对齐数位算个位和十位"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "百位：3个百 - 2个百 = 1个百",
+          "narration": "从第二批的3个百里，把和第一批同样多的2个百缓缓移过去抵消减掉，只剩下1个百。",
+          "title": "缓缓移走相同的2个百"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "340 - 200 = 140（条）",
+          "narration": "把剩下的1个百和4个十靠拢合在一起，一共是140！第二批养的草鱼比第一批多140条。",
+          "title": "合拢剩余积木读出140条"
+        }
+      ],
+      "summaryText": "第二批养的草鱼比第一批多140条（340 - 200 = 140）。"
+    }
+  ]
+}

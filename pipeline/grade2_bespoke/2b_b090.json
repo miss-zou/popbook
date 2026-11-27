@@ -1,0 +1,203 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "千位 1 个珠子 → 1 个千（1000）",
+        "百位 0 个珠子 → 0 个百（用 0 占位）",
+        "十位 7 个珠子 → 7 个十（70）",
+        "个位 2 个珠子 → 2 个一（2）",
+        "1000 + 70 + 2 = 1072"
+      ],
+      "fullAnswerText": "对照计数器的数位从高位到低位看：万位没有珠子，千位有1个珠子，表示1个千，在千位写1；百位没有珠子，表示一个百也没有，写0占位；十位有7个珠子，表示7个十，在十位写7；个位有2个珠子，表示2个一，在个位写2。因此这个数写作 1072，读作一千零七十二。",
+      "id": "bsdb_2b_p039_01",
+      "sceneCode": "const forestStage = new THREE.Group();\nroot.add(forestStage);\n\nconst counterBase = kit.box(4.2, 0.24, 1.12, {\n  color: '#b07d4f',\n  edgeColor: '#6f4e37',\n  bottomAtZero: true,\n  pos: [0, 0, -0.18],\n  parent: forestStage\n});\n\nconst leftPost = kit.box(0.18, 1.66, 0.22, {\n  color: '#8d5b34',\n  edgeColor: '#583101',\n  bottomAtZero: true,\n  pos: [-1.96, 0.24, -0.18],\n  parent: forestStage\n});\n\nconst rightPost = kit.box(0.18, 1.66, 0.22, {\n  color: '#8d5b34',\n  edgeColor: '#583101',\n  bottomAtZero: true,\n  pos: [1.96, 0.24, -0.18],\n  parent: forestStage\n});\n\nconst topBeam = kit.box(4.24, 0.16, 0.26, {\n  color: '#7b4b2a',\n  edgeColor: '#4a2c18',\n  pos: [0, 1.96, -0.18],\n  parent: forestStage\n});\n\nconst colCoords = [-1.44, -0.72, 0, 0.72, 1.44];\nconst placeNames = ['万位', '千位', '百位', '十位', '个位'];\nconst rods = [];\nconst namePlates = [];\n\nfor (let c = 0; c < 5; c++) {\n  const rodObj = kit.cylinder(0.032, 0.032, 1.66, {\n    color: '#e9c46a',\n    edgeColor: '#b08968',\n    bottomAtZero: true,\n    pos: [colCoords[c], 0.24, -0.18],\n    parent: forestStage\n  });\n  rods.push(rodObj);\n\n  const plate = kit.card(placeNames[c], {\n    width: 0.58,\n    depth: 0.34,\n    height: 0.06,\n    bg: '#fefae0',\n    color: '#432818',\n    border: '#bc6c25',\n    pos: [colCoords[c], 0.27, 0.24],\n    rotation: [kit.deg(-18), 0, 0],\n    parent: forestStage\n  });\n  namePlates.push(plate);\n}\n\nconst leftTray = kit.cylinder(0.36, 0.28, 0.09, {\n  color: '#ddb892',\n  edgeColor: '#7f5539',\n  bottomAtZero: true,\n  pos: [-1.75, 0, 0.92],\n  parent: forestStage\n});\n\nconst rightTray = kit.box(1.15, 0.09, 0.76, {\n  color: '#ddb892',\n  edgeColor: '#7f5539',\n  bottomAtZero: true,\n  pos: [1.65, 0, 0.92],\n  parent: forestStage\n});\n\nconst bunnyGuide = kit.prop('bunny', {\n  color: '#fff1e6',\n  scale: 0.72,\n  pos: [-2.18, 0, 0.22],\n  rotation: [0, kit.deg(28), 0],\n  parent: forestStage\n});\n\nconst thousandBead = kit.sphere(0.115, {\n  color: '#f4a261',\n  edgeColor: '#9c4221',\n  pos: [-1.75, 0.16, 0.92],\n  parent: forestStage\n});\nthousandBead.scale.set(1.24, 0.72, 1.24);\n\nconst oneBeads = [];\nfor (let i = 0; i < 2; i++) {\n  const b = kit.sphere(0.115, {\n    color: '#4ea8de',\n    edgeColor: '#1d3557',\n    pos: [1.28 + i * 0.26, 0.16, 1.08],\n    parent: forestStage\n  });\n  b.scale.set(1.24, 0.72, 1.24);\n  oneBeads.push(b);\n}\n\nconst tenBeads = [];\nfor (let i = 0; i < 7; i++) {\n  const row = Math.floor(i / 4);\n  const col = i % 4;\n  const b = kit.sphere(0.115, {\n    color: '#ff758f',\n    edgeColor: '#800f2f',\n    pos: [1.24 + col * 0.27, 0.16, 0.68 + row * 0.22],\n    parent: forestStage\n  });\n  b.scale.set(1.24, 0.72, 1.24);\n  tenBeads.push(b);\n}\n\nconst zeroHalo = kit.ring(0.15, 0.23, 0.05, {\n  color: '#90e0ef',\n  edgeColor: '#0077b6',\n  plane: 'xz',\n  pos: [0, 0.29, -0.18],\n  parent: forestStage\n});\nzeroHalo.scale.set(0.01, 0.01, 0.01);\n\nconst digitChars = ['1', '0', '7', '2'];\nconst digitCols = [-0.72, 0, 0.72, 1.44];\nconst digitTiles = [];\nfor (let d = 0; d < 4; d++) {\n  const tile = kit.card(digitChars[d], {\n    width: 0.50,\n    depth: 0.44,\n    height: 0.07,\n    bg: d === 1 ? '#caf0f8' : '#ffffff',\n    color: d === 1 ? '#0077b6' : '#2b2d42',\n    border: d === 1 ? '#0077b6' : '#e07a5f',\n    pos: [digitCols[d], 0.04, 0.56],\n    parent: forestStage\n  });\n  digitTiles.push(tile);\n}\n\nconst finalBadge = kit.card('写作：1072（一千零七十二）', {\n  width: 2.35,\n  depth: 0.42,\n  height: 0.07,\n  bg: '#fff3b0',\n  color: '#540b0e',\n  border: '#e09f3e',\n  pos: [0.36, 0.04, 1.48],\n  parent: forestStage\n});\n\nconst hintLabel = kit.label('千位、百位、十位、个位准备就绪', [0, 2.28, -0.18], {\n  bg: '#fefae0',\n  color: '#432818',\n  border: '#bc6c25',\n  scale: 0.95,\n  parent: forestStage\n});\n\nlet lastHint = '';\nfunction setHint(txt) {\n  if (txt !== lastHint) {\n    hintLabel.setText(txt);\n    lastHint = txt;\n  }\n}\n\nfunction progressOf(idx, si, sp) {\n  if (si > idx) return 1;\n  if (si < idx) return 0;\n  return sp;\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = progressOf(0, stepIndex, stepProgress);\n    const p1 = progressOf(1, stepIndex, stepProgress);\n    const p2 = progressOf(2, stepIndex, stepProgress);\n    const p3 = progressOf(3, stepIndex, stepProgress);\n\n    const tIntro = kit.ease(kit.window(p0, 0.04, 0.92));\n    forestStage.position.y = kit.lerp(-0.12, 0, tIntro);\n    for (let c = 0; c < 5; c++) {\n      const tp = kit.ease(kit.window(p0, 0.06 + c * 0.1, 0.46 + c * 0.1));\n      namePlates[c].position.y = kit.lerp(0.12, 0.27, tp);\n      namePlates[c].setHighlight(\n        (stepIndex === 1 && (c === 1 || c === 4)) ||\n        (stepIndex === 2 && (c === 2 || c === 3))\n      );\n    }\n\n    const tThou = kit.ease(kit.window(p1, 0.06, 0.62));\n    kit.lerpVec(thousandBead, [-1.75, 0.16, 0.92], [-0.72, 0.34, -0.18], tThou);\n    thousandBead.position.y += Math.sin(tThou * Math.PI) * 0.95;\n\n    for (let i = 0; i < 2; i++) {\n      const tOne = kit.ease(kit.window(p1, 0.24 + i * 0.16, 0.78 + i * 0.16));\n      kit.lerpVec(\n        oneBeads[i],\n        [1.28 + i * 0.26, 0.16, 1.08],\n        [1.44, 0.34 + i * 0.175, -0.18],\n        tOne\n      );\n      oneBeads[i].position.y += Math.sin(tOne * Math.PI) * 0.85;\n    }\n\n    for (let i = 0; i < 7; i++) {\n      const row = Math.floor(i / 4);\n      const col = i % 4;\n      const tTen = kit.ease(kit.window(p2, 0.04 + i * 0.06, 0.54 + i * 0.06));\n      kit.lerpVec(\n        tenBeads[i],\n        [1.24 + col * 0.27, 0.16, 0.68 + row * 0.22],\n        [0.72, 0.34 + i * 0.175, -0.18],\n        tTen\n      );\n      tenBeads[i].position.y += Math.sin(tTen * Math.PI) * 0.92;\n    }\n\n    const tZero = kit.ease(kit.window(p2, 0.35, 0.90));\n    const zs = kit.lerp(0.01, 1.05, tZero);\n    zeroHalo.scale.set(zs, zs, zs);\n\n    bunnyGuide.rotation.y = kit.deg(28 - p1 * 18 - p2 * 12 + p3 * 16);\n\n    for (let d = 0; d < 4; d++) {\n      const td = kit.ease(kit.window(p3, 0.06 + d * 0.1, 0.58 + d * 0.1));\n      kit.lerpVec(\n        digitTiles[d],\n        [digitCols[d], 0.04, 0.56],\n        [digitCols[d], 0.22, 1.04],\n        td\n      );\n      digitTiles[d].rotation.x = kit.lerp(0, kit.deg(-24), td);\n      digitTiles[d].setHighlight(td > 0.7);\n    }\n\n    const tBadge = kit.ease(kit.window(p3, 0.32, 0.94));\n    kit.lerpVec(finalBadge, [0.36, 0.04, 1.48], [0.36, 0.14, 1.56], tBadge);\n    finalBadge.rotation.x = kit.lerp(0, kit.deg(-14), tBadge);\n    finalBadge.setHighlight(tBadge > 0.75);\n\n    if (stepIndex === 0) setHint('先认清数位：从左到右是万、千、百、十、个');\n    else if (stepIndex === 1) setHint('千位放 1 颗珠（1000），个位放 2 颗珠（2）');\n    else if (stepIndex === 2) setHint('十位放 7 颗珠（70），百位空着要写 0 占位');\n    else setHint('合起来写作 1072，读作一千零七十二');\n  }\n};",
+      "sceneDesignNote": "森系松鼠橡木计数器舞台：5根黄铜数位柱配底座托盘，千位1颗金珠与个位2颗蓝珠、十位7颗粉珠从左右木盘以错峰弧线滑落入柱，百位空柱以蓝环提示写0占位，最后4张数字卡依次前滑立起组成1072。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "数位顺序：万 | 千 | 百 | 十 | 个",
+          "narration": "先看清计数器上的五个档位，从右往左依次是个位、十位、百位、千位、万位。",
+          "title": "认识计数器五个档位"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "千位 1 颗 → 1000，个位 2 颗 → 2",
+          "narration": "1颗金色珠子稳稳落到千位表示1个千，2颗蓝色珠子依次落到个位表示2个一。",
+          "title": "千位与个位珠子入柱"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "十位 7 颗 → 70，百位 0 颗 → 写 0 占位",
+          "narration": "7颗粉色珠子排着波浪队滑入十位表示7个十，百位一颗也没有，亮起蓝色光环提醒写0占位。",
+          "title": "十位七珠入位与百位写零"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1000 + 70 + 2 = 1072",
+          "narration": "把每一位上的数字按顺序写下来，万位不写，最终得到四位数 1072。",
+          "title": "依次写出四位数 1072"
+        }
+      ],
+      "summaryText": "这个数写作 1072（读作：一千零七十二），百位没有珠子要用 0 占位。"
+    },
+    {
+      "equationLines": [
+        "千位 6 个珠子 → 6 个千（6000）",
+        "百位 0 个珠子 → 写 0 占位",
+        "十位 0 个珠子 → 写 0 占位",
+        "个位 9 个珠子 → 9 个一（9）",
+        "6000 + 9 = 6009"
+      ],
+      "fullAnswerText": "从高位到低位观察计数器：千位有6个珠子，表示6个千，在千位写6；百位和十位上都没有珠子，表示这两个数位上一个计数单位也没有，都要写0占位；个位有9个珠子，表示9个一，在个位写9。所以这个数写作 6009，读作六千零九（中间连续的两个0只读一个“零”）。",
+      "id": "bsdb_2b_p039_02",
+      "sceneCode": "const harborGroup = new THREE.Group();\nroot.add(harborGroup);\n\nconst seaBand = kit.box(4.7, 0.06, 0.72, {\n  color: '#48cae4',\n  water: true,\n  opacity: 0.78,\n  bottomAtZero: true,\n  pos: [0, 0, 1.44],\n  parent: harborGroup\n});\n\nconst pierDeck = kit.box(4.4, 0.16, 2.05, {\n  color: '#d4a373',\n  edgeColor: '#9c6644',\n  bottomAtZero: true,\n  pos: [0, 0, 0.04],\n  parent: harborGroup\n});\n\nconst mastX = [-1.5, -0.75, 0, 0.75, 1.5];\nconst mastLabels = ['万位', '千位', '百位', '十位', '个位'];\nconst masts = [];\nconst dockCards = [];\n\nfor (let k = 0; k < 5; k++) {\n  const pedestal = kit.cylinder(0.21, 0.25, 0.12, {\n    color: '#faedcd',\n    edgeColor: '#bc6c25',\n    bottomAtZero: true,\n    pos: [mastX[k], 0.16, -0.38],\n    parent: harborGroup\n  });\n  const pole = kit.cylinder(0.036, 0.044, 1.72, {\n    color: '#a98467',\n    edgeColor: '#6c584c',\n    bottomAtZero: true,\n    pos: [mastX[k], 0.28, -0.38],\n    parent: harborGroup\n  });\n  masts.push({ pedestal, pole });\n\n  const sign = kit.card(mastLabels[k], {\n    width: 0.60,\n    depth: 0.34,\n    height: 0.05,\n    bg: '#fefae0',\n    color: '#283618',\n    border: '#606c38',\n    pos: [mastX[k], 0.19, 0.06],\n    parent: harborGroup\n  });\n  dockCards.push(sign);\n}\n\nconst leftBarge = kit.box(0.86, 0.12, 0.86, {\n  color: '#95d5b2',\n  edgeColor: '#2d6a4f',\n  bottomAtZero: true,\n  pos: [-1.96, 0.16, 0.66],\n  parent: harborGroup\n});\n\nconst rightBarge = kit.box(0.92, 0.12, 0.92, {\n  color: '#ffd166',\n  edgeColor: '#ca6702',\n  bottomAtZero: true,\n  pos: [1.96, 0.16, 0.66],\n  parent: harborGroup\n});\n\nconst duckCaptain = kit.prop('duck', {\n  color: '#ffb703',\n  scale: 0.72,\n  pos: [-1.85, 0.16, 0.92],\n  rotation: [0, kit.deg(25), 0],\n  parent: harborGroup\n});\n\nconst emeraldBuoys = [];\nfor (let i = 0; i < 6; i++) {\n  const stack = Math.floor(i / 3);\n  const tier = i % 3;\n  const buoy = kit.ring(0.065, 0.17, 0.10, {\n    color: '#2d6a4f',\n    edgeColor: '#1b4332',\n    plane: 'xz',\n    pos: [-2.12 + stack * 0.34, 0.33 + tier * 0.11, 0.66],\n    parent: harborGroup\n  });\n  emeraldBuoys.push(buoy);\n}\n\nconst orangeBuoys = [];\nfor (let j = 0; j < 9; j++) {\n  const stack = Math.floor(j / 3);\n  const tier = j % 3;\n  const buoy = kit.ring(0.065, 0.17, 0.10, {\n    color: '#f77f00',\n    edgeColor: '#9b2226',\n    plane: 'xz',\n    pos: [1.68 + stack * 0.28, 0.33 + tier * 0.11, 0.66],\n    parent: harborGroup\n  });\n  orangeBuoys.push(buoy);\n}\n\nconst zeroBeaconLeft = kit.sphere(0.15, {\n  color: '#a8dadc',\n  edgeColor: '#457b9d',\n  opacity: 0.85,\n  pos: [0, 0.44, -0.38],\n  parent: harborGroup\n});\nzeroBeaconLeft.scale.set(0.01, 0.01, 0.01);\n\nconst zeroBeaconRight = kit.sphere(0.15, {\n  color: '#a8dadc',\n  edgeColor: '#457b9d',\n  opacity: 0.85,\n  pos: [0.75, 0.44, -0.38],\n  parent: harborGroup\n});\nzeroBeaconRight.scale.set(0.01, 0.01, 0.01);\n\nconst resultDigits = ['6', '0', '0', '9'];\nconst resultCols = [-0.75, 0, 0.75, 1.5];\nconst digitCards = [];\nfor (let d = 0; d < 4; d++) {\n  const dc = kit.card(resultDigits[d], {\n    width: 0.52,\n    depth: 0.42,\n    height: 0.06,\n    bg: (d === 1 || d === 2) ? '#e0fbfc' : '#fff8e7',\n    color: (d === 1 || d === 2) ? '#0077b6' : '#3d405b',\n    border: (d === 1 || d === 2) ? '#0096c7' : '#e07a5f',\n    pos: [resultCols[d], 0.19, 0.46],\n    parent: harborGroup\n  });\n  digitCards.push(dc);\n}\n\nconst summaryBoard = kit.card('6个千 + 9个一 = 6009（六千零九）', {\n  width: 2.75,\n  depth: 0.38,\n  height: 0.06,\n  bg: '#fff3b0',\n  color: '#3d1e0a',\n  border: '#d4a373',\n  pos: [0.38, 0.08, 1.42],\n  parent: harborGroup\n});\n\nconst statusTag = kit.label('海湾数位灯塔准备就绪', [0, 2.24, -0.38], {\n  bg: '#fefae0',\n  color: '#283618',\n  border: '#606c38',\n  scale: 0.95,\n  parent: harborGroup\n});\n\nlet cachedTag = '';\nfunction updateTag(msg) {\n  if (msg !== cachedTag) {\n    statusTag.setText(msg);\n    cachedTag = msg;\n  }\n}\n\nfunction phaseProgress(stepNo, curStep, curProg) {\n  if (curStep > stepNo) return 1;\n  if (curStep < stepNo) return 0;\n  return curProg;\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const s0 = phaseProgress(0, stepIndex, stepProgress);\n    const s1 = phaseProgress(1, stepIndex, stepProgress);\n    const s2 = phaseProgress(2, stepIndex, stepProgress);\n    const s3 = phaseProgress(3, stepIndex, stepProgress);\n\n    const riseT = kit.ease(kit.window(s0, 0.05, 0.90));\n    for (let k = 0; k < 5; k++) {\n      const mScale = kit.lerp(0.15, 1.0, riseT);\n      masts[k].pole.scale.set(1, mScale, 1);\n      dockCards[k].setHighlight(\n        (stepIndex === 1 && k === 1) ||\n        (stepIndex === 2 && (k === 2 || k === 3 || k === 4))\n      );\n    }\n\n    const duckX = -1.85 + riseT * 0.72 + s1 * 0.38 + s2 * 1.15 - s3 * 0.25;\n    duckCaptain.position.x = duckX;\n    duckCaptain.rotation.y = kit.deg(25 - s2 * 35 + s3 * 15);\n\n    for (let i = 0; i < 6; i++) {\n      const stack = Math.floor(i / 3);\n      const tier = i % 3;\n      const tBuoy = kit.ease(kit.window(s1, 0.04 + i * 0.07, 0.56 + i * 0.07));\n      kit.lerpVec(\n        emeraldBuoys[i],\n        [-2.12 + stack * 0.34, 0.33 + tier * 0.11, 0.66],\n        [-0.75, 0.35 + i * 0.135, -0.38],\n        tBuoy\n      );\n      emeraldBuoys[i].position.y += Math.sin(tBuoy * Math.PI) * 1.12;\n    }\n\n    const zeroT = kit.ease(kit.window(s2, 0.08, 0.52));\n    const zs = kit.lerp(0.01, 1.0, zeroT);\n    zeroBeaconLeft.scale.set(zs, zs, zs);\n    zeroBeaconRight.scale.set(zs, zs, zs);\n\n    for (let j = 0; j < 9; j++) {\n      const stack = Math.floor(j / 3);\n      const tier = j % 3;\n      const tRing = kit.ease(kit.window(s2, 0.04 + j * 0.05, 0.52 + j * 0.05));\n      kit.lerpVec(\n        orangeBuoys[j],\n        [1.68 + stack * 0.28, 0.33 + tier * 0.11, 0.66],\n        [1.5, 0.35 + j * 0.135, -0.38],\n        tRing\n      );\n      orangeBuoys[j].position.y += Math.sin(tRing * Math.PI) * 1.18;\n    }\n\n    for (let d = 0; d < 4; d++) {\n      const dt = kit.ease(kit.window(s3, 0.06 + d * 0.1, 0.56 + d * 0.1));\n      kit.lerpVec(\n        digitCards[d],\n        [resultCols[d], 0.19, 0.46],\n        [resultCols[d], 0.36, 0.88],\n        dt\n      );\n      digitCards[d].rotation.x = kit.lerp(0, kit.deg(-28), dt);\n      digitCards[d].setHighlight(dt > 0.72);\n    }\n\n    const sumT = kit.ease(kit.window(s3, 0.35, 0.94));\n    kit.lerpVec(summaryBoard, [0.38, 0.08, 1.42], [0.38, 0.24, 1.46], sumT);\n    summaryBoard.rotation.x = kit.lerp(0, kit.deg(-18), sumT);\n    summaryBoard.setHighlight(sumT > 0.75);\n\n    if (stepIndex === 0) updateTag('海湾五座数位灯塔：万、千、百、十、个');\n    else if (stepIndex === 1) updateTag('左船 6 个绿浮标稳稳套上千位灯塔（6个千）');\n    else if (stepIndex === 2) updateTag('百位、十位空着双双写 0，个位套上 9 个橙浮标');\n    else updateTag('合起来写作 6009，中间两个0只读一个“零”');\n  }\n};",
+      "sceneDesignNote": "海湾小鸭港口灯塔数位台：木质码头与蔚蓝水带之上立起5座灯塔柱，6个绿浮标从左货船弧线飞入千位塔，百位与十位亮起蓝色双零光球占位，9个橙浮标从右货船错峰落入个位塔，最后4张数字卡升起拼出6009。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "数位：万位 | 千位 | 百位 | 十位 | 个位",
+          "narration": "小鸭船长巡视码头上的五座数位灯塔柱，从高到低依次是万、千、百、十、个位。",
+          "title": "海湾数位灯塔就位"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "千位 6 个浮标 → 6 个千（6000）",
+          "narration": "左边绿船上的6个绿色浮标排着整齐的弧线，逐一落入千位灯塔，表示6个千。",
+          "title": "千位六个浮标入塔"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "百位=0，十位=0，个位=9 → 6000 + 9",
+          "narration": "百位和十位都没有浮标，亮起两个淡蓝零号灯球占位；右边9个橙色浮标顺次滑入个位灯塔。",
+          "title": "双零占位与个位九环入塔"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "写作 6009（读作：六千零九）",
+          "narration": "四张数字卡立起组成 6009，记住写数时百位和十位都要写0，读作六千零九。",
+          "title": "拼出四位数 6009"
+        }
+      ],
+      "summaryText": "这个数写作 6009（读作：六千零九），百位和十位都没有珠子，都要写 0 占位。"
+    },
+    {
+      "equationLines": [
+        "右起第 1 位：个位",
+        "右起第 2 位：十位",
+        "右起第 3 位：百位",
+        "右起第 4 位：千位",
+        "右起第 5 位：万位（最左侧为 ……）"
+      ],
+      "fullAnswerText": "数位顺序表是按照从右往左的顺序排列的：最右边第一位是个位，第二位是十位，第三位是百位，第四位是千位，第五位是万位，万位的左边用省略号“……”表示后面还有更大的数位。所以从右到左三个括号依次填：百、千、万。",
+      "id": "bsdb_2b_p039_03",
+      "sceneCode": "const terraceWorld = new THREE.Group();\nroot.add(terraceWorld);\n\nconst boardwalk = kit.box(4.5, 0.12, 1.9, {\n  color: '#e6ccb2',\n  edgeColor: '#9c6644',\n  bottomAtZero: true,\n  pos: [0, 0, 0.15],\n  parent: terraceWorld\n});\n\nconst stepX = [1.80, 1.08, 0.36, -0.36, -1.08, -1.80];\nconst stepHeights = [0.20, 0.34, 0.48, 0.62, 0.76, 0.90];\nconst stepColors = ['#ffd166', '#95d5b2', '#90e0ef', '#a2d2ff', '#ffafcc', '#cdb4db'];\nconst initTitles = ['个位', '十位', '(  )位', '(  )位', '(  )位', '……'];\n\nconst pedestals = [];\nconst slotCards = [];\n\nfor (let idx = 0; idx < 6; idx++) {\n  const ped = kit.box(0.64, stepHeights[idx], 0.84, {\n    color: stepColors[idx],\n    edgeColor: '#495057',\n    bottomAtZero: true,\n    pos: [stepX[idx], 0.12, -0.22],\n    parent: terraceWorld\n  });\n  pedestals.push(ped);\n\n  const card = kit.card(initTitles[idx], {\n    width: 0.62,\n    depth: 0.40,\n    height: 0.06,\n    bg: idx < 2 || idx === 5 ? '#fff8e7' : '#ffe5ec',\n    color: '#2b2d42',\n    border: idx < 2 || idx === 5 ? '#e09f3e' : '#f72585',\n    pos: [stepX[idx], 0.16, 0.56],\n    rotation: [kit.deg(-18), 0, 0],\n    parent: terraceWorld\n  });\n  slotCards.push(card);\n}\n\nconst unitCube = kit.box(0.16, 0.16, 0.16, {\n  color: '#ffb703',\n  edgeColor: '#ae2012',\n  pos: [stepX[0], 0.12 + stepHeights[0] + 0.08, -0.22],\n  parent: terraceWorld\n});\n\nconst tenBundle = kit.prop('ten_bundle', {\n  color: '#52b788',\n  scale: 0.72,\n  pos: [stepX[1], 0.12 + stepHeights[1], -0.22],\n  parent: terraceWorld\n});\n\nconst hundredPlate = kit.box(0.42, 0.08, 0.42, {\n  color: '#00b4d8',\n  edgeColor: '#03045e',\n  pos: [stepX[2], 0.12 + stepHeights[2] + 0.04, -0.22],\n  parent: terraceWorld\n});\nhundredPlate.scale.set(0.01, 0.01, 0.01);\n\nconst thousandCube = kit.box(0.36, 0.36, 0.36, {\n  color: '#4361ee',\n  edgeColor: '#1d3557',\n  pos: [stepX[3], 0.12 + stepHeights[3] + 0.18, -0.22],\n  parent: terraceWorld\n});\nthousandCube.scale.set(0.01, 0.01, 0.01);\n\nconst wanBlock = kit.box(0.44, 0.48, 0.44, {\n  color: '#f72585',\n  edgeColor: '#7209b7',\n  pos: [stepX[4], 0.12 + stepHeights[4] + 0.24, -0.22],\n  parent: terraceWorld\n});\nwanBlock.scale.set(0.01, 0.01, 0.01);\n\nconst ellipsisSpheres = [];\nfor (let d = 0; d < 3; d++) {\n  const dot = kit.sphere(0.065, {\n    color: '#7209b7',\n    edgeColor: '#3c096c',\n    pos: [stepX[5] + 0.16 - d * 0.16, 0.12 + stepHeights[5] + 0.16, -0.22],\n    parent: terraceWorld\n  });\n  dot.scale.set(0.01, 0.01, 0.01);\n  ellipsisSpheres.push(dot);\n}\n\nconst sparkOrb = kit.sphere(0.09, {\n  color: '#ffbe0b',\n  edgeColor: '#fb5607',\n  pos: [stepX[0], 0.56, -0.22],\n  parent: terraceWorld\n});\n\nconst chickGuide = kit.prop('chick', {\n  color: '#ffd166',\n  scale: 0.72,\n  pos: [2.05, 0.12, 0.96],\n  rotation: [0, kit.deg(-75), 0],\n  parent: terraceWorld\n});\n\nconst orderBanner = kit.card('从右到左：个位 → 十位 → 百位 → 千位 → 万位 ← ……', {\n  width: 3.65,\n  depth: 0.36,\n  height: 0.05,\n  bg: '#fff3b0',\n  color: '#3d1e0a',\n  border: '#d4a373',\n  pos: [0, 0.05, 1.38],\n  parent: terraceWorld\n});\n\nconst tableLabel = kit.label('整理数位顺序表（从右往左看）', [0, 1.65, -0.22], {\n  bg: '#fff8e7',\n  color: '#2b2d42',\n  border: '#d4a373',\n  scale: 0.95,\n  parent: terraceWorld\n});\n\nconst cardStates = ['', '', ''];\nlet prevLabel = '';\n\nfunction updateSlot(slotIdx, targetText) {\n  if (cardStates[slotIdx - 2] !== targetText) {\n    slotCards[slotIdx].setText(targetText, {\n      bg: targetText === '(  )位' ? '#ffe5ec' : '#d8f3dc',\n      color: targetText === '(  )位' ? '#2b2d42' : '#1b4332',\n      border: targetText === '(  )位' ? '#f72585' : '#2d6a4f'\n    });\n    cardStates[slotIdx - 2] = targetText;\n  }\n}\n\nfunction setBannerLabel(txt) {\n  if (txt !== prevLabel) {\n    tableLabel.setText(txt);\n    prevLabel = txt;\n  }\n}\n\nfunction stepAmt(idx, si, sp) {\n  if (si > idx) return 1;\n  if (si < idx) return 0;\n  return sp;\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const a0 = stepAmt(0, stepIndex, stepProgress);\n    const a1 = stepAmt(1, stepIndex, stepProgress);\n    const a2 = stepAmt(2, stepIndex, stepProgress);\n    const a3 = stepAmt(3, stepIndex, stepProgress);\n\n    const t0 = kit.ease(kit.window(a0, 0.05, 0.92));\n    const t1 = kit.ease(kit.window(a1, 0.06, 0.92));\n    const t2a = kit.ease(kit.window(a2, 0.04, 0.48));\n    const t2b = kit.ease(kit.window(a2, 0.50, 0.94));\n    const t3 = kit.ease(kit.window(a3, 0.06, 0.92));\n\n    const chickX = 2.05 - t0 * 0.97 - t1 * 0.72 - t2a * 0.72 - t2b * 0.72 - t3 * 0.68;\n    chickGuide.position.x = chickX;\n    chickGuide.position.y = 0.12 + Math.sin(t0 * Math.PI) * 0.08 + Math.sin(t1 * Math.PI) * 0.08;\n\n    const orbX = stepX[0] - t0 * 0.72 - t1 * 0.72 - t2a * 0.72 - t2b * 0.72 - t3 * 0.72;\n    const orbY = 0.48 + t0 * 0.14 + t1 * 0.16 + t2a * 0.16 + t2b * 0.16 + t3 * 0.16;\n    sparkOrb.position.set(orbX, orbY + Math.sin((t1 + t2a + t2b) * Math.PI) * 0.18, -0.22);\n\n    unitCube.scale.setScalar(kit.lerp(0.2, 1.0, t0));\n    tenBundle.scale.setScalar(kit.lerp(0.15, 0.72, t0));\n    hundredPlate.scale.setScalar(kit.lerp(0.01, 1.0, t1));\n    thousandCube.scale.setScalar(kit.lerp(0.01, 1.0, t2a));\n    wanBlock.scale.setScalar(kit.lerp(0.01, 1.0, t2b));\n\n    for (let d = 0; d < 3; d++) {\n      const td = kit.ease(kit.window(a3, 0.06 + d * 0.16, 0.54 + d * 0.16));\n      ellipsisSpheres[d].scale.setScalar(kit.lerp(0.01, 1.0, td));\n    }\n\n    const flip2 = Math.abs(Math.cos(t1 * Math.PI));\n    slotCards[2].scale.z = Math.max(0.08, flip2);\n    updateSlot(2, t1 >= 0.5 ? '百位' : '(  )位');\n\n    const flip3 = Math.abs(Math.cos(t2a * Math.PI));\n    slotCards[3].scale.z = Math.max(0.08, flip3);\n    updateSlot(3, t2a >= 0.5 ? '千位' : '(  )位');\n\n    const flip4 = Math.abs(Math.cos(t2b * Math.PI));\n    slotCards[4].scale.z = Math.max(0.08, flip4);\n    updateSlot(4, t2b >= 0.5 ? '万位' : '(  )位');\n\n    for (let idx = 0; idx < 6; idx++) {\n      slotCards[idx].setHighlight(\n        (stepIndex === 0 && idx <= 1) ||\n        (stepIndex === 1 && idx === 2) ||\n        (stepIndex === 2 && (idx === 3 || idx === 4)) ||\n        (stepIndex === 3 && idx === 5)\n      );\n    }\n\n    kit.lerpVec(orderBanner, [0, 0.05, 1.38], [0, 0.18, 1.44], t3);\n    orderBanner.rotation.x = kit.lerp(0, kit.deg(-18), t3);\n    orderBanner.setHighlight(t3 > 0.75);\n\n    if (stepIndex === 0) setBannerLabel('从右起：第1位是个位，第2位是十位');\n    else if (stepIndex === 1) setBannerLabel('满十进一向左走：第3位是百位');\n    else if (stepIndex === 2) setBannerLabel('继续向左升高：第4位是千位，第5位是万位');\n    else setBannerLabel('万位左边是“……”，表示还有更大的数位');\n  }\n};",
+      "sceneDesignNote": "满十进一右起向左阶梯表：6级彩色阶梯按从右到左逐级升高，小鸡向导与金色进位光球沿轨道从右向左依次点亮个位、十位、百位、千位、万位与左侧省略号，并用1个小正方体、一捆十根、百格板、千块与万块直观呈现进位规律。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "右起第1位：个位，第2位：十位",
+          "narration": "从阶梯最右边开始看，第1级台阶是个位（1个一），往左第2级是十位（10个一变成1个十）。",
+          "title": "右起认识个位和十位"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "右起第3位：百位（10个十 = 1个百）",
+          "narration": "小鸡继续向左跨上第3级台阶，10个十合起来就是1个百，翻转填出“百位”。",
+          "title": "向左进位填出百位"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "右起第4位：千位，第5位：万位",
+          "narration": "光球依次滑上第4级和第5级台阶，百位往左依次是千位和万位。",
+          "title": "依次点亮千位与万位"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "…… | 万位 | 千位 | 百位 | 十位 | 个位",
+          "narration": "万位左边亮起三个小圆点代表省略号，说明还有更大的数位；从右到左依次是个、十、百、千、万位。",
+          "title": "省略号延伸更大数位"
+        }
+      ],
+      "summaryText": "数位顺序表从右到左依次是：个位、十位、百位、千位、万位，括号里依次填：百、千、万。"
+    },
+    {
+      "equationLines": [
+        "九千六百：9 个千 + 6 个百 = 9600（万空、千9、百6、十0、个0）",
+        "三千：3 个千 = 3000（万空、千3、百0、十0、个0）",
+        "哪一位上一个计数单位也没有，就在那一位写 0 占位"
+      ],
+      "fullAnswerText": "1. 九千六百：有9个千和6个百，在数位表中千位写9，百位写6，十位和个位上一个计数单位也没有，各写0占位，所以写作 9600（数位表：万位空、千位9、百位6、十位0、个位0）。\\n2. 三千：有3个千，在数位表中千位写3，百位、十位和个位上一个计数单位也没有，都要写0占位，所以写作 3000（数位表：万位空、千位3、百位0、十位0、个位0）。",
+      "id": "bsdb_2b_p040_01",
+      "sceneCode": "const plateauScene = new THREE.Group();\nroot.add(plateauScene);\n\nconst mountainSpecs = [\n  { x: -1.65, z: -1.32, r: 0.56, h: 0.92 },\n  { x: -0.92, z: -1.42, r: 0.72, h: 1.24 },\n  { x: -0.15, z: -1.34, r: 0.52, h: 0.86 }\n];\n\nfor (let m = 0; m < 3; m++) {\n  const sp = mountainSpecs[m];\n  kit.cone(sp.r, sp.h, {\n    color: '#6c757d',\n    edgeColor: '#343a40',\n    bottomAtZero: true,\n    pos: [sp.x, 0, sp.z],\n    parent: plateauScene\n  });\n  kit.cone(sp.r * 0.42, sp.h * 0.42, {\n    color: '#f8f9fa',\n    edgeColor: '#dee2e6',\n    bottomAtZero: true,\n    pos: [sp.x, sp.h * 0.59, sp.z],\n    parent: plateauScene\n  });\n}\n\nconst meadowPatch = kit.box(1.9, 0.06, 0.72, {\n  color: '#74c69d',\n  edgeColor: '#2d6a4f',\n  bottomAtZero: true,\n  pos: [-1.15, 0, -0.78],\n  parent: plateauScene\n});\n\nconst flowerColors = ['#ff758f', '#ffbe0b', '#c77dff', '#ff6b6b'];\nconst flowers = [];\nfor (let f = 0; f < 4; f++) {\n  const fl = kit.prop('flower', {\n    color: flowerColors[f],\n    scale: 0.68,\n    pos: [-1.78 + f * 0.42, 0.06, -0.78 + (f % 2) * 0.14],\n    parent: plateauScene\n  });\n  flowers.push(fl);\n}\n\nconst sunGroup = new THREE.Group();\nsunGroup.position.set(1.58, 1.18, -1.25);\nplateauScene.add(sunGroup);\n\nkit.sphere(0.24, {\n  color: '#ffb703',\n  edgeColor: '#fb8500',\n  pos: [0, 0, 0],\n  parent: sunGroup\n});\n\nfor (let r = 0; r < 8; r++) {\n  const ang = (r * Math.PI) / 4;\n  kit.rod(0.18, {\n    radius: 0.022,\n    color: '#ffd166',\n    anchor: 'start',\n    pos: [Math.cos(ang) * 0.28, Math.sin(ang) * 0.28, 0],\n    rotation: [0, 0, ang - Math.PI / 2],\n    parent: sunGroup\n  });\n}\n\nconst ledgerBoard = kit.box(4.45, 0.12, 1.85, {\n  color: '#faedcd',\n  edgeColor: '#bc6c25',\n  bottomAtZero: true,\n  pos: [0, 0, 0.56],\n  parent: plateauScene\n});\n\nconst colCenters = [-0.88, -0.22, 0.44, 1.10, 1.76];\nconst headers = ['万', '千', '百', '十', '个'];\nfor (let c = 0; c < 5; c++) {\n  kit.card(headers[c], {\n    width: 0.58,\n    depth: 0.36,\n    height: 0.06,\n    bg: '#bc6c25',\n    color: '#fefae0',\n    border: '#6f4e37',\n    pos: [colCenters[c], 0.15, -0.10],\n    parent: plateauScene\n  });\n}\n\nconst row1Label = kit.card('野生植物：九千六百', {\n  width: 1.06,\n  depth: 0.44,\n  height: 0.06,\n  bg: '#d8f3dc',\n  color: '#1b4332',\n  border: '#40916c',\n  pos: [-1.74, 0.15, 0.44],\n  parent: plateauScene\n});\n\nconst row2Label = kit.card('日照时长：三千', {\n  width: 1.06,\n  depth: 0.44,\n  height: 0.06,\n  bg: '#fff3b0',\n  color: '#663f00',\n  border: '#e09f3e',\n  pos: [-1.74, 0.15, 1.08],\n  parent: plateauScene\n});\n\nconst plantDigits = ['9', '6', '0', '0'];\nconst plantStart = [\n  [-1.78, 0.26, -0.78],\n  [-1.36, 0.26, -0.64],\n  [-0.94, 0.26, -0.78],\n  [-0.52, 0.26, -0.64]\n];\nconst plantTiles = [];\nfor (let i = 0; i < 4; i++) {\n  const isZ = i >= 2;\n  const tile = kit.card(plantDigits[i], {\n    width: 0.52,\n    depth: 0.42,\n    height: 0.07,\n    bg: isZ ? '#caf0f8' : '#ffffff',\n    color: isZ ? '#0077b6' : '#1b4332',\n    border: isZ ? '#0096c7' : '#2d6a4f',\n    pos: plantStart[i],\n    parent: plateauScene\n  });\n  plantTiles.push(tile);\n}\n\nconst sunDigits = ['3', '0', '0', '0'];\nconst sunStart = [\n  [1.22, 0.26, -0.78],\n  [1.46, 0.26, -0.78],\n  [1.70, 0.26, -0.78],\n  [1.94, 0.26, -0.78]\n];\nconst sunTiles = [];\nfor (let j = 0; j < 4; j++) {\n  const isZ = j >= 1;\n  const tile = kit.card(sunDigits[j], {\n    width: 0.52,\n    depth: 0.42,\n    height: 0.07,\n    bg: isZ ? '#caf0f8' : '#ffffff',\n    color: isZ ? '#0077b6' : '#7f4f24',\n    border: isZ ? '#0096c7' : '#fb8500',\n    pos: sunStart[j],\n    parent: plateauScene\n  });\n  sunTiles.push(tile);\n}\n\nconst topNote = kit.label('西藏野生植物与拉萨日照数位表格', [0, 1.65, -0.45], {\n  bg: '#fefae0',\n  color: '#3d1e0a',\n  border: '#bc6c25',\n  scale: 0.95,\n  parent: plateauScene\n});\n\nlet lastNote = '';\nfunction showNote(text) {\n  if (text !== lastNote) {\n    topNote.setText(text);\n    lastNote = text;\n  }\n}\n\nfunction stepProgressOf(k, si, sp) {\n  if (si > k) return 1;\n  if (si < k) return 0;\n  return sp;\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = stepProgressOf(0, stepIndex, stepProgress);\n    const p1 = stepProgressOf(1, stepIndex, stepProgress);\n    const p2 = stepProgressOf(2, stepIndex, stepProgress);\n    const p3 = stepProgressOf(3, stepIndex, stepProgress);\n\n    const tIntro = kit.ease(kit.window(p0, 0.04, 0.92));\n    sunGroup.scale.setScalar(kit.lerp(0.15, 1.0, tIntro));\n    sunGroup.rotation.z = kit.deg((p0 + p1 + p2 + p3) * 28);\n\n    for (let f = 0; f < 4; f++) {\n      const tf = kit.ease(kit.window(p0, 0.1 + f * 0.12, 0.52 + f * 0.12));\n      flowers[f].scale.setScalar(kit.lerp(0.1, 0.68, tf));\n    }\n\n    for (let i = 0; i < 4; i++) {\n      const tp = kit.ease(kit.window(p1, 0.05 + i * 0.11, 0.56 + i * 0.11));\n      kit.lerpVec(\n        plantTiles[i],\n        plantStart[i],\n        [colCenters[i + 1], 0.16, 0.44],\n        tp\n      );\n      plantTiles[i].position.y += Math.sin(tp * Math.PI) * 0.42;\n      plantTiles[i].setHighlight(stepIndex === 1 && tp > 0.75);\n    }\n    row1Label.setHighlight(stepIndex === 1 || stepIndex === 3);\n\n    for (let j = 0; j < 4; j++) {\n      const ts = kit.ease(kit.window(p2, 0.05 + j * 0.11, 0.56 + j * 0.11));\n      kit.lerpVec(\n        sunTiles[j],\n        sunStart[j],\n        [colCenters[j + 1], 0.16, 1.08],\n        ts\n      );\n      sunTiles[j].position.y += Math.sin(ts * Math.PI) * 0.42;\n      sunTiles[j].setHighlight(stepIndex === 2 && ts > 0.75);\n    }\n    row2Label.setHighlight(stepIndex === 2 || stepIndex === 3);\n\n    const tEnd = kit.ease(kit.window(p3, 0.08, 0.90));\n    for (let i = 0; i < 4; i++) {\n      plantTiles[i].position.y = 0.16 + tEnd * 0.10;\n      plantTiles[i].rotation.x = kit.lerp(0, kit.deg(-16), tEnd);\n      if (stepIndex === 3) plantTiles[i].setHighlight(tEnd > 0.6);\n    }\n    for (let j = 0; j < 4; j++) {\n      sunTiles[j].position.y = 0.16 + tEnd * 0.10;\n      sunTiles[j].rotation.x = kit.lerp(0, kit.deg(-16), tEnd);\n      if (stepIndex === 3) sunTiles[j].setHighlight(tEnd > 0.6);\n    }\n\n    if (stepIndex === 0) showNote('雪域高原：准备万、千、百、十、个双行数位表格');\n    else if (stepIndex === 1) showNote('九千六百：千位写9、百位写6，十位和个位写0占位 → 9600');\n    else if (stepIndex === 2) showNote('三千：千位写3，百、十、个位一个也没有都要写0 → 3000');\n    else showNote('对比表格：九千六百写作 9600，三千写作 3000');\n  }\n};",
+      "sceneDesignNote": "雪域高原植物与日光双行数位账本：背景有雪山、野生花丛与金色太阳，前景是万千百十个五列双行数位表。9、6、0、0与3、0、0、0数字块分别从花丛与日光区弧线滑入表格两行，直观对比末尾写0占位的规则。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "数位表列：万 | 千 | 百 | 十 | 个",
+          "narration": "雪山、野花与太阳在高原舞台上展开，前景摆放着带有万、千、百、十、个五列的双行数位表。",
+          "title": "展开雪域高原双行数位表"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "九千六百 → 万空、千9、百6、十0、个0 → 9600",
+          "narration": "把9和6分别填入千位和百位，十位与个位没有计数单位，滑入两张蓝色0占位，得到9600。",
+          "title": "在表格中写出九千六百"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "三千 → 万空、千3、百0、十0、个0 → 3000",
+          "narration": "千位填入3表示3个千，后面的百位、十位、个位上一个计数单位也没有，依次滑入三个0占位，得到3000。",
+          "title": "在表格中写出三千"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "野生植物 9600 种，日照超过 3000 小时",
+          "narration": "两行数字卡轻轻抬起亮出完整结果：九千六百写作 9600，三千写作 3000。",
+          "title": "对照核对两个四位数"
+        }
+      ],
+      "summaryText": "“九千六百”写作 9600（千位9、百位6、十位0、个位0）；“三千”写作 3000（千位3、百位0、十位0、个位0）。"
+    },
+    {
+      "equationLines": [
+        "千位：下珠上拨 1 颗 → 1 个千（1000）",
+        "百位：上珠下拨 1 颗 + 下珠上拨 4 颗 → 5 + 4 = 9 个百（900）",
+        "十位：下珠上拨 4 颗 → 4 个十（40）",
+        "个位：上珠下拨 1 颗 + 下珠上拨 4 颗 → 5 + 4 = 9 个一（9）",
+        "1949 = 1000 + 900 + 40 + 9"
+      ],
+      "fullAnswerText": "在算盘上，1颗上珠表示5，1颗下珠表示1，拨珠时靠梁表示数：\\n- 千位是1：下珠向上拨1颗，表示1个千（1000）；\\n- 百位是9：上珠向下拨1颗（5），下珠向上拨4颗（4），5+4=9，表示9个百（900）；\\n- 十位是4：下珠向上拨4颗，表示4个十（40）；\\n- 个位是9：上珠向下拨1颗（5），下珠向上拨4颗（4），5+4=9，表示9个一（9）。\\n所以 1949 里有 1 个千、9 个百、4 个十、9 个一；等式为 1949 = 1000 + 900 + 40 + 9。",
+      "id": "bsdb_2b_p040_02",
+      "sceneCode": "const workshopRoot = new THREE.Group();\nroot.add(workshopRoot);\n\nconst leftCradle = kit.box(0.20, 0.34, 0.88, {\n  color: '#8d5b34',\n  edgeColor: '#583101',\n  bottomAtZero: true,\n  pos: [-1.42, 0, -0.30],\n  parent: workshopRoot\n});\n\nconst rightCradle = kit.box(0.20, 0.34, 0.88, {\n  color: '#8d5b34',\n  edgeColor: '#583101',\n  bottomAtZero: true,\n  pos: [1.42, 0, -0.30],\n  parent: workshopRoot\n});\n\nconst abacusTilt = new THREE.Group();\nabacusTilt.position.set(0, 0.86, -0.30);\nabacusTilt.rotation.x = kit.deg(-34);\nworkshopRoot.add(abacusTilt);\n\nkit.box(3.04, 0.12, 0.22, { color: '#5c3317', edgeColor: '#2d1606', pos: [0, 0.90, 0], parent: abacusTilt });\nkit.box(3.04, 0.12, 0.22, { color: '#5c3317', edgeColor: '#2d1606', pos: [0, -0.90, 0], parent: abacusTilt });\nkit.box(0.14, 1.92, 0.22, { color: '#5c3317', edgeColor: '#2d1606', pos: [-1.45, 0, 0], parent: abacusTilt });\nkit.box(0.14, 1.92, 0.22, { color: '#5c3317', edgeColor: '#2d1606', pos: [1.45, 0, 0], parent: abacusTilt });\n\nconst centerBeam = kit.box(2.76, 0.08, 0.24, {\n  color: '#3d1e0a',\n  edgeColor: '#1b0d04',\n  pos: [0, 0.26, 0],\n  parent: abacusTilt\n});\n\nkit.box(2.76, 1.68, 0.03, {\n  color: '#2b2d42',\n  opacity: 0.22,\n  pos: [0, 0, -0.09],\n  parent: abacusTilt\n});\n\nconst rodX = [-1.05, -0.35, 0.35, 1.05];\nconst rodNames = ['千位', '百位', '十位', '个位'];\nconst lowerRestY = [-0.26, -0.42, -0.58, -0.74];\nconst upperRestY = 0.70;\nconst upperCountedY = 0.40;\nconst lowerShift = 0.39;\n\nconst upperBeads = [];\nconst lowerBeadGrid = [];\nconst rodTags = [];\n\nfor (let c = 0; c < 4; c++) {\n  kit.cylinder(0.024, 0.024, 1.70, {\n    color: '#e9c46a',\n    edgeColor: '#b08968',\n    pos: [rodX[c], 0, 0],\n    parent: abacusTilt\n  });\n\n  const tag = kit.card(rodNames[c], {\n    width: 0.56,\n    depth: 0.24,\n    height: 0.06,\n    bg: '#fefae0',\n    color: '#3d1e0a',\n    border: '#bc6c25',\n    pos: [rodX[c], 1.08, 0.02],\n    rotation: [kit.deg(90), 0, 0],\n    parent: abacusTilt\n  });\n  rodTags.push(tag);\n\n  const uBead = kit.sphere(0.115, {\n    color: '#f4a261',\n    edgeColor: '#9c4221',\n    pos: [rodX[c], upperRestY, 0],\n    parent: abacusTilt\n  });\n  uBead.scale.set(1.24, 0.65, 1.24);\n  upperBeads.push(uBead);\n\n  const colLower = [];\n  for (let b = 0; b < 4; b++) {\n    const lBead = kit.sphere(0.115, {\n      color: '#2a9d8f',\n      edgeColor: '#1d4e4f',\n      pos: [rodX[c], lowerRestY[b], 0],\n      parent: abacusTilt\n    });\n    lBead.scale.set(1.24, 0.65, 1.24);\n    colLower.push(lBead);\n  }\n  lowerBeadGrid.push(colLower);\n}\n\nconst partTexts = ['1个千 = 1000', '9个百 = 900', '4个十 = 40', '9个一 = 9'];\nconst partCards = [];\nfor (let c = 0; c < 4; c++) {\n  const pc = kit.card(partTexts[c], {\n    width: 0.88,\n    depth: 0.36,\n    height: 0.06,\n    bg: '#fff8e7',\n    color: '#2b2d42',\n    border: '#e09f3e',\n    pos: [-1.44 + c * 0.96, 0.04, 0.66],\n    parent: workshopRoot\n  });\n  partCards.push(pc);\n}\n\nconst equationCard = kit.card('1949 = 1000 + 900 + 40 + 9', {\n  width: 3.35,\n  depth: 0.42,\n  height: 0.06,\n  bg: '#fff3b0',\n  color: '#540b0e',\n  border: '#d4a373',\n  pos: [0, 0.04, 1.38],\n  parent: workshopRoot\n});\n\nconst ruleLabel = kit.label('上珠下拨表示 5，下珠上拨表示 1', [0, 1.98, -0.78], {\n  bg: '#fefae0',\n  color: '#3d1e0a',\n  border: '#bc6c25',\n  scale: 0.95,\n  parent: workshopRoot\n});\n\nlet lastRule = '';\nfunction setRuleText(s) {\n  if (s !== lastRule) {\n    ruleLabel.setText(s);\n    lastRule = s;\n  }\n}\n\nfunction phaseAt(stepId, curId, prog) {\n  if (curId > stepId) return 1;\n  if (curId < stepId) return 0;\n  return prog;\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = phaseAt(0, stepIndex, stepProgress);\n    const p1 = phaseAt(1, stepIndex, stepProgress);\n    const p2 = phaseAt(2, stepIndex, stepProgress);\n    const p3 = phaseAt(3, stepIndex, stepProgress);\n\n    const tIntro = kit.ease(kit.window(p0, 0.05, 0.90));\n    abacusTilt.position.y = kit.lerp(0.68, 0.86, tIntro);\n\n    const tThousand = kit.ease(kit.window(p1, 0.06, 0.42));\n    lowerBeadGrid[0][0].position.y = kit.lerp(lowerRestY[0], lowerRestY[0] + lowerShift, tThousand);\n\n    const tHunUpper = kit.ease(kit.window(p1, 0.36, 0.72));\n    upperBeads[1].position.y = kit.lerp(upperRestY, upperCountedY, tHunUpper);\n    for (let b = 0; b < 4; b++) {\n      const tHunLow = kit.ease(kit.window(p1, 0.46 + b * 0.06, 0.76 + b * 0.06));\n      lowerBeadGrid[1][b].position.y = kit.lerp(lowerRestY[b], lowerRestY[b] + lowerShift, tHunLow);\n    }\n\n    for (let b = 0; b < 4; b++) {\n      const tTenLow = kit.ease(kit.window(p2, 0.05 + b * 0.06, 0.40 + b * 0.06));\n      lowerBeadGrid[2][b].position.y = kit.lerp(lowerRestY[b], lowerRestY[b] + lowerShift, tTenLow);\n    }\n\n    const tOneUpper = kit.ease(kit.window(p2, 0.42, 0.76));\n    upperBeads[3].position.y = kit.lerp(upperRestY, upperCountedY, tOneUpper);\n    for (let b = 0; b < 4; b++) {\n      const tOneLow = kit.ease(kit.window(p2, 0.48 + b * 0.06, 0.78 + b * 0.06));\n      lowerBeadGrid[3][b].position.y = kit.lerp(lowerRestY[b], lowerRestY[b] + lowerShift, tOneLow);\n    }\n\n    for (let c = 0; c < 4; c++) {\n      rodTags[c].setHighlight(\n        (stepIndex === 1 && c <= 1) ||\n        (stepIndex === 2 && c >= 2)\n      );\n    }\n\n    for (let c = 0; c < 4; c++) {\n      const tc = kit.ease(kit.window(p3, 0.05 + c * 0.1, 0.56 + c * 0.1));\n      kit.lerpVec(\n        partCards[c],\n        [-1.44 + c * 0.96, 0.04, 0.66],\n        [-1.44 + c * 0.96, 0.18, 0.88],\n        tc\n      );\n      partCards[c].rotation.x = kit.lerp(0, kit.deg(-22), tc);\n      partCards[c].setHighlight(tc > 0.72);\n    }\n\n    const tEq = kit.ease(kit.window(p3, 0.36, 0.94));\n    kit.lerpVec(equationCard, [0, 0.04, 1.38], [0, 0.16, 1.44], tEq);\n    equationCard.rotation.x = kit.lerp(0, kit.deg(-18), tEq);\n    equationCard.setHighlight(tEq > 0.75);\n\n    if (stepIndex === 0) setRuleText('算盘规则：1颗上珠表示5，1颗下珠表示1，靠梁计数');\n    else if (stepIndex === 1) setRuleText('千位下珠上拨1颗（1000），百位上1下4靠梁（900）');\n    else if (stepIndex === 2) setRuleText('十位下珠上拨4颗（40），个位上1下4靠梁（9）');\n    else setRuleText('1949 = 1个千 + 9个百 + 4个十 + 9个一 = 1000 + 900 + 40 + 9');\n  }\n};",
+      "sceneDesignNote": "红木四档中国算盘工坊：斜立底座托起千、百、十、个四档算盘，橙色上珠（每颗5）向下靠梁、青绿下珠（每颗1）向上靠梁，丝滑分步拨出1949，并在前方桌面依次翻起组成卡片与连加等式1949=1000+900+40+9。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1 颗上珠 = 5，1 颗下珠 = 1",
+          "narration": "红木四档算盘稳稳立在木架上，横梁上方每颗上珠表示5，下方每颗下珠表示1，拨珠靠梁就表示这个数位上的数。",
+          "title": "认识四档算盘与珠值"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "千位：1 → 1000；百位：5 + 4 = 9 → 900",
+          "narration": "千位把1颗下珠向上拨靠梁表示1个千；百位把1颗上珠向下拨、4颗下珠向上拨，5加4等于9，表示9个百。",
+          "title": "拨出千位 1 与百位 9"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "十位：4 → 40；个位：5 + 4 = 9 → 9",
+          "narration": "十位向上拨4颗下珠表示4个十；个位向下拨1颗上珠、向上拨4颗下珠，合起来表示9个一，算盘拨出了1949。",
+          "title": "拨出十位 4 与个位 9"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1949 = 1000 + 900 + 40 + 9",
+          "narration": "把四档拆开写下来：1个千、9个百、4个十、9个一，完成等式 1949 = 1000 + 900 + 40 + 9。",
+          "title": "写出数的组成与等式"
+        }
+      ],
+      "summaryText": "1949 由 1 个千、9 个百、4 个十、9 个一组成，等式为 1949 = 1000 + 900 + 40 + 9。"
+    }
+  ]
+}

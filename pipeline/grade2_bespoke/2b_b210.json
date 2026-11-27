@@ -1,0 +1,189 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "56 + 25 = 81（元）",
+        "100 - 81 = 19（元）"
+      ],
+      "fullAnswerText": "先算男孩和女孩合起来攒了多少元：56 + 25 = 81（元）；爱心书袋需要 100 元，再用 100 - 81 = 19（元）。答：两人合买一个爱心书袋，还缺 19 元。",
+      "id": "bsdb_2b_p089_01",
+      "sceneCode": "const counterMat = kit.box(4.8, 0.05, 3.3, { color: '#f7ede2', edgeColor: '#e6ccb2', bottomAtZero: true, pos: [0, 0, 0] });\n\n// 右后方：爱心书袋展台（目标100元）\nconst plinth = kit.box(1.15, 0.16, 0.92, { color: '#e9c46a', edgeColor: '#b08968', bottomAtZero: true, pos: [1.55, 0.05, -0.92] });\nconst bagGroup = new THREE.Group();\nbagGroup.position.set(1.55, 0.21, -0.92);\nroot.add(bagGroup);\nkit.box(0.56, 0.44, 0.26, { color: '#e63946', edgeColor: '#9b2226', bottomAtZero: true, parent: bagGroup });\nkit.box(0.58, 0.14, 0.28, { color: '#ff758f', edgeColor: '#c9184a', pos: [0, 0.40, 0], parent: bagGroup });\nkit.sphere(0.085, { color: '#fff0f3', edgeColor: '#ff4d6d', pos: [0, 0.23, 0.14], parent: bagGroup });\nkit.ring(0.14, 0.19, 0.05, { color: '#ffb3c1', plane: 'xy', pos: [0, 0.48, 0], parent: bagGroup });\nkit.label('爱心书袋 100元', [1.55, 0.98, -0.92], { bg: '#fff0f3', color: '#9b2226', border: '#e63946', scale: 0.9 });\n\n// 左侧两位捐款小朋友\nkit.pawn('男孩', { kind: 'person', color: '#3a86ff', scale: 0.92, pos: [-1.95, 0.05, -0.68] });\nkit.label('男孩攒 56 元', [-1.95, 0.88, -0.68], { bg: '#e7f1ff', color: '#1d3557', border: '#3a86ff', scale: 0.82 });\nkit.pawn('女孩', { kind: 'person', color: '#f77f00', scale: 0.92, pos: [-1.95, 0.05, 0.72] });\nkit.label('女孩攒 25 元', [-1.95, 0.88, 0.72], { bg: '#fff3e0', color: '#9c4221', border: '#f77f00', scale: 0.82 });\n\n// 中央合钱绒布垫\nkit.box(1.55, 0.04, 1.35, { color: '#fefae0', edgeColor: '#d4a373', bottomAtZero: true, pos: [-0.25, 0.05, 0.02] });\nkit.label('两人合买区', [-0.25, 0.12, -0.78], { bg: '#fefae0', color: '#6b4c35', border: '#d4a373', scale: 0.75 });\n\n// 右前方：10格百元透明募捐框（每格代表10元，共100元）\nconst frameBase = kit.box(1.88, 0.07, 1.12, { color: '#d4a373', edgeColor: '#7f5539', bottomAtZero: true, pos: [1.42, 0.05, 0.62] });\nfor (let s = 0; s <= 10; s++) {\n  const sx = 0.52 + s * 0.18;\n  kit.box(0.018, 0.24, 1.04, { color: '#b08968', bottomAtZero: true, pos: [sx, 0.12, 0.62] });\n}\nkit.box(1.84, 0.26, 1.04, { color: '#caf0f8', opacity: 0.18, glass: true, bottomAtZero: true, pos: [1.42, 0.12, 0.62] });\n\n// 5捆+2捆十元钞捆（共7捆）与6枚+5枚一元硬币（共11枚）\nconst bundles = [];\nfor (let i = 0; i < 5; i++) {\n  const p0 = [-1.42 + i * 0.17, 0.07, -0.70];\n  const p1 = [-0.82 + i * 0.17, 0.11, -0.22];\n  const p2 = [0.61 + i * 0.18, 0.14, 0.45];\n  const node = kit.prop('ten_bundle', { color: '#52b788', scale: 0.66, pos: p0 });\n  bundles.push({ node, p0, p1, p2 });\n}\nfor (let j = 0; j < 2; j++) {\n  const p0 = [-1.42 + j * 0.17, 0.07, 0.70];\n  const p1 = [0.03 + j * 0.17, 0.11, -0.22];\n  const p2 = [1.51 + j * 0.18, 0.14, 0.45];\n  const node = kit.prop('ten_bundle', { color: '#74c69d', scale: 0.66, pos: p0 });\n  bundles.push({ node, p0, p1, p2 });\n}\n\nconst coins = [];\nfor (let k = 0; k < 6; k++) {\n  const p0 = [-1.42 + (k % 3) * 0.18, 0.07, -0.32 + Math.floor(k / 3) * 0.18];\n  const p1 = [0.32, 0.11 + k * 0.036, 0.34];\n  const p2 = [1.87, 0.14 + k * 0.036, 0.45];\n  const node = kit.cylinder(0.068, 0.068, 0.034, { color: '#ffd166', edgeColor: '#ca6702', bottomAtZero: true, pos: p0 });\n  coins.push({ node, p0, p1, p2 });\n}\nfor (let m = 0; m < 5; m++) {\n  const idx = 6 + m;\n  const p0 = [-1.42 + (m % 3) * 0.18, 0.07, 0.34 + Math.floor(m / 3) * 0.18];\n  const p1 = idx < 10 ? [0.32, 0.11 + idx * 0.036, 0.34] : [0.54, 0.11, 0.34];\n  const p2 = idx < 10 ? [1.87, 0.14 + idx * 0.036, 0.45] : [2.05, 0.14, 0.92];\n  const node = kit.cylinder(0.068, 0.068, 0.034, { color: '#ffbe0b', edgeColor: '#bb3e03', bottomAtZero: true, pos: p0 });\n  coins.push({ node, p0, p1, p2 });\n}\n\n// 还缺的19元（9枚空位柱 + 1个十元空位虚影块）\nconst gapTen = kit.box(0.14, 0.34, 0.62, { color: '#ff4d6d', edgeColor: '#c9184a', opacity: 0.0, bottomAtZero: true, pos: [2.23, 0.55, 0.45] });\nconst gapNine = kit.box(0.14, 0.30, 0.50, { color: '#ff758f', edgeColor: '#c9184a', opacity: 0.0, bottomAtZero: true, pos: [2.05, 0.55, 0.36] });\nconst gapLabel = kit.label('还缺 19 元', [2.14, 0.95, 0.42], { bg: '#ffe5ec', color: '#a4133c', border: '#ff4d6d', scale: 0.9 });\n\nconst boardCard = kit.card('目标：100 元\\n男孩56元 + 女孩25元', { width: 2.35, depth: 0.72, height: 0.08, bg: '#fffdf7', color: '#2b2d42', border: '#e63946', pos: [-0.45, 0.05, -1.45] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    // 书袋轻柔展示呼吸\n    bagGroup.position.y = 0.21 + (stepIndex === 3 ? Math.sin(sp * Math.PI) * 0.10 : 0);\n\n    // 纸币捆与硬币连续三阶段轨迹\n    bundles.forEach((b, idx) => {\n      if (stepIndex === 0) {\n        b.node.position.set(b.p0[0], b.p0[1] + Math.sin(sp * Math.PI) * 0.04, b.p0[2]);\n      } else if (stepIndex === 1) {\n        const ti = kit.ease(kit.window(sp, 0.04 + idx * 0.04, 0.56 + idx * 0.04));\n        kit.lerpVec(b.node, b.p0, b.p1, ti);\n        b.node.position.y += Math.sin(ti * Math.PI) * 0.24;\n      } else if (stepIndex === 2) {\n        const ti = kit.ease(kit.window(sp, 0.04 + idx * 0.04, 0.58 + idx * 0.04));\n        kit.lerpVec(b.node, b.p1, b.p2, ti);\n        b.node.position.y += Math.sin(ti * Math.PI) * 0.26;\n      } else {\n        b.node.position.set(b.p2[0], b.p2[1], b.p2[2]);\n      }\n    });\n\n    coins.forEach((c, idx) => {\n      if (stepIndex === 0) {\n        c.node.position.set(c.p0[0], c.p0[1], c.p0[2]);\n      } else if (stepIndex === 1) {\n        const ti = kit.ease(kit.window(sp, 0.06 + idx * 0.035, 0.58 + idx * 0.035));\n        kit.lerpVec(c.node, c.p0, c.p1, ti);\n        c.node.position.y += Math.sin(ti * Math.PI) * 0.22;\n      } else if (stepIndex === 2) {\n        const ti = kit.ease(kit.window(sp, 0.08 + idx * 0.035, 0.60 + idx * 0.035));\n        kit.lerpVec(c.node, c.p1, c.p2, ti);\n        c.node.position.y += Math.sin(ti * Math.PI) * 0.24;\n      } else {\n        c.node.position.set(c.p2[0], c.p2[1], c.p2[2]);\n      }\n    });\n\n    // 缺口虚影模块：前两步隐藏，第2步后半平稳显现降落，第3步稳稳落槽\n    if (stepIndex < 2) {\n      kit.setOpacity(gapTen, 0);\n      kit.setOpacity(gapNine, 0);\n      gapTen.position.set(2.23, 0.58, 0.45);\n      gapNine.position.set(2.05, 0.58, 0.36);\n      gapLabel.setVisible(false);\n    } else if (stepIndex === 2) {\n      const tg = kit.ease(kit.window(sp, 0.52, 0.96));\n      kit.setOpacity(gapTen, tg * 0.42);\n      kit.setOpacity(gapNine, tg * 0.42);\n      kit.lerpVec(gapTen, [2.23, 0.58, 0.45], [2.23, 0.14, 0.45], tg);\n      kit.lerpVec(gapNine, [2.05, 0.58, 0.36], [2.05, 0.14, 0.36], tg);\n      gapLabel.setVisible(tg > 0.25);\n    } else {\n      const tw = kit.ease(kit.window(sp, 0.08, 0.85));\n      kit.setOpacity(gapTen, 0.42 + 0.28 * tw);\n      kit.setOpacity(gapNine, 0.42 + 0.28 * tw);\n      gapTen.position.set(2.23, 0.14, 0.45);\n      gapNine.position.set(2.05, 0.14, 0.36);\n      gapLabel.setVisible(true);\n    }\n\n    if (stepIndex === 0) {\n      boardCard.setText('目标：100 元\\n男孩56元 + 女孩25元');\n    } else if (stepIndex === 1) {\n      boardCard.setText('合起来：56 + 25 = 81（元）\\n凑满8个十元和1个一元');\n    } else if (stepIndex === 2) {\n      boardCard.setText('放入百元箱：已满 81 元\\n还空 1个十 + 9个一');\n    } else {\n      boardCard.setText('100 - 81 = 19（元）\\n答：还缺 19 元');\n    }\n  }\n};",
+      "sceneDesignNote": "打造公益爱心义卖柜台场景：左方男孩（5捆十元+6枚硬币）与女孩（2捆十元+5枚硬币）先在中央绒布垫合钱凑十成81元，再整体移入右侧十格百元透明募捐框，直观显现100元框中空出的1个十与9个一（19元）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "爱心书袋 = 100 元；男孩 56 元，女孩 25 元",
+          "narration": "先看清题目条件：送一个爱心书袋需要100元，男孩攒了56元，女孩攒了25元。",
+          "title": "认识书袋价格与零花钱"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "56 + 25 = 81（元）",
+          "narration": "把男孩和女孩的钱合到一起，5捆加2捆是7捆，6枚加5枚硬币是11枚，10枚凑成1捆十元，一共是81元。",
+          "title": "合算两人一共攒的钱"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "100 - 81 = 19（元）",
+          "narration": "把81元放进10格百元募捐框，前8格放满80元，第9格放了1元，还空出9元和第10格的10元，一共缺19元。",
+          "title": "放入百元箱看清缺口"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "答：还缺 19 元",
+          "narration": "缺口补上19元就正好凑够100元送出爱心书袋，所以还缺19元。",
+          "title": "补全缺口得出答案19元"
+        }
+      ],
+      "summaryText": "先算两人一共攒了 56 + 25 = 81（元），再算还缺 100 - 81 = 19（元）。"
+    },
+    {
+      "equationLines": [
+        "20 - 3 = 17（个）",
+        "20 + 17 = 37（个）"
+      ],
+      "fullAnswerText": "先求蓝色书包有多少个：蓝色书包比黄色书包少 3 个，所以有 20 - 3 = 17（个）；再把两种书包合起来：20 + 17 = 37（个）。答：一共有 37 个书包。",
+      "id": "bsdb_2b_p089_02",
+      "sceneCode": "// 校园文具店双层书包货架舞台\nkit.box(4.8, 0.05, 3.4, { color: '#f4f1de', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0] });\n\n// 上层黄色书包展示台与下层蓝色书包展示台\nkit.box(4.1, 0.12, 0.92, { color: '#e9c46a', edgeColor: '#b08968', bottomAtZero: true, pos: [0, 0.05, -0.82] });\nkit.box(4.1, 0.08, 0.92, { color: '#caf0f8', edgeColor: '#48cae4', bottomAtZero: true, pos: [0, 0.05, 0.36] });\n\n// 右前方“少3个”虚线回收盘\nkit.box(1.16, 0.03, 0.54, { color: '#ffccd5', edgeColor: '#e63946', opacity: 0.55, bottomAtZero: true, pos: [1.52, 0.05, 1.32] });\nkit.label('比黄色少3个 (-3)', [1.52, 0.36, 1.32], { bg: '#fff0f3', color: '#9b2226', border: '#e63946', scale: 0.78 });\n\nfunction makeSatchel(bodyHex, flapHex, startPos) {\n  const g = new THREE.Group();\n  g.position.set(startPos[0], startPos[1], startPos[2]);\n  root.add(g);\n  kit.box(0.24, 0.23, 0.15, { color: bodyHex, edgeColor: '#5c4d3c', bottomAtZero: true, parent: g });\n  kit.box(0.25, 0.07, 0.16, { color: flapHex, edgeColor: '#5c4d3c', pos: [0, 0.21, 0], parent: g });\n  kit.box(0.16, 0.10, 0.035, { color: '#ffffff', opacity: 0.78, pos: [0, 0.09, 0.085], parent: g });\n  return g;\n}\n\nconst yellowList = [];\nfor (let i = 0; i < 20; i++) {\n  const col = i % 10;\n  const row = Math.floor(i / 10);\n  const pShelf = [-1.71 + col * 0.38, 0.17, -1.00 + row * 0.36];\n  const pMerge = [-1.71 + col * 0.38, 0.17, -0.58 + row * 0.34];\n  const bag = makeSatchel('#ffd166', '#f4a261', pShelf);\n  yellowList.push({ bag, pShelf, pMerge });\n}\n\nconst blueList = [];\nfor (let j = 0; j < 20; j++) {\n  const col = j % 10;\n  const row = Math.floor(j / 10);\n  const pShelf = [-1.71 + col * 0.38, 0.13, 0.18 + row * 0.36];\n  const pMerge = [-1.71 + col * 0.38, 0.13, 0.10 + row * 0.34];\n  const isRemoved = j >= 17;\n  const pDrop = [1.18 + (j - 17) * 0.34, 0.08, 1.32];\n  const bag = makeSatchel('#4ea8de', '#1d3557', pShelf);\n  blueList.push({ bag, pShelf, pMerge, pDrop, isRemoved });\n}\n\nkit.label('黄色书包：20个', [-1.55, 0.62, -1.18], { bg: '#fff8e1', color: '#7f4f24', border: '#f4a261', scale: 0.82 });\nconst blueTag = kit.label('蓝色书包：待比较', [-1.55, 0.56, 0.72], { bg: '#e0f7fa', color: '#005f73', border: '#0a9396', scale: 0.82 });\nconst summaryCard = kit.card('黄色书包有 20 个\\n先摆出2行、每行10个', { width: 2.35, depth: 0.62, height: 0.07, bg: '#fffef9', color: '#2b2d42', border: '#f4a261', pos: [-0.85, 0.05, 1.32] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    // 黄色书包：第0步轻波展示，第1步稳在原位，第2步向中心合拢，第3步欢快微起伏\n    yellowList.forEach((item, idx) => {\n      if (stepIndex === 0) {\n        const wave = kit.ease(kit.window(sp, 0.04 + idx * 0.025, 0.42 + idx * 0.025));\n        item.bag.position.set(item.pShelf[0], item.pShelf[1] + Math.sin(wave * Math.PI) * 0.14, item.pShelf[2]);\n      } else if (stepIndex === 1) {\n        item.bag.position.set(item.pShelf[0], item.pShelf[1], item.pShelf[2]);\n      } else if (stepIndex === 2) {\n        const tm = kit.ease(kit.window(sp, 0.06, 0.90));\n        kit.lerpVec(item.bag, item.pShelf, item.pMerge, tm);\n        item.bag.position.y += Math.sin(tm * Math.PI) * 0.10;\n      } else {\n        const tb = kit.ease(kit.window(sp, 0.05 + idx * 0.02, 0.45 + idx * 0.02));\n        item.bag.position.set(item.pMerge[0], item.pMerge[1] + Math.sin(tb * Math.PI) * 0.12, item.pMerge[2]);\n      }\n    });\n\n    // 蓝色书包：第0步淡入等待对比，第1步前20对齐、后3个划入回收盘，第2步合拢总数37\n    blueList.forEach((item, idx) => {\n      if (stepIndex === 0) {\n        kit.setOpacity(item.bag, 0.25);\n        item.bag.position.set(item.pShelf[0], item.pShelf[1], item.pShelf[2]);\n      } else if (stepIndex === 1) {\n        const appear = kit.ease(kit.window(sp, 0.02, 0.28));\n        if (!item.isRemoved) {\n          kit.setOpacity(item.bag, 0.25 + 0.75 * appear);\n          item.bag.position.set(item.pShelf[0], item.pShelf[1], item.pShelf[2]);\n        } else {\n          const dropOrder = idx - 17;\n          const td = kit.ease(kit.window(sp, 0.34 + dropOrder * 0.10, 0.74 + dropOrder * 0.10));\n          kit.lerpVec(item.bag, item.pShelf, item.pDrop, td);\n          item.bag.position.y += Math.sin(td * Math.PI) * 0.26;\n          kit.setOpacity(item.bag, (0.25 + 0.75 * appear) * (1 - 0.65 * td));\n        }\n      } else if (stepIndex === 2) {\n        if (!item.isRemoved) {\n          kit.setOpacity(item.bag, 1);\n          const tm = kit.ease(kit.window(sp, 0.06, 0.90));\n          kit.lerpVec(item.bag, item.pShelf, item.pMerge, tm);\n          item.bag.position.y += Math.sin(tm * Math.PI) * 0.10;\n        } else {\n          kit.setOpacity(item.bag, 0.35);\n          item.bag.position.set(item.pDrop[0], item.pDrop[1], item.pDrop[2]);\n        }\n      } else {\n        if (!item.isRemoved) {\n          kit.setOpacity(item.bag, 1);\n          const tb = kit.ease(kit.window(sp, 0.20 + idx * 0.02, 0.60 + idx * 0.02));\n          item.bag.position.set(item.pMerge[0], item.pMerge[1] + Math.sin(tb * Math.PI) * 0.12, item.pMerge[2]);\n        } else {\n          kit.setOpacity(item.bag, 0.35);\n          item.bag.position.set(item.pDrop[0], item.pDrop[1], item.pDrop[2]);\n        }\n      }\n    });\n\n    if (stepIndex === 0) {\n      blueTag.setText('蓝色书包：准备一一对齐');\n      summaryCard.setText('黄色书包有 20 个\\n2行 × 10个 = 20个');\n    } else if (stepIndex === 1) {\n      blueTag.setText('蓝色书包：20 - 3 = 17（个）');\n      summaryCard.setText('比黄色少3个：移走末尾3个\\n蓝色书包 = 20 - 3 = 17（个）');\n    } else if (stepIndex === 2) {\n      blueTag.setText('蓝色 17 个 + 黄色 20 个');\n      summaryCard.setText('3个整十 + 7个单个\\n20 + 17 = 37（个）');\n    } else {\n      blueTag.setText('一共有 37 个书包');\n      summaryCard.setText('答：一共有 37 个书包\\n20 - 3 = 17，20 + 17 = 37');\n    }\n  }\n};",
+      "sceneDesignNote": "搭建校园文具店双层书包货架：上层整齐排列2行10个共20个黄色书包，下层先一一对应摆出20个蓝色书包，再将末尾3个缓缓移入“少3个”虚线盘直观算出17个，最后黄蓝两排向中央合拢成3个十和7个一（37个）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "黄色书包 = 20 个",
+          "narration": "上层货架摆出2行、每行10个黄色书包，一共有20个黄色书包。",
+          "title": "摆出20个黄色书包"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "20 - 3 = 17（个）",
+          "narration": "下层先一一对齐摆出20个蓝色书包，因为比黄色少3个，所以把最右边的3个移走，剩下17个蓝色书包。",
+          "title": "一一对比减去3个蓝书包"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "20 + 17 = 37（个）",
+          "narration": "把20个黄色书包和17个蓝色书包合拢到一起，共有3个十和7个单只，合起来是37个。",
+          "title": "合拢两种书包求总数"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "答：一共有 37 个书包",
+          "narration": "最后确认两步算式：先算蓝色有17个，再算一共37个书包。",
+          "title": "总结两步计算结果"
+        }
+      ],
+      "summaryText": "蓝色书包有 20 - 3 = 17（个），一共有 20 + 17 = 37（个）书包。"
+    },
+    {
+      "equationLines": [
+        "84 + (116) = 200；200 - (116) = 84；200 - 84 = (116)",
+        "457 + (543) = 1000；1000 - (543) = 457；1000 - 457 = (543)"
+      ],
+      "fullAnswerText": "根据“和 - 一个加数 = 另一个加数”的互逆关系：200 - 84 = 116，所以 84 + 116 = 200、200 - 116 = 84、200 - 84 = 116；同理 1000 - 457 = 543，所以 457 + 543 = 1000、1000 - 543 = 457、1000 - 457 = 543。",
+      "id": "bsdb_2b_p089_03",
+      "sceneCode": "// 双组加减互逆拼图轨道模型\nkit.box(4.8, 0.05, 3.3, { color: '#f8f9fa', edgeColor: '#ced4da', bottomAtZero: true, pos: [0, 0, 0] });\n\n// 后轨道：总长 3.60 代表 200\nkit.box(3.76, 0.10, 0.56, { color: '#e9ecef', edgeColor: '#adb5bd', bottomAtZero: true, pos: [0, 0.05, -0.78] });\nkit.dimension([-1.80, 0.58, -0.78], [1.80, 0.58, -0.78], '总长 = 200', { color: '#495057', offset: 0.12 });\n\n// 84木块（宽度 1.512）与 116木块（宽度 2.088）\nconst bar84Start = [-1.044, 0.15, -1.42];\nconst bar84Track = [-1.044, 0.15, -0.78];\nconst bar84 = kit.box(1.512, 0.24, 0.44, { color: '#ff7b54', edgeColor: '#d9480f', bottomAtZero: true, pos: bar84Start });\nconst lbl84 = kit.label('84', [-1.044, 0.48, -1.42], { bg: '#fff4e6', color: '#d9480f', border: '#ff7b54', scale: 0.85 });\n\nconst bar116Start = [0.756, 0.15, -1.42];\nconst bar116Track = [0.756, 0.15, -0.78];\nconst bar116 = kit.box(2.088, 0.24, 0.44, { color: '#2ec4b6', edgeColor: '#0f766e', bottomAtZero: true, pos: bar116Start });\nconst lbl116 = kit.label('？', [0.756, 0.48, -1.42], { bg: '#e6fcf5', color: '#087f5b', border: '#2ec4b6', scale: 0.85 });\n\n// 前轨道：总长 4.00 代表 1000\nkit.box(4.16, 0.10, 0.56, { color: '#e9ecef', edgeColor: '#adb5bd', bottomAtZero: true, pos: [0, 0.05, 0.68] });\nkit.dimension([-2.00, 0.58, 0.68], [2.00, 0.58, 0.68], '总长 = 1000', { color: '#495057', offset: 0.12 });\n\n// 457木块（宽度 1.828）与 543木块（宽度 2.172）\nconst bar457Start = [-1.086, 0.15, 1.36];\nconst bar457Track = [-1.086, 0.15, 0.68];\nconst bar457 = kit.box(1.828, 0.24, 0.44, { color: '#f59f00', edgeColor: '#b45309', bottomAtZero: true, pos: bar457Start });\nconst lbl457 = kit.label('457', [-1.086, 0.48, 1.36], { bg: '#fff9db', color: '#b45309', border: '#f59f00', scale: 0.85 });\n\nconst bar543Start = [0.914, 0.15, 1.36];\nconst bar543Track = [0.914, 0.15, 0.68];\nconst bar543 = kit.box(2.172, 0.24, 0.44, { color: '#4dabf7', edgeColor: '#1864ab', bottomAtZero: true, pos: bar543Start });\nconst lbl543 = kit.label('？', [0.914, 0.48, 1.36], { bg: '#e7f5ff', color: '#1864ab', border: '#4dabf7', scale: 0.85 });\n\n// 互逆关系拱形指示线\nconst arcBridgeTop = kit.line([[-1.04, 0.42, -0.78], [0, 0.72, -0.78], [0.75, 0.42, -0.78]], { color: '#0ca678', dashed: true, opacity: 0.2 });\nconst arcBridgeBot = kit.line([[-1.08, 0.42, 0.68], [0, 0.72, 0.68], [0.91, 0.42, 0.68]], { color: '#1c7ed6', dashed: true, opacity: 0.2 });\n\nconst plaque = kit.card('部分 + 部分 = 整体\\n整体 - 部分 = 另一部分', { width: 2.8, depth: 0.56, height: 0.06, bg: '#ffffff', color: '#212529', border: '#4dabf7', pos: [0, 0.05, -0.05] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    // 84 木块：第0步滑入200轨道，之后稳住\n    if (stepIndex === 0) {\n      const t0 = kit.ease(kit.window(sp, 0.08, 0.90));\n      kit.lerpVec(bar84, bar84Start, bar84Track, t0);\n      bar84.position.y += Math.sin(t0 * Math.PI) * 0.18;\n      kit.lerpVec(lbl84, [-1.044, 0.48, -1.42], [-1.044, 0.48, -0.78], t0);\n    } else {\n      bar84.position.set(bar84Track[0], bar84Track[1], bar84Track[2]);\n      lbl84.position.set(-1.044, 0.48, -0.78);\n    }\n\n    // 116 木块：第0步在待命区，第1步滑入填满200轨道并演示互逆\n    if (stepIndex === 0) {\n      bar116.position.set(bar116Start[0], bar116Start[1], bar116Start[2]);\n      lbl116.position.set(0.756, 0.48, -1.42);\n      lbl116.setText('200 - 84 = ?');\n      kit.setOpacity(arcBridgeTop, 0.15);\n    } else if (stepIndex === 1) {\n      const t1 = kit.ease(kit.window(sp, 0.06, 0.88));\n      kit.lerpVec(bar116, bar116Start, bar116Track, t1);\n      bar116.position.y += Math.sin(t1 * Math.PI) * 0.20;\n      kit.lerpVec(lbl116, [0.756, 0.48, -1.42], [0.756, 0.48, -0.78], t1);\n      lbl116.setText('116');\n      kit.setOpacity(arcBridgeTop, 0.15 + 0.85 * t1);\n    } else {\n      bar116.position.set(bar116Track[0], bar116Track[1], bar116Track[2]);\n      lbl116.position.set(0.756, 0.48, -0.78);\n      lbl116.setText('116');\n      kit.setOpacity(arcBridgeTop, 1);\n    }\n\n    // 457 木块：前两步在待命区，第2步滑入1000轨道\n    if (stepIndex < 2) {\n      bar457.position.set(bar457Start[0], bar457Start[1], bar457Start[2]);\n      lbl457.position.set(-1.086, 0.48, 1.36);\n    } else if (stepIndex === 2) {\n      const t2 = kit.ease(kit.window(sp, 0.08, 0.90));\n      kit.lerpVec(bar457, bar457Start, bar457Track, t2);\n      bar457.position.y += Math.sin(t2 * Math.PI) * 0.18;\n      kit.lerpVec(lbl457, [-1.086, 0.48, 1.36], [-1.086, 0.48, 0.68], t2);\n    } else {\n      bar457.position.set(bar457Track[0], bar457Track[1], bar457Track[2]);\n      lbl457.position.set(-1.086, 0.48, 0.68);\n    }\n\n    // 543 木块：前三步在待命区，第3步滑入填满1000轨道\n    if (stepIndex < 3) {\n      bar543.position.set(bar543Start[0], bar543Start[1], bar543Start[2]);\n      lbl543.position.set(0.914, 0.48, 1.36);\n      lbl543.setText('1000 - 457 = ?');\n      kit.setOpacity(arcBridgeBot, 0.15);\n    } else {\n      const t3 = kit.ease(kit.window(sp, 0.06, 0.88));\n      kit.lerpVec(bar543, bar543Start, bar543Track, t3);\n      bar543.position.y += Math.sin(t3 * Math.PI) * 0.20;\n      kit.lerpVec(lbl543, [0.914, 0.48, 1.36], [0.914, 0.48, 0.68], t3);\n      lbl543.setText('543');\n      kit.setOpacity(arcBridgeBot, 0.15 + 0.85 * t3);\n    }\n\n    if (stepIndex === 0) {\n      plaque.setText('第一组：整体 200，已知部分 84\\n求另一部分：200 - 84');\n    } else if (stepIndex === 1) {\n      plaque.setText('200 - 84 = 116\\n84 + 116 = 200；200 - 116 = 84');\n    } else if (stepIndex === 2) {\n      plaque.setText('第二组：整体 1000，已知部分 457\\n求另一部分：1000 - 457');\n    } else {\n      plaque.setText('1000 - 457 = 543\\n457 + 543 = 1000；1000 - 543 = 457');\n    }\n  }\n};",
+      "sceneDesignNote": "构造双组“部分—整体”加减互逆木条拼图轨道：后侧总长200的轨道由84与116木条拼接，前侧总长1000的轨道由457与543木条拼接，直观呈现“整体减一个部分等于另一个部分”的互逆计算关系。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "200 - 84 = （ ）",
+          "narration": "先把84号木条放入总长200的轨道，剩下的空位就是要求的那一部分。",
+          "title": "放入已知部分84到200轨道"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "84 + 116 = 200，200 - 116 = 84，200 - 84 = 116",
+          "narration": "算出 200 - 84 = 116，把116号木条拼进去正好凑满200，所以三个互逆算式的括号都填116。",
+          "title": "算出116并拼合验证互逆"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1000 - 457 = （ ）",
+          "narration": "用同样的办法看第二组：把457号木条放入总长1000的轨道，空位长度就是1000 - 457。",
+          "title": "迁移到1000轨道放入457"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "457 + 543 = 1000，1000 - 543 = 457，1000 - 457 = 543",
+          "narration": "算出 1000 - 457 = 543，543号木条严丝合缝补满1000轨道，三个互逆算式的括号都填543。",
+          "title": "填出543完成两组互逆"
+        }
+      ],
+      "summaryText": "由加减法互逆关系得：200 - 84 = 116，1000 - 457 = 543，括号里分别填 116 和 543。"
+    },
+    {
+      "equationLines": [
+        "姚明身高位置：226 厘米（在 200 厘米和 250 厘米正中间 225 厘米再向右一点）",
+        "提问：姚明比奇思高多少厘米？ 226 - 135 = 91（厘米）"
+      ],
+      "fullAnswerText": "（1）200 厘米与 250 厘米的正中间是 225 厘米，姚明身高 226 厘米，因此标在 200 厘米与 250 厘米正中间再往右一点的位置。（2）提出数学问题：姚明比奇思高多少厘米？列式计算：226 - 135 = 91（厘米）。答：姚明比奇思高 91 厘米。",
+      "id": "bsdb_2b_p089_04",
+      "sceneCode": "// 体育馆身高测量墙 + 地面厘米标尺轨道\nkit.box(4.8, 0.05, 3.3, { color: '#eef4ed', edgeColor: '#b7e4c7', bottomAtZero: true, pos: [0, 0, 0] });\n\n// 立式背景身高尺（100cm = 1.0 单位，高度 2.55）\nkit.box(4.2, 2.60, 0.08, { color: '#ffffff', edgeColor: '#adb5bd', bottomAtZero: true, pos: [0, 0.05, -1.18] });\nconst heightsCm = [50, 100, 150, 200, 250];\nheightsCm.forEach(cm => {\n  const yy = 0.05 + cm * 0.01;\n  kit.line([[-2.05, yy, -1.13], [2.05, yy, -1.13]], { color: cm === 200 || cm === 250 ? '#e63946' : '#adb5bd', dashed: cm % 100 !== 0 });\n  kit.label(cm + 'cm', [-2.28, yy, -1.12], { bg: '#f8f9fa', color: '#495057', border: '#ced4da', scale: 0.72 });\n});\n\n// 地面水平刻度尺（100cm 到 250cm 对应 x ∈ [-1.80, 1.80]，1cm = 0.024）\nkit.box(3.92, 0.06, 0.42, { color: '#fefae0', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0.05, 0.92] });\n[100, 125, 150, 175, 200, 225, 250].forEach(cm => {\n  const tx = -1.80 + (cm - 100) * 0.024;\n  kit.box(0.025, 0.07, 0.16, { color: cm % 50 === 0 ? '#bc4749' : '#8d99ae', bottomAtZero: true, pos: [tx, 0.06, 0.79] });\n  if (cm % 50 === 0 || cm === 225) {\n    kit.label(String(cm), [tx, 0.16, 1.24], { bg: '#fefae0', color: '#6c584c', border: '#d4a373', scale: 0.72 });\n  }\n});\n\nfunction buildPersonColumn(bodyCol, headCol, totalH, posX) {\n  const g = new THREE.Group();\n  g.position.set(posX, 0.05, -0.45);\n  root.add(g);\n  const legH = totalH * 0.42;\n  const torsoH = totalH * 0.40;\n  const headR = totalH * 0.09;\n  kit.cylinder(0.08, 0.09, legH, { color: '#3d5a80', bottomAtZero: true, pos: [-0.09, 0, 0], parent: g });\n  kit.cylinder(0.08, 0.09, legH, { color: '#3d5a80', bottomAtZero: true, pos: [0.09, 0, 0], parent: g });\n  kit.box(0.32, torsoH, 0.20, { color: bodyCol, edgeColor: '#2b2d42', bottomAtZero: true, pos: [0, legH, 0], parent: g });\n  kit.sphere(headR, { color: headCol, pos: [0, legH + torsoH + headR, 0], parent: g });\n  return g;\n}\n\n// 奇思 135cm (x=-1.20), 爸爸 177cm (x=-0.10), 姚明 226cm (x=1.10)\nconst qisiFig = buildPersonColumn('#4ea8de', '#ffd6a5', 1.35, -1.20);\nconst dadFig = buildPersonColumn('#52b788', '#ffd6a5', 1.77, -0.10);\nconst yaoFig = buildPersonColumn('#e63946', '#ffd6a5', 2.26, 1.10);\nconst ball = kit.sphere(0.11, { color: '#f77f00', edgeColor: '#9c4221', pos: [1.42, 0.16, -0.45] });\n\n// 地面滑块标记（135 -> x=-0.96, 177 -> x=0.048, 226 -> x=1.224）\nconst pinQisi = kit.cone(0.08, 0.24, { color: '#4ea8de', bottomAtZero: true, pos: [-1.80, 0.11, 0.92] });\nconst pinDad = kit.cone(0.08, 0.24, { color: '#52b788', bottomAtZero: true, pos: [-1.80, 0.11, 0.92] });\nconst pinYao = kit.cone(0.095, 0.30, { color: '#e63946', bottomAtZero: true, pos: [-1.80, 0.11, 0.92] });\n\nconst qisiLbl = kit.label('奇思 135cm', [-1.20, 1.62, -0.45], { bg: '#e7f5ff', color: '#1864ab', border: '#4ea8de', scale: 0.78 });\nconst dadLbl = kit.label('爸爸 177cm', [-0.10, 2.04, -0.45], { bg: '#ebfbee', color: '#2b8a3e', border: '#52b788', scale: 0.78 });\nconst yaoLbl = kit.label('姚明 226cm', [1.10, 2.54, -0.45], { bg: '#fff5f5', color: '#c92a2a', border: '#e63946', scale: 0.84 });\n\n// 等高水平对比桥与身高差竖杆（135cm 到 226cm）\nconst bridgeRod = kit.segment3D([-1.20, 1.40, -0.45], [-1.20, 1.40, -0.45], { radius: 0.025, color: '#4ea8de' });\nconst diffRod = kit.segment3D([0.74, 1.40, -0.45], [0.74, 1.40, -0.45], { radius: 0.042, color: '#2b9348' });\nconst diffLbl = kit.label('高 91 厘米', [0.46, 1.88, -0.45], { bg: '#d8f3dc', color: '#1b4332', border: '#2b9348', scale: 0.86 });\n\nconst infoCard = kit.card('奇思 135cm | 爸爸 177cm\\n姚明 226cm', { width: 2.35, depth: 0.52, height: 0.06, bg: '#ffffff', color: '#212529', border: '#4ea8de', pos: [-0.85, 0.05, 0.25] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    // 第0步：奇思和爸爸的地面刻度标记从100滑到135和177；姚明暂在待机位\n    if (stepIndex === 0) {\n      const t0 = kit.ease(kit.window(sp, 0.06, 0.90));\n      kit.lerpVec(pinQisi, [-1.80, 0.11, 0.92], [-0.96, 0.11, 0.92], t0);\n      kit.lerpVec(pinDad, [-1.80, 0.11, 0.92], [0.048, 0.11, 0.92], t0);\n      pinYao.position.set(-1.80, 0.11, 0.92);\n      kit.setOpacity(yaoFig, 0.25);\n      kit.setOpacity(ball, 0.25);\n      yaoLbl.setVisible(false);\n    } else if (stepIndex === 1) {\n      pinQisi.position.set(-0.96, 0.11, 0.92);\n      pinDad.position.set(0.048, 0.11, 0.92);\n      const t1 = kit.ease(kit.window(sp, 0.06, 0.92));\n      kit.lerpVec(pinYao, [-1.80, 0.11, 0.92], [1.224, 0.11, 0.92], t1);\n      pinYao.position.y += Math.sin(t1 * Math.PI) * 0.16;\n      kit.setOpacity(yaoFig, 0.25 + 0.75 * t1);\n      kit.setOpacity(ball, 0.25 + 0.75 * t1);\n      yaoLbl.setVisible(t1 > 0.3);\n    } else {\n      pinQisi.position.set(-0.96, 0.11, 0.92);\n      pinDad.position.set(0.048, 0.11, 0.92);\n      pinYao.position.set(1.224, 0.11, 0.92);\n      kit.setOpacity(yaoFig, 1);\n      kit.setOpacity(ball, 1);\n      yaoLbl.setVisible(true);\n    }\n\n    // 第2步与第3步：平齐对比桥伸向姚明，并拉出高91厘米的绿色差值柱\n    if (stepIndex < 2) {\n      bridgeRod.setEndpoints([-1.20, 1.40, -0.45], [-1.19, 1.40, -0.45]);\n      diffRod.setEndpoints([0.74, 1.40, -0.45], [0.74, 1.41, -0.45]);\n      diffLbl.setVisible(false);\n    } else if (stepIndex === 2) {\n      const tb = kit.ease(kit.window(sp, 0.06, 0.50));\n      const td = kit.ease(kit.window(sp, 0.48, 0.94));\n      bridgeRod.setEndpoints([-1.20, 1.40, -0.45], [-1.20 + 2.30 * tb, 1.40, -0.45]);\n      diffRod.setEndpoints([0.74, 1.40, -0.45], [0.74, 1.40 + 0.91 * td, -0.45]);\n      diffLbl.setVisible(td > 0.35);\n    } else {\n      bridgeRod.setEndpoints([-1.20, 1.40, -0.45], [1.10, 1.40, -0.45]);\n      diffRod.setEndpoints([0.74, 1.40, -0.45], [0.74, 2.31, -0.45]);\n      diffLbl.setVisible(true);\n      const bounce = kit.ease(kit.window(sp, 0.10, 0.85));\n      ball.position.y = 0.16 + Math.sin(bounce * Math.PI) * 0.42;\n    }\n\n    if (stepIndex !== 3) {\n      ball.position.y = 0.16;\n    }\n\n    if (stepIndex === 0) {\n      infoCard.setText('奇思 135 厘米，爸爸 177 厘米\\n先在刻度尺上找到两人的位置');\n    } else if (stepIndex === 1) {\n      infoCard.setText('（1）姚明 226 厘米\\n标在 200 和 250 中间（225）偏右一点');\n    } else if (stepIndex === 2) {\n      infoCard.setText('（2）提问：姚明比奇思高多少厘米？\\n把奇思的 135 厘米水平移过去比一比');\n    } else {\n      infoCard.setText('226 - 135 = 91（厘米）\\n答：姚明比奇思高 91 厘米');\n    }\n  }\n};",
+      "sceneDesignNote": "构建体育馆立式身高尺墙与地面100~250厘米刻度跑道：奇思（135cm）、爸爸（177cm）与姚明（226cm）等比例站立，地面滑块准确滑过200与225刻度定格226cm，随后水平对齐桥与绿色差值竖杆直观呈现 226 - 135 = 91 厘米。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "奇思 135 厘米，爸爸 177 厘米",
+          "narration": "先看奇思和爸爸的身高：地面刻度尺上，奇思在135厘米处，爸爸在177厘米处。",
+          "title": "标出奇思与爸爸的身高位置"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "226 厘米在 200 与 250 中间（225）偏右一点",
+          "narration": "200厘米和250厘米的正中间是225厘米，姚明226厘米，所以红色标记滑过200再刚过225一点停下。",
+          "title": "标出姚明226厘米的大概位置"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "提问：姚明比奇思高多少厘米？",
+          "narration": "提出一个数学问题：姚明比奇思高多少厘米？用水平对比线把奇思的身高对齐到姚明这边，高出的绿柱就是相差的身高。",
+          "title": "提出数学问题并对齐比较"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "226 - 135 = 91（厘米）",
+          "narration": "用姚明的226厘米减去奇思的135厘米，算出高出91厘米。",
+          "title": "算出身高相差91厘米"
+        }
+      ],
+      "summaryText": "（1）姚明身高 226 厘米标在 200 厘米与 250 厘米中间偏右一点（刚过 225 厘米）；（2）提问：姚明比奇思高多少厘米？226 - 135 = 91（厘米）。"
+    },
+    {
+      "equationLines": [
+        "24 ÷ 5 = 4（个）……4（根）"
+      ],
+      "fullAnswerText": "搭 1 个五边形需要 5 根小棒，求 24 根能搭几个五边形，就是看 24 里面有几个 5：24 ÷ 5 = 4（个）……4（根）。余数 4 小于除数 5，剩下的 4 根不够再搭 1 个五边形。答：可以搭 4 个五边形，还剩 4 根。",
+      "id": "bsdb_2b_p090_01",
+      "sceneCode": "// 手工木桌“24根小棒搭五边形”工作台\nkit.box(4.8, 0.05, 3.3, { color: '#f3ead8', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0] });\n\n// 前方小棒收纳槽\nkit.box(4.45, 0.04, 0.56, { color: '#e6ccb2', edgeColor: '#b08968', bottomAtZero: true, pos: [0, 0.05, 1.24] });\nkit.label('总共 24 根小棒', [-1.55, 0.25, 1.56], { bg: '#fff8e7', color: '#7f5539', border: '#b08968', scale: 0.78 });\n\n// 计算正五边形5条边的中点与偏航角\nfunction pentagonEdges(cx, cz, radius) {\n  const verts = [];\n  for (let k = 0; k < 5; k++) {\n    const ang = -Math.PI / 2 + k * (2 * Math.PI / 5);\n    verts.push([cx + radius * Math.cos(ang), cz + radius * Math.sin(ang)]);\n  }\n  const edges = [];\n  for (let k = 0; k < 5; k++) {\n    const a = verts[k];\n    const b = verts[(k + 1) % 5];\n    const mx = (a[0] + b[0]) * 0.5;\n    const mz = (a[1] + b[1]) * 0.5;\n    const yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);\n    edges.push({ x: mx, z: mz, yaw, a, b });\n  }\n  return { verts, edges };\n}\n\nconst centers = [[-1.65, -0.56], [-0.55, -0.56], [0.55, -0.56], [1.65, -0.56]];\nconst allTargets = [];\ncenters.forEach(([cx, cz], pIdx) => {\n  const geo = pentagonEdges(cx, cz, 0.34);\n  const pts = geo.verts.map(v => [v[0], 0.056, v[1]]);\n  pts.push(pts[0]);\n  kit.line(pts, { color: '#adb5bd', dashed: true, opacity: 0.65 });\n  kit.label('第' + (pIdx + 1) + '个', [cx, 0.14, cz - 0.56], { bg: '#ffffff', color: '#495057', border: '#ced4da', scale: 0.72 });\n  geo.edges.forEach(e => allTargets.push({ x: e.x, y: 0.075, z: e.z, yaw: e.yaw }));\n});\n\n// 第5个未完成五边形虚线模板（前4边给剩余4根，第5边红框警示缺少1根）\nconst fifthGeo = pentagonEdges(0.0, 0.38, 0.34);\nconst fifthPts = fifthGeo.verts.map(v => [v[0], 0.056, v[1]]);\nfifthPts.push(fifthPts[0]);\nkit.line(fifthPts, { color: '#adb5bd', dashed: true, opacity: 0.65 });\nfor (let r = 0; r < 4; r++) {\n  const e = fifthGeo.edges[r];\n  allTargets.push({ x: e.x, y: 0.075, z: e.z, yaw: e.yaw });\n}\nconst missingEdge = fifthGeo.edges[4];\nconst missingWarn = kit.line([[missingEdge.a[0], 0.07, missingEdge.a[1]], [missingEdge.b[0], 0.07, missingEdge.b[1]]], { color: '#e63946', dashed: true, opacity: 0.0 });\nconst remainLbl = kit.label('缺1根，还剩4根不够再搭1个！', [0.0, 0.34, 0.38], { bg: '#ffe3e3', color: '#c92a2a', border: '#e63946', scale: 0.80 });\n\n// 24根彩色手工小棒\nconst palette = ['#ff6b6b', '#f59f00', '#20c997', '#339af0', '#9775fa'];\nconst sticks = [];\nfor (let i = 0; i < 24; i++) {\n  const startX = -2.07 + i * 0.18;\n  const startPos = [startX, 0.105, 1.24];\n  const color = palette[Math.floor(i / 5)];\n  const mesh = kit.box(0.38, 0.036, 0.044, { color, edgeColor: '#5c4d3c', pos: startPos, rotation: [0, Math.PI / 2, 0] });\n  const tgt = allTargets[i];\n  sticks.push({ mesh, startPos, targetPos: [tgt.x, tgt.y, tgt.z], targetYaw: tgt.yaw });\n}\n\nconst board = kit.card('5根小棒搭1个五边形\\n数一数：一共有 24 根小棒', { width: 2.65, depth: 0.56, height: 0.06, bg: '#fffef9', color: '#2b2d42', border: '#f59f00', pos: [0, 0.05, -1.32] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    sticks.forEach((st, idx) => {\n      if (stepIndex === 0) {\n        const tw = kit.ease(kit.window(sp, 0.03 + idx * 0.022, 0.35 + idx * 0.022));\n        st.mesh.position.set(st.startPos[0], st.startPos[1] + Math.sin(tw * Math.PI) * 0.12, st.startPos[2]);\n        st.mesh.rotation.y = Math.PI / 2;\n      } else if (stepIndex === 1) {\n        if (idx < 10) {\n          const ti = kit.ease(kit.window(sp, 0.04 + idx * 0.042, 0.50 + idx * 0.042));\n          kit.lerpVec(st.mesh, st.startPos, st.targetPos, ti);\n          st.mesh.position.y += Math.sin(ti * Math.PI) * 0.28;\n          st.mesh.rotation.y = kit.lerp(Math.PI / 2, st.targetYaw, ti);\n        } else {\n          st.mesh.position.set(st.startPos[0], st.startPos[1], st.startPos[2]);\n          st.mesh.rotation.y = Math.PI / 2;\n        }\n      } else if (stepIndex === 2) {\n        if (idx < 10) {\n          st.mesh.position.set(st.targetPos[0], st.targetPos[1], st.targetPos[2]);\n          st.mesh.rotation.y = st.targetYaw;\n        } else if (idx < 20) {\n          const ti = kit.ease(kit.window(sp, 0.04 + (idx - 10) * 0.042, 0.50 + (idx - 10) * 0.042));\n          kit.lerpVec(st.mesh, st.startPos, st.targetPos, ti);\n          st.mesh.position.y += Math.sin(ti * Math.PI) * 0.28;\n          st.mesh.rotation.y = kit.lerp(Math.PI / 2, st.targetYaw, ti);\n        } else {\n          st.mesh.position.set(st.startPos[0], st.startPos[1], st.startPos[2]);\n          st.mesh.rotation.y = Math.PI / 2;\n        }\n      } else {\n        if (idx < 20) {\n          st.mesh.position.set(st.targetPos[0], st.targetPos[1], st.targetPos[2]);\n          st.mesh.rotation.y = st.targetYaw;\n        } else {\n          const ti = kit.ease(kit.window(sp, 0.06 + (idx - 20) * 0.08, 0.62 + (idx - 20) * 0.08));\n          kit.lerpVec(st.mesh, st.startPos, st.targetPos, ti);\n          st.mesh.position.y += Math.sin(ti * Math.PI) * 0.24;\n          st.mesh.rotation.y = kit.lerp(Math.PI / 2, st.targetYaw, ti);\n        }\n      }\n    });\n\n    if (stepIndex < 3) {\n      kit.setOpacity(missingWarn, 0);\n      remainLbl.setVisible(false);\n    } else {\n      const tw = kit.ease(kit.window(sp, 0.55, 0.95));\n      kit.setOpacity(missingWarn, tw);\n      remainLbl.setVisible(tw > 0.3);\n    }\n\n    if (stepIndex === 0) {\n      board.setText('5根小棒搭1个五边形\\n先清点总数：共 24 根小棒');\n    } else if (stepIndex === 1) {\n      board.setText('每 5 根搭 1 个五边形\\n已用 10 根，搭出 2 个五边形');\n    } else if (stepIndex === 2) {\n      board.setText('再用 10 根搭出第 3、第 4 个\\n已用 20 根，还剩 4 根');\n    } else {\n      board.setText('24 ÷ 5 = 4（个）……4（根）\\n余数 4 < 5，答：搭 4 个，剩 4 根');\n    }\n  }\n};",
+      "sceneDesignNote": "制作手工木桌“24根小棒搭五边形”工作台：24根分色小棒从前排收纳槽逐根腾空旋转、依次精准落入4个正五边形边框（每5根1个），最后4根紫色小棒尝试拼第5个五边形时清晰显出缺1条边的红线警示，直观印证余数4小于除数5。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "共 24 根小棒，每 5 根搭 1 个五边形",
+          "narration": "先看清收纳槽里的24根彩色小棒，每5根同色小棒分成一组，准备搭五边形。",
+          "title": "清点桌面24根彩色小棒"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2 × 5 = 10（根）",
+          "narration": "先取前10根小棒，每5根首尾相连搭出第1个和第2个正五边形。",
+          "title": "先搭出第1和第2个五边形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4 × 5 = 20（根），还剩 24 - 20 = 4（根）",
+          "narration": "再取10根小棒搭出第3个和第4个五边形，一共用掉20根，收纳槽里还剩下4根紫色小棒。",
+          "title": "再搭出第3和第4个五边形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "24 ÷ 5 = 4（个）……4（根）",
+          "narration": "把剩下的4根放进第5个虚线五边形，发现还差1根才封口！因为4小于5，所以最多搭4个五边形，还剩4根。",
+          "title": "验证余数4不够再搭1个"
+        }
+      ],
+      "summaryText": "24 ÷ 5 = 4（个）……4（根），24 根小棒可以搭 4 个五边形，还剩 4 根。"
+    }
+  ]
+}

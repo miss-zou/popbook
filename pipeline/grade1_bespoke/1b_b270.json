@@ -1,0 +1,160 @@
+{
+  "bookId": "1B",
+  "scenes": [
+    {
+      "id": "bsdb_1b_p094_03",
+      "sceneCode": "const deskMat = kit.box(4.6, 0.04, 3.2, { color: '#e6f4ea', edgeColor: '#95d5b2', bottomAtZero: true, pos: [0, 0, 0] });\nconst woodRuler = kit.box(2.3, 0.035, 0.22, { color: '#deb887', edgeColor: '#8b5a2b', bottomAtZero: true, pos: [0, 0.04, -1.28] });\nconst helperBunny = kit.prop('bunny', { scale: 0.52, pos: [-2.02, 0.04, -1.24], rotation: [0, 0.45, 0] });\n\nconst leftPaper = kit.foldedPaper({\n  width: 1.68,\n  depth: 1.04,\n  crease: [[0, -0.52], [0, 0.52]],\n  stationaryPoint: [-0.42, 0],\n  color: '#ffd166',\n  backColor: '#fff3b0',\n  initialFold: 0,\n  pos: [-1.12, 0.045, 0.05]\n});\n\nconst rightPaper = kit.foldedPaper({\n  width: 1.68,\n  depth: 1.04,\n  crease: [[-0.84, 0], [0.84, 0]],\n  stationaryPoint: [0, 0.26],\n  color: '#8ecae6',\n  backColor: '#caf0f8',\n  initialFold: 0,\n  pos: [1.12, 0.045, 0.05]\n});\n\nconst seamVert = kit.segment3D([-1.12, 0.065, -0.47], [-1.12, 0.065, 0.57], { radius: 0.016, color: '#d62828' });\nconst seamHoriz = kit.segment3D([0.28, 0.065, 0.05], [1.96, 0.065, 0.05], { radius: 0.016, color: '#023047' });\n\nconst overlayLeftA = kit.box(0.80, 0.015, 0.99, { color: '#f77f00', edgeColor: '#d62828', opacity: 0.55, bottomAtZero: true, pos: [-1.54, 0.048, 0.05] });\nconst overlayLeftB = kit.box(0.80, 0.015, 0.99, { color: '#fcbf49', edgeColor: '#d62828', opacity: 0.55, bottomAtZero: true, pos: [-0.70, 0.048, 0.05] });\n\nconst overlayRightA = kit.box(1.63, 0.015, 0.48, { color: '#219ebc', edgeColor: '#023047', opacity: 0.55, bottomAtZero: true, pos: [1.12, 0.048, -0.21] });\nconst overlayRightB = kit.box(1.63, 0.015, 0.48, { color: '#48cae4', edgeColor: '#023047', opacity: 0.55, bottomAtZero: true, pos: [1.12, 0.048, 0.31] });\n\nconst dimLong = kit.dimension([-1.96, 0.06, -0.62], [-0.28, 0.06, -0.62], '长边', { color: '#9c4221', offset: [0, 0.08, 0] });\nconst dimShort = kit.dimension([-2.10, 0.06, -0.47], [-2.10, 0.06, 0.57], '短边', { color: '#9c4221', offset: [0, 0.08, 0] });\n\nconst cardLeft = kit.card('竖折：2个一样的长方形', { width: 1.65, depth: 0.38, height: 0.04, bg: '#fff8e7', color: '#9c4221', border: '#f4a261', pos: [-1.12, 0.04, 1.04] });\nconst cardRight = kit.card('横折：2个一样的长方形', { width: 1.65, depth: 0.38, height: 0.04, bg: '#eef8ff', color: '#023047', border: '#219ebc', pos: [1.12, 0.04, 1.04] });\n\nconst lblL1 = kit.label('长方形 1', [-1.54, 0.22, 0.05], { bg: '#fff3b0', color: '#9c4221', border: '#f77f00', scale: 0.85 });\nconst lblL2 = kit.label('长方形 2', [-0.70, 0.22, 0.05], { bg: '#fff3b0', color: '#9c4221', border: '#f77f00', scale: 0.85 });\nconst lblR1 = kit.label('长方形 A', [1.12, 0.22, -0.21], { bg: '#caf0f8', color: '#023047', border: '#219ebc', scale: 0.85 });\nconst lblR2 = kit.label('长方形 B', [1.12, 0.22, 0.31], { bg: '#caf0f8', color: '#023047', border: '#219ebc', scale: 0.85 });\n\nfunction foldCycle(t) {\n  if (t < 0.45) return kit.ease(t / 0.45);\n  if (t < 0.62) return 1;\n  return 1 - kit.ease((t - 0.62) / 0.35);\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex === 3 ? kit.ease(stepProgress) : 0;\n\n    helperBunny.position.y = 0.04 + Math.abs(Math.sin(elapsedSec * 2.2)) * 0.04;\n\n    leftPaper.setFold(stepIndex === 1 ? foldCycle(p1) : 0);\n    rightPaper.setFold(stepIndex === 2 ? foldCycle(p2) : 0);\n\n    const showLeftRes = stepIndex > 1 || (stepIndex === 1 && p1 > 0.85);\n    const showRightRes = stepIndex > 2 || (stepIndex === 2 && p2 > 0.85);\n\n    seamVert.visible = showLeftRes;\n    overlayLeftA.visible = showLeftRes;\n    overlayLeftB.visible = showLeftRes;\n    lblL1.setVisible(showLeftRes);\n    lblL2.setVisible(showLeftRes);\n\n    seamHoriz.visible = showRightRes;\n    overlayRightA.visible = showRightRes;\n    overlayRightB.visible = showRightRes;\n    lblR1.setVisible(showRightRes);\n    lblR2.setVisible(showRightRes);\n\n    dimLong.visible = stepIndex === 0;\n    dimShort.visible = stepIndex === 0;\n\n    cardLeft.setHighlight(stepIndex === 1 || (stepIndex === 3 && p3 > 0.2));\n    cardRight.setHighlight(stepIndex === 2 || (stepIndex === 3 && p3 > 0.2));\n\n    if (stepIndex === 3) {\n      const lift = Math.sin(elapsedSec * 3.0) * 0.015;\n      overlayLeftA.position.y = 0.052 + lift;\n      overlayLeftB.position.y = 0.052 - lift;\n      overlayRightA.position.y = 0.052 + lift;\n      overlayRightB.position.y = 0.052 - lift;\n    } else {\n      overlayLeftA.position.y = 0.048;\n      overlayLeftB.position.y = 0.048;\n      overlayRightA.position.y = 0.048;\n      overlayRightB.position.y = 0.048;\n    }\n  }\n};",
+      "sceneDesignNote": "手工桌面铺浅绿垫板，左右并排放置两张一模一样的长方形折纸，分别演示竖直中线对折与水平中线对折并展开，亮出折痕与2个相等小长方形高亮片。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "长方形有两条长边、两条短边",
+          "narration": "我们先看看附页里的长方形纸，它有两条一样长的长边和两条一样长的短边，怎样一折分成两个长方形呢？",
+          "title": "认识长方形纸的边"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "左右短边对齐竖折 → 2 个小长方形",
+          "narration": "第一种折法：把左右两条短边对齐，沿着中间的竖线对折再展开，纸就被平均分成了左右 2 个一模一样的小长方形！",
+          "title": "沿竖直中线对折"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "上下长边对齐横折 → 2 个小长方形",
+          "narration": "第二种折法：把上下两条长边对齐，沿着中间的横线对折再展开，纸同样被平均分成了上下 2 个一模一样的小长方形！",
+          "title": "沿水平中线对折"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "沿水平或竖直中线对折 → 2 个长方形",
+          "narration": "俯视比一比！不管横着对折还是竖着对折，只要把对边对齐折，都能把一张长方形纸分成 2 个完全一样的长方形。",
+          "title": "对比两种对折方法"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p094_04",
+      "sceneCode": "const d_board = kit.box(4.5, 0.04, 3.05, { color: '#fdf6ec', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0] });\nfor (let gx = -1.8; gx <= 1.81; gx += 0.6) {\n  kit.line([[gx, 0.043, -1.25], [gx, 0.043, 1.25]], { color: '#e9d8a6', opacity: 0.7 });\n}\nfor (let gz = -1.2; gz <= 1.21; gz += 0.6) {\n  kit.line([[-1.95, 0.043, gz], [1.95, 0.043, gz]], { color: '#e9d8a6', opacity: 0.7 });\n}\n\nconst d_origami = kit.foldedPaper({\n  width: 2.1,\n  depth: 1.25,\n  crease: [[-1.05, 0.625], [0.20, -0.625]],\n  stationaryPoint: [0.6, 0.1],\n  color: '#90e0ef',\n  backColor: '#caf0f8',\n  initialFold: 0,\n  pos: [-0.25, 0.046, -0.05]\n});\n\nconst d_diagCrease = kit.segment3D([-1.30, 0.058, 0.575], [-0.05, 0.058, -0.675], { radius: 0.015, color: '#457b9d' });\nconst d_vCrease = kit.segment3D([-0.05, 0.062, -0.675], [-0.05, 0.062, -0.675], { radius: 0.02, color: '#e63946' });\n\nconst d_stylus = new THREE.Group();\nconst stylusBody = kit.cylinder(0.032, 0.032, 0.55, { color: '#e63946', bottomAtZero: true, pos: [0, 0.07, 0], parent: d_stylus });\nconst stylusTip = kit.cone(0.032, 0.1, { color: '#f4a261', bottomAtZero: true, pos: [0, 0, 0], rotation: [Math.PI, 0, 0], parent: d_stylus });\nd_stylus.position.set(-0.05, 0.15, -0.675);\nroot.add(d_stylus);\n\nconst d_sqTile = kit.box(1.25, 0.032, 1.25, { color: '#ffd166', edgeColor: '#e07a5f', bottomAtZero: true, pos: [-0.675, 0.048, -0.05] });\nconst d_rectTile = kit.box(0.85, 0.032, 1.25, { color: '#fb8500', edgeColor: '#9c4221', bottomAtZero: true, pos: [0.375, 0.048, -0.05] });\n\nconst d_dimShort = kit.dimension([-1.46, 0.06, -0.675], [-1.46, 0.06, 0.575], '短边', { color: '#023047' });\nconst d_dimLong = kit.dimension([-1.30, 0.06, -0.82], [0.80, 0.06, -0.82], '长边', { color: '#023047' });\nconst d_dimSqTop = kit.dimension([-1.52, 0.09, -0.82], [-0.27, 0.09, -0.82], '边长相等', { color: '#b5651d' });\nconst d_dimSqSide = kit.dimension([-1.68, 0.09, -0.675], [-1.68, 0.09, 0.575], '边长相等', { color: '#b5651d' });\n\nconst d_cardSq = kit.card('正方形（4条边相等）', { width: 1.65, depth: 0.36, height: 0.04, bg: '#fff8e7', color: '#9c4221', border: '#ffb703', pos: [-0.95, 0.04, 1.05] });\nconst d_cardRect = kit.card('剩余小长方形', { width: 1.45, depth: 0.36, height: 0.04, bg: '#fff0e6', color: '#7f2ccb', border: '#fb8500', pos: [0.82, 0.04, 1.05] });\n\nconst d_lblSq = kit.label('正方形', [-0.675, 0.24, -0.05], { bg: '#fff3b0', color: '#9c4221', border: '#ffb703', scale: 0.9 });\nconst d_lblRect = kit.label('小长方形', [0.375, 0.24, -0.05], { bg: '#ffe5d9', color: '#9c4221', border: '#fb8500', scale: 0.9 });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const t1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(stepProgress) : 0);\n    const t2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? kit.ease(stepProgress) : 0);\n    const t3 = stepIndex === 3 ? kit.ease(stepProgress) : 0;\n\n    d_dimShort.visible = stepIndex === 0;\n    d_dimLong.visible = stepIndex === 0;\n\n    let foldVal = 0;\n    if (stepIndex === 1) {\n      foldVal = t1;\n    } else if (stepIndex === 2) {\n      foldVal = t2 < 0.45 ? 1 : 1 - kit.ease((t2 - 0.45) / 0.45);\n    }\n    d_origami.setFold(foldVal);\n\n    d_diagCrease.visible = stepIndex === 1 && t1 > 0.35;\n\n    const scoreT = stepIndex === 2 ? kit.clamp(t2 / 0.42, 0, 1) : (stepIndex > 2 ? 1 : 0);\n    d_vCrease.visible = scoreT > 0.02;\n    const zCur = kit.lerp(-0.675, 0.575, scoreT);\n    d_vCrease.setEndpoints([-0.05, 0.062, -0.675], [-0.05, 0.062, zCur]);\n\n    d_stylus.visible = stepIndex === 2 && t2 < 0.48;\n    d_stylus.position.set(-0.05, 0.14, zCur);\n\n    const showPieces = (stepIndex === 2 && t2 > 0.85) || stepIndex === 3;\n    d_sqTile.visible = showPieces;\n    d_rectTile.visible = showPieces;\n    d_origami.visible = !(stepIndex === 3 && t3 > 0.05);\n\n    const sqX = kit.lerp(-0.675, -0.90, t3);\n    const rectX = kit.lerp(0.375, 0.72, t3);\n    d_sqTile.position.x = sqX;\n    d_rectTile.position.x = rectX;\n\n    d_lblSq.setVisible(showPieces);\n    d_lblRect.setVisible(showPieces);\n    d_lblSq.position.x = sqX;\n    d_lblRect.position.x = rectX;\n\n    d_dimSqTop.visible = stepIndex === 3 && t3 > 0.65;\n    d_dimSqSide.visible = stepIndex === 3 && t3 > 0.65;\n\n    d_cardSq.setHighlight(stepIndex === 3 && t3 > 0.4);\n    d_cardRect.setHighlight(stepIndex === 3 && t3 > 0.4);\n  }\n};",
+      "sceneDesignNote": "米色格子裁纸板配合蓝青色长方形折纸，真实还原45°斜折对齐短边、红笔压出竖直折痕、展开截出最大正方形并滑开对比剩余小长方形的完整过程。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "长方形短边 < 长边",
+          "narration": "先看这张长方形彩纸，我们要从里面变出 1 个正方形和 1 个小长方形，先认清它的长边和短边。",
+          "title": "观察长方形纸的边"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "短边沿 45° 斜折对齐长边",
+          "narration": "第一步：把左边的短边沿 45° 角往下折，让它和底下的长边紧紧对齐，这时候右边缘刚好截出和短边一样的长度！",
+          "title": "沿45°角斜折对齐"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "压出竖直折痕 → 正方形 + 长方形",
+          "narration": "沿着折过来的边用红笔压出一条竖直折痕，再把纸展开，左边就出现了最大的正方形，右边剩下小长方形。",
+          "title": "压出竖直折痕并展开"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "截取等于短边的正方形 + 剩余小长方形",
+          "narration": "把两块轻轻拉开比一比：左边正方形的四条边都等于原来的短边，右边剩下的部分是一个小长方形！",
+          "title": "拉开验证两个图形"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p094_05",
+      "sceneCode": "const PEG_COLS = 11;\nconst PEG_ROWS = 6;\nconst PITCH = 0.36;\n\nfunction toWorldPos(col, row, yVal) {\n  return [(col - 5) * PITCH, yVal, (row - 2.5) * PITCH];\n}\n\nconst pegBoard = kit.box(4.32, 0.08, 2.52, { color: '#ffe66d', edgeColor: '#d9a404', bottomAtZero: true, pos: [0, 0, 0] });\n\nfor (let r = 0; r < PEG_ROWS; r++) {\n  for (let c = 0; c < PEG_COLS; c++) {\n    kit.cylinder(0.036, 0.04, 0.025, {\n      color: '#fffef2',\n      edgeColor: '#b08968',\n      bottomAtZero: true,\n      pos: toWorldPos(c, r, 0.08)\n    });\n  }\n}\n\nconst shapeSpecs = [\n  {\n    name: '长方形 2×4格',\n    color: '#1d4ed8',\n    pts: [[0, 0], [4, 0], [4, 2], [0, 2], [0, 0]],\n    labelPos: toWorldPos(2, 1, 0.24),\n    badgeBg: '#dbeafe',\n    badgeBorder: '#1d4ed8'\n  },\n  {\n    name: '正方形 3×3格',\n    color: '#dc2626',\n    pts: [[6, 1], [9, 1], [9, 4], [6, 4], [6, 1]],\n    labelPos: toWorldPos(7.5, 2.5, 0.24),\n    badgeBg: '#fee2e2',\n    badgeBorder: '#dc2626'\n  },\n  {\n    name: '三角形 3顶点',\n    color: '#059669',\n    pts: [[1, 5], [4, 5], [2, 3], [1, 5]],\n    labelPos: toWorldPos(2.3, 4.35, 0.24),\n    badgeBg: '#d1fae5',\n    badgeBorder: '#059669'\n  }\n];\n\nconst builtShapes = shapeSpecs.map((spec) => {\n  const segs = [];\n  const pins = [];\n  for (let i = 0; i < spec.pts.length - 1; i++) {\n    const pA = toWorldPos(spec.pts[i][0], spec.pts[i][1], 0.105);\n    const pB = toWorldPos(spec.pts[i + 1][0], spec.pts[i + 1][1], 0.105);\n    const seg = kit.segment3D(pA, pA, { radius: 0.022, color: spec.color });\n    seg.visible = false;\n    segs.push({ seg, pA, pB });\n\n    const pin = kit.sphere(0.052, { color: spec.color, bottomAtZero: false, pos: pA });\n    pin.visible = false;\n    pins.push(pin);\n  }\n  const lbl = kit.label(spec.name, spec.labelPos, { bg: spec.badgeBg, color: spec.color, border: spec.badgeBorder, scale: 0.86 });\n  lbl.setVisible(false);\n  return { segs, pins, lbl };\n});\n\nconst pencilGroup = new THREE.Group();\nkit.cylinder(0.038, 0.038, 0.52, { color: '#f59e0b', bottomAtZero: true, pos: [0, 0.11, 0], parent: pencilGroup });\nkit.cone(0.038, 0.11, { color: '#fde68a', bottomAtZero: true, pos: [0, 0, 0], rotation: [Math.PI, 0, 0], parent: pencilGroup });\npencilGroup.rotation.z = -0.25;\nroot.add(pencilGroup);\n\nconst rulerBar = kit.box(1.55, 0.025, 0.18, { color: '#93c5fd', edgeColor: '#2563eb', opacity: 0.5, glass: true, bottomAtZero: true, pos: [0, 0.11, 0] });\nrulerBar.visible = false;\n\nconst summaryCard = kit.card('6行11列点子图：长方形｜正方形｜三角形', {\n  width: 3.6,\n  depth: 0.38,\n  height: 0.04,\n  bg: '#fffbeb',\n  color: '#78350f',\n  border: '#f59e0b',\n  pos: [0, 0.02, 1.56]\n});\n\nfunction animateTrace(shapeIdx, progress) {\n  const item = builtShapes[shapeIdx];\n  const n = item.segs.length;\n  const scaled = progress * n;\n  let activePos = null;\n  let activeSeg = null;\n\n  for (let i = 0; i < n; i++) {\n    const edge = item.segs[i];\n    const localT = kit.clamp(scaled - i, 0, 1);\n    if (localT > 0.001) {\n      edge.seg.visible = true;\n      item.pins[i].visible = true;\n      const cur = [\n        kit.lerp(edge.pA[0], edge.pB[0], localT),\n        edge.pA[1],\n        kit.lerp(edge.pA[2], edge.pB[2], localT)\n      ];\n      edge.seg.setEndpoints(edge.pA, cur);\n      if (localT < 0.999) {\n        activePos = cur;\n        activeSeg = edge;\n      }\n    } else {\n      edge.seg.visible = false;\n      item.pins[i].visible = false;\n    }\n  }\n  item.lbl.setVisible(progress >= 0.96);\n  return { activePos, activeSeg };\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const pRect = stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(stepProgress) : 0);\n    const pSq = stepIndex > 2 ? 1 : (stepIndex === 2 ? kit.ease(stepProgress) : 0);\n    const pTri = stepIndex > 3 ? 1 : (stepIndex === 3 ? kit.ease(stepProgress) : 0);\n\n    const r1 = animateTrace(0, pRect);\n    const r2 = animateTrace(1, pSq);\n    const r3 = animateTrace(2, pTri);\n\n    const active = stepIndex === 1 ? r1 : (stepIndex === 2 ? r2 : (stepIndex === 3 ? r3 : null));\n    if (active && active.activePos && active.activeSeg) {\n      pencilGroup.visible = true;\n      pencilGroup.position.set(active.activePos[0], 0.21, active.activePos[2]);\n      rulerBar.visible = true;\n      const midX = (active.activeSeg.pA[0] + active.activeSeg.pB[0]) * 0.5;\n      const midZ = (active.activeSeg.pA[2] + active.activeSeg.pB[2]) * 0.5;\n      const ang = Math.atan2(active.activeSeg.pB[2] - active.activeSeg.pA[2], active.activeSeg.pB[0] - active.activeSeg.pA[0]);\n      rulerBar.position.set(midX, 0.11, midZ + 0.12);\n      rulerBar.rotation.y = -ang;\n    } else {\n      pencilGroup.visible = false;\n      rulerBar.visible = false;\n    }\n\n    summaryCard.setHighlight(stepIndex === 3 && pTri > 0.85);\n  }\n};",
+      "sceneDesignNote": "精确还原6行11列黄色点子图底板与66枚立体圆点，搭配直尺与铅笔逐边动态连线，在互不重叠的格点位置规范画出2×4长方形、3×3正方形与3顶点三角形。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "6 行 × 11 列＝66 个等距格点",
+          "narration": "先看这张 6 行 11 列的黄色点子图，横竖相邻两个圆点之间的距离都是相等的，我们拿好直尺准备画图！",
+          "title": "认识6行11列黄色点子图"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "长方形：横向 4 格 × 竖向 2 格",
+          "narration": "在左上方数出横着 4 格、竖着 2 格的 4 个格点，用直尺依次连起来，就画出了一个对边相等的长方形！",
+          "title": "连点画出一个长方形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "正方形：四条边都是 3 格",
+          "narration": "在右半边数出横着 3 格、竖着也是 3 格的 4 个格点，用直尺连起来，四条边一样长的正方形就画好啦！",
+          "title": "连点画出一个正方形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "三角形：连接 3 个不共线格点",
+          "narration": "最后在左下角的空位选出 3 个不在同一条直线上的格点，用直尺首尾连成三条边，一个标准的三角形就完成啦！",
+          "title": "选3个点画出三角形"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p095_01",
+      "sceneCode": "const feltMat = kit.box(4.72, 0.035, 3.45, { color: '#f8f4e3', edgeColor: '#d4c8a8', bottomAtZero: true, pos: [0, 0, 0] });\n\nfunction buildSmileToken(pos, parent) {\n  const g = new THREE.Group();\n  kit.cylinder(0.165, 0.165, 0.055, { color: '#ffd166', edgeColor: '#e09f3e', bottomAtZero: true, parent: g });\n  kit.sphere(0.022, { color: '#1d3557', pos: [-0.055, 0.06, -0.04], parent: g });\n  kit.sphere(0.022, { color: '#1d3557', pos: [0.055, 0.06, -0.04], parent: g });\n  kit.segment3D([-0.065, 0.06, 0.025], [-0.025, 0.06, 0.065], { radius: 0.011, color: '#d62828', parent: g });\n  kit.segment3D([-0.025, 0.06, 0.065], [0.025, 0.06, 0.065], { radius: 0.011, color: '#d62828', parent: g });\n  kit.segment3D([0.025, 0.06, 0.065], [0.065, 0.06, 0.025], { radius: 0.011, color: '#d62828', parent: g });\n  g.position.set(pos[0], pos[1], pos[2]);\n  parent.add(g);\n  return g;\n}\n\nfunction buildCryToken(pos, parent) {\n  const g = new THREE.Group();\n  kit.cylinder(0.165, 0.165, 0.055, { color: '#ffe5a3', edgeColor: '#e09f3e', bottomAtZero: true, parent: g });\n  kit.sphere(0.022, { color: '#1d3557', pos: [-0.055, 0.06, -0.04], parent: g });\n  kit.sphere(0.022, { color: '#1d3557', pos: [0.055, 0.06, -0.04], parent: g });\n  kit.sphere(0.02, { color: '#4cc9f0', pos: [-0.07, 0.06, 0.01], parent: g });\n  kit.sphere(0.02, { color: '#4cc9f0', pos: [0.07, 0.06, 0.01], parent: g });\n  kit.segment3D([-0.06, 0.06, 0.07], [-0.02, 0.06, 0.035], { radius: 0.011, color: '#1d3557', parent: g });\n  kit.segment3D([-0.02, 0.06, 0.035], [0.02, 0.06, 0.035], { radius: 0.011, color: '#1d3557', parent: g });\n  kit.segment3D([0.02, 0.06, 0.035], [0.06, 0.06, 0.07], { radius: 0.011, color: '#1d3557', parent: g });\n  g.position.set(pos[0], pos[1], pos[2]);\n  parent.add(g);\n  return g;\n}\n\nfunction buildCeramicMug(dirSign, pos, parent) {\n  const g = new THREE.Group();\n  kit.cylinder(0.125, 0.105, 0.23, { color: dirSign > 0 ? '#ffcad4' : '#a2d2ff', edgeColor: '#6d597a', bottomAtZero: true, parent: g });\n  kit.cylinder(0.095, 0.095, 0.02, { color: '#6f4e37', pos: [0, 0.22, 0], parent: g });\n  const hx = dirSign * 0.145;\n  kit.box(0.07, 0.028, 0.035, { color: '#e56b6f', pos: [hx - dirSign * 0.02, 0.165, 0], parent: g });\n  kit.box(0.03, 0.11, 0.035, { color: '#e56b6f', pos: [hx + dirSign * 0.015, 0.115, 0], parent: g });\n  kit.box(0.07, 0.028, 0.035, { color: '#e56b6f', pos: [hx - dirSign * 0.02, 0.065, 0], parent: g });\n  g.position.set(pos[0], pos[1], pos[2]);\n  parent.add(g);\n  return g;\n}\n\nfunction buildDashSquare(isVertical, pos, parent) {\n  const g = new THREE.Group();\n  kit.box(0.32, 0.045, 0.32, { color: '#ffffff', edgeColor: '#5c677d', bottomAtZero: true, parent: g });\n  for (let k = -1; k <= 1; k++) {\n    const dx = isVertical ? 0 : k * 0.09;\n    const dz = isVertical ? k * 0.09 : 0;\n    const w = isVertical ? 0.032 : 0.062;\n    const d = isVertical ? 0.062 : 0.032;\n    kit.box(w, 0.02, d, { color: isVertical ? '#118ab2' : '#ef476f', bottomAtZero: true, pos: [dx, 0.045, dz], parent: g });\n  }\n  g.position.set(pos[0], pos[1], pos[2]);\n  parent.add(g);\n  return g;\n}\n\nconst laneZ = [-1.06, 0.0, 1.06];\nlaneZ.forEach((z) => {\n  kit.box(4.25, 0.02, 0.62, { color: '#ffffff', edgeColor: '#cbd5e1', bottomAtZero: true, pos: [0, 0.035, z] });\n});\n\nconst row1Seq = ['S', 'S', 'C', 'S', 'S', 'C', 'S', 'S', 'C'];\nconst row1Ans = [];\nrow1Seq.forEach((t, i) => {\n  const x = -1.76 + i * 0.44;\n  if (i >= 6) {\n    kit.box(0.32, 0.012, 0.04, { color: '#06d6a0', bottomAtZero: true, pos: [x, 0.056, laneZ[0] + 0.21] });\n    const tok = t === 'S' ? buildSmileToken([x, 0.058, laneZ[0]], root) : buildCryToken([x, 0.058, laneZ[0]], root);\n    tok.visible = false;\n    row1Ans.push({ tok, baseY: 0.058 });\n  } else {\n    if (t === 'S') buildSmileToken([x, 0.058, laneZ[0]], root);\n    else buildCryToken([x, 0.058, laneZ[0]], root);\n  }\n});\n\nconst row2Seq = [1, -1, 1, -1, 1, -1, 1];\nconst row2Ans = [];\nrow2Seq.forEach((dir, i) => {\n  const x = -1.56 + i * 0.52;\n  if (i >= 4) {\n    kit.box(0.34, 0.012, 0.04, { color: '#ef476f', bottomAtZero: true, pos: [x, 0.056, laneZ[1] + 0.21] });\n    const tok = buildCeramicMug(dir, [x, 0.058, laneZ[1]], root);\n    tok.visible = false;\n    row2Ans.push({ tok, baseY: 0.058 });\n  } else {\n    buildCeramicMug(dir, [x, 0.058, laneZ[1]], root);\n  }\n});\n\nconst row3Seq = [false, true, false, true, false, true, false];\nconst row3Ans = [];\nrow3Seq.forEach((isV, i) => {\n  const x = -1.56 + i * 0.52;\n  if (i >= 4) {\n    kit.box(0.34, 0.012, 0.04, { color: '#118ab2', bottomAtZero: true, pos: [x, 0.056, laneZ[2] + 0.21] });\n    const tok = buildDashSquare(isV, [x, 0.058, laneZ[2]], root);\n    tok.visible = false;\n    row3Ans.push({ tok, baseY: 0.058 });\n  } else {\n    buildDashSquare(isV, [x, 0.058, laneZ[2]], root);\n  }\n});\n\nconst loopBracket1 = kit.segment3D([-1.92, 0.07, -0.78], [-0.72, 0.07, -0.78], { radius: 0.015, color: '#06d6a0' });\nconst loopBracket2 = kit.segment3D([-1.74, 0.07, 0.28], [-0.86, 0.07, 0.28], { radius: 0.015, color: '#ef476f' });\nconst loopBracket3 = kit.segment3D([-1.74, 0.07, 1.34], [-0.86, 0.07, 1.34], { radius: 0.015, color: '#118ab2' });\n\nconst lbl1 = kit.label('第1组 AAB：笑、笑、哭', [-1.32, 0.34, laneZ[0] - 0.32], { bg: '#ecfdf5', color: '#065f46', border: '#06d6a0', scale: 0.8 });\nconst lbl2 = kit.label('第2组 AB：右、左、右', [-1.30, 0.34, laneZ[1] - 0.32], { bg: '#fff1f2', color: '#9f1239', border: '#ef476f', scale: 0.8 });\nconst lbl3 = kit.label('第3组 AB：横、竖、横', [-1.30, 0.34, laneZ[2] - 0.32], { bg: '#eff6ff', color: '#1e3a8a', border: '#118ab2', scale: 0.8 });\n\nfunction revealSeq(list, progress) {\n  list.forEach((item, idx) => {\n    const t = kit.clamp((progress - idx * 0.28) / 0.36, 0, 1);\n    item.tok.visible = t > 0.01;\n    if (t > 0.01) {\n      const e = kit.ease(t);\n      item.tok.position.y = kit.lerp(item.baseY + 0.55, item.baseY, e);\n      item.tok.scale.setScalar(kit.lerp(0.35, 1, e));\n    }\n  });\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    loopBracket1.visible = stepIndex >= 0;\n    loopBracket2.visible = stepIndex >= 0;\n    loopBracket3.visible = stepIndex >= 0;\n\n    lbl1.setVisible(stepIndex >= 1);\n    lbl2.setVisible(stepIndex >= 2);\n    lbl3.setVisible(stepIndex >= 3);\n\n    revealSeq(row1Ans, p1);\n    revealSeq(row2Ans, p2);\n    revealSeq(row3Ans, p3);\n  }\n};",
+      "sceneDesignNote": "三排立体展示台分别陈列笑脸哭脸徽章、左右杯柄陶瓷杯、水平与竖直虚线正方形块，并在每排右侧留出三条对应彩色横线，按重复周期依次飞落补全3个后续图形。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "先找每组重复出现的小循环",
+          "narration": "观察这三排漂亮的图形，先圈出每组不断重复出现的小规律，再往后面的横线上续画！",
+          "title": "找出三组图形重复周期"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第1组(AAB)：笑脸、笑脸、哭脸",
+          "narration": "第 1 组是\"笑脸、笑脸、哭脸\"3 个一循环，所以后面横线上接着画：笑脸、笑脸、哭脸！",
+          "title": "第1组续画笑笑哭"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第2组(AB)：柄朝右、柄朝左、柄朝右",
+          "narration": "第 2 组是\"柄朝右、柄朝左\"2 个一循环，所以接着摆出：柄朝右的杯子、柄朝左的杯子、柄朝右的杯子！",
+          "title": "第2组续画杯柄朝向"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第3组(AB)：水平虚线、竖直虚线、水平虚线",
+          "narration": "第 3 组是\"水平虚线、竖直虚线\"2 个一循环，所以接着画出：水平虚线、竖直虚线、水平虚线！",
+          "title": "第3组续画虚线方向"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p095_02",
+      "sceneCode": "const museumBase = kit.box(4.65, 0.035, 3.35, { color: '#f3efe6', edgeColor: '#cbbba0', bottomAtZero: true, pos: [0, 0, 0] });\n\n// 1. Great Wall battlements (back row z = -1.12)\nconst wallGroup = new THREE.Group();\nkit.box(3.76, 0.28, 0.36, { color: '#c2b59b', edgeColor: '#8d7f66', bottomAtZero: true, pos: [0, 0.035, -1.12], parent: wallGroup });\nconst crenelCards = [];\nfor (let i = 0; i < 8; i++) {\n  const x = -1.54 + i * 0.44;\n  const isTall = i % 2 === 0;\n  kit.box(0.38, isTall ? 0.24 : 0.06, 0.22, {\n    color: isTall ? '#ded4be' : '#a89a82',\n    edgeColor: '#7a6c55',\n    bottomAtZero: true,\n    pos: [x, 0.315, -1.12],\n    parent: wallGroup\n  });\n  const c = kit.card(isTall ? 'A' : 'B', {\n    width: 0.28,\n    depth: 0.24,\n    height: 0.03,\n    bg: isTall ? '#fff3b0' : '#dbeafe',\n    color: isTall ? '#9c4221' : '#1e3a8a',\n    border: isTall ? '#f59e0b' : '#3b82f6',\n    pos: [x, 0.62, -1.12]\n  });\n  c.visible = false;\n  crenelCards.push(c);\n}\nroot.add(wallGroup);\n\n// 2. Three-color staircase (middle row z = 0.05)\nconst stairColors = ['#ffd166', '#ef476f', '#06d6a0', '#ffd166', '#ef476f', '#06d6a0'];\nconst stairLetters = ['A', 'B', 'C', 'A', 'B', 'C'];\nconst stairSteps = [];\nconst stairCards = [];\nfor (let s = 0; s < 6; s++) {\n  const x = -1.25 + s * 0.50;\n  const h = 0.12 * (s + 1);\n  const st = kit.box(0.46, h, 0.56, {\n    color: stairColors[s],\n    edgeColor: '#334155',\n    bottomAtZero: true,\n    pos: [x, 0.035, 0.05]\n  });\n  stairSteps.push({ x, h, mesh: st });\n  const sc = kit.card(stairLetters[s], {\n    width: 0.28,\n    depth: 0.24,\n    height: 0.03,\n    bg: '#ffffff',\n    color: '#1e293b',\n    border: stairColors[s],\n    pos: [x, 0.04, 0.50]\n  });\n  sc.visible = false;\n  stairCards.push(sc);\n}\nconst hoppingChick = kit.prop('chick', { scale: 0.45, pos: [-1.25, 0.155, 0.05], rotation: [0, Math.PI * 0.5, 0] });\n\n// 3. Ethnic textile sash (front row z = 1.18)\nconst sashBase = kit.box(3.84, 0.05, 0.58, { color: '#2b2d42', edgeColor: '#1a1b2e', bottomAtZero: true, pos: [0, 0.035, 1.18] });\nkit.box(3.84, 0.02, 0.05, { color: '#ffb703', bottomAtZero: true, pos: [0, 0.085, 0.94] });\nkit.box(3.84, 0.02, 0.05, { color: '#ffb703', bottomAtZero: true, pos: [0, 0.085, 1.42] });\n\nconst motifFrames = [];\nfor (let m = 0; m < 4; m++) {\n  const cx = -1.35 + m * 0.90;\n  kit.box(0.24, 0.03, 0.24, { color: '#ef476f', edgeColor: '#ffd166', bottomAtZero: true, pos: [cx, 0.085, 1.18], rotation: [0, kit.deg(45), 0] });\n  kit.cylinder(0.06, 0.06, 0.045, { color: '#ffd166', bottomAtZero: true, pos: [cx, 0.085, 1.18] });\n  kit.sphere(0.048, { color: '#06d6a0', bottomAtZero: true, pos: [cx - 0.24, 0.085, 1.18] });\n  kit.sphere(0.048, { color: '#06d6a0', bottomAtZero: true, pos: [cx + 0.24, 0.085, 1.18] });\n\n  const f1 = kit.segment3D([cx - 0.38, 0.12, 0.98], [cx + 0.38, 0.12, 0.98], { radius: 0.012, color: '#ffd166' });\n  const f2 = kit.segment3D([cx + 0.38, 0.12, 0.98], [cx + 0.38, 0.12, 1.38], { radius: 0.012, color: '#ffd166' });\n  const f3 = kit.segment3D([cx + 0.38, 0.12, 1.38], [cx - 0.38, 0.12, 1.38], { radius: 0.012, color: '#ffd166' });\n  const f4 = kit.segment3D([cx - 0.38, 0.12, 1.38], [cx - 0.38, 0.12, 0.98], { radius: 0.012, color: '#ffd166' });\n  const segs = [f1, f2, f3, f4];\n  segs.forEach((sg) => { sg.visible = false; });\n  motifFrames.push(segs);\n}\n\nconst lblWall = kit.label('城垛规律：A B A B …', [-1.55, 0.85, -1.12], { bg: '#fffbeb', color: '#92400e', border: '#f59e0b', scale: 0.82 });\nconst lblStair = kit.label('台阶规律：黄 红 绿 (A B C)', [1.45, 0.95, 0.05], { bg: '#ecfdf5', color: '#065f46', border: '#06d6a0', scale: 0.82 });\nconst lblSash = kit.label('花纹规律：固定单元循环重复', [0, 0.38, 1.56], { bg: '#eef2ff', color: '#1e1b4b', border: '#4f46e5', scale: 0.85 });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    lblWall.setVisible(stepIndex >= 1);\n    lblStair.setVisible(stepIndex >= 2);\n    lblSash.setVisible(stepIndex >= 3);\n\n    crenelCards.forEach((c, idx) => {\n      const show = stepIndex > 1 || (stepIndex === 1 && p1 > idx / 8.5);\n      c.visible = show;\n      if (show) {\n        c.position.y = 0.62 + Math.sin(elapsedSec * 3 + idx * 0.6) * 0.03;\n        c.setHighlight(stepIndex === 1 && Math.floor(p1 * 8) === idx);\n      }\n    });\n\n    stairCards.forEach((sc, idx) => {\n      const show = stepIndex > 2 || (stepIndex === 2 && p2 > idx / 6.2);\n      sc.visible = show;\n      if (show) {\n        sc.setHighlight(stepIndex === 2 && Math.floor(p2 * 6) === idx);\n      }\n    });\n\n    if (stepIndex === 2) {\n      const fIdx = kit.clamp(p2 * 5, 0, 5);\n      const i0 = Math.floor(fIdx);\n      const i1 = Math.min(5, i0 + 1);\n      const frac = fIdx - i0;\n      const cx = kit.lerp(stairSteps[i0].x, stairSteps[i1].x, frac);\n      const baseH = kit.lerp(stairSteps[i0].h, stairSteps[i1].h, frac);\n      const arc = Math.sin(frac * Math.PI) * 0.22;\n      hoppingChick.position.set(cx, 0.035 + baseH + arc, 0.05);\n    } else if (stepIndex > 2) {\n      hoppingChick.position.set(stairSteps[5].x, 0.035 + stairSteps[5].h, 0.05);\n    } else {\n      hoppingChick.position.set(stairSteps[0].x, 0.035 + stairSteps[0].h, 0.05);\n    }\n\n    motifFrames.forEach((segs, mIdx) => {\n      const show = stepIndex > 3 || (stepIndex === 3 && p3 > mIdx / 4.3);\n      segs.forEach((sg) => { sg.visible = show; });\n    });\n  }\n};",
+      "sceneDesignNote": "在规律博物馆展台上并置长城起伏城垛、黄红绿六级彩色台阶与小鸡跳步动画、民族织锦重复菱形花纹带，分别配以字母牌与边框高亮直观表征 ABAB、ABCABC 与固定单元循环规律。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "仔细观察三幅图中的重复单元",
+          "narration": "欢迎来到生活中的规律小展馆！这里有长城城垛、彩色楼梯和民族花纹三件展品，找找它们藏着什么重复规律？",
+          "title": "观察三件展品的排列规律"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "城垛：A B A B …（凹凸重复）",
+          "narration": "先看长城城垛：高垛、低垛、高垛、低垛一高一低间隔排列，我们可以用字母 A B A B 来表示这种交替规律！",
+          "title": "用ABAB表示长城城垛"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "台阶：黄 红 绿｜黄 红 绿（A B C 循环）",
+          "narration": "小鸡沿楼梯往上跳，台阶颜色是黄、红、绿、黄、红、绿 3 色一组重复，可以用 A B C、A B C 来表示循环规律！",
+          "title": "用ABC表示彩色楼梯台阶"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "花纹：按固定单元循环重复",
+          "narration": "俯看民族服饰织锦花纹，每个菱形小花纹都是一个固定单元，按固定单元循环重复，用字母、图形或数字都能清楚表示规律！",
+          "title": "框出民族服饰重复花纹"
+        }
+      ]
+    }
+  ]
+}

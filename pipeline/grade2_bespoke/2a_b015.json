@@ -1,0 +1,195 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "52 - 35 = 17",
+        "52 = 40 + 12",
+        "12 - 5 = 7，40 - 30 = 10，10 + 7 = 17"
+      ],
+      "fullAnswerText": "52 减 35 等于 17。先看个位，2 减 5 不够减，从十位借 1 个十当 10 个一，十位剩下 4 个十（40），个位变成 10 + 2 = 12 个一；再用个位 12 - 5 = 7，十位 40 - 30 = 10，最后把 10 + 7 = 17 合起来，所以 52 - 35 = 17。",
+      "id": "bsdb_2a_p007_02",
+      "sceneCode": "// 森林水果计数器柜台：52 - 35 = 17（退位借十演示）\nconst deskMat = kit.box(4.8, 0.08, 3.4, { color: '#f3e7d3', edgeColor: '#d9c2a3', bottomAtZero: true, pos: [0, 0, 0] });\nconst leftTray = kit.box(2.0, 0.07, 2.2, { color: '#e9f5db', edgeColor: '#b5c99a', bottomAtZero: true, pos: [-1.15, 0.08, 0.05] });\nconst rightCrate = kit.box(1.55, 0.09, 2.1, { color: '#fde2e4', edgeColor: '#e5989b', bottomAtZero: true, pos: [1.52, 0.08, 0.05] });\nconst centerPlate = kit.box(1.45, 0.07, 1.15, { color: '#fff1cc', edgeColor: '#f4a261', bottomAtZero: true, pos: [0.05, 0.08, 0.85] });\n\n// 右侧“减掉 35”竹筐围栏\nconst crateWalls = [\n  kit.box(1.55, 0.24, 0.06, { color: '#d4a373', bottomAtZero: true, pos: [1.52, 0.17, -0.97] }),\n  kit.box(1.55, 0.24, 0.06, { color: '#d4a373', bottomAtZero: true, pos: [1.52, 0.17, 1.07] }),\n  kit.box(0.06, 0.24, 2.1, { color: '#d4a373', bottomAtZero: true, pos: [2.27, 0.17, 0.05] })\n];\n\nconst abacusRig = kit.abacus(5, 2, { scale: 0.72, pos: [-1.55, 0.16, -1.25] });\nconst helperMonkey = kit.prop('monkey', { scale: 0.72, pos: [1.65, 0.08, -1.32], rotation: [0, kit.deg(-25), 0] });\n\nconst titleSign = kit.card('52 - 35 = ?', { width: 1.9, depth: 0.56, height: 0.06, bg: '#fffdf7', color: '#2b2d42', border: '#e76f51', pos: [0, 0.16, -1.42] });\nconst trayTag = kit.label('被减数 52', [-1.15, 0.36, -1.18], { bg: '#d8f3dc', color: '#1b4332', border: '#74c69d', scale: 0.68 });\nconst borrowNote = kit.label('借1当10：10+2=12', [-0.35, 0.78, 0.15], { bg: '#fff3bf', color: '#7f4f24', border: '#f4a261', scale: 0.65 });\nconst crateTag = kit.label('减掉 35', [1.52, 0.54, -1.14], { bg: '#ffd6e0', color: '#800f2f', border: '#ff758f', scale: 0.68 });\nconst resultBadge = kit.label('余下 10 + 7 = 17', [0.05, 0.68, 1.48], { bg: '#ffe66d', color: '#3d2c1e', border: '#e76f51', scale: 0.75 });\n\n// 5捆十位 + 2个初始苹果 + 10个借位拆分苹果\nconst tenBundles = [];\nconst bundleBase = [];\nfor (let i = 0; i < 5; i++) {\n  const bx = -1.78 + (i % 2) * 0.42;\n  const bz = -0.68 + Math.floor(i / 2) * 0.46;\n  const bPos = [bx, 0.15, bz];\n  bundleBase.push(bPos);\n  tenBundles.push(kit.prop('ten_bundle', { color: '#e9c46a', scale: 0.82, pos: bPos }));\n}\n\nconst initApples = [];\nconst initAppleBase = [[-0.65, 0.22, -0.58], [-0.42, 0.22, -0.58]];\nfor (let i = 0; i < 2; i++) {\n  initApples.push(kit.prop('apple', { color: '#e63946', scale: 0.62, pos: initAppleBase[i] }));\n}\n\nconst splitOrigin = [-0.52, 0.24, 0.22];\nconst splitApples = [];\nconst splitTarget = [];\nfor (let k = 0; k < 10; k++) {\n  const col = k % 5;\n  const row = Math.floor(k / 5);\n  const p = [-0.88 + col * 0.21, 0.22, 0.08 + row * 0.24];\n  splitTarget.push(p);\n  const ap = kit.prop('apple', { color: '#ff4d6d', scale: 0.58, pos: splitOrigin });\n  kit.setOpacity(ap, 0);\n  ap.visible = false;\n  splitApples.push(ap);\n}\n\nconst dropBundleTargets = [\n  [1.18, 0.22, -0.58],\n  [1.62, 0.22, -0.58],\n  [1.40, 0.22, -0.18]\n];\nconst dropAppleTargets = [\n  [1.15, 0.22, 0.28],\n  [1.42, 0.22, 0.28],\n  [1.69, 0.22, 0.28],\n  [1.28, 0.22, 0.62],\n  [1.56, 0.22, 0.62]\n];\nconst finalTenSlot = [-0.36, 0.22, 0.85];\nconst finalOneSlots = [];\nfor (let k = 0; k < 7; k++) {\n  finalOneSlots.push([-0.02 + (k % 4) * 0.19, 0.22, 0.72 + Math.floor(k / 4) * 0.24]);\n}\n\nfunction stepFactor(si, sp, targetStep, s0, s1) {\n  if (si > targetStep) return 1;\n  if (si < targetStep) return 0;\n  return kit.ease(kit.window(sp, s0, s1));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    const fIntro = stepFactor(si, sp, 0, 0.05, 0.90);\n    const fBorrowMove = stepFactor(si, sp, 1, 0.06, 0.52);\n    const fBorrowSplit = stepFactor(si, sp, 1, 0.46, 0.94);\n    const fSubAll = stepFactor(si, sp, 2, 0.06, 0.94);\n    const fGather = stepFactor(si, sp, 3, 0.06, 0.92);\n\n    // 算盘珠数平滑递进（单步变化不超过1）\n    if (si === 0) {\n      abacusRig.setCounts(5, 2);\n    } else if (si === 1) {\n      abacusRig.setCounts(fBorrowMove > 0.5 ? 4 : 5, 2);\n    } else if (si === 2) {\n      const tStep = Math.round(kit.lerp(4, 1, fSubAll));\n      const oStep = Math.round(kit.lerp(2, 7, fSubAll));\n      abacusRig.setCounts(tStep, oStep);\n    } else {\n      abacusRig.setCounts(1, 7);\n    }\n\n    // 4号捆：先入场，再移到分拆点并渐隐化作10个苹果\n    const b4Start = [bundleBase[4][0], bundleBase[4][1] + (1 - fIntro) * 0.16, bundleBase[4][2]];\n    kit.lerpVec(tenBundles[4], b4Start, splitOrigin, fBorrowMove);\n    tenBundles[4].position.y += Math.sin(fBorrowMove * Math.PI) * 0.34;\n    const b4Op = 1 - fBorrowSplit;\n    kit.setOpacity(tenBundles[4], b4Op);\n    tenBundles[4].visible = b4Op > 0.02;\n\n    // 10个拆出苹果的位置与显隐：前3个在Step2飞向减掉区，后7个在Step3飞向结果托盘\n    for (let k = 0; k < 10; k++) {\n      const ap = splitApples[k];\n      const appear = stepFactor(si, sp, 1, 0.44 + k * 0.03, 0.70 + k * 0.03);\n      kit.setOpacity(ap, appear);\n      ap.visible = appear > 0.02;\n\n      const spreadP = stepFactor(si, sp, 1, 0.46 + k * 0.025, 0.74 + k * 0.025);\n      kit.lerpVec(ap, splitOrigin, splitTarget[k], spreadP);\n      ap.position.y += Math.sin(spreadP * Math.PI) * 0.24;\n\n      if (k < 3) {\n        const subK = stepFactor(si, sp, 2, 0.24 + (k + 2) * 0.07, 0.62 + (k + 2) * 0.07);\n        if (subK > 0) {\n          kit.lerpVec(ap, splitTarget[k], dropAppleTargets[k + 2], subK);\n          ap.position.y += Math.sin(subK * Math.PI) * 0.38;\n        }\n      } else {\n        const gK = stepFactor(si, sp, 3, 0.12 + (k - 3) * 0.05, 0.56 + (k - 3) * 0.05);\n        if (gK > 0) {\n          kit.lerpVec(ap, splitTarget[k], finalOneSlots[k - 3], gK);\n          ap.position.y += Math.sin(gK * Math.PI) * 0.28;\n        }\n      }\n    }\n\n    // 2个初始苹果在Step2飞进右侧减掉筐\n    for (let i = 0; i < 2; i++) {\n      const st = [initAppleBase[i][0], initAppleBase[i][1] + (1 - fIntro) * 0.16, initAppleBase[i][2]];\n      const subI = stepFactor(si, sp, 2, 0.18 + i * 0.08, 0.58 + i * 0.08);\n      kit.lerpVec(initApples[i], st, dropAppleTargets[i], subI);\n      initApples[i].position.y += Math.sin(subI * Math.PI) * 0.40;\n    }\n\n    // 1, 2, 3号捆在Step2飞进减掉筐；0号捆在Step3移向成果盘\n    for (let b = 1; b <= 3; b++) {\n      const st = [bundleBase[b][0], bundleBase[b][1] + (1 - fIntro) * 0.16, bundleBase[b][2]];\n      const subB = stepFactor(si, sp, 2, 0.05 + (b - 1) * 0.09, 0.50 + (b - 1) * 0.09);\n      kit.lerpVec(tenBundles[b], st, dropBundleTargets[b - 1], subB);\n      tenBundles[b].position.y += Math.sin(subB * Math.PI) * 0.42;\n    }\n\n    const b0Start = [bundleBase[0][0], bundleBase[0][1] + (1 - fIntro) * 0.16, bundleBase[0][2]];\n    kit.lerpVec(tenBundles[0], b0Start, finalTenSlot, fGather);\n    tenBundles[0].position.y += Math.sin(fGather * Math.PI) * 0.30;\n\n    borrowNote.setVisible(si === 1 || si === 2);\n    resultBadge.setVisible(si === 3 && fGather > 0.35);\n\n    if (si === 0) {\n      titleSign.setText('52 - 35 = ?');\n      titleSign.setHighlight(false);\n    } else if (si === 1) {\n      titleSign.setText('52 = 40 + 12');\n      titleSign.setHighlight(false);\n    } else if (si === 2) {\n      titleSign.setText('12-5=7  40-30=10');\n      titleSign.setHighlight(false);\n    } else {\n      titleSign.setText('52 - 35 = 17');\n      titleSign.setHighlight(fGather > 0.5);\n    }\n  }\n};",
+      "sceneDesignNote": "在森林水果计数器柜台上用5捆十位小棒和2个红苹果摆出52，演示个位不够减时将1捆平稳移至个位盘拆成10个苹果凑成12，再错峰将3捆与5个苹果抛物线移入右侧减掉竹筐，最后将剩余1捆7个汇入成果盘得出17。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "52 - 35 = ?",
+          "narration": "在森林柜台左边摆出5捆十位小棒和2个红苹果，算盘亮出52，先认清被减数有5个十和2个一。",
+          "title": "摆出被减数52"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "52 = 40 + 12",
+          "narration": "个位2减5不够减，从十位平稳移出1捆小棒化作10个苹果，个位变成12，十位剩下4个十。",
+          "title": "十位借一当十"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "12 - 5 = 7，40 - 30 = 10",
+          "narration": "错峰拿走3捆十位和5个红苹果，划着柔顺弧线放进右侧减掉筐，左边还剩1捆和7个苹果。",
+          "title": "拿走35看余数"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "10 + 7 = 17，52 - 35 = 17",
+          "narration": "剩下的1捆十位和7个苹果缓缓聚到前方成果托盘，合起来一共是17，得出52减35等于17。",
+          "title": "合起余数得17"
+        }
+      ],
+      "summaryText": "52 - 35 = 17"
+    },
+    {
+      "equationLines": [
+        "42 - 6 = 36",
+        "50 - 28 = 22",
+        "72 - 37 = 35"
+      ],
+      "fullAnswerText": "三道减法题用小棒退位拆捆计算的结果分别是：42 - 6 = 36（把 42 分成 30 和 12，12 - 6 = 6，30 + 6 = 36）；50 - 28 = 22（把 50 分成 40 和 10，10 - 8 = 2，40 - 20 = 20，20 + 2 = 22）；72 - 37 = 35（把 72 分成 60 和 12，12 - 7 = 5，60 - 30 = 30，30 + 5 = 35）。",
+      "id": "bsdb_2a_p007_03",
+      "sceneCode": "// 三道手工木桌小棒算式台：42-6=36，50-28=22，72-37=35\nconst craftSpecs = [\n  { name: '42 - 6', ans: '42 - 6 = 36', x: -1.62, initTens: 4, initOnes: 2, takeTens: 0, takeOnes: 6, matColor: '#e8f5e9', border: '#66bb6a', pet: 'chick', petColor: '#ffd166' },\n  { name: '50 - 28', ans: '50 - 28 = 22', x: 0.0, initTens: 5, initOnes: 0, takeTens: 2, takeOnes: 8, matColor: '#e3f2fd', border: '#42a5f5', pet: 'frog', petColor: '#74c69d' },\n  { name: '72 - 37', ans: '72 - 37 = 35', x: 1.62, initTens: 7, initOnes: 2, takeTens: 3, takeOnes: 7, matColor: '#fff3e0', border: '#ffa726', pet: 'bunny', petColor: '#f4acb7' }\n];\n\nconst lanes = craftSpecs.map((cfg) => {\n  const mat = kit.box(1.44, 0.06, 2.35, { color: cfg.matColor, edgeColor: cfg.border, bottomAtZero: true, pos: [cfg.x, 0, -0.18] });\n  const pet = kit.prop(cfg.pet, { color: cfg.petColor, scale: 0.62, pos: [cfg.x, 0.06, -1.52] });\n  const cupBase = kit.cylinder(0.32, 0.25, 0.14, { color: '#d4a373', edgeColor: '#bc8a5f', bottomAtZero: true, pos: [cfg.x, 0.06, 0.70] });\n  const plaque = kit.card(cfg.name + ' = ?', { width: 1.32, depth: 0.44, height: 0.05, bg: '#ffffff', color: '#264653', border: cfg.border, pos: [cfg.x, 0.08, 1.36] });\n\n  // 十位捆：最后一捆留作拆捆\n  const bundles = [];\n  const bundleHome = [];\n  for (let i = 0; i < cfg.initTens; i++) {\n    const col = i % 4;\n    const row = Math.floor(i / 4);\n    const p = [cfg.x - 0.42 + col * 0.27, 0.13, -0.95 + row * 0.34];\n    bundleHome.push(p);\n    bundles.push(kit.prop('ten_bundle', { color: '#f4a261', scale: 0.68, pos: p }));\n  }\n\n  // 已有单根小棒\n  const sticks = [];\n  const stickHome = [];\n  const stickEnd = [];\n  for (let j = 0; j < cfg.initOnes; j++) {\n    const p = [cfg.x - 0.44 + j * 0.08, 0.10, -0.22];\n    stickHome.push(p);\n    sticks.push(kit.prop('stick', { color: '#2a9d8f', scale: 0.65, pos: p }));\n  }\n\n  // 拆出的10根小棒\n  const untiePivot = [cfg.x + 0.15, 0.15, -0.22];\n  const unbundled = [];\n  const unbundledHome = [];\n  for (let k = 0; k < 10; k++) {\n    const row = Math.floor(k / 5);\n    const col = k % 5;\n    const target = [cfg.x - 0.24 + col * 0.11, 0.10, -0.24 + row * 0.22];\n    unbundledHome.push(target);\n    const st = kit.prop('stick', { color: '#e76f51', scale: 0.65, pos: untiePivot });\n    kit.setOpacity(st, 0);\n    st.visible = false;\n    unbundled.push(st);\n  }\n\n  // 所有单根合集，先算保留，再算去竹碗\n  const totalOnes = cfg.initOnes + 10;\n  const keepCount = totalOnes - cfg.takeOnes;\n  const remainTenCount = (cfg.initTens - 1) - cfg.takeTens;\n\n  const cupSpots = [];\n  for (let d = 0; d < 12; d++) {\n    const a = d * 0.55;\n    const r = 0.08 + (d % 3) * 0.05;\n    cupSpots.push([cfg.x + Math.cos(a) * r, 0.20 + (d % 2) * 0.03, 0.70 + Math.sin(a) * r]);\n  }\n\n  const finalTenSpots = [];\n  for (let t = 0; t < remainTenCount; t++) {\n    finalTenSpots.push([cfg.x - 0.34 + t * 0.26, 0.14, -0.58]);\n  }\n  const finalOneSpots = [];\n  for (let s = 0; s < keepCount; s++) {\n    finalOneSpots.push([cfg.x - 0.36 + (s % 6) * 0.12, 0.11, -0.10 + Math.floor(s / 6) * 0.22]);\n  }\n\n  return {\n    cfg,\n    plaque,\n    bundles,\n    bundleHome,\n    sticks,\n    stickHome,\n    unbundled,\n    unbundledHome,\n    untiePivot,\n    cupSpots,\n    finalTenSpots,\n    finalOneSpots,\n    keepCount,\n    remainTenCount\n  };\n});\n\nfunction laneProgress(si, sp, stepAt, start, end) {\n  if (si > stepAt) return 1;\n  if (si < stepAt) return 0;\n  return kit.ease(kit.window(sp, start, end));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    const pIntro = laneProgress(si, sp, 0, 0.05, 0.88);\n\n    lanes.forEach((ln, idx) => {\n      const cfg = ln.cfg;\n      const lastB = ln.bundles.length - 1;\n\n      // Step 1: 拆捆移到拆分点并化作10根\n      const pPull = laneProgress(si, sp, 1, 0.06 + idx * 0.06, 0.52 + idx * 0.06);\n      const pMelt = laneProgress(si, sp, 1, 0.44 + idx * 0.06, 0.84 + idx * 0.06);\n\n      const lastStart = [ln.bundleHome[lastB][0], ln.bundleHome[lastB][1] + (1 - pIntro) * 0.16, ln.bundleHome[lastB][2]];\n      kit.lerpVec(ln.bundles[lastB], lastStart, ln.untiePivot, pPull);\n      ln.bundles[lastB].position.y += Math.sin(pPull * Math.PI) * 0.26;\n      const bOpacity = 1 - pMelt;\n      kit.setOpacity(ln.bundles[lastB], bOpacity);\n      ln.bundles[lastB].visible = bOpacity > 0.02;\n\n      // 拆出的10根小棒（索引在整体单根数组中从 initOnes 开始）\n      const allSticks = ln.sticks.concat(ln.unbundled);\n      const allHome = ln.stickHome.concat(ln.unbundledHome);\n\n      for (let m = 0; m < ln.unbundled.length; m++) {\n        const st = ln.unbundled[m];\n        const fade = laneProgress(si, sp, 1, 0.42 + idx * 0.06, 0.72 + idx * 0.06);\n        kit.setOpacity(st, fade);\n        st.visible = fade > 0.02;\n      }\n\n      // 其余十位捆：前 takeTens 个飞向竹碗，其余在 Step 3 归整\n      for (let b = 0; b < lastB; b++) {\n        const stB = [ln.bundleHome[b][0], ln.bundleHome[b][1] + (1 - pIntro) * 0.16, ln.bundleHome[b][2]];\n        if (b < cfg.takeTens) {\n          const pDropB = laneProgress(si, sp, 2, 0.06 + b * 0.08, 0.52 + b * 0.08);\n          kit.lerpVec(ln.bundles[b], stB, ln.cupSpots[b], pDropB);\n          ln.bundles[b].position.y += Math.sin(pDropB * Math.PI) * 0.36;\n        } else {\n          const remIdx = b - cfg.takeTens;\n          const pTidyB = laneProgress(si, sp, 3, 0.08 + remIdx * 0.06, 0.72 + remIdx * 0.06);\n          kit.lerpVec(ln.bundles[b], stB, ln.finalTenSpots[remIdx], pTidyB);\n          ln.bundles[b].position.y += Math.sin(pTidyB * Math.PI) * 0.16;\n        }\n      }\n\n      // 单根小棒：先归整或散开到 home，Step 2 拿走后 takeOnes 根，Step 3 归整剩下 keepCount 根\n      for (let s = 0; s < allSticks.length; s++) {\n        const st = allSticks[s];\n        const isUnbundled = s >= cfg.initOnes;\n        let curBase = allHome[s];\n\n        if (!isUnbundled) {\n          curBase = [allHome[s][0], allHome[s][1] + (1 - pIntro) * 0.14, allHome[s][2]];\n          st.position.set(curBase[0], curBase[1], curBase[2]);\n        } else {\n          const pFan = laneProgress(si, sp, 1, 0.46 + (s - cfg.initOnes) * 0.025, 0.78 + (s - cfg.initOnes) * 0.025);\n          kit.lerpVec(st, ln.untiePivot, allHome[s], pFan);\n          st.position.y += Math.sin(pFan * Math.PI) * 0.18;\n        }\n\n        if (s >= ln.keepCount) {\n          const dropIdx = s - ln.keepCount;\n          const pDropS = laneProgress(si, sp, 2, 0.16 + dropIdx * 0.055, 0.58 + dropIdx * 0.055);\n          if (pDropS > 0) {\n            kit.lerpVec(st, curBase, ln.cupSpots[(cfg.takeTens + dropIdx) % ln.cupSpots.length], pDropS);\n            st.position.y += Math.sin(pDropS * Math.PI) * 0.34;\n          }\n        } else {\n          const pTidyS = laneProgress(si, sp, 3, 0.14 + s * 0.04, 0.68 + s * 0.04);\n          if (pTidyS > 0) {\n            kit.lerpVec(st, curBase, ln.finalOneSpots[s], pTidyS);\n            st.position.y += Math.sin(pTidyS * Math.PI) * 0.14;\n          }\n        }\n      }\n\n      if (si === 0) {\n        ln.plaque.setText(cfg.name + ' = ?');\n        ln.plaque.setHighlight(false);\n      } else if (si === 1) {\n        ln.plaque.setText('借1捆变10根');\n        ln.plaque.setHighlight(false);\n      } else if (si === 2) {\n        ln.plaque.setText('拿走减数部分');\n        ln.plaque.setHighlight(false);\n      } else {\n        const done = laneProgress(si, sp, 3, 0.50, 0.90) > 0.5;\n        ln.plaque.setText(cfg.ans);\n        ln.plaque.setHighlight(done);\n      }\n    });\n  }\n};",
+      "sceneDesignNote": "打造三道彩色毛毡手工算式台（小鸡42-6、青蛙50-28、小兔72-37），每台配有十位捆、单根小棒与竹编收纳碗。演示各自拆1捆化10根、错峰弧线拿走减数放入竹碗、余下小棒齐整聚拢报数的全过程。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "42 - 6 = ?；50 - 28 = ?；72 - 37 = ?",
+          "narration": "三张彩色毛毡桌依次摆好42、50、72对应的小棒，小鸡、青蛙和小兔各自就位准备计算。",
+          "title": "摆出三组小棒"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "42=30+12；50=40+10；72=60+12",
+          "narration": "三道题个位都不够减，各自平稳移出1捆十位小棒解开变成10根单根小棒。",
+          "title": "个位不够各拆一捆"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "12-6=6；40-20=20,10-8=2；60-30=30,12-7=5",
+          "narration": "把要减去的捆数和单根小棒错峰划出抛物线，慢动作收进前方的竹编小碗里。",
+          "title": "拿走减数放入竹碗"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "42 - 6 = 36；50 - 28 = 22；72 - 37 = 35",
+          "narration": "剩下的小棒向垫子中间靠拢排齐，分别数出36、22和35，三块木牌一起亮出精确结果。",
+          "title": "点数余下得答案"
+        }
+      ],
+      "summaryText": "42 - 6 = 36；50 - 28 = 22；72 - 37 = 35"
+    },
+    {
+      "equationLines": [
+        "23 - 5 = 18",
+        "31 - 6 = 25"
+      ],
+      "fullAnswerText": "在数轴上往左一格一格跳着减：第一道从 23 开始往左连续跳 5 格，经过 22、21、20、19 落在 18，所以 23 - 5 = 18；第二道从 31 开始往左连续跳 6 格，经过 30、29、28、27、26 落在 25，所以 31 - 6 = 25。",
+      "id": "bsdb_2a_p007_04",
+      "sceneCode": "// 双层森林木桩数轴桥：23 - 5 = 18（刻度15..26）与 31 - 6 = 25（刻度23..33）\nconst meadowBed = kit.box(4.85, 0.08, 3.35, { color: '#edf6f9', edgeColor: '#a8dadc', bottomAtZero: true, pos: [0, 0, 0] });\n\nfunction buildBridge(startTick, endTick, zRow, railColor, pillColor) {\n  const count = endTick - startTick + 1;\n  const span = 4.10;\n  const stepX = span / (count - 1);\n  const rail = kit.box(span + 0.36, 0.08, 0.34, { color: railColor, edgeColor: '#8d99ae', bottomAtZero: true, pos: [0, 0.08, zRow] });\n  const pegs = [];\n  const tickLabels = [];\n  const xMap = {};\n\n  for (let i = 0; i < count; i++) {\n    const val = startTick + i;\n    const tx = -span * 0.5 + i * stepX;\n    xMap[val] = tx;\n    const peg = kit.cylinder(0.11, 0.13, 0.14, { color: pillColor, edgeColor: '#588157', bottomAtZero: true, pos: [tx, 0.16, zRow] });\n    pegs.push(peg);\n    const lbl = kit.label(String(val), [tx, 0.24, zRow + 0.32], {\n      bg: '#ffffff',\n      color: '#1d3557',\n      border: '#a8dadc',\n      scale: 0.44\n    });\n    tickLabels.push({ val, lbl, peg });\n  }\n  return { startTick, endTick, zRow, stepX, xMap, pegs, tickLabels };\n}\n\nconst topBridge = buildBridge(15, 26, -0.78, '#d8f3dc', '#95d5b2');\nconst lowBridge = buildBridge(23, 33, 0.72, '#ffe5d9', '#ffcdb2');\n\nconst frogActor = kit.prop('frog', { color: '#52b788', scale: 0.68, pos: [topBridge.xMap[23], 0.30, topBridge.zRow], rotation: [0, kit.deg(-90), 0] });\nconst bunnyActor = kit.prop('bunny', { color: '#f4a261', scale: 0.68, pos: [lowBridge.xMap[31], 0.30, lowBridge.zRow], rotation: [0, kit.deg(-90), 0] });\n\nconst topBanner = kit.card('23 - 5 = ?', { width: 1.75, depth: 0.44, height: 0.05, bg: '#ffffff', color: '#1b4332', border: '#52b788', pos: [-1.25, 0.12, -1.42] });\nconst lowBanner = kit.card('31 - 6 = ?', { width: 1.75, depth: 0.44, height: 0.05, bg: '#ffffff', color: '#7f4f24', border: '#e76f51', pos: [1.25, 0.12, 1.42] });\n\n// 构建每一步跳跃的彩虹弧线轨迹\nfunction makeHopArcs(bridge, startVal, jumps, arcColor) {\n  const arcs = [];\n  for (let j = 0; j < jumps; j++) {\n    const x1 = bridge.xMap[startVal - j];\n    const x2 = bridge.xMap[startVal - j - 1];\n    const pts = [];\n    const segs = 12;\n    for (let s = 0; s <= segs; s++) {\n      const f = s / segs;\n      pts.push([kit.lerp(x1, x2, f), 0.36 + Math.sin(f * Math.PI) * 0.34, bridge.zRow]);\n    }\n    const ln = kit.line(pts, { color: arcColor, opacity: 0 });\n    arcs.push({ ln, pts });\n  }\n  return arcs;\n}\n\nconst topArcs = makeHopArcs(topBridge, 23, 5, '#2d6a4f');\nconst lowArcs = makeHopArcs(lowBridge, 31, 6, '#e76f51');\n\nconst topLandFlag = kit.label('落点 18', [topBridge.xMap[18], 0.86, topBridge.zRow - 0.25], { bg: '#d8f3dc', color: '#1b4332', border: '#2d6a4f', scale: 0.62 });\nconst lowLandFlag = kit.label('落点 25', [lowBridge.xMap[25], 0.86, lowBridge.zRow - 0.25], { bg: '#ffe5d9', color: '#7f4f24', border: '#e76f51', scale: 0.62 });\n\nfunction stageT(si, sp, stepNo, a, b) {\n  if (si > stepNo) return 1;\n  if (si < stepNo) return 0;\n  return kit.ease(kit.window(sp, a, b));\n}\n\nfunction updateHopper(actor, bridge, startVal, jumpCount, progress, arcs) {\n  const total = progress * jumpCount;\n  const idx = Math.min(jumpCount - 1, Math.floor(total));\n  const local = progress >= 1 ? 1 : (total - idx);\n  const fromX = bridge.xMap[startVal - idx];\n  const toX = bridge.xMap[startVal - idx - 1];\n  const curX = progress <= 0 ? bridge.xMap[startVal] : kit.lerp(fromX, toX, local);\n  const arcY = (progress > 0 && progress < 1) ? Math.sin(local * Math.PI) * 0.34 : 0;\n  actor.position.set(curX, 0.30 + arcY, bridge.zRow);\n\n  for (let j = 0; j < arcs.length; j++) {\n    const vis = progress > (j + 0.35) / jumpCount;\n    kit.setOpacity(arcs[j].ln, vis ? 0.92 : 0);\n  }\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    const tIntro = stageT(si, sp, 0, 0.06, 0.86);\n    const tFrog = stageT(si, sp, 1, 0.06, 0.94);\n    const tBunny = stageT(si, sp, 2, 0.06, 0.94);\n    const tVerify = stageT(si, sp, 3, 0.10, 0.85);\n\n    updateHopper(frogActor, topBridge, 23, 5, tFrog, topArcs);\n    if (si === 0) {\n      frogActor.position.y = 0.30 + Math.sin(tIntro * Math.PI) * 0.12;\n    }\n\n    updateHopper(bunnyActor, lowBridge, 31, 6, tBunny, lowArcs);\n    if (si === 0) {\n      bunnyActor.position.y = 0.30 + Math.sin(tIntro * Math.PI) * 0.12;\n    }\n\n    topLandFlag.setVisible(tFrog > 0.92);\n    lowLandFlag.setVisible(tBunny > 0.92);\n\n    if (si === 0) {\n      topBanner.setText('23 - 5 = ?');\n      lowBanner.setText('31 - 6 = ?');\n      topBanner.setHighlight(false);\n      lowBanner.setHighlight(false);\n    } else if (si === 1) {\n      const curTop = Math.round(kit.lerp(23, 18, tFrog));\n      topBanner.setText('23 退5步 → ' + curTop);\n      lowBanner.setText('31 - 6 = ?');\n      topBanner.setHighlight(tFrog > 0.9);\n      lowBanner.setHighlight(false);\n    } else if (si === 2) {\n      const curLow = Math.round(kit.lerp(31, 25, tBunny));\n      topBanner.setText('23 - 5 = 18');\n      lowBanner.setText('31 退6步 → ' + curLow);\n      topBanner.setHighlight(false);\n      lowBanner.setHighlight(tBunny > 0.9);\n    } else {\n      topBanner.setText('23 - 5 = 18');\n      lowBanner.setText('31 - 6 = 25');\n      topBanner.setHighlight(tVerify > 0.3);\n      lowBanner.setHighlight(tVerify > 0.3);\n    }\n  }\n};",
+      "sceneDesignNote": "建起上下两条森林木桩数轴桥（上桥15到26、下桥23到33），分别让小青蛙从23往左连续轻盈跳过5道彩虹弧线停在18，小兔子从31往左跳过6道弧线停在25，清晰直观展现退格画线减法。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "23 - 5 = ?；31 - 6 = ?",
+          "narration": "上下两条数轴桥分别标出15到26与23到33的刻度木桩，小青蛙站在23上，小兔子站在31上。",
+          "title": "认识两条数轴起点"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "23 - 5 = 18",
+          "narration": "小青蛙从23出发，一格一格画出5道绿色小弧线往左慢跳，经过22、21、20、19稳稳落在18。",
+          "title": "青蛙左跳五格到18"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "31 - 6 = 25",
+          "narration": "小兔子从31出发，画着6道橙色小弧线往左慢跳，经过30、29、28、27、26稳稳落在25。",
+          "title": "小兔左跳六格到25"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "23 - 5 = 18；31 - 6 = 25",
+          "narration": "俯瞰两条数轴桥上的连续跳步轨迹与落点牌，核对得出23减5等于18、31减6等于25。",
+          "title": "核对两条数轴结果"
+        }
+      ],
+      "summaryText": "23 - 5 = 18；31 - 6 = 25"
+    },
+    {
+      "equationLines": [
+        "82 - 4 = 78",
+        "14 + 15 = 29",
+        "47 - 8 = 39",
+        "93 - 76 = 17",
+        "15 + 58 = 73"
+      ],
+      "fullAnswerText": "逐一计算并匹配对应的小汽车：小鸭 82 - 4 = 78（乘 78 号车）；小鹿 14 + 15 = 29（乘 29 号车）；小兔 47 - 8 = 39（乘 39 号车）；小狗 93 - 76 = 17（乘 17 号车）；白鹅 15 + 58 = 73（乘 73 号车）。",
+      "id": "bsdb_2a_p007_05",
+      "sceneCode": "// 动物乐园巴士车站：5位动物乘客算式匹配5辆数字小汽车\nconst roadFloor = kit.box(4.9, 0.08, 3.5, { color: '#e5e7eb', edgeColor: '#9ca3af', bottomAtZero: true, pos: [0, 0, 0] });\nconst dockDeck = kit.box(1.35, 0.14, 3.3, { color: '#fef3c7', edgeColor: '#f59e0b', bottomAtZero: true, pos: [-1.72, 0.08, 0] });\n\n// 斑马线装饰\nfor (let z = -1.35; z <= 1.36; z += 0.45) {\n  kit.box(0.55, 0.02, 0.22, { color: '#ffffff', bottomAtZero: true, pos: [-0.25, 0.08, z] });\n}\n\nconst busSpecs = [\n  { num: '73', color: '#f97316', z: -1.32 },\n  { num: '39', color: '#3b82f6', z: -0.66 },\n  { num: '29', color: '#10b981', z: 0.00 },\n  { num: '78', color: '#eab308', z: 0.66 },\n  { num: '17', color: '#ec4899', z: 1.32 }\n];\n\nconst coaches = busSpecs.map((b) => {\n  const coach = kit.pawn(b.num, { kind: 'car', color: b.color, scale: 0.92, pos: [1.38, 0.08, b.z], rotation: [0, kit.deg(180), 0] });\n  const bayTag = kit.label(b.num + '号车', [1.98, 0.44, b.z], { bg: '#ffffff', color: '#1f2937', border: b.color, scale: 0.56 });\n  return { coach, bayTag, basePos: [1.38, 0.08, b.z], b };\n});\n\nconst passengerSpecs = [\n  { who: '小鸭', eq: '82 - 4', val: '78', targetBay: 3, z: -1.32, mode: 'prop', propKind: 'duck', col: '#facc15' },\n  { who: '小鹿', eq: '14 + 15', val: '29', targetBay: 2, z: -0.66, mode: 'pawn', propKind: 'animal', col: '#d97706' },\n  { who: '小兔', eq: '47 - 8', val: '39', targetBay: 1, z: 0.00, mode: 'prop', propKind: 'bunny', col: '#f9a8d4' },\n  { who: '小狗', eq: '93 - 76', val: '17', targetBay: 4, z: 0.66, mode: 'pawn', propKind: 'animal', col: '#a16207' },\n  { who: '白鹅', eq: '15 + 58', val: '73', targetBay: 0, z: 1.32, mode: 'prop', propKind: 'bird', col: '#f8fafc' }\n];\n\nconst passengers = passengerSpecs.map((p, idx) => {\n  const startPos = [-1.62, 0.22, p.z];\n  const actor = p.mode === 'prop'\n    ? kit.prop(p.propKind, { color: p.col, scale: 0.58, pos: startPos, rotation: [0, kit.deg(90), 0] })\n    : kit.pawn(p.who, { kind: 'animal', color: p.col, scale: 0.72, pos: startPos });\n\n  const sign = kit.card(p.who + ' ' + p.eq, {\n    width: 1.05,\n    depth: 0.34,\n    height: 0.04,\n    bg: '#ffffff',\n    color: '#1e293b',\n    border: busSpecs[p.targetBay].color,\n    pos: [-2.05, 0.26, p.z]\n  });\n\n  const doorPos = [0.76, 0.08, busSpecs[p.targetBay].z];\n  const guideLine = kit.line([startPos, [0, 0.25, p.z], startPos], {\n    color: busSpecs[p.targetBay].color,\n    dashed: false,\n    opacity: 0\n  });\n\n  return { p, actor, sign, guideLine, startPos, doorPos };\n});\n\nfunction phaseEval(si, sp, stepNo, wStart, wEnd) {\n  if (si > stepNo) return 1;\n  if (si < stepNo) return 0;\n  return kit.ease(kit.window(sp, wStart, wEnd));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    const fIntro = phaseEval(si, sp, 0, 0.05, 0.88);\n    const fDrive = phaseEval(si, sp, 3, 0.08, 0.90);\n\n    passengers.forEach((item, idx) => {\n      const fLine = phaseEval(si, sp, 1, 0.04 + idx * 0.08, 0.54 + idx * 0.08);\n      const fWalk = phaseEval(si, sp, 2, 0.04 + idx * 0.08, 0.60 + idx * 0.08);\n\n      // 连线随进度缓缓延伸到对应车位门口\n      const endTarget = [item.doorPos[0] + 0.22, 0.16, item.doorPos[2]];\n      const curTip = [\n        kit.lerp(item.startPos[0], endTarget[0], fLine),\n        kit.lerp(0.24, 0.16, fLine) + Math.sin(fLine * Math.PI) * 0.12,\n        kit.lerp(item.startPos[2], endTarget[2], fLine)\n      ];\n      item.guideLine.setPoints([\n        [item.startPos[0] + 0.15, 0.24, item.startPos[2]],\n        [kit.lerp(item.startPos[0], curTip[0], 0.5), 0.28, kit.lerp(item.startPos[2], curTip[2], 0.5)],\n        curTip\n      ]);\n      kit.setOpacity(item.guideLine, fLine > 0.02 ? 0.88 : 0);\n\n      // 小动物走过斑马线到匹配汽车门口，并在发车步与汽车一起向前滑行\n      const baseStart = [item.startPos[0], item.startPos[1] + (1 - fIntro) * 0.14, item.startPos[2]];\n      const walkPos = [\n        kit.lerp(baseStart[0], item.doorPos[0], fWalk),\n        kit.lerp(baseStart[1], item.doorPos[1], fWalk) + Math.sin(fWalk * Math.PI) * 0.26,\n        kit.lerp(baseStart[2], item.doorPos[2], fWalk)\n      ];\n      item.actor.position.set(walkPos[0] + fDrive * 0.34, walkPos[1], walkPos[2]);\n\n      if (si === 0) {\n        item.sign.setText(item.p.who + ' ' + item.p.eq);\n        item.sign.setHighlight(false);\n      } else if (si === 1) {\n        item.sign.setText(fLine > 0.65 ? item.p.eq + '=' + item.p.val : item.p.who + ' ' + item.p.eq);\n        item.sign.setHighlight(fLine > 0.65);\n      } else {\n        item.sign.setText(item.p.eq + ' = ' + item.p.val);\n        item.sign.setHighlight(true);\n      }\n    });\n\n    coaches.forEach((c) => {\n      c.coach.position.set(c.basePos[0] + fDrive * 0.34, c.basePos[1], c.basePos[2]);\n    });\n  }\n};",
+      "sceneDesignNote": "构建动物巴士小车站与五彩斑马线，左边站台五只小动物举着各自算式牌，右边五辆汽车标有73、39、29、78、17。依次拉出彩色导引线口算连线，再让五只小动物错峰慢步穿过斑马线登上匹配汽车。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "82-4=?，14+15=?，47-8=?，93-76=?，15+58=?",
+          "narration": "车站左台站着小鸭、小鹿、小兔、小狗和白鹅，各自举着算式牌；右边车位停着73、39、29、78、17号五辆小汽车。",
+          "title": "车站集合看清题目"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "82-4=78，14+15=29，47-8=39，93-76=17，15+58=73",
+          "narration": "逐一算出五道算式的精确得数，五条彩色导引光带从算式牌稳稳延伸，连向各自对应的车号。",
+          "title": "逐题口算连线找车"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "鸭→78，鹿→29，兔→39，狗→17，鹅→73",
+          "narration": "五只小动物错峰迈着弧线步子穿过斑马线，从容走到各自算式结果对应的汽车旁准备登车。",
+          "title": "动物错峰慢步登车"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "82-4=78；14+15=29；47-8=39；93-76=17；15+58=73",
+          "narration": "全部配对成功，五只小动物与匹配的小汽车一起轻快向前微移发车，算式牌亮出完整匹配答案。",
+          "title": "配对成功欢快发车"
+        }
+      ],
+      "summaryText": "82 - 4 = 78；14 + 15 = 29；47 - 8 = 39；93 - 76 = 17；15 + 58 = 73"
+    },
+    {
+      "equationLines": [
+        "问题1：22 - 8 = 14（元）",
+        "问题2：34 - 19 = 15（元）"
+      ],
+      "fullAnswerText": "问题1：《奇妙的世界》8 元，《科幻故事》22 元，求便宜多少元用减法：22 - 8 = 14（元），所以《奇妙的世界》比《科幻故事》便宜 14 元。问题2：《童话故事》34 元，已有 19 元，求还差多少元用减法：34 - 19 = 15（元），所以还差 15 元。",
+      "id": "bsdb_2a_p007_06",
+      "sceneCode": "// 温馨绘本小书屋与积木币比价台：问题1 22-8=14元，问题2 34-19=15元\nconst shopCounter = kit.box(4.8, 0.08, 3.35, { color: '#fdf6ec', edgeColor: '#ddb892', bottomAtZero: true, pos: [0, 0, 0] });\nconst displayRack = kit.box(4.1, 0.14, 0.85, { color: '#e6ccb2', edgeColor: '#b08968', bottomAtZero: true, pos: [0, 0.08, -1.08] });\nconst leftComparePad = kit.box(1.95, 0.06, 1.45, { color: '#e8f4f8', edgeColor: '#7fb3d5', bottomAtZero: true, pos: [-1.18, 0.08, 0.35] });\nconst rightComparePad = kit.box(1.95, 0.06, 1.45, { color: '#fef0e6', edgeColor: '#f5b041', bottomAtZero: true, pos: [1.18, 0.08, 0.35] });\n\nfunction buildBook(title, priceStr, coverCol, xPos) {\n  const shelfPos = [xPos, 0.22, -1.08];\n  const group = kit.hinge(shelfPos, 'y');\n  kit.box(0.56, 0.68, 0.16, { color: coverCol, edgeColor: '#4a4e69', bottomAtZero: true, pos: [0, 0, 0], parent: group });\n  kit.box(0.50, 0.62, 0.11, { color: '#fffdf7', bottomAtZero: true, pos: [0.02, 0.03, 0], parent: group });\n  const tag = kit.label(title + ' ' + priceStr, [0, 0.86, 0], { bg: '#ffffff', color: '#2b2d42', border: coverCol, scale: 0.56, parent: group });\n  return { group, shelfPos, tag };\n}\n\nconst bookFairy = buildBook('《童话故事》', '34元', '#e76f51', -1.40);\nconst bookWonder = buildBook('《奇妙的世界》', '8元', '#2a9d8f', 0.00);\nconst bookSciFi = buildBook('《科幻故事》', '22元', '#3b82f6', 1.40);\n\n// 左侧比价柱：22元 vs 8元，差额14元\nconst unitH = 0.036;\nconst barSci = kit.box(0.30, 1.0, 0.30, { color: '#3b82f6', edgeColor: '#1d4ed8', bottomAtZero: true, pos: [-1.56, 0.14, 0.55] });\nconst barWonder = kit.box(0.30, 1.0, 0.30, { color: '#2a9d8f', edgeColor: '#0f766e', bottomAtZero: true, pos: [-0.82, 0.14, 0.55] });\nconst barGap1 = kit.box(0.28, 1.0, 0.28, { color: '#f43f5e', edgeColor: '#be123c', opacity: 0.85, bottomAtZero: true, pos: [-0.82, 0.14 + 8 * unitH, 0.55] });\nconst lblQ1 = kit.label('便宜 22-8=14 元', [-1.18, 1.15, 0.55], { bg: '#ffe4e6', color: '#9f1239', border: '#f43f5e', scale: 0.62 });\n\n// 右侧比价柱：34元 vs 19元，还差15元\nconst barFairy = kit.box(0.30, 1.0, 0.30, { color: '#e76f51', edgeColor: '#c2410c', bottomAtZero: true, pos: [0.82, 0.14, 0.55] });\nconst barWallet = kit.box(0.30, 1.0, 0.30, { color: '#eab308', edgeColor: '#a16207', bottomAtZero: true, pos: [1.56, 0.14, 0.55] });\nconst barGap2 = kit.box(0.28, 1.0, 0.28, { color: '#fb7185', edgeColor: '#e11d48', opacity: 0.85, bottomAtZero: true, pos: [1.56, 0.14 + 19 * unitH, 0.55] });\nconst lblQ2 = kit.label('还差 34-19=15 元', [1.18, 1.48, 0.55], { bg: '#fef3c7', color: '#92400e', border: '#f59e0b', scale: 0.62 });\n\nconst ansCard1 = kit.card('① 22 - 8 = 14 (元)', { width: 1.78, depth: 0.44, height: 0.05, bg: '#ffffff', color: '#1e3a8a', border: '#3b82f6', pos: [-1.18, 0.12, 1.38] });\nconst ansCard2 = kit.card('② 34 - 19 = 15 (元)', { width: 1.78, depth: 0.44, height: 0.05, bg: '#ffffff', color: '#9a3412', border: '#e76f51', pos: [1.18, 0.12, 1.38] });\n\nfunction setBarHeight(bar, baseY, h) {\n  const safeH = Math.max(0.008, h);\n  bar.scale.y = safeH;\n  bar.position.y = baseY;\n  bar.visible = h > 0.005;\n}\n\nfunction easeStep(si, sp, target, a, b) {\n  if (si > target) return 1;\n  if (si < target) return 0;\n  return kit.ease(kit.window(sp, a, b));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    const pIntro = easeStep(si, sp, 0, 0.06, 0.88);\n    const pQ1Out = easeStep(si, sp, 1, 0.05, 0.52);\n    const pQ1Bar = easeStep(si, sp, 1, 0.34, 0.76);\n    const pQ1Gap = easeStep(si, sp, 1, 0.58, 0.94);\n\n    const pQ1Back = easeStep(si, sp, 2, 0.04, 0.48);\n    const pQ2Out = easeStep(si, sp, 2, 0.14, 0.56);\n    const pQ2Bar = easeStep(si, sp, 2, 0.38, 0.78);\n    const pQ2Gap = easeStep(si, sp, 2, 0.60, 0.94);\n\n    const pQ2Back = easeStep(si, sp, 3, 0.06, 0.62);\n    const pFinal = easeStep(si, sp, 3, 0.45, 0.92);\n\n    // 书本位置无缝跨步插值\n    const sciSpot = [-1.56, 0.20, 0.05];\n    const wonderSpot = [-0.82, 0.20, 0.05];\n    const fairySpot = [0.82, 0.20, 0.05];\n\n    const tSci = pQ1Out * (1 - pQ1Back);\n    kit.lerpVec(bookSciFi.group, [bookSciFi.shelfPos[0], bookSciFi.shelfPos[1] + (1 - pIntro) * 0.14, bookSciFi.shelfPos[2]], sciSpot, tSci);\n    bookSciFi.group.position.y += Math.sin(tSci * Math.PI) * 0.22;\n\n    const tWonder = pQ1Out * (1 - pQ1Back);\n    kit.lerpVec(bookWonder.group, [bookWonder.shelfPos[0], bookWonder.shelfPos[1] + (1 - pIntro) * 0.14, bookWonder.shelfPos[2]], wonderSpot, tWonder);\n    bookWonder.group.position.y += Math.sin(tWonder * Math.PI) * 0.22;\n\n    const tFairy = pQ2Out * (1 - pQ2Back);\n    kit.lerpVec(bookFairy.group, [bookFairy.shelfPos[0], bookFairy.shelfPos[1] + (1 - pIntro) * 0.14, bookFairy.shelfPos[2]], fairySpot, tFairy);\n    bookFairy.group.position.y += Math.sin(tFairy * Math.PI) * 0.22;\n\n    // 左侧柱状对比\n    setBarHeight(barSci, 0.14, 22 * unitH * pQ1Bar);\n    setBarHeight(barWonder, 0.14, 8 * unitH * pQ1Bar);\n    setBarHeight(barGap1, 0.14 + 8 * unitH, 14 * unitH * pQ1Gap);\n    lblQ1.setVisible(pQ1Gap > 0.65);\n\n    // 右侧柱状对比\n    setBarHeight(barFairy, 0.14, 34 * unitH * pQ2Bar);\n    setBarHeight(barWallet, 0.14, 19 * unitH * pQ2Bar);\n    setBarHeight(barGap2, 0.14 + 19 * unitH, 15 * unitH * pQ2Gap);\n    lblQ2.setVisible(pQ2Gap > 0.65);\n\n    ansCard1.setHighlight(si === 1 ? pQ1Gap > 0.7 : (si === 3 && pFinal > 0.3));\n    ansCard2.setHighlight(si === 2 ? pQ2Gap > 0.7 : (si === 3 && pFinal > 0.3));\n  }\n};",
+      "sceneDesignNote": "打造温馨绘本小书屋与双比价台，书架陈列34元《童话故事》、8元《奇妙的世界》与22元《科幻故事》。先请后两本书滑入左台并用高度差柱演示22-8=14元，再滑回书架并请《童话故事》与19元钱包柱在右台对比34-19=15元。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "《童话故事》34元，《奇妙的世界》8元，《科幻故事》22元",
+          "narration": "书屋后排书架摆出三本精装绘本，分别标着34元、8元和22元，先看清每本书的价格。",
+          "title": "看清三本书的价格"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "22 - 8 = 14（元）",
+          "narration": "《科幻故事》和《奇妙的世界》滑到左边比价台，两根价格柱对比后，红色差额柱缓缓升起标出便宜14元。",
+          "title": "对比算便宜多少元"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "34 - 19 = 15（元）",
+          "narration": "左边两本书退回书架，同时《童话故事》滑向右边对比19元钱柱，差额柱向上补齐到34元，算出还差15元。",
+          "title": "对比算买书还差多少"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "问题1：22 - 8 = 14（元）；问题2：34 - 19 = 15（元）",
+          "narration": "三本绘本全部整齐回到书架，柜台前两张答案卡一齐亮起，完整呈现便宜14元与还差15元。",
+          "title": "两问答案同时展示"
+        }
+      ],
+      "summaryText": "问题1：《奇妙的世界》比《科幻故事》便宜 14 元；问题2：买 1 本《童话故事》还差 15 元"
+    }
+  ]
+}

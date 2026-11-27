@@ -1,0 +1,198 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "已知：墙上挂着 6 串玉米，每串有 8 根",
+        "求一共有多少根：6 个 8 相加，列式 6 × 8",
+        "乘法口诀：六八四十八，6 × 8 = 48（根）"
+      ],
+      "fullAnswerText": "农家小院的墙上挂着 6 串玉米，每串有 8 根玉米，求总数就是求 6 个 8 是多少，列乘法算式 6 × 8 = 48（根）。答：墙上一共挂着 48 根玉米。",
+      "id": "bsdb_2a_p090_01",
+      "sceneCode": "const stageWall = new THREE.Group();\nroot.add(stageWall);\n\nkit.box(4.7, 2.05, 0.14, { color: '#faf3e0', edgeColor: '#d4c3a3', bottomAtZero: true, pos: [0, 0, -1.42], parent: stageWall });\nkit.box(4.76, 0.18, 0.2, { color: '#8d5524', edgeColor: '#5c3412', bottomAtZero: true, pos: [0, 0, -1.4], parent: stageWall });\nkit.box(4.85, 0.14, 0.28, { color: '#6f4e37', edgeColor: '#4a3222', pos: [0, 1.98, -1.28], parent: stageWall });\nkit.box(4.95, 0.1, 0.56, { color: '#4a5759', edgeColor: '#2f3a3c', pos: [0, 2.16, -1.26], rotation: [kit.deg(14), 0, 0], parent: stageWall });\n\nconst rack = new THREE.Group();\nroot.add(rack);\nkit.box(4.3, 0.08, 0.14, { color: '#a47148', edgeColor: '#6f4e37', pos: [0, 1.46, 0.15], parent: rack });\nkit.cylinder(0.045, 0.055, 1.46, { color: '#8b5e34', bottomAtZero: true, pos: [-1.98, 0, 0.15], parent: rack });\nkit.cylinder(0.045, 0.055, 1.46, { color: '#8b5e34', bottomAtZero: true, pos: [1.98, 0, 0.15], parent: rack });\n\nconst xs = [-1.7, -1.02, -0.34, 0.34, 1.02, 1.7];\nconst wallPos = xs.map((x) => [x, 1.88, -1.22]);\nconst rackPos = xs.map((x) => [x, 1.42, 0.15]);\n\nconst strands = [];\nconst strandBadges = [];\n\nfunction buildCornCob(parent, px, py, pz, tiltZ) {\n  const cob = new THREE.Group();\n  cob.position.set(px, py, pz);\n  cob.rotation.z = tiltZ;\n  parent.add(cob);\n  kit.cylinder(0.046, 0.032, 0.2, { color: '#f4b942', edgeColor: '#c98a1c', pos: [0, 0, 0], parent: cob });\n  kit.cone(0.05, 0.08, { color: '#52b788', pos: [0, 0.1, 0], parent: cob });\n  kit.sphere(0.034, { color: '#f9c74f', pos: [0, -0.1, 0], parent: cob });\n  return cob;\n}\n\nfor (let i = 0; i < 6; i++) {\n  kit.cylinder(0.018, 0.018, 0.09, { color: '#5c3d2e', pos: [xs[i], 1.9, -1.24], rotation: [kit.deg(90), 0, 0], parent: stageWall });\n  kit.cylinder(0.016, 0.016, 0.07, { color: '#5c3d2e', pos: [xs[i], 1.46, 0.18], rotation: [kit.deg(90), 0, 0], parent: rack });\n\n  const g = new THREE.Group();\n  g.position.set(wallPos[i][0], wallPos[i][1], wallPos[i][2]);\n  root.add(g);\n\n  kit.rod(0.96, { radius: 0.014, color: '#d4a373', anchor: 'start', pos: [0, 0, 0], rotation: [0, 0, kit.deg(-90)], parent: g });\n  const cobs = [];\n  for (let r = 0; r < 4; r++) {\n    const yy = -0.22 - r * 0.21;\n    cobs.push(buildCornCob(g, -0.075, yy, 0.01, kit.deg(14)));\n    cobs.push(buildCornCob(g, 0.075, yy, 0.01, kit.deg(-14)));\n  }\n  strands.push({ group: g, cobs });\n\n  const badge = kit.label('第' + (i + 1) + '串 · 8根', [xs[i], 0.28, 0.35], {\n    bg: '#fff8e7', color: '#7f4f24', border: '#e09f3e', scale: 0.78\n  });\n  strandBadges.push(badge);\n}\n\nconst mainCard = kit.card('6 串玉米 · 每串 8 根', {\n  width: 2.35, depth: 0.62, height: 0.08, bg: '#fffdf5', color: '#582f0e', border: '#e09f3e',\n  pos: [0, 0.04, 1.25]\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let i = 0; i < 6; i++) {\n      const s = strands[i];\n      for (let c = 0; c < s.cobs.length; c++) {\n        s.cobs[c].scale.set(1, 1, 1);\n      }\n\n      if (stepIndex === 0) {\n        kit.lerpVec(s.group, wallPos[i], wallPos[i], 1);\n        const w = kit.window(sp, 0.06 + i * 0.11, 0.44 + i * 0.11);\n        const swing = Math.sin(kit.ease(w) * Math.PI);\n        s.group.rotation.z = swing * 0.12;\n        s.group.position.y = wallPos[i][1] + swing * 0.06;\n        strandBadges[i].setVisible(false);\n        mainCard.setText('墙上共有 6 串玉米');\n        mainCard.setHighlight(false);\n      } else if (stepIndex === 1) {\n        s.group.rotation.z = 0;\n        if (i === 0) {\n          const moveT = kit.ease(kit.window(sp, 0.05, 0.42));\n          kit.lerpVec(s.group, wallPos[0], rackPos[0], moveT);\n          s.group.position.y += Math.sin(moveT * Math.PI) * 0.22;\n          for (let c = 0; c < 8; c++) {\n            const cw = kit.window(sp, 0.44 + c * 0.06, 0.56 + c * 0.06);\n            const pulse = 1 + 0.28 * Math.sin(kit.ease(cw) * Math.PI);\n            s.cobs[c].scale.set(pulse, pulse, pulse);\n          }\n          strandBadges[0].setVisible(moveT > 0.85);\n          mainCard.setText('第 1 串数出 8 根玉米');\n          mainCard.setHighlight(true);\n        } else {\n          kit.lerpVec(s.group, wallPos[i], wallPos[i], 1);\n          strandBadges[i].setVisible(false);\n        }\n      } else if (stepIndex === 2) {\n        s.group.rotation.z = 0;\n        if (i === 0) {\n          kit.lerpVec(s.group, rackPos[0], rackPos[0], 1);\n          strandBadges[0].setVisible(true);\n        } else {\n          const idx = i - 1;\n          const t = kit.ease(kit.window(sp, 0.06 + idx * 0.11, 0.48 + idx * 0.11));\n          kit.lerpVec(s.group, wallPos[i], rackPos[i], t);\n          s.group.position.y += Math.sin(t * Math.PI) * 0.24;\n          strandBadges[i].setVisible(t > 0.88);\n        }\n        const landed = 1 + Math.min(5, Math.floor(sp * 5.6));\n        mainCard.setText(landed + ' × 8 = ' + (landed * 8) + '（根）');\n        mainCard.setHighlight(true);\n      } else {\n        s.group.rotation.z = 0;\n        kit.lerpVec(s.group, rackPos[i], rackPos[i], 1);\n        const hop = Math.sin(kit.ease(kit.window(sp, 0.1, 0.9)) * Math.PI) * 0.08;\n        s.group.position.y += hop;\n        strandBadges[i].setVisible(true);\n        mainCard.setText('6 × 8 = 48（根）');\n        mainCard.setHighlight(true);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "搭建农家小院白墙青瓦屋檐与前方展示木架：6 串金黄玉米先挂在屋檐挂钩上，每串清清楚楚挂着 8 根玉米棒；先聚焦第 1 串逐根点亮清点 8 根，再让其余 5 串错峰丝滑移至展示架累加计数，最终呈示 6 × 8 = 48（根）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "共 6 串玉米",
+          "narration": "先看农家小院的屋檐下，墙上一共整整齐齐挂着 6 串金黄的玉米。",
+          "title": "清点墙上的玉米串数"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "每串有 8 根玉米",
+          "narration": "把第 1 串玉米取到前方的木架上，从上到下两列数一数，每串正好有 8 根玉米。",
+          "title": "细数每串玉米根数"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 个 8 相加 = 6 × 8",
+          "narration": "其余 5 串玉米依次移到木架上排好，每多一串就多 8 根：8、16、24、32、40、48。",
+          "title": "逐串累加得出总数"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "6 × 8 = 48（根）",
+          "narration": "用乘法口诀“六八四十八”，算出墙上一共挂着 48 根玉米！",
+          "title": "口诀汇总得出答案"
+        }
+      ],
+      "summaryText": "墙上一共挂着 48 根玉米（6 × 8 = 48）。"
+    },
+    {
+      "equationLines": [
+        "已知：一共结了 54 个柿子，每盒装 6 个",
+        "求可以装几盒：看 54 里面有几个 6，列式 54 ÷ 6",
+        "口诀“六九五十四”：9 × 6 = 54（个），正好装满 9 盒",
+        "标准算式：54 ÷ 6 = 9（盒），没有余数"
+      ],
+      "fullAnswerText": "今年一共结了 54 个柿子，每盒装 6 个，求可以装几盒，就是求 54 里面有几个 6，用除法计算：54 ÷ 6 = 9（盒）。用口诀“六九五十四”验证，9 × 6 = 54（个），正好装满 9 盒没有剩余。答：54 个柿子可以装 9 盒。",
+      "id": "bsdb_2a_p090_02",
+      "sceneCode": "const orchardMat = new THREE.Group();\nroot.add(orchardMat);\n\nkit.box(4.5, 0.06, 1.38, { color: '#e9c46a', edgeColor: '#b58328', bottomAtZero: true, pos: [0, 0, -0.92], parent: orchardMat });\nkit.box(4.58, 0.1, 0.08, { color: '#9c6644', bottomAtZero: true, pos: [0, 0, -1.62], parent: orchardMat });\nkit.box(4.58, 0.1, 0.08, { color: '#9c6644', bottomAtZero: true, pos: [0, 0, -0.22], parent: orchardMat });\n\nkit.cylinder(0.08, 0.11, 1.05, { color: '#6f4518', bottomAtZero: true, pos: [-2.28, 0, -1.55], parent: orchardMat });\nkit.sphere(0.42, { color: '#588157', pos: [-2.28, 1.18, -1.55], parent: orchardMat });\nkit.sphere(0.32, { color: '#6a994e', pos: [-1.98, 1.05, -1.42], parent: orchardMat });\n\nconst boxCenters = [\n  [-1.76, 0.06, 0.34], [-0.88, 0.06, 0.34], [0, 0.06, 0.34], [0.88, 0.06, 0.34], [1.76, 0.06, 0.34],\n  [-1.32, 0.06, 1.08], [-0.44, 0.06, 1.08], [0.44, 0.06, 1.08], [1.32, 0.06, 1.08]\n];\n\nconst trayCenters = [\n  [-1.76, 0.13, -1.24], [-0.88, 0.13, -1.24], [0, 0.13, -1.24], [0.88, 0.13, -1.24], [1.76, 0.13, -1.24],\n  [-1.32, 0.13, -0.56], [-0.44, 0.13, -0.56], [0.44, 0.13, -0.56], [1.32, 0.13, -0.56]\n];\n\nconst slotOffsets = [\n  [-0.18, -0.1], [0, -0.1], [0.18, -0.1],\n  [-0.18, 0.1], [0, 0.1], [0.18, 0.1]\n];\n\nconst giftBoxes = [];\nconst boxBadges = [];\nconst persimmons = [];\n\nfor (let b = 0; b < 9; b++) {\n  const bc = boxCenters[b];\n  const bx = new THREE.Group();\n  bx.position.set(bc[0], 0, bc[2]);\n  root.add(bx);\n\n  kit.box(0.68, 0.06, 0.46, { color: '#d62828', edgeColor: '#9e1b1b', bottomAtZero: true, pos: [0, 0, 0], parent: bx });\n  kit.box(0.7, 0.1, 0.04, { color: '#fcbf49', bottomAtZero: true, pos: [0, 0.04, -0.22], parent: bx });\n  kit.box(0.7, 0.1, 0.04, { color: '#fcbf49', bottomAtZero: true, pos: [0, 0.04, 0.22], parent: bx });\n  kit.box(0.04, 0.1, 0.46, { color: '#fcbf49', bottomAtZero: true, pos: [-0.33, 0.04, 0], parent: bx });\n  kit.box(0.04, 0.1, 0.46, { color: '#fcbf49', bottomAtZero: true, pos: [0.33, 0.04, 0], parent: bx });\n\n  giftBoxes.push(bx);\n  const lbl = kit.label('第' + (b + 1) + '盒: 6个', [bc[0], 0.34, bc[2] + 0.22], {\n    bg: '#fff3e0', color: '#9c2c00', border: '#f77f00', scale: 0.72\n  });\n  lbl.setVisible(false);\n  boxBadges.push(lbl);\n\n  for (let j = 0; j < 6; j++) {\n    const off = slotOffsets[j];\n    const startP = [trayCenters[b][0] + off[0], 0.13, trayCenters[b][2] + off[1]];\n    const endP = [bc[0] + off[0], 0.13, bc[2] + off[1]];\n\n    const fruit = new THREE.Group();\n    fruit.position.set(startP[0], startP[1], startP[2]);\n    root.add(fruit);\n\n    const body = kit.sphere(0.068, { color: '#f77f00', edgeColor: '#d65a00', pos: [0, 0, 0], parent: fruit });\n    body.scale.set(1, 0.78, 1);\n    kit.box(0.045, 0.018, 0.045, { color: '#386641', pos: [0, 0.052, 0], parent: fruit });\n\n    persimmons.push({ group: fruit, boxIdx: b, slotIdx: j, startP, endP });\n  }\n}\n\nconst summaryCard = kit.card('共 54 个柿子 · 每盒装 6 个', {\n  width: 2.6, depth: 0.56, height: 0.08, bg: '#fff8f0', color: '#7f1d1d', border: '#e85d04',\n  pos: [0, 0.04, 1.68]\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let b = 0; b < 9; b++) {\n      giftBoxes[b].position.y = 0;\n    }\n\n    for (let p = 0; p < persimmons.length; p++) {\n      const item = persimmons[p];\n      const b = item.boxIdx;\n      const j = item.slotIdx;\n\n      if (stepIndex === 0) {\n        kit.lerpVec(item.group, item.startP, item.startP, 1);\n        const w = kit.window(sp, 0.05 + b * 0.08, 0.34 + b * 0.08);\n        item.group.position.y += Math.sin(kit.ease(w) * Math.PI) * 0.08;\n      } else if (stepIndex === 1) {\n        if (b < 4) {\n          const s = 0.04 + b * 0.14 + j * 0.015;\n          const e = s + 0.38;\n          const t = kit.ease(kit.window(sp, s, e));\n          kit.lerpVec(item.group, item.startP, item.endP, t);\n          item.group.position.y += Math.sin(t * Math.PI) * 0.36;\n        } else {\n          kit.lerpVec(item.group, item.startP, item.startP, 1);\n        }\n      } else if (stepIndex === 2) {\n        if (b < 4) {\n          kit.lerpVec(item.group, item.endP, item.endP, 1);\n        } else {\n          const k = b - 4;\n          const s = 0.04 + k * 0.12 + j * 0.012;\n          const e = s + 0.34;\n          const t = kit.ease(kit.window(sp, s, e));\n          kit.lerpVec(item.group, item.startP, item.endP, t);\n          item.group.position.y += Math.sin(t * Math.PI) * 0.36;\n        }\n      } else {\n        kit.lerpVec(item.group, item.endP, item.endP, 1);\n        const lift = Math.sin(kit.ease(kit.window(sp, 0.05 + b * 0.06, 0.45 + b * 0.06)) * Math.PI) * 0.07;\n        item.group.position.y += lift;\n        giftBoxes[b].position.y = lift;\n      }\n    }\n\n    for (let b = 0; b < 9; b++) {\n      if (stepIndex === 0) {\n        boxBadges[b].setVisible(false);\n      } else if (stepIndex === 1) {\n        boxBadges[b].setVisible(b < 4 && sp > 0.38 + b * 0.14);\n      } else if (stepIndex === 2) {\n        boxBadges[b].setVisible(b < 4 || sp > 0.34 + (b - 4) * 0.12);\n      } else {\n        boxBadges[b].setVisible(true);\n      }\n    }\n\n    if (stepIndex === 0) {\n      summaryCard.setText('竹匾共 54 个柿子 · 每盒装 6 个');\n      summaryCard.setHighlight(false);\n    } else if (stepIndex === 1) {\n      const done = Math.min(4, Math.floor(sp * 4.4));\n      summaryCard.setText('先装满前 ' + done + ' 盒（' + (done * 6) + ' 个）');\n      summaryCard.setHighlight(true);\n    } else if (stepIndex === 2) {\n      const done = 4 + Math.min(5, Math.floor(sp * 5.5));\n      summaryCard.setText('共装满 ' + done + ' 盒（' + (done * 6) + ' 个）');\n      summaryCard.setHighlight(true);\n    } else {\n      summaryCard.setText('54 ÷ 6 = 9（盒），没有余数');\n      summaryCard.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "打造秋收柿子树与竹匾分装礼盒舞台：54 个带绿蒂的橙红柿子先整齐码在后方竹匾，前方摆好 9 个 6 格红金礼盒；分两步将 54 个柿子按每盒 6 个一盒盒慢速飞入礼盒，直观印证 54 ÷ 6 = 9（盒）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数：54 个柿子，每盒 6 个",
+          "narration": "竹匾里堆着今年收获的 54 个红柿子，前方摆着带 6 个小格子的红金礼盒。",
+          "title": "清点竹匾柿子与礼盒规格"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "4 × 6 = 24（个）",
+          "narration": "每次取 6 个柿子装入一盒，先稳稳装满前 4 盒，一共装了 24 个柿子。",
+          "title": "装满前四盒柿子"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9 × 6 = 54（个）",
+          "narration": "接着把剩下的柿子继续按每盒 6 个装入后 5 盒，54 个柿子正好全部装完。",
+          "title": "装完其余五盒柿子"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "54 ÷ 6 = 9（盒）",
+          "narration": "数一数一共装满了 9 盒，没有余数。算式为 54 ÷ 6 = 9（盒）。",
+          "title": "核对盒数得出结果"
+        }
+      ],
+      "summaryText": "54 个柿子每盒装 6 个，可以装 9 盒（54 ÷ 6 = 9）。"
+    },
+    {
+      "equationLines": [
+        "已知：草地上有 12 只兔子，旁边有 4 个笼子",
+        "求平均每个笼子住几只：把 12 平均分成 4 份，列式 12 ÷ 4",
+        "轮流进笼：每个笼子分到 3 只兔子，12 ÷ 4 = 3（只）"
+      ],
+      "fullAnswerText": "草地上一共有 12 只兔子，平均住进旁边的 4 个笼子里，就是把 12 平均分成 4 份，求每份是多少，用除法算式 12 ÷ 4 = 3（只）。答：平均每个笼子住 3 只兔子。",
+      "id": "bsdb_2a_p090_03",
+      "sceneCode": "const meadow = new THREE.Group();\nroot.add(meadow);\nkit.box(4.6, 0.05, 3.4, { color: '#99d98c', edgeColor: '#52b788', bottomAtZero: true, pos: [0, 0, 0.02], parent: meadow });\n\nfor (let p = -2.0; p <= 2.01; p += 0.5) {\n  kit.box(0.08, 0.34, 0.06, { color: '#f8f9fa', edgeColor: '#ced4da', bottomAtZero: true, pos: [p, 0, -1.56], parent: meadow });\n}\nkit.box(4.2, 0.05, 0.04, { color: '#f8f9fa', pos: [0, 0.24, -1.56], parent: meadow });\n\nconst cageXs = [-1.62, -0.54, 0.54, 1.62];\nconst roofColors = ['#e63946', '#457b9d', '#f4a261', '#2a9d8f'];\nconst slotOffsetsX = [-0.24, 0, 0.24];\nconst cageBadges = [];\n\nfor (let c = 0; c < 4; c++) {\n  const cx = cageXs[c];\n  const hut = new THREE.Group();\n  hut.position.set(cx, 0.05, -0.82);\n  root.add(hut);\n\n  kit.box(0.84, 0.05, 0.72, { color: '#ddb892', edgeColor: '#9c6644', bottomAtZero: true, pos: [0, 0, 0], parent: hut });\n  kit.box(0.84, 0.44, 0.05, { color: '#ede0d4', bottomAtZero: true, pos: [0, 0.05, -0.33], parent: hut });\n  kit.box(0.05, 0.44, 0.68, { color: '#e6ccb2', bottomAtZero: true, pos: [-0.39, 0.05, 0], parent: hut });\n  kit.box(0.05, 0.44, 0.68, { color: '#e6ccb2', bottomAtZero: true, pos: [0.39, 0.05, 0], parent: hut });\n  kit.box(0.92, 0.09, 0.8, { color: roofColors[c], edgeColor: '#495057', pos: [0, 0.52, 0], parent: hut });\n\n  for (let s = 0; s < 3; s++) {\n    kit.cylinder(0.085, 0.095, 0.02, { color: '#f4d35e', bottomAtZero: true, pos: [slotOffsetsX[s], 0.05, 0.06], parent: hut });\n  }\n\n  const badge = kit.label((c + 1) + '号笼: 0只', [cx, 0.82, -0.82], {\n    bg: '#ffffff', color: '#1d3557', border: roofColors[c], scale: 0.76\n  });\n  cageBadges.push(badge);\n}\n\nconst rowZs = [0.36, 0.86, 1.36];\nconst bunnies = [];\nfor (let r = 0; r < 3; r++) {\n  for (let c = 0; c < 4; c++) {\n    const startPos = [cageXs[c], 0.05, rowZs[r]];\n    const endPos = [cageXs[c] + slotOffsetsX[r], 0.12, -0.76];\n    const b = kit.prop('bunny', { color: '#fff8f0', scale: 0.56, pos: startPos });\n    bunnies.push({ obj: b, row: r, col: c, startPos, endPos });\n  }\n}\n\nconst board = kit.card('12 只兔子平均分进 4 个笼子', {\n  width: 2.55, depth: 0.52, height: 0.07, bg: '#ffffff', color: '#1b4332', border: '#52b788',\n  pos: [0, 0.04, 1.72]\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const counts = [0, 0, 0, 0];\n\n    for (let i = 0; i < bunnies.length; i++) {\n      const bn = bunnies[i];\n      const r = bn.row;\n      const c = bn.col;\n\n      if (stepIndex === 0) {\n        kit.lerpVec(bn.obj, bn.startPos, bn.startPos, 1);\n        const w = kit.window(sp, 0.06 + i * 0.05, 0.36 + i * 0.05);\n        bn.obj.position.y += Math.sin(kit.ease(w) * Math.PI) * 0.14;\n      } else if (stepIndex === 1) {\n        if (r === 0) {\n          const t = kit.ease(kit.window(sp, 0.06 + c * 0.13, 0.52 + c * 0.13));\n          kit.lerpVec(bn.obj, bn.startPos, bn.endPos, t);\n          bn.obj.position.y += Math.sin(t * Math.PI) * 0.35;\n          if (t > 0.85) counts[c] += 1;\n        } else {\n          kit.lerpVec(bn.obj, bn.startPos, bn.startPos, 1);\n        }\n      } else if (stepIndex === 2) {\n        if (r === 0) {\n          kit.lerpVec(bn.obj, bn.endPos, bn.endPos, 1);\n          counts[c] += 1;\n        } else if (r === 1) {\n          const t = kit.ease(kit.window(sp, 0.04 + c * 0.08, 0.46 + c * 0.08));\n          kit.lerpVec(bn.obj, bn.startPos, bn.endPos, t);\n          bn.obj.position.y += Math.sin(t * Math.PI) * 0.38;\n          if (t > 0.85) counts[c] += 1;\n        } else {\n          const t = kit.ease(kit.window(sp, 0.34 + c * 0.08, 0.76 + c * 0.08));\n          kit.lerpVec(bn.obj, bn.startPos, bn.endPos, t);\n          bn.obj.position.y += Math.sin(t * Math.PI) * 0.4;\n          if (t > 0.85) counts[c] += 1;\n        }\n      } else {\n        kit.lerpVec(bn.obj, bn.endPos, bn.endPos, 1);\n        const bob = Math.sin(kit.ease(kit.window(sp, 0.1 + c * 0.08, 0.7 + c * 0.08)) * Math.PI) * 0.07;\n        bn.obj.position.y += bob;\n        counts[c] += 1;\n      }\n    }\n\n    for (let c = 0; c < 4; c++) {\n      cageBadges[c].setText((c + 1) + '号笼: ' + counts[c] + '只');\n    }\n\n    if (stepIndex === 0) {\n      board.setText('草地 12 只小兔 · 4 个兔笼');\n      board.setHighlight(false);\n    } else if (stepIndex === 1) {\n      board.setText('第 1 轮平均分：每笼先住 1 只');\n      board.setHighlight(true);\n    } else if (stepIndex === 2) {\n      board.setText('第 2、3 轮轮流进笼：每笼 3 只');\n      board.setHighlight(true);\n    } else {\n      board.setText('12 ÷ 4 = 3（只）');\n      board.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "设计青草围栏与 4 座彩色屋顶兔笼场景：12 只小白兔分 3 排站在草地上，通过第 1 轮、第 2 轮、第 3 轮的错峰跳跃进笼过程，直观展现把 12 只兔子平均分给 4 个笼子，最终每笼住 3 只（12 ÷ 4 = 3）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "共 12 只兔子，4 个笼子",
+          "narration": "青草地上排着 12 只小白兔，后面并排建好了 4 座彩色小兔笼。",
+          "title": "清点兔子与兔笼数量"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第 1 轮：每笼分 1 只",
+          "narration": "开始平均分啦！第一轮 4 只兔子依次跳进 4 个笼子，每个笼子先住进 1 只。",
+          "title": "第一轮平均进笼"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "分完 3 轮：每笼 3 只",
+          "narration": "接着第二排和第三排的兔子也依次轮流跳进 4 个笼子，每个笼子都住进了 3 只。",
+          "title": "第二三轮继续平均分"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "12 ÷ 4 = 3（只）",
+          "narration": "12 只兔子正好全部住满，平均每个笼子住 3 只兔子，列式 12 ÷ 4 = 3（只）。",
+          "title": "检查每笼数量得出答案"
+        }
+      ],
+      "summaryText": "平均每个笼子住 3 只兔子（12 ÷ 4 = 3）。"
+    },
+    {
+      "equationLines": [
+        "已知：地上一共有 20 个南瓜，每筐装 4 个",
+        "求可以装几筐：看 20 里面有几个 4，列式 20 ÷ 4",
+        "口诀“四五二十”：5 × 4 = 20（个），正好装满 5 筐",
+        "标准算式：20 ÷ 4 = 5（筐），没有余数"
+      ],
+      "fullAnswerText": "地上一共有 20 个南瓜，每筐装 4 个，求可以装几筐，就是看 20 里面有几个 4，用除法计算：20 ÷ 4 = 5（筐）。根据乘法口诀“四五二十”，5 × 4 = 20（个），正好装满 5 筐，没有剩余。答：南瓜可以装 5 筐。",
+      "id": "bsdb_2a_p090_04",
+      "sceneCode": "const field = new THREE.Group();\nroot.add(field);\nkit.box(4.5, 0.08, 1.35, { color: '#7f5539', edgeColor: '#582f0e', bottomAtZero: true, pos: [0, 0, -0.92], parent: field });\n\nconst groupXs = [-1.68, -0.84, 0, 0.84, 1.68];\nfor (let g = 0; g < 5; g++) {\n  kit.box(0.68, 0.04, 1.05, { color: '#9c6644', bottomAtZero: true, pos: [groupXs[g], 0.08, -0.92], parent: field });\n  kit.segment3D([groupXs[g] - 0.25, 0.13, -1.25], [groupXs[g] + 0.22, 0.13, -0.62], { radius: 0.015, color: '#386641', parent: field });\n  kit.cylinder(0.11, 0.11, 0.016, { color: '#6a994e', bottomAtZero: true, pos: [groupXs[g] - 0.2, 0.12, -1.16], parent: field });\n}\n\nconst basketZ = 0.72;\nconst baskets = [];\nconst basketLabels = [];\n\nfor (let g = 0; g < 5; g++) {\n  const bx = groupXs[g];\n  const bk = new THREE.Group();\n  bk.position.set(bx, 0, basketZ);\n  root.add(bk);\n\n  kit.cylinder(0.32, 0.25, 0.04, { color: '#a47148', edgeColor: '#6f4e37', bottomAtZero: true, pos: [0, 0, 0], parent: bk });\n  kit.ring(0.28, 0.34, 0.2, { color: '#c98a4b', edgeColor: '#7f4f24', plane: 'xz', pos: [0, 0.14, 0], parent: bk });\n  kit.ring(0.33, 0.36, 0.04, { color: '#7f4f24', plane: 'xz', pos: [0, 0.24, 0], parent: bk });\n\n  baskets.push(bk);\n  const lbl = kit.label('第' + (g + 1) + '筐: 0个', [bx, 0.56, basketZ], {\n    bg: '#fff8e7', color: '#7f4f24', border: '#c98a4b', scale: 0.74\n  });\n  basketLabels.push(lbl);\n}\n\nconst patchOffsets = [\n  [-0.16, -0.17], [0.16, -0.17], [-0.16, 0.17], [0.16, 0.17]\n];\nconst basketOffsets = [\n  [-0.12, -0.11], [0.12, -0.11], [-0.12, 0.11], [0.12, 0.11]\n];\n\nfunction createPumpkin(pos) {\n  const p = new THREE.Group();\n  p.position.set(pos[0], pos[1], pos[2]);\n  root.add(p);\n\n  for (let k = 0; k < 3; k++) {\n    const lobe = kit.sphere(0.105, { color: k === 1 ? '#fcbf49' : '#f77f00', pos: [0, 0.075, 0], parent: p });\n    lobe.scale.set(1.06, 0.72, 0.84);\n    lobe.rotation.y = (k * Math.PI) / 3;\n  }\n  kit.cylinder(0.016, 0.024, 0.06, { color: '#2d6a4f', pos: [0, 0.155, 0], rotation: [0, 0, kit.deg(12)], parent: p });\n  return p;\n}\n\nconst pumpkins = [];\nfor (let g = 0; g < 5; g++) {\n  for (let j = 0; j < 4; j++) {\n    const sp0 = [groupXs[g] + patchOffsets[j][0], 0.12, -0.92 + patchOffsets[j][1]];\n    const ep0 = [groupXs[g] + basketOffsets[j][0], 0.1, basketZ + basketOffsets[j][1]];\n    pumpkins.push({ obj: createPumpkin(sp0), groupIdx: g, itemIdx: j, startP: sp0, endP: ep0 });\n  }\n}\n\nconst statusCard = kit.card('地上 20 个南瓜 · 每筐装 4 个', {\n  width: 2.55, depth: 0.54, height: 0.08, bg: '#fff9eb', color: '#7f4f24', border: '#f77f00',\n  pos: [0, 0.04, 1.54]\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const counts = [0, 0, 0, 0, 0];\n\n    for (let i = 0; i < pumpkins.length; i++) {\n      const pk = pumpkins[i];\n      const g = pk.groupIdx;\n      const j = pk.itemIdx;\n\n      if (stepIndex === 0) {\n        kit.lerpVec(pk.obj, pk.startP, pk.startP, 1);\n        const w = kit.window(sp, 0.05 + g * 0.13, 0.4 + g * 0.13);\n        pk.obj.position.y += Math.sin(kit.ease(w) * Math.PI) * 0.11;\n      } else if (stepIndex === 1) {\n        if (g < 2) {\n          const s = 0.04 + g * 0.34 + j * 0.045;\n          const e = s + 0.36;\n          const t = kit.ease(kit.window(sp, s, e));\n          kit.lerpVec(pk.obj, pk.startP, pk.endP, t);\n          pk.obj.position.y += Math.sin(t * Math.PI) * 0.42;\n          if (t > 0.86) counts[g] += 1;\n        } else {\n          kit.lerpVec(pk.obj, pk.startP, pk.startP, 1);\n        }\n      } else if (stepIndex === 2) {\n        if (g < 2) {\n          kit.lerpVec(pk.obj, pk.endP, pk.endP, 1);\n          counts[g] += 1;\n        } else {\n          const k = g - 2;\n          const s = 0.04 + k * 0.22 + j * 0.03;\n          const e = s + 0.34;\n          const t = kit.ease(kit.window(sp, s, e));\n          kit.lerpVec(pk.obj, pk.startP, pk.endP, t);\n          pk.obj.position.y += Math.sin(t * Math.PI) * 0.42;\n          if (t > 0.86) counts[g] += 1;\n        }\n      } else {\n        kit.lerpVec(pk.obj, pk.endP, pk.endP, 1);\n        const pulse = Math.sin(kit.ease(kit.window(sp, 0.08 + g * 0.08, 0.56 + g * 0.08)) * Math.PI) * 0.06;\n        pk.obj.position.y += pulse;\n        counts[g] += 1;\n      }\n    }\n\n    for (let g = 0; g < 5; g++) {\n      basketLabels[g].setText('第' + (g + 1) + '筐: ' + counts[g] + '个');\n    }\n\n    if (stepIndex === 0) {\n      statusCard.setText('地上 20 个南瓜 · 每筐装 4 个');\n      statusCard.setHighlight(false);\n    } else if (stepIndex === 1) {\n      const n = counts.filter((v) => v === 4).length;\n      statusCard.setText('已装满 ' + n + ' 筐（' + (n * 4) + ' 个）');\n      statusCard.setHighlight(true);\n    } else if (stepIndex === 2) {\n      const n = counts.filter((v) => v === 4).length;\n      statusCard.setText('共装满 ' + n + ' 筐（' + (n * 4) + ' 个）');\n      statusCard.setHighlight(true);\n    } else {\n      statusCard.setText('20 ÷ 4 = 5（筐），没有余数');\n      statusCard.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "构建秋日菜地田垄与竹条编织筐场景：20 个多瓣金黄南瓜长在绿藤田垄上，前方摆着 5 只空竹筐；分两步将南瓜按每 4 个一筐弧线落入竹筐中，最后俯视验证 5 × 4 = 20，得出 20 ÷ 4 = 5（筐）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数：20 个南瓜，每筐装 4 个",
+          "narration": "秋收菜地的绿藤间结了 20 个大南瓜，田埂前放着准备装南瓜的竹筐。",
+          "title": "观察菜地南瓜数量"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 × 4 = 8（个）",
+          "narration": "按每筐装 4 个的规则，先把前 8 个南瓜分别装进第 1 筐和第 2 筐。",
+          "title": "装满前两筐南瓜"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "5 × 4 = 20（个）",
+          "narration": "继续每 4 个装一筐，剩下的 12 个南瓜正好陆续装满第 3、第 4 和第 5 筐。",
+          "title": "装完后三筐南瓜"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "20 ÷ 4 = 5（筐）",
+          "narration": "5 只竹筐每筐都有 4 个南瓜，刚好装完没有剩余，所以 20 ÷ 4 = 5（筐）。",
+          "title": "俯视核对装筐总数"
+        }
+      ],
+      "summaryText": "20 个南瓜每筐装 4 个，可以装 5 筐（20 ÷ 4 = 5）。"
+    },
+    {
+      "equationLines": [
+        "已知：豇豆长 42 厘米，扁豆长 7 厘米",
+        "求豇豆是扁豆的几倍：看 42 厘米里面有几个 7 厘米，列式 42 ÷ 7",
+        "乘法口诀：六七四十二，6 个 7 厘米刚好拼成 42 厘米",
+        "标准算式：42 ÷ 7 = 6（倍）"
+      ],
+      "fullAnswerText": "豇豆的身长是 42 厘米，扁豆的身长是 7 厘米，求豇豆的身长是扁豆的几倍，就是求 42 里面有几个 7，用除法计算：42 ÷ 7 = 6（倍）。用 6 个 7 厘米长的扁豆首尾相连，总长度正好是 42 厘米。答：豇豆的身长是扁豆的 6 倍。",
+      "id": "bsdb_2a_p090_05",
+      "sceneCode": "const scaleUnit = 0.095;\nconst xStart = -1.995;\nconst xEnd = xStart + 42 * scaleUnit;\nconst segLen = 7 * scaleUnit;\n\nconst bench = new THREE.Group();\nroot.add(bench);\nkit.box(4.5, 0.07, 2.75, { color: '#f3e5ab', edgeColor: '#c9a66b', bottomAtZero: true, pos: [0, 0, 0.05], parent: bench });\n\nkit.box(4.26, 0.05, 0.34, { color: '#e9c46a', edgeColor: '#b08941', bottomAtZero: true, pos: [0.05, 0.07, -0.44], parent: bench });\nfor (let k = 0; k <= 6; k++) {\n  const tx = xStart + k * segLen;\n  kit.box(0.022, 0.015, 0.14, { color: '#3d2c1e', pos: [tx, 0.125, -0.34], parent: bench });\n  kit.label((k * 7) + '', [tx, 0.14, -0.52], { bg: '#fffdf2', color: '#4a3525', border: '#b08941', scale: 0.62 });\n}\n\nconst yardBean = new THREE.Group();\nroot.add(yardBean);\nkit.segment3D([xStart, 0.19, -0.84], [xEnd, 0.19, -0.84], { radius: 0.055, color: '#2d6a4f', parent: yardBean });\nkit.sphere(0.058, { color: '#1b4332', pos: [xStart, 0.19, -0.84], parent: yardBean });\nkit.sphere(0.052, { color: '#40916c', pos: [xEnd, 0.19, -0.84], parent: yardBean });\n\nconst dividers = [];\nfor (let k = 1; k <= 6; k++) {\n  const rx = xStart + k * segLen;\n  const ring = kit.ring(0.062, 0.092, 0.04, {\n    color: '#ffb703', edgeColor: '#fb8500', plane: 'xy', pos: [rx, 0.19, -0.84], rotation: [0, kit.deg(90), 0]\n  });\n  ring.scale.set(0.01, 0.01, 0.01);\n  dividers.push(ring);\n}\n\nkit.dimension([xStart, 0.42, -0.84], [xEnd, 0.42, -0.84], '豇豆 42 厘米', { color: '#1b4332', offset: 0.1 });\n\nconst basketPad = kit.cylinder(0.55, 0.48, 0.06, { color: '#d4a373', edgeColor: '#9c6644', bottomAtZero: true, pos: [0, 0.07, 0.94], parent: bench });\n\nconst flatBeans = [];\nconst unitLabels = [];\n\nfor (let k = 0; k < 6; k++) {\n  const startP = [-0.26 + (k % 3) * 0.26, 0.13 + Math.floor(k / 3) * 0.06, 0.88 + Math.floor(k / 3) * 0.18];\n  const targetP = [xStart + (k + 0.5) * segLen, 0.17, 0.04];\n\n  const pod = new THREE.Group();\n  pod.position.set(startP[0], startP[1], startP[2]);\n  root.add(pod);\n\n  const body = kit.box(segLen - 0.04, 0.075, 0.14, { color: '#74c69d', edgeColor: '#2d6a4f', pos: [0, 0, 0], parent: pod });\n  body.scale.set(1, 0.9, 1);\n  kit.sphere(0.048, { color: '#52b788', pos: [-0.14, 0.02, 0], parent: pod });\n  kit.sphere(0.052, { color: '#52b788', pos: [0, 0.025, 0], parent: pod });\n  kit.sphere(0.048, { color: '#52b788', pos: [0.14, 0.02, 0], parent: pod });\n\n  flatBeans.push({ obj: pod, startP, targetP });\n\n  const ul = kit.label('7cm(' + (k + 1) + ')', [targetP[0], 0.34, 0.26], {\n    bg: '#e9f5db', color: '#1b4332', border: '#52b788', scale: 0.68\n  });\n  ul.setVisible(false);\n  unitLabels.push(ul);\n}\n\nconst alignLine = kit.line([[xEnd, 0.18, -0.84], [xEnd, 0.18, 0.04]], { color: '#e63946', dashed: true, opacity: 0.9 });\nkit.setOpacity(alignLine, 0);\n\nconst answerCard = kit.card('豇豆 42 厘米 · 扁豆 7 厘米', {\n  width: 2.55, depth: 0.52, height: 0.08, bg: '#f8fff4', color: '#1b4332', border: '#40916c',\n  pos: [0, 0.04, 1.56]\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let k = 0; k < 6; k++) {\n      const fb = flatBeans[k];\n      let divScale = 0.01;\n\n      if (stepIndex === 0) {\n        kit.lerpVec(fb.obj, fb.startP, fb.startP, 1);\n        if (k === 0) {\n          fb.obj.position.y += Math.sin(kit.ease(kit.window(sp, 0.15, 0.85)) * Math.PI) * 0.14;\n        }\n        unitLabels[k].setVisible(false);\n      } else if (stepIndex === 1) {\n        if (k < 2) {\n          const s = k === 0 ? 0.05 : 0.42;\n          const e = k === 0 ? 0.52 : 0.92;\n          const t = kit.ease(kit.window(sp, s, e));\n          kit.lerpVec(fb.obj, fb.startP, fb.targetP, t);\n          fb.obj.position.y += Math.sin(t * Math.PI) * 0.3;\n          divScale = 0.01 + 0.99 * t;\n          unitLabels[k].setVisible(t > 0.86);\n        } else {\n          kit.lerpVec(fb.obj, fb.startP, fb.startP, 1);\n          unitLabels[k].setVisible(false);\n        }\n      } else if (stepIndex === 2) {\n        if (k < 2) {\n          kit.lerpVec(fb.obj, fb.targetP, fb.targetP, 1);\n          divScale = 1;\n          unitLabels[k].setVisible(true);\n        } else {\n          const idx = k - 2;\n          const s = 0.04 + idx * 0.14;\n          const e = 0.44 + idx * 0.14;\n          const t = kit.ease(kit.window(sp, s, e));\n          kit.lerpVec(fb.obj, fb.startP, fb.targetP, t);\n          fb.obj.position.y += Math.sin(t * Math.PI) * 0.32;\n          divScale = 0.01 + 0.99 * t;\n          unitLabels[k].setVisible(t > 0.86);\n        }\n      } else {\n        kit.lerpVec(fb.obj, fb.targetP, fb.targetP, 1);\n        const glow = Math.sin(kit.ease(kit.window(sp, 0.1, 0.9)) * Math.PI) * 0.08;\n        fb.obj.position.y += glow;\n        divScale = 1 + glow * 2.5;\n        unitLabels[k].setVisible(true);\n      }\n      dividers[k].scale.set(divScale, divScale, divScale);\n    }\n\n    if (stepIndex === 0) {\n      kit.setOpacity(alignLine, 0);\n      answerCard.setText('豇豆长 42 厘米 · 扁豆长 7 厘米');\n      answerCard.setHighlight(false);\n    } else if (stepIndex === 1) {\n      kit.setOpacity(alignLine, 0);\n      const c = sp > 0.85 ? 2 : (sp > 0.45 ? 1 : 0);\n      answerCard.setText('已比出 ' + c + ' 段 7 厘米（' + (c * 7) + ' 厘米）');\n      answerCard.setHighlight(true);\n    } else if (stepIndex === 2) {\n      const lineOp = kit.ease(kit.window(sp, 0.72, 0.96));\n      kit.setOpacity(alignLine, lineOp);\n      const c = 2 + Math.min(4, Math.floor(sp * 4.4));\n      answerCard.setText('接龙 ' + c + ' 段 7 厘米 = ' + (c * 7) + ' 厘米');\n      answerCard.setHighlight(true);\n    } else {\n      kit.setOpacity(alignLine, 1);\n      answerCard.setText('42 ÷ 7 = 6（倍）');\n      answerCard.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "打造带 0~42 厘米刻度木尺的蔬菜测量台：上方放置一条等比 42 厘米的翠绿长豇豆，先用前 2 条 7 厘米扁豆对接测量 14 厘米，再将后 4 条 7 厘米扁豆错峰滑移首尾接龙至 42 厘米处与末端虚线精确对齐，清晰验证 42 ÷ 7 = 6（倍）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "豇豆 42 厘米，扁豆 7 厘米",
+          "narration": "木尺旁平放着一根 42 厘米长的细长豇豆，小竹盘里摆着 7 厘米长的扁豆。",
+          "title": "对比豇豆与扁豆长度"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 个 7 厘米 = 14 厘米",
+          "narration": "先拿 2 根 7 厘米长的扁豆依次对齐尺子起点，量出前 14 厘米，在豇豆上标出分段环。",
+          "title": "对齐前两段扁豆测量"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 个 7 厘米 = 42 厘米",
+          "narration": "其余 4 根扁豆依次首尾相连摆过去，第 6 根的末端正好与 42 厘米的豇豆齐平！",
+          "title": "继续接龙直到齐平"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "42 ÷ 7 = 6（倍）",
+          "narration": "42 厘米里面正好有 6 个 7 厘米，所以豇豆的身长是扁豆的 6 倍：42 ÷ 7 = 6（倍）。",
+          "title": "垂直对齐得出倍数"
+        }
+      ],
+      "summaryText": "豇豆的身长是扁豆的 6 倍（42 ÷ 7 = 6）。"
+    }
+  ]
+}

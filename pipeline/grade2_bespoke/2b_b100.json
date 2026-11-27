@@ -1,0 +1,194 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "1057 与 1533 都是四位数，千位都是 1",
+        "百位上 0 ＜ 5，所以 1057 ＜ 1533",
+        "答：泰山高，雁荡山矮。"
+      ],
+      "fullAnswerText": "1057 和 1533 都是四位数，先比较最高位千位，千位上都是 1，相同；再比较百位，1057 的百位是 0，1533 的百位是 5，因为 0 ＜ 5，所以 1057 ＜ 1533（或 1533 ＞ 1057）。因此，泰山高，雁荡山矮。",
+      "id": "bsdb_2b_p042_03",
+      "sceneCode": "// 雁荡山 1057米 vs 泰山 1533米 微缩山峰海拔对比台\nconst dioramaBase = kit.box(4.6, 0.08, 3.2, { color: '#e9edc9', edgeColor: '#ccd5ae', bottomAtZero: true, pos: [0, 0, 0.05] });\n\nfunction createMountainPeak(xPos, zPos, peakH, mainCol, subCol, hasPavilion) {\n  const grp = new THREE.Group();\n  grp.position.set(xPos, 0.08, zPos);\n  root.add(grp);\n  kit.cylinder(0.78, 0.92, 0.22, { color: subCol, edgeColor: '#52796f', bottomAtZero: true, pos: [0, 0, 0], parent: grp });\n  kit.cone(0.72, peakH * 0.72, { color: mainCol, edgeColor: '#344e41', bottomAtZero: true, pos: [0, 0.20, 0], parent: grp });\n  kit.cone(0.42, peakH * 0.62, { color: mainCol, edgeColor: '#2d6a4f', bottomAtZero: true, pos: [0, peakH * 0.38, 0], parent: grp });\n  kit.prop('tree', { color: '#2d6a4f', scale: 0.55, pos: [-0.46, 0.20, 0.32], parent: grp });\n  kit.prop('tree', { color: '#40916c', scale: 0.48, pos: [0.42, 0.20, 0.36], parent: grp });\n  if (hasPavilion) {\n    kit.box(0.20, 0.12, 0.20, { color: '#d4a373', edgeColor: '#9c6644', bottomAtZero: true, pos: [0, peakH - 0.14, 0], parent: grp });\n    kit.cone(0.18, 0.14, { color: '#bc4749', edgeColor: '#780000', bottomAtZero: true, pos: [0, peakH - 0.02, 0], parent: grp });\n  }\n  return grp;\n}\n\nconst yandangPeak = createMountainPeak(-1.18, -0.35, 1.06, '#52b788', '#74c69d', false);\nconst taishanPeak = createMountainPeak(1.18, -0.35, 1.53, '#e09f3e', '#d4a373', true);\n\nkit.label('雁荡山 1057米', [-1.18, 1.38, -0.35], { bg: '#d8f3dc', color: '#1b4332', border: '#40916c', scale: 0.9 });\nkit.label('泰山 1533米', [1.18, 1.88, -0.35], { bg: '#fef3c7', color: '#78350f', border: '#d97706', scale: 0.9 });\n\n// 两侧垂直海拔测量尺与滑行云朵浮标\nfunction buildGaugePole(px) {\n  kit.cylinder(0.03, 0.03, 1.75, { color: '#6c757d', bottomAtZero: true, pos: [px, 0.08, -0.35] });\n  [0.5, 1.0, 1.5].forEach((hTick) => {\n    kit.ring(0.04, 0.08, 0.02, { color: '#adb5bd', plane: 'xz', pos: [px, 0.08 + hTick, -0.35] });\n  });\n}\nbuildGaugePole(-2.08);\nbuildGaugePole(2.08);\n\nconst cloudLiftL = kit.sphere(0.11, { color: '#ffffff', edgeColor: '#90e0ef', pos: [-2.08, 0.18, -0.35] });\nconst cloudLiftR = kit.sphere(0.11, { color: '#ffffff', edgeColor: '#ffd166', pos: [2.08, 0.18, -0.35] });\n\n// 等高视准线与高度差标尺\nconst sightBeam = kit.segment3D([-1.18, 1.14, -0.35], [-1.12, 1.14, -0.35], { radius: 0.02, color: '#0096c7' });\nconst diffPillar = kit.segment3D([1.18, 1.14, -0.35], [1.18, 1.17, -0.35], { radius: 0.032, color: '#e63946' });\nconst crownRing = kit.ring(0.18, 0.26, 0.05, { color: '#ffb703', edgeColor: '#fb8500', plane: 'xz', pos: [1.18, 2.25, -0.35] });\n\n// 前台数位对齐比较板：千 百 十 个\nconst placeTitles = ['千位', '百位', '十位', '个位'];\nconst colXs = [-0.72, -0.24, 0.24, 0.72];\nconst yDigits = ['1', '0', '5', '7'];\nconst tDigits = ['1', '5', '3', '3'];\nconst topCards = [];\nconst botCards = [];\n\nplaceTitles.forEach((name, idx) => {\n  kit.label(name, [colXs[idx], 0.28, 0.56], { bg: '#f8f9fa', color: '#495057', border: '#ced4da', scale: 0.68 });\n  topCards.push(kit.card(yDigits[idx], { width: 0.36, depth: 0.32, height: 0.08, bg: '#d8f3dc', color: '#1b4332', border: '#52b788', pos: [colXs[idx], 0.12, 0.90] }));\n  botCards.push(kit.card(tDigits[idx], { width: 0.36, depth: 0.32, height: 0.08, bg: '#fef3c7', color: '#78350f', border: '#f59e0b', pos: [colXs[idx], 0.12, 1.32] }));\n});\n\nkit.label('雁荡山', [-1.32, 0.20, 0.90], { bg: '#e8f5e9', color: '#1b4332', border: '#52b788', scale: 0.72 });\nkit.label('泰山', [-1.32, 0.20, 1.32], { bg: '#fff8e1', color: '#78350f', border: '#f59e0b', scale: 0.72 });\n\nconst colScanner = kit.box(0.44, 0.05, 0.86, { color: '#90e0ef', edgeColor: '#0077b6', opacity: 0.45, pos: [-0.72, 0.10, 1.11] });\nconst resultSign = kit.card('1057 ＜ 1533', { width: 1.25, depth: 0.38, height: 0.10, bg: '#ffccd5', color: '#800f2f', border: '#c9184a', pos: [1.58, 0.95, 1.11] });\nconst heightBadge = kit.label('泰山高 · 雁荡山矮', [1.58, 0.55, 1.11], { bg: '#fff3cd', color: '#664d03', border: '#ffc107', scale: 0.78 });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const t0 = stepIndex > 0 ? 1 : kit.ease(kit.window(stepProgress, 0.06, 0.94));\n    const t1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(kit.window(stepProgress, 0.06, 0.94)) : 0);\n    const t2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? kit.ease(kit.window(stepProgress, 0.06, 0.94)) : 0);\n    const t3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? kit.ease(kit.window(stepProgress, 0.06, 0.94)) : 0);\n\n    // 第1步：云朵测高仪平滑升至两座山峰实际高度\n    kit.lerpVec(cloudLiftL, [-2.08, 0.18, -0.35], [-2.08, 1.14, -0.35], t0);\n    kit.lerpVec(cloudLiftR, [2.08, 0.18, -0.35], [2.08, 1.61, -0.35], t0);\n\n    // 第2步：数位框落位千位；第3步：平滑滑到百位，激光视准线延伸\n    kit.setOpacity(colScanner, t1 * 0.48);\n    const scanX = kit.lerp(-0.72, -0.24, t2);\n    colScanner.position.set(scanX, 0.10, 1.11);\n\n    topCards[0].setHighlight(t1 > 0.35 && t2 < 0.5);\n    botCards[0].setHighlight(t1 > 0.35 && t2 < 0.5);\n    topCards[1].setHighlight(t2 > 0.35);\n    botCards[1].setHighlight(t2 > 0.35);\n\n    const beamEndX = kit.lerp(-1.12, 1.18, t2);\n    sightBeam.setEndpoints([-1.18, 1.14, -0.35], [beamEndX, 1.14, -0.35]);\n    kit.setOpacity(sightBeam, t2);\n\n    const diffTopY = kit.lerp(1.17, 1.61, t2);\n    diffPillar.setEndpoints([1.18, 1.14, -0.35], [1.18, diffTopY, -0.35]);\n    kit.setOpacity(diffPillar, t2);\n\n    // 第4步：不等式牌平稳落台，金环降落泰山山顶\n    kit.lerpVec(resultSign, [1.58, 0.95, 1.11], [1.58, 0.16, 1.11], t3);\n    kit.setOpacity(resultSign, t3);\n    kit.lerpVec(crownRing, [1.18, 2.25, -0.35], [1.18, 1.72, -0.35], t3);\n    kit.setOpacity(crownRing, t3);\n    heightBadge.setVisible(t3 > 0.55);\n  }\n};",
+      "sceneDesignNote": "构建双峰微缩地形沙盘与云朵海拔测量柱（左雁荡山1057米、右泰山1533米），前方配置千百十个四位对齐数位板。动画依次完成测高仪平滑升空、数位扫描框从千位（1=1）丝滑平移至百位（0<5）、等高视准线横跨山体测出高度差，最后不等式牌与金环缓缓降落定位。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "雁荡山 ≈ 1057 米，泰山 ≈ 1533 米",
+          "narration": "两座山脚下的云朵测高仪缓缓上升到山顶，分别停在 1057 米和 1533 米的位置。",
+          "title": "观测两座山的海拔高度"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "1057（四位数），1533（四位数），千位 1 ＝ 1",
+          "narration": "先比位数，两个数都是四位数；高亮框先看最高位千位，都是 1，一样大。",
+          "title": "对齐数位先比千位"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "百位：0 ＜ 5，所以 1057 ＜ 1533",
+          "narration": "高亮框从千位丝滑移到百位：0 小于 5；同时等高视准线穿过两峰，看出泰山高出一段！",
+          "title": "比较百位并拉出高度差"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1533 ＞ 1057，泰山高，雁荡山矮",
+          "narration": "比较牌和金环缓缓落下：1533 大于 1057，所以泰山高，雁荡山矮。",
+          "title": "给出大小关系与高低结论"
+        }
+      ],
+      "summaryText": "泰山高，雁荡山矮（1533 ＞ 1057）。"
+    },
+    {
+      "equationLines": [
+        "950 在 1000 左边半格，1100 在 1000 右边 1 格，1300 在 1000 右边 3 格",
+        "1300 ＞ 1100 ＞ 950",
+        "答：狮子跑得最快，从大到小为（1300）＞（1100）＞（950）。"
+      ],
+      "fullAnswerText": "在每格表示 100 的数线上：老虎跑的 950 米比 1000 少 50，位置在 1000 左边半格处；羚羊跑的 1100 米比 1000 多 1 个 100，位置在 1000 右边第 1 格；狮子跑的 1300 米比 1000 多 3 个 100，位置在 1000 右边第 3 格。越往右数越大，950 是三位数最小，1300 和 1100 千位都是 1、百位 3 ＞ 1，所以狮子跑得最快，从大到小排列为：（1300）＞（1100）＞（950）。",
+      "id": "bsdb_2b_p043_01",
+      "sceneCode": "// 动物1分钟奔跑距离：草原跑道 + 1000~2000数线桥（1格=100）\nconst meadowFloor = kit.box(4.8, 0.06, 3.3, { color: '#d8f3dc', edgeColor: '#95d5b2', bottomAtZero: true, pos: [0, 0, 0.05] });\nconst axisBridge = kit.box(4.4, 0.10, 0.28, { color: '#fefae0', edgeColor: '#bc6c25', bottomAtZero: true, pos: [0, 0.06, -1.08] });\n\nfunction meterToX(meters) {\n  return -2.1 + ((meters - 800) / 1200) * 4.2;\n}\n\n// 刻画 800 到 2000 刻度柱（1000~2000 之间共10格，每格100）\nfor (let val = 800; val <= 2000; val += 100) {\n  const tx = meterToX(val);\n  const isAnchor = val === 1000 || val === 2000;\n  kit.box(isAnchor ? 0.05 : 0.025, isAnchor ? 0.24 : 0.14, 0.08, {\n    color: isAnchor ? '#bc4749' : '#8d99ae',\n    bottomAtZero: true,\n    pos: [tx, 0.16, -1.08]\n  });\n}\nkit.box(0.02, 0.10, 0.06, { color: '#f77f00', bottomAtZero: true, pos: [meterToX(950), 0.16, -1.08] });\nkit.label('1000', [meterToX(1000), 0.56, -1.08], { bg: '#ffe5d9', color: '#9d0208', border: '#e63946', scale: 0.78 });\nkit.label('2000', [meterToX(2000), 0.56, -1.08], { bg: '#ffe5d9', color: '#9d0208', border: '#e63946', scale: 0.78 });\nkit.label('1格 = 100', [meterToX(1500), 0.50, -1.08], { bg: '#fff3cd', color: '#664d03', border: '#ffc107', scale: 0.68 });\n\nconst gridCursor = kit.sphere(0.08, { color: '#fb8500', edgeColor: '#ffb703', pos: [meterToX(1000), 0.40, -1.08] });\n\n// 三条草地跑道与起点闸门\nconst laneZs = [-0.38, 0.10, 0.58];\nconst laneColors = ['#e9edc9', '#faedcd', '#fefae0'];\nlaneZs.forEach((lz, i) => {\n  kit.box(4.2, 0.03, 0.36, { color: laneColors[i], edgeColor: '#ccd5ae', bottomAtZero: true, pos: [0, 0.06, lz] });\n});\n\nconst startX = -1.98;\nconst tigerPawn = kit.pawn('老虎', { color: '#f77f00', kind: 'animal', scale: 0.92, pos: [startX, 0.09, laneZs[0]] });\nconst antelopePawn = kit.pawn('羚羊', { color: '#b08968', kind: 'animal', scale: 0.92, pos: [startX, 0.09, laneZs[1]] });\nconst lionPawn = kit.pawn('狮子', { color: '#ffb703', kind: 'animal', scale: 0.96, pos: [startX, 0.09, laneZs[2]] });\n\n// 数线插旗与投影虚线\nconst flagTiger = kit.cone(0.07, 0.22, { color: '#f77f00', edgeColor: '#9d0208', bottomAtZero: true, pos: [meterToX(950), 0.02, -1.08] });\nconst flagAntelope = kit.cone(0.07, 0.22, { color: '#b08968', edgeColor: '#7f5539', bottomAtZero: true, pos: [meterToX(1100), 0.02, -1.08] });\nconst flagLion = kit.cone(0.07, 0.22, { color: '#ffb703', edgeColor: '#fb8500', bottomAtZero: true, pos: [meterToX(1300), 0.02, -1.08] });\n\nconst lbl950 = kit.label('950', [meterToX(950), 0.55, -0.78], { bg: '#fff3e0', color: '#e65100', border: '#fb8c00', scale: 0.66 });\nconst lbl1100 = kit.label('1100', [meterToX(1100), 0.55, -0.78], { bg: '#efebe9', color: '#4e342e', border: '#8d6e63', scale: 0.66 });\nconst lbl1300 = kit.label('1300', [meterToX(1300), 0.55, -0.78], { bg: '#fffde7', color: '#f57f17', border: '#fbc02d', scale: 0.66 });\n\nconst linkTiger = kit.segment3D([meterToX(950), 0.16, laneZs[0]], [meterToX(950), 0.18, laneZs[0] - 0.04], { radius: 0.016, color: '#f77f00' });\nconst linkAntelope = kit.segment3D([meterToX(1100), 0.16, laneZs[1]], [meterToX(1100), 0.18, laneZs[1] - 0.04], { radius: 0.016, color: '#b08968' });\nconst linkLion = kit.segment3D([meterToX(1300), 0.16, laneZs[2]], [meterToX(1300), 0.18, laneZs[2] - 0.04], { radius: 0.016, color: '#ffb703' });\n\nconst champHalo = kit.ring(0.18, 0.24, 0.04, { color: '#ffd166', edgeColor: '#ef476f', plane: 'xz', pos: [meterToX(1300), 1.05, laneZs[2]] });\n\n// 前排从大到小括号槽：（ ）＞（ ）＞（ ）\nconst slotXs = [-0.95, 0.0, 0.95];\nslotXs.forEach((sx) => {\n  kit.box(0.68, 0.06, 0.36, { color: '#edf2f4', edgeColor: '#8d99ae', bottomAtZero: true, pos: [sx, 0.06, 1.24] });\n});\nkit.label('＞', [-0.475, 0.20, 1.24], { bg: '#ffe5ec', color: '#c9184a', border: '#ff4d6d', scale: 0.78 });\nkit.label('＞', [0.475, 0.20, 1.24], { bg: '#ffe5ec', color: '#c9184a', border: '#ff4d6d', scale: 0.78 });\n\nconst card1300 = kit.card('1300', { width: 0.56, depth: 0.28, height: 0.07, bg: '#fff8e1', color: '#78350f', border: '#f59e0b', pos: [meterToX(1300), 0.35, laneZs[2]] });\nconst card1100 = kit.card('1100', { width: 0.56, depth: 0.28, height: 0.07, bg: '#f5ebe0', color: '#582f0e', border: '#b08968', pos: [meterToX(1100), 0.35, laneZs[1]] });\nconst card950 = kit.card('950', { width: 0.56, depth: 0.28, height: 0.07, bg: '#ffe8d6', color: '#9c6644', border: '#f77f00', pos: [meterToX(950), 0.35, laneZs[0]] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = stepIndex > 0 ? 1 : kit.ease(kit.window(stepProgress, 0.06, 0.94));\n    const p1Tiger = stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(kit.window(stepProgress, 0.04, 0.62)) : 0);\n    const p1Antelope = stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(kit.window(stepProgress, 0.18, 0.78)) : 0);\n    const p1Lion = stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(kit.window(stepProgress, 0.32, 0.94)) : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? kit.ease(kit.window(stepProgress, 0.06, 0.92)) : 0);\n    const p3A = stepIndex > 3 ? 1 : (stepIndex === 3 ? kit.ease(kit.window(stepProgress, 0.04, 0.62)) : 0);\n    const p3B = stepIndex > 3 ? 1 : (stepIndex === 3 ? kit.ease(kit.window(stepProgress, 0.18, 0.78)) : 0);\n    const p3C = stepIndex > 3 ? 1 : (stepIndex === 3 ? kit.ease(kit.window(stepProgress, 0.32, 0.94)) : 0);\n\n    // 第1步：橙色光球从1000平缓滑向2000展示10格（每格100）\n    kit.lerpVec(gridCursor, [meterToX(1000), 0.40, -1.08], [meterToX(2000), 0.40, -1.08], p0);\n    kit.setOpacity(gridCursor, stepIndex === 0 ? 1 : 0.35);\n\n    // 第2步：动物错峰轻快奔跑到对应米数位置\n    tigerPawn.position.set(kit.lerp(startX, meterToX(950), p1Tiger), 0.09 + Math.sin(p1Tiger * Math.PI * 2) * 0.09, laneZs[0]);\n    antelopePawn.position.set(kit.lerp(startX, meterToX(1100), p1Antelope), 0.09 + Math.sin(p1Antelope * Math.PI * 2) * 0.11, laneZs[1]);\n    lionPawn.position.set(kit.lerp(startX, meterToX(1300), p1Lion), 0.09 + Math.sin(p1Lion * Math.PI * 2) * 0.10, laneZs[2]);\n\n    flagTiger.position.set(meterToX(950), kit.lerp(0.02, 0.18, p1Tiger), -1.08);\n    flagAntelope.position.set(meterToX(1100), kit.lerp(0.02, 0.18, p1Antelope), -1.08);\n    flagLion.position.set(meterToX(1300), kit.lerp(0.02, 0.18, p1Lion), -1.08);\n    kit.setOpacity(flagTiger, p1Tiger);\n    kit.setOpacity(flagAntelope, p1Antelope);\n    kit.setOpacity(flagLion, p1Lion);\n    lbl950.setVisible(p1Tiger > 0.65);\n    lbl1100.setVisible(p1Antelope > 0.65);\n    lbl1300.setVisible(p1Lion > 0.65);\n\n    // 第3步：投影连线伸向数线，冠军光环落到狮子头顶\n    linkTiger.setEndpoints([meterToX(950), 0.16, laneZs[0]], [meterToX(950), 0.16, kit.lerp(laneZs[0] - 0.04, -1.08, p2)]);\n    linkAntelope.setEndpoints([meterToX(1100), 0.16, laneZs[1]], [meterToX(1100), 0.16, kit.lerp(laneZs[1] - 0.04, -1.08, p2)]);\n    linkLion.setEndpoints([meterToX(1300), 0.16, laneZs[2]], [meterToX(1300), 0.16, kit.lerp(laneZs[2] - 0.04, -1.08, p2)]);\n    kit.setOpacity(linkTiger, p2);\n    kit.setOpacity(linkAntelope, p2);\n    kit.setOpacity(linkLion, p2);\n\n    kit.lerpVec(champHalo, [meterToX(1300), 1.05, laneZs[2]], [meterToX(1300), 0.16, laneZs[2]], p2);\n    kit.setOpacity(champHalo, p2);\n\n    // 第4步：三张数值卡片带弧线滑入前方从大到小括号槽\n    kit.lerpVec(card1300, [meterToX(1300), 0.35, laneZs[2]], [slotXs[0], 0.16, 1.24], p3A);\n    card1300.position.y += Math.sin(p3A * Math.PI) * 0.25;\n    kit.setOpacity(card1300, p3A);\n\n    kit.lerpVec(card1100, [meterToX(1100), 0.35, laneZs[1]], [slotXs[1], 0.16, 1.24], p3B);\n    card1100.position.y += Math.sin(p3B * Math.PI) * 0.25;\n    kit.setOpacity(card1100, p3B);\n\n    kit.lerpVec(card950, [meterToX(950), 0.35, laneZs[0]], [slotXs[2], 0.16, 1.24], p3C);\n    card950.position.y += Math.sin(p3C * Math.PI) * 0.25;\n    kit.setOpacity(card950, p3C);\n  }\n};",
+      "sceneDesignNote": "打造三条平行草原竞速道与高架数线桥（1000~2000每格100，左侧延伸至800以精确定位950）。光球巡检刻度后，老虎、羚羊、狮子错峰奔跑至950、1100、1300处并升起里程旗，随后连线对齐数线颁出冠军环，最后三张数字牌优雅飞入前方降序括号槽。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "数线 1000 到 2000 共有 10 格，1 格 ＝ 100",
+          "narration": "先看数线，从 1000 到 2000 平均分成 10 格，光球滑过每一格，1 格表示 100 米。",
+          "title": "认识每格表示100的数线"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "老虎：950 米；羚羊：1100 米；狮子：1300 米",
+          "narration": "老虎跑到 1000 左边半格（950），羚羊跑到 1000 右边 1 格（1100），狮子跑到 1000 右边 3 格（1300）。",
+          "title": "动物跑向数线对应位置"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "1300 最靠右，狮子跑得最快",
+          "narration": "把位置投影到数线上，越往右跑得越远，1300 在最右边，金色光环落到狮子身上！",
+          "title": "比较位置找出最快的动物"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "（1300）＞（1100）＞（950）",
+          "narration": "三个数字牌按从大到小依次飞入括号槽：1300 ＞ 1100 ＞ 950。",
+          "title": "按从大到小填入括号"
+        }
+      ],
+      "summaryText": "狮子跑得最快；（1300）＞（1100）＞（950）。"
+    },
+    {
+      "equationLines": [
+        "2001 ＞ 2000（比 2000 多，不符合）",
+        "1960 - 1800 = 160；1800 - 1780 = 20（20 ＜ 160）",
+        "√ 1780"
+      ],
+      "fullAnswerText": "先看范围“比 1000 多，比 2000 少”：2001 超过了 2000，首先排除；1960 和 1780 都在 1000 到 2000 之间。再看“更接近 1800”：在 1 格表示 100 的数线上，1960 在 1900 和 2000 之间，距离 1800 相差 160；1780 在 1700 和 1800 之间且紧挨着 1800，距离 1800 只差 20。因此 1780 最符合条件，应在 1780 前画“√”。",
+      "id": "bsdb_2b_p043_02",
+      "sceneCode": "// 猎豹1分钟奔跑距离估算：峡谷数线雷达与目标光环（1000~2000）\nconst canyonMat = kit.box(4.6, 0.08, 3.2, { color: '#faedcd', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0.05] });\nconst railBed = kit.box(4.3, 0.08, 0.42, { color: '#e9c46a', edgeColor: '#b5838d', bottomAtZero: true, pos: [0.05, 0.08, -0.52] });\n\nfunction posOnRail(num) {\n  return -1.9 + ((num - 1000) / 1000) * 3.5;\n}\n\nfor (let n = 1000; n <= 2100; n += 100) {\n  const rx = posOnRail(n);\n  const major = n === 1000 || n === 1800 || n === 2000;\n  kit.box(major ? 0.045 : 0.022, major ? 0.22 : 0.13, 0.12, {\n    color: n === 1800 ? '#2a9d8f' : (major ? '#e76f51' : '#8d99ae'),\n    bottomAtZero: true,\n    pos: [rx, 0.16, -0.52]\n  });\n}\n\n// 1000 与 2000 边界门柱，以及 1800 翡翠靶心\nfunction buildGate(gx, col, tag) {\n  kit.cylinder(0.04, 0.05, 0.62, { color: col, bottomAtZero: true, pos: [gx, 0.16, -0.52] });\n  kit.label(tag, [gx, 0.92, -0.52], { bg: '#fff1e6', color: '#7f1d1d', border: col, scale: 0.78 });\n}\nbuildGate(posOnRail(1000), '#e76f51', '1000');\nbuildGate(posOnRail(2000), '#d62828', '2000');\n\nconst x1800 = posOnRail(1800);\nkit.cylinder(0.04, 0.04, 0.56, { color: '#2a9d8f', bottomAtZero: true, pos: [x1800, 0.16, -0.52] });\nkit.label('目标 1800', [x1800, 0.88, -0.52], { bg: '#d8f3dc', color: '#1b4332', border: '#2a9d8f', scale: 0.76 });\n\nconst validRibbon = kit.box(3.5, 0.04, 0.34, { color: '#95d5b2', edgeColor: '#52b788', opacity: 0.55, bottomAtZero: true, pos: [-0.15, 0.15, -0.52] });\nconst targetHalo = kit.ring(0.16, 0.24, 0.05, { color: '#40916c', edgeColor: '#1b4332', plane: 'xz', pos: [x1800, 0.95, -0.52] });\n\n// 猎豹侦察员\nconst cheetahScout = kit.pawn('猎豹', { color: '#f4a261', kind: 'animal', scale: 0.95, pos: [-1.85, 0.08, 0.16] });\n\n// 三个候选项卡片初始放在前方选择台\nconst startDockZ = 1.05;\nconst card1960 = kit.card('1960', { width: 0.64, depth: 0.34, height: 0.09, bg: '#fff3cd', color: '#664d03', border: '#f59e0b', pos: [-1.05, 0.13, startDockZ] });\nconst card2001 = kit.card('2001', { width: 0.64, depth: 0.34, height: 0.09, bg: '#ffe5ec', color: '#800f2f', border: '#e63946', pos: [0.0, 0.13, startDockZ] });\nconst card1780 = kit.card('1780', { width: 0.64, depth: 0.34, height: 0.09, bg: '#d8f3dc', color: '#1b4332', border: '#2a9d8f', pos: [1.05, 0.13, startDockZ] });\n\nconst x1960 = posOnRail(1960);\nconst x1780 = posOnRail(1780);\nconst x2001 = 1.76; // 略越过2000红门外侧\n\n// 距离对比杆（1800 -> 1960 与 1800 -> 1780）\nconst gapLongRod = kit.segment3D([x1800, 0.28, -0.22], [x1800 + 0.03, 0.28, -0.22], { radius: 0.022, color: '#f59e0b' });\nconst gapShortRod = kit.segment3D([x1800, 0.28, -0.14], [x1800 - 0.02, 0.28, -0.14], { radius: 0.024, color: '#2a9d8f' });\nconst lblGapLong = kit.label('差 160', [(x1800 + x1960) / 2, 0.52, -0.18], { bg: '#fff3cd', color: '#997404', border: '#f59e0b', scale: 0.66 });\nconst lblGapShort = kit.label('只差 20', [x1780 - 0.18, 0.54, -0.05], { bg: '#d8f3dc', color: '#1b4332', border: '#2a9d8f', scale: 0.68 });\n\nconst checkTile = kit.card('√', { width: 0.34, depth: 0.30, height: 0.08, bg: '#52b788', color: '#ffffff', border: '#1b4332', pos: [x1780, 1.05, 0.56] });\nconst outTag = kit.label('超出 2000 排除', [x2001, 0.58, 0.52], { bg: '#ffccd5', color: '#800f2f', border: '#e63946', scale: 0.64 });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const t0 = stepIndex > 0 ? 1 : kit.ease(kit.window(stepProgress, 0.06, 0.92));\n    const t1A = stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(kit.window(stepProgress, 0.04, 0.58)) : 0);\n    const t1B = stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(kit.window(stepProgress, 0.18, 0.74)) : 0);\n    const t1C = stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(kit.window(stepProgress, 0.34, 0.92)) : 0);\n    const t2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? kit.ease(kit.window(stepProgress, 0.06, 0.92)) : 0);\n    const t3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? kit.ease(kit.window(stepProgress, 0.08, 0.92)) : 0);\n\n    // 第1步：1000~2000 区间带平滑展开，1800 靶心环降落\n    validRibbon.scale.set(Math.max(0.02, t0), 1, 1);\n    validRibbon.position.set(kit.lerp(-1.9, -0.15, t0), 0.15, -0.52);\n    kit.setOpacity(validRibbon, t0 * 0.55);\n    kit.lerpVec(targetHalo, [x1800, 0.95, -0.52], [x1800, 0.18, -0.52], t0);\n    kit.setOpacity(targetHalo, t0);\n\n    // 第2步：三个选项平稳滑入各自对应刻度区，2001越过2000门柱被排除\n    kit.lerpVec(card2001, [0.0, 0.13, startDockZ], [x2001, 0.15, 0.32], t1A);\n    card2001.position.y += Math.sin(t1A * Math.PI) * 0.24;\n    kit.setOpacity(card2001, kit.lerp(1, 0.45, t1A));\n    outTag.setVisible(t1A > 0.7);\n\n    kit.lerpVec(card1960, [-1.05, 0.13, startDockZ], [x1960, 0.15, 0.20], t1B);\n    card1960.position.y += Math.sin(t1B * Math.PI) * 0.24;\n\n    kit.lerpVec(card1780, [1.05, 0.13, startDockZ], [x1780, 0.15, 0.56], t1C);\n    card1780.position.y += Math.sin(t1C * Math.PI) * 0.24;\n\n    // 第3步：双测距杆伸出对比到1800的距离，猎豹奔跑至1780\n    gapLongRod.setEndpoints([x1800, 0.28, -0.22], [kit.lerp(x1800 + 0.03, x1960, t2), 0.28, -0.22]);\n    gapShortRod.setEndpoints([x1800, 0.28, -0.14], [kit.lerp(x1800 - 0.02, x1780, t2), 0.28, -0.14]);\n    kit.setOpacity(gapLongRod, t2);\n    kit.setOpacity(gapShortRod, t2);\n    lblGapLong.setVisible(t2 > 0.65);\n    lblGapShort.setVisible(t2 > 0.65);\n\n    cheetahScout.position.set(kit.lerp(-1.85, x1780, t2), 0.08 + Math.sin(t2 * Math.PI * 2) * 0.08, 0.16);\n\n    // 第4步：√ 徽章缓缓降落在 1780 卡片旁\n    kit.lerpVec(checkTile, [x1780 - 0.55, 1.05, 0.56], [x1780 - 0.55, 0.16, 0.56], t3);\n    kit.setOpacity(checkTile, t3);\n    card1780.setHighlight(t3 > 0.45);\n  }\n};",
+      "sceneDesignNote": "构建峡谷数线雷达台（1000与2000双界碑及1800翡翠靶心）。第一步平滑展开1000~2000有效区间带；第二步三个候选数字卡错峰弧线滑入刻度区，2001因跨过2000红门被淡化排除；第三步双测距杆分别延伸测出1960距1800差160、1780只差20，同时猎豹奔赴1780；第四步绿色对勾徽章降落于1780前。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1000 ＜ 答案 ＜ 2000，目标接近 1800",
+          "narration": "绿色范围带从 1000 平滑展开到 2000，翠绿靶心环落在了 1800 的刻度上。",
+          "title": "标出范围和接近目标"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2001 ＞ 2000（排除）；1960、1780 在范围内",
+          "narration": "三个选项依次滑上数线：2001 冲出了 2000 的红门被排除，1960 和 1780 留在了区间内。",
+          "title": "定位选项并排除2001"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "1960 - 1800 = 160；1800 - 1780 = 20",
+          "narration": "测距杆展开对比：1960 离 1800 差 160，而 1780 紧挨着 1800 只差 20，猎豹稳稳跑向 1780。",
+          "title": "测量谁更接近1800"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "√ 1780",
+          "narration": "绿色“√”徽章缓缓落在 1780 前，确认 1780 是符合条件的数值。",
+          "title": "在1780前画对勾确认"
+        }
+      ],
+      "summaryText": "符合条件的数值是 1780（在 1780 前画“√”）。"
+    },
+    {
+      "equationLines": [
+        "（1）最多：兔子（3650根）；最少：小熊（740根）",
+        "（2）千位 3 ＞ 1，百位 5 ＞ 4，三位数最小：3650 ＞ 1503 ＞ 1468 ＞ 740"
+      ],
+      "fullAnswerText": "（1）收玉米最多的是兔子（3650 根），最少的是小熊（740 根）。想法：先比位数，740 是三位数，另外三个都是四位数，三位数小于四位数，所以小熊的 740 最少；再比三个四位数的千位，3650 的千位是 3，1503 和 1468 的千位都是 1，因为 3 ＞ 1，所以兔子的 3650 最多。（2）1503 和 1468 千位相同，再比百位，5 ＞ 4，所以 1503 ＞ 1468。按从大到小排列为：3650 ＞ 1503 ＞ 1468 ＞ 740。",
+      "id": "bsdb_2b_p044_01",
+      "sceneCode": "// 秋收玉米数量比较与排序：四只小动物丰收木橇与冠军排序台\nconst farmBoard = kit.box(4.7, 0.08, 3.3, { color: '#fefae0', edgeColor: '#dda15e', bottomAtZero: true, pos: [0, 0, 0.05] });\n\nfunction makeCornStack(parentGrp, count) {\n  for (let i = 0; i < count; i++) {\n    const col = i % 2;\n    const row = Math.floor(i / 2);\n    kit.cylinder(0.06, 0.06, 0.16, {\n      color: '#ffb703',\n      edgeColor: '#fb8500',\n      bottomAtZero: true,\n      pos: [0.18 + col * 0.14, 0.08 + row * 0.15, -0.05],\n      parent: parentGrp\n    });\n  }\n}\n\nfunction buildHarvesterSled(initX, initZ, animalName, animalCol, numStr, cornCount, useBunnyProp) {\n  const sled = new THREE.Group();\n  sled.position.set(initX, 0.08, initZ);\n  root.add(sled);\n  kit.box(0.84, 0.08, 0.62, { color: '#d4a373', edgeColor: '#9c6644', bottomAtZero: true, pos: [0, 0, 0], parent: sled });\n  if (useBunnyProp) {\n    kit.prop('bunny', { color: '#ffffff', scale: 0.75, pos: [-0.18, 0.08, -0.05], parent: sled });\n  } else {\n    kit.pawn(animalName, { color: animalCol, kind: 'animal', scale: 0.78, pos: [-0.18, 0.08, -0.05], parent: sled });\n  }\n  makeCornStack(sled, cornCount);\n  const tagCard = kit.card(numStr, { width: 0.62, depth: 0.24, height: 0.06, bg: '#fff3cd', color: '#582f0e', border: '#bc6c25', pos: [0, 0.11, 0.20], parent: sled });\n  return { sled, tagCard };\n}\n\nconst initZ = -0.82;\nconst xs = [-1.62, -0.54, 0.54, 1.62];\nconst squirrel = buildHarvesterSled(xs[0], initZ, '松鼠', '#bc6c25', '1503', 4, false);\nconst panda = buildHarvesterSled(xs[1], initZ, '熊猫', '#495057', '1468', 4, false);\nconst bear = buildHarvesterSled(xs[2], initZ, '小熊', '#d4a373', '740', 2, false);\nconst rabbit = buildHarvesterSled(xs[3], initZ, '兔子', '#ffffff', '3650', 8, true);\n\n// 前排从大到小排序底座\nconst destZ = 0.88;\nconst padColors = ['#ffd166', '#d8f3dc', '#e9ecef', '#ffe5d9'];\nconst rankNames = ['第1名(最多)', '第2名', '第3名', '第4名(最少)'];\nxs.forEach((px, idx) => {\n  kit.box(0.88, 0.06, 0.70, { color: padColors[idx], edgeColor: '#adb5bd', bottomAtZero: true, pos: [px, 0.08, destZ] });\n  kit.label(rankNames[idx], [px, 0.18, 1.38], { bg: '#ffffff', color: '#343a40', border: '#adb5bd', scale: 0.64 });\n});\n\n// 三个“＞”木牌预先悬停在上方等待落位\nconst signXs = [-1.08, 0.0, 1.08];\nconst gtBadges = signXs.map((sx) => kit.card('＞', { width: 0.26, depth: 0.24, height: 0.07, bg: '#ffccd5', color: '#9d0208', border: '#e63946', pos: [sx, 0.95, destZ] }));\n\nconst digitHint = kit.label('740 是三位数 → 最少', [xs[2], 0.85, -0.15], { bg: '#ffe5d9', color: '#9d0208', border: '#e63946', scale: 0.72 });\nconst thouHint = kit.label('千位 3 ＞ 1 → 3650 最多', [xs[0], 0.85, -0.15], { bg: '#fff3cd', color: '#78350f', border: '#f59e0b', scale: 0.72 });\nconst hundHint = kit.label('百位 5 ＞ 4 → 1503 ＞ 1468', [0, 0.85, -0.15], { bg: '#d8f3dc', color: '#1b4332', border: '#40916c', scale: 0.72 });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const s0 = stepIndex > 0 ? 1 : kit.ease(kit.window(stepProgress, 0.06, 0.92));\n    const s1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(kit.window(stepProgress, 0.06, 0.92)) : 0);\n    const s2A = stepIndex > 2 ? 1 : (stepIndex === 2 ? kit.ease(kit.window(stepProgress, 0.04, 0.68)) : 0);\n    const s2B = stepIndex > 2 ? 1 : (stepIndex === 2 ? kit.ease(kit.window(stepProgress, 0.24, 0.92)) : 0);\n    const s3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? kit.ease(kit.window(stepProgress, 0.06, 0.92)) : 0);\n\n    // 第1步：比位数，小熊(740)木橇平滑滑到第4名(最少)底座\n    bear.sled.position.set(kit.lerp(xs[2], xs[3], s0), 0.14 * s0 + Math.sin(s0 * Math.PI) * 0.24 + 0.08 * (1 - s0), kit.lerp(initZ, destZ, s0));\n    bear.tagCard.setHighlight(stepIndex === 0 && s0 > 0.25);\n    digitHint.setVisible(stepIndex === 0 && s0 > 0.25);\n\n    // 第2步：比千位，兔子(3650)木橇平滑滑到第1名(最多)底座\n    rabbit.sled.position.set(kit.lerp(xs[3], xs[0], s1), 0.14 * s1 + Math.sin(s1 * Math.PI) * 0.28 + 0.08 * (1 - s1), kit.lerp(initZ, destZ, s1));\n    rabbit.tagCard.setHighlight(stepIndex === 1 && s1 > 0.25);\n    thouHint.setVisible(stepIndex === 1 && s1 > 0.25);\n\n    // 第3步：比百位，松鼠(1503)滑到第2名，熊猫(1468)滑到第3名\n    squirrel.sled.position.set(kit.lerp(xs[0], xs[1], s2A), 0.14 * s2A + Math.sin(s2A * Math.PI) * 0.22 + 0.08 * (1 - s2A), kit.lerp(initZ, destZ, s2A));\n    panda.sled.position.set(kit.lerp(xs[1], xs[2], s2B), 0.14 * s2B + Math.sin(s2B * Math.PI) * 0.22 + 0.08 * (1 - s2B), kit.lerp(initZ, destZ, s2B));\n    squirrel.tagCard.setHighlight(stepIndex === 2 && s2A > 0.2);\n    panda.tagCard.setHighlight(stepIndex === 2 && s2B > 0.2);\n    hundHint.setVisible(stepIndex === 2 && s2A > 0.25);\n\n    // 第4步：三个“＞”木牌依次缓缓降落完成降序链\n    gtBadges.forEach((badge, idx) => {\n      const localT = kit.clamp((s3 - idx * 0.12) / 0.76, 0, 1);\n      badge.position.set(signXs[idx], kit.lerp(0.95, 0.22, localT), destZ);\n      kit.setOpacity(badge, localT);\n    });\n  }\n};",
+      "sceneDesignNote": "打造秋收玉米丰收木橇舞台，四只小动物分别载着与数量对应的玉米棒（小熊740少、松鼠1503和熊猫1468中等、兔子3650满车）。动画依次演练：先比位数把三位数740送往最少位，再比千位把3650送往最多位，接着比百位排定1503与1468，最后降落“＞”木牌构成完整降序链。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "740 是三位数 ＜ 四位数（最少）",
+          "narration": "先比位数：只有小熊的 740 是三位数，另外三个都是四位数，小熊木橇滑向第 4 名（最少）。",
+          "title": "比位数找出最少的小熊"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "千位：3 ＞ 1，兔子 3650 最多",
+          "narration": "再比三个四位数的千位：3650 的千位是 3，大于 1，兔子木橇稳稳滑到第 1 名（最多）。",
+          "title": "比千位找出最多的兔子"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "1503 ＞ 1468（千位相同，百位 5 ＞ 4）",
+          "narration": "1503 和 1468 千位都是 1，比百位 5 ＞ 4，松鼠滑到第 2 名，熊猫滑到第 3 名。",
+          "title": "比百位排定松鼠和熊猫"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3650 ＞ 1503 ＞ 1468 ＞ 740",
+          "narration": "三块“＞”符号牌依次落下，四个收玉米数量按从大到小排好队：3650 ＞ 1503 ＞ 1468 ＞ 740。",
+          "title": "落牌完成从大到小排序"
+        }
+      ],
+      "summaryText": "（1）兔子收得最多（3650根），小熊收得最少（740根）；（2）3650 ＞ 1503 ＞ 1468 ＞ 740。"
+    },
+    {
+      "equationLines": [
+        "1074 ＞ 846（四位数大于三位数）",
+        "389 ＜ 982（同为三位数，百位 3 ＜ 9）",
+        "5102 ＜ 5184（千位、百位相同，十位 0 ＜ 8）"
+      ],
+      "fullAnswerText": "1074 ＞ 846，因为 1074 是四位数，846 是三位数，位数多的数大；389 ＜ 982，因为它们都是三位数，先比最高位百位，3 ＜ 9，所以 389 ＜ 982；5102 ＜ 5184，因为它们都是四位数，千位都是 5、百位都是 1，再比十位，0 ＜ 8，所以 5102 ＜ 5184。",
+      "id": "bsdb_2b_p044_02",
+      "sceneCode": "// 数的大小比较：三组数位积木对决台 + 铜质巡检滑框\nconst arenaDeck = kit.box(4.6, 0.08, 3.4, { color: '#edf2f4', edgeColor: '#8d99ae', bottomAtZero: true, pos: [0, 0, 0] });\n\nfunction makeDigitRack(centerX, rowZ, digitsArr, rackColor) {\n  kit.box(1.42, 0.06, 0.56, { color: '#f8f9fa', edgeColor: '#adb5bd', bottomAtZero: true, pos: [centerX, 0.08, rowZ] });\n  const offsets = [-0.50, -0.17, 0.17, 0.50];\n  const pillars = [];\n  digitsArr.forEach((d, idx) => {\n    const px = centerX + offsets[idx];\n    if (d === null) {\n      kit.ring(0.06, 0.10, 0.02, { color: '#ced4da', plane: 'xz', pos: [px, 0.15, rowZ] });\n      pillars.push(null);\n    } else {\n      const h = 0.10 + d * 0.036;\n      const bar = kit.box(0.20, h, 0.20, { color: rackColor, edgeColor: '#495057', bottomAtZero: true, pos: [px, 0.14, rowZ] });\n      pillars.push(bar);\n    }\n  });\n  return pillars;\n}\n\nconst rowZs = [-1.05, 0.0, 1.05];\n\n// 第一组：1074 ○ 846\nconst r1Left = makeDigitRack(-1.26, rowZs[0], [1, 0, 7, 4], '#74c69d');\nconst r1Right = makeDigitRack(1.26, rowZs[0], [null, 8, 4, 6], '#90e0ef');\nkit.label('1074', [-2.18, 0.26, rowZs[0]], { bg: '#d8f3dc', color: '#1b4332', border: '#40916c', scale: 0.72 });\nkit.label('846', [2.16, 0.26, rowZs[0]], { bg: '#caf0f8', color: '#03045e', border: '#0077b6', scale: 0.72 });\n\n// 第二组：389 ○ 982\nconst r2Left = makeDigitRack(-1.26, rowZs[1], [null, 3, 8, 9], '#ffd166');\nconst r2Right = makeDigitRack(1.26, rowZs[1], [null, 9, 8, 2], '#f4a261');\nkit.label('389', [-2.16, 0.26, rowZs[1]], { bg: '#fff3cd', color: '#664d03', border: '#f59e0b', scale: 0.72 });\nkit.label('982', [2.16, 0.26, rowZs[1]], { bg: '#ffe5d9', color: '#7f1d1d', border: '#e76f51', scale: 0.72 });\n\n// 第三组：5102 ○ 5184\nconst r3Left = makeDigitRack(-1.26, rowZs[2], [5, 1, 0, 2], '#cdb4db');\nconst r3Right = makeDigitRack(1.26, rowZs[2], [5, 1, 8, 4], '#ffafcc');\nkit.label('5102', [-2.18, 0.26, rowZs[2]], { bg: '#f3e8ff', color: '#4c1d95', border: '#9333ea', scale: 0.72 });\nkit.label('5184', [2.18, 0.26, rowZs[2]], { bg: '#ffe5ec', color: '#800f2f', border: '#e63946', scale: 0.72 });\n\n// 中央三个圆圈 ○ 与待降落的符号木牌\nconst signStrings = ['＞', '＜', '＜'];\nconst tokenCards = rowZs.map((rz, idx) => {\n  kit.ring(0.18, 0.26, 0.05, { color: '#adb5bd', edgeColor: '#6c757d', plane: 'xz', pos: [0, 0.11, rz] });\n  return kit.card(signStrings[idx], { width: 0.34, depth: 0.30, height: 0.09, bg: '#fff3cd', color: '#9d0208', border: '#e63946', pos: [0, 0.88, rz] });\n});\n\n// 巡检滑框（沿 Z 轴逐行平缓滑移）\nconst brassFrame = kit.box(3.9, 0.05, 0.72, { color: '#ffb703', edgeColor: '#fb8500', opacity: 0.35, pos: [0, 0.13, rowZs[0]] });\nconst keyCube1 = kit.box(0.24, 0.20, 0.24, { color: '#ef476f', edgeColor: '#9d0208', bottomAtZero: true, pos: [-1.76, 0.14, rowZs[0]] });\nconst keyCube2L = kit.box(0.24, 0.24, 0.24, { color: '#ef476f', edgeColor: '#9d0208', bottomAtZero: true, pos: [-1.43, 0.14, rowZs[1]] });\nconst keyCube2R = kit.box(0.24, 0.45, 0.24, { color: '#ef476f', edgeColor: '#9d0208', bottomAtZero: true, pos: [1.09, 0.14, rowZs[1]] });\nconst keyCube3L = kit.box(0.24, 0.12, 0.24, { color: '#ef476f', edgeColor: '#9d0208', bottomAtZero: true, pos: [-1.09, 0.14, rowZs[2]] });\nconst keyCube3R = kit.box(0.24, 0.41, 0.24, { color: '#ef476f', edgeColor: '#9d0208', bottomAtZero: true, pos: [1.43, 0.14, rowZs[2]] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const a0 = stepIndex > 0 ? 1 : kit.ease(kit.window(stepProgress, 0.06, 0.92));\n    const a1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(kit.window(stepProgress, 0.06, 0.92)) : 0);\n    const a2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? kit.ease(kit.window(stepProgress, 0.06, 0.92)) : 0);\n    const a3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? kit.ease(kit.window(stepProgress, 0.06, 0.92)) : 0);\n\n    // 巡检滑框在三行间跨步丝滑移行\n    const zMove = kit.lerp(kit.lerp(rowZs[0], rowZs[1], a1), rowZs[2], a2);\n    const zFinal = kit.lerp(zMove, 0.0, a3);\n    brassFrame.position.set(0, kit.lerp(0.13, 0.48, a3), zFinal);\n    kit.setOpacity(brassFrame, kit.lerp(0.35, 0.0, a3));\n\n    // 第1步：1074 ○ 846（比位数），＞ 牌降落\n    kit.setOpacity(keyCube1, stepIndex === 0 ? a0 * 0.75 : 0.25);\n    tokenCards[0].position.set(0, kit.lerp(0.88, 0.17, a0), rowZs[0]);\n    kit.setOpacity(tokenCards[0], a0);\n    tokenCards[0].setHighlight(a0 > 0.7);\n\n    // 第2步：389 ○ 982（比百位），＜ 牌降落\n    kit.setOpacity(keyCube2L, stepIndex === 1 ? a1 * 0.75 : (stepIndex > 1 ? 0.25 : 0));\n    kit.setOpacity(keyCube2R, stepIndex === 1 ? a1 * 0.75 : (stepIndex > 1 ? 0.25 : 0));\n    tokenCards[1].position.set(0, kit.lerp(0.88, 0.17, a1), rowZs[1]);\n    kit.setOpacity(tokenCards[1], a1);\n    tokenCards[1].setHighlight(a1 > 0.7);\n\n    // 第3步：5102 ○ 5184（比十位），＜ 牌降落\n    kit.setOpacity(keyCube3L, stepIndex === 2 ? a2 * 0.75 : (stepIndex > 2 ? 0.25 : 0));\n    kit.setOpacity(keyCube3R, stepIndex === 2 ? a2 * 0.75 : (stepIndex > 2 ? 0.25 : 0));\n    tokenCards[2].position.set(0, kit.lerp(0.88, 0.17, a2), rowZs[2]);\n    kit.setOpacity(tokenCards[2], a2);\n    tokenCards[2].setHighlight(a2 > 0.7);\n  }\n};",
+      "sceneDesignNote": "构建三排数位积木对决台，每行左、右分别用千百十个四格高度积木柱呈现数字，三位数千位留空槽。金黄巡检滑框从第一排逐排丝滑移行至第三排，分别点亮决定大小的关键数位柱（位数、百位、十位），并引导对应的“＞”“＜”符号木牌缓缓落入中央圆圈。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1074 ＞ 846（四位数 ＞ 三位数）",
+          "narration": "巡检框停在第一组：1074 有千位积木柱是四位数，846 千位空缺是三位数，所以“＞”牌缓缓落入圆圈。",
+          "title": "第一组比位数填大于号"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "389 ＜ 982（百位 3 ＜ 9）",
+          "narration": "巡检框平滑移向第二组：389 和 982 都是三位数，亮出百位积木柱 3 小于 9，“＜”牌稳稳落下。",
+          "title": "第二组比百位填小于号"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "5102 ＜ 5184（千、百相同，十位 0 ＜ 8）",
+          "narration": "巡检框滑向第三组：千位都是 5、百位都是 1，亮出十位积木柱 0 小于 8，“＜”牌落位。",
+          "title": "第三组比十位填小于号"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1074 ＞ 846；389 ＜ 982；5102 ＜ 5184",
+          "narration": "巡检框缓缓升起，俯瞰三组结果：1074 ＞ 846，389 ＜ 982，5102 ＜ 5184，全部清晰完成！",
+          "title": "俯瞰检查三组比较结果"
+        }
+      ],
+      "summaryText": "1074 ＞ 846；389 ＜ 982；5102 ＜ 5184。"
+    }
+  ]
+}

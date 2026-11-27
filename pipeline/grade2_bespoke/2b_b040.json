@@ -1,0 +1,204 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "左侧（平均分）：13 ÷ 5 = 2（辆）…… 3（辆）",
+        "含义：13 辆玩具汽车平均分给 5 个小朋友，每人分到 2 辆，还剩 3 辆",
+        "右侧（每5个一份）：13 ÷ 5 = 2（朵）…… 3（片）",
+        "含义：13 片树叶，每 5 片粘成 1 朵花，粘成 2 朵，还剩 3 片",
+        "校验：2 × 5 = 10，13 - 10 = 3，余数 3 < 除数 5"
+      ],
+      "fullAnswerText": "在算式 13 ÷ 5 = 2 …… 3 中，被除数 13 表示总数，除数 5 在两个情境里分别表示“平均分给 5 人”和“每 5 片粘成 1 朵”，因此商 2 和余数 3 的单位与含义不同。左侧情境：把 13 辆玩具汽车平均分给 5 个小朋友，算式是 13 ÷ 5 = 2（辆）…… 3（辆），2 表示每人分到 2 辆车（共分走 2 × 5 = 10 辆），3 表示还剩 3 辆车（3 < 5，不够每人再分 1 辆）。右侧情境：一共有 13 片树叶，每 5 片粘成 1 朵花，算式是 13 ÷ 5 = 2（朵）…… 3（片），2 表示可以粘成 2 朵花（共用去 2 × 5 = 10 片），3 表示还剩 3 片树叶（3 < 5，不够再粘 1 朵花）。",
+      "id": "bsdb_2b_p017_01",
+      "sceneCode": "\nconst leftMat = kit.box(2.24, 0.04, 3.24, { color: '#e0f2fe', edgeColor: '#7dd3fc', bottomAtZero: true, pos: [-1.26, 0, 0] });\nconst rightMat = kit.box(2.24, 0.04, 3.24, { color: '#ecfdf5', edgeColor: '#6ee7b7', bottomAtZero: true, pos: [1.26, 0, 0] });\nkit.box(0.06, 0.06, 3.26, { color: '#cbd5e1', edgeColor: '#94a3b8', bottomAtZero: true, pos: [0, 0, 0] });\n\nconst leftRemPad = kit.box(1.36, 0.025, 0.42, { color: '#fef3c7', edgeColor: '#f59e0b', bottomAtZero: true, pos: [-1.26, 0.04, 0.34] });\nconst rightRemPad = kit.box(1.36, 0.025, 0.42, { color: '#fef3c7', edgeColor: '#f59e0b', bottomAtZero: true, pos: [1.26, 0.04, 0.34] });\n\nconst leftHeader = kit.card('13 ÷ 5 = 2（辆）…… 3（辆）', { width: 2.02, depth: 0.38, height: 0.035, bg: '#ffffff', color: '#0369a1', border: '#38bdf8', pos: [-1.26, 0.05, -1.38] });\nconst rightHeader = kit.card('13 ÷ 5 = 2（朵）…… 3（片）', { width: 2.02, depth: 0.38, height: 0.035, bg: '#ffffff', color: '#047857', border: '#34d399', pos: [1.26, 0.05, -1.38] });\n\nconst leftTag = kit.label('13辆分给5人：每人2辆，剩3辆', [-1.26, 0.62, -0.05], { bg: '#eff6ff', color: '#1d4ed8', border: '#60a5fa', scale: 0.85 });\nconst rightTag = kit.label('13片每5片粘1朵：粘2朵，剩3片', [1.26, 0.62, -0.05], { bg: '#ecfdf5', color: '#047857', border: '#34d399', scale: 0.85 });\nleftTag.setVisible(false);\nrightTag.setVisible(false);\n\nconst kidPalette = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#6366f1'];\nconst kidXs = [-2.06, -1.66, -1.26, -0.86, -0.46];\nconst kids = kidXs.map((kx, idx) => kit.pawn(String(idx + 1), { kind: 'person', color: kidPalette[idx], scale: 0.68, pos: [kx, 0.04, -1.04] }));\n\nfunction buildToyCar(hex) {\n  const g = new THREE.Group();\n  kit.box(0.20, 0.08, 0.14, { color: hex, edgeColor: '#1e293b', pos: [0, 0.06, 0], parent: g });\n  kit.box(0.11, 0.06, 0.12, { color: '#f8fafc', edgeColor: '#475569', pos: [0, 0.13, 0], parent: g });\n  [[-0.065, -0.075], [0.065, -0.075], [-0.065, 0.075], [0.065, 0.075]].forEach(([wx, wz]) => {\n    kit.cylinder(0.03, 0.03, 0.025, { color: '#334155', pos: [wx, 0.03, wz], rotation: [kit.deg(90), 0, 0], parent: g });\n  });\n  root.add(g);\n  return g;\n}\n\nconst carColors = ['#ef4444', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#f472b6', '#a78bfa', '#2dd4bf', '#60a5fa', '#fb7185', '#94a3b8', '#cbd5e1', '#e2e8f0'];\nconst carFleet = [];\nfor (let i = 0; i < 13; i++) {\n  const row = i < 5 ? 0 : (i < 10 ? 1 : 2);\n  const col = i < 10 ? (i % 5) : (i - 10);\n  const sx = row < 2 ? kidXs[col] : (-1.66 + col * 0.40);\n  const sz = row === 0 ? 1.02 : (row === 1 ? 1.32 : 0.74);\n  const tx = row < 2 ? kidXs[col] : (-1.66 + col * 0.40);\n  const tz = row === 0 ? -0.68 : (row === 1 ? -0.40 : 0.34);\n  const mesh = buildToyCar(carColors[i]);\n  mesh.position.set(sx, 0.04, sz);\n  carFleet.push({ mesh, start: [sx, 0.04, sz], end: [tx, 0.04, tz], wave: row });\n}\n\nconst flowerCenters = [[0.76, 0.04, -0.62], [1.76, 0.04, -0.62]];\nflowerCenters.forEach(([fx, fy, fz]) => {\n  kit.cylinder(0.11, 0.11, 0.045, { color: '#fbbf24', edgeColor: '#d97706', bottomAtZero: true, pos: [fx, fy, fz] });\n});\n\nfunction buildLeafBlade(tint) {\n  const g = new THREE.Group();\n  kit.polygon3D([[0, -0.10], [0.075, -0.02], [0.055, 0.09], [0, 0.14], [-0.055, 0.09], [-0.075, -0.02]], {\n    depth: 0.025, color: tint, edgeColor: '#065f46', plane: 'xz', pos: [0, 0.015, 0], parent: g\n  });\n  root.add(g);\n  return g;\n}\n\nconst leafDeck = [];\nfor (let i = 0; i < 13; i++) {\n  const row = i < 5 ? 0 : (i < 10 ? 1 : 2);\n  const col = i < 10 ? (i % 5) : (i - 10);\n  const sx = row < 2 ? (0.46 + col * 0.40) : (0.86 + col * 0.40);\n  const sz = row === 0 ? 1.02 : (row === 1 ? 1.32 : 0.74);\n  let tx, tz, rotEnd = 0;\n  if (row < 2) {\n    const c = flowerCenters[row];\n    const ang = col * (Math.PI * 2 / 5);\n    tx = c[0] + Math.sin(ang) * 0.21;\n    tz = c[2] + Math.cos(ang) * 0.21;\n    rotEnd = ang;\n  } else {\n    tx = 0.86 + col * 0.40;\n    tz = 0.34;\n  }\n  const mesh = buildLeafBlade(row < 2 ? '#22c55e' : '#86efac');\n  mesh.position.set(sx, 0.04, sz);\n  leafDeck.push({ mesh, start: [sx, 0.04, sz], end: [tx, 0.045, tz], rotEnd, wave: row });\n}\n\nfunction phaseVal(si, sp, idx) {\n  if (si > idx) return 1;\n  if (si < idx) return 0;\n  return sp;\n}\n\nfunction lerpPoint3(obj, pA, pB, t, hop) {\n  obj.position.set(\n    kit.lerp(pA[0], pB[0], t),\n    kit.lerp(pA[1], pB[1], t) + Math.sin(t * Math.PI) * hop,\n    kit.lerp(pA[2], pB[2], t)\n  );\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = phaseVal(stepIndex, stepProgress, 0);\n    const p1 = phaseVal(stepIndex, stepProgress, 1);\n    const p2 = phaseVal(stepIndex, stepProgress, 2);\n    const p3 = phaseVal(stepIndex, stepProgress, 3);\n\n    const introLift = Math.sin(kit.ease(p0) * Math.PI) * 0.08;\n    kids.forEach((kd, idx) => {\n      kd.position.y = 0.04 + introLift * (0.6 + 0.08 * idx);\n    });\n\n    carFleet.forEach((item, idx) => {\n      const sWin = item.wave === 0 ? 0.02 + idx * 0.03 : (item.wave === 1 ? 0.28 + (idx - 5) * 0.03 : 0.56 + (idx - 10) * 0.04);\n      const t = kit.ease(kit.window(p1, sWin, sWin + 0.40));\n      lerpPoint3(item.mesh, item.start, item.end, t, 0.22);\n      item.mesh.position.y += p3 * 0.03 * (item.wave < 2 ? 1 : 0);\n    });\n\n    leafDeck.forEach((item, idx) => {\n      const sWin = item.wave === 0 ? 0.02 + idx * 0.03 : (item.wave === 1 ? 0.28 + (idx - 5) * 0.03 : 0.56 + (idx - 10) * 0.04);\n      const t = kit.ease(kit.window(p2, sWin, sWin + 0.40));\n      lerpPoint3(item.mesh, item.start, item.end, t, 0.24);\n      item.mesh.rotation.y = kit.lerp(0, item.rotEnd, t);\n      item.mesh.position.y += p3 * 0.03 * (item.wave < 2 ? 1 : 0);\n    });\n\n    leftHeader.setHighlight(stepIndex === 1 || stepIndex === 3);\n    rightHeader.setHighlight(stepIndex === 2 || stepIndex === 3);\n    leftTag.setVisible(stepIndex === 1 || stepIndex === 3);\n    rightTag.setVisible(stepIndex === 2 || stepIndex === 3);\n  }\n};\n",
+      "sceneDesignNote": "双情境对比绘本工坊：左侧淡蓝游戏垫摆放 5 位小朋友与 13 辆轮式玩具汽车，分两轮缓缓驶入小朋友车位并留 3 辆在黄色余车区；右侧薄荷绿手工垫摆放 13 片树叶与 2 个花芯盘，每 5 片树叶优雅旋转弧线贴成 1 朵花并留 3 片在余叶盘，直观对比同一算式 13÷5=2……3 在“平均分”与“每5个一份”中的不同单位与含义。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数 = 13，除数 = 5",
+          "narration": "桌面上左右两边各有 13 个物品：左边是 13 辆玩具汽车和 5 位小朋友，右边是 13 片绿树叶和 2 个花芯底盘，我们一起看看算式 13 ÷ 5 = 2 …… 3 的两种意思。",
+          "title": "认识左右两组总数 13"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "13 ÷ 5 = 2（辆）…… 3（辆）",
+          "narration": "先看左边平均分：13 辆玩具车分两轮慢慢开到 5 位小朋友面前，每人分到 2 辆车，一共分出 10 辆；剩下的 3 辆车不够每人再分 1 辆，停在余车区。",
+          "title": "玩具汽车平均分给 5 人"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "13 ÷ 5 = 2（朵）…… 3（片）",
+          "narration": "再看右边粘树叶花：每 5 片树叶围着花芯粘成 1 朵花，10 片树叶粘成了 2 朵花；剩下的 3 片树叶不够再粘 1 朵花，放进余叶区。",
+          "title": "树叶每 5 片粘成 1 朵花"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 × 5 + 3 = 13，余数 3 < 5",
+          "narration": "对比两边：被除数 13 都是总数，除数 5 分别是人数或每朵叶数；所以左边的 2 和 3 都表示“辆”，右边的 2 表示“朵”、3 表示“片”。",
+          "title": "对比同一算式的不同含义"
+        }
+      ],
+      "summaryText": "13 ÷ 5 = 2 …… 3（分汽车：每人 2 辆，剩 3 辆；粘树叶花：粘成 2 朵，剩 3 片）"
+    },
+    {
+      "equationLines": [
+        "樱桃总数：27 个，每 6 个摆成 1 串",
+        "已摆串数：4 × 6 = 24（个），摆成 4 串",
+        "剩余樱桃：27 - 24 = 3（个），余数 3 < 除数 6",
+        "除法算式：27 ÷ 6 = 4（串）…… 3（个）"
+      ],
+      "fullAnswerText": "一共有 27 个樱桃，每 6 个摆成 1 串，求可以摆几串、还剩几个樱桃，就是求 27 里面有几个 6，用除法计算：27 ÷ 6 = 4（串）…… 3（个）。其中 4 × 6 = 24（个），表示 4 串一共摆了 24 个樱桃；27 - 24 = 3（个），剩下的 3 个樱桃不够再摆 1 串（因为余数 3 < 除数 6）。所以可以摆 4 串，还剩 3 个樱桃。",
+      "id": "bsdb_2b_p017_02",
+      "sceneCode": "\nconst basketBoard = kit.box(2.74, 0.06, 1.06, { color: '#fef3c7', edgeColor: '#d97706', bottomAtZero: true, pos: [-0.28, 0, 0.96] });\nconst leftoverSaucer = kit.cylinder(0.52, 0.48, 0.05, { color: '#ffedd5', edgeColor: '#ea580c', bottomAtZero: true, pos: [1.68, 0, 0.96] });\n\nconst bunchTrays = [];\nconst trayXs = [-1.65, -0.55, 0.55, 1.65];\nfor (let b = 0; b < 4; b++) {\n  const bx = trayXs[b];\n  const plate = kit.box(0.88, 0.04, 0.96, { color: '#dcfce7', edgeColor: '#16a34a', bottomAtZero: true, pos: [bx, 0, -0.64] });\n  kit.cylinder(0.022, 0.026, 0.72, { color: '#15803d', pos: [bx, 0.055, -0.64], rotation: [kit.deg(90), 0, 0] });\n  bunchTrays.push(plate);\n}\n\nconst mainBanner = kit.card('一共有 27 个樱桃，每 6 个摆 1 串', { width: 3.1, depth: 0.40, height: 0.035, bg: '#ffffff', color: '#991b1b', border: '#f87171', pos: [0, 0.04, -1.42] });\nconst remBadge = kit.label('剩 3 个（3 < 6，不够再摆 1 串）', [1.68, 0.58, 0.96], { bg: '#fff7ed', color: '#c2410c', border: '#fb923c', scale: 0.85 });\nremBadge.setVisible(false);\n\nfunction craftCherry() {\n  const holder = new THREE.Group();\n  kit.sphere(0.082, { color: '#dc2626', edgeColor: '#991b1b', pos: [0, 0.085, 0], parent: holder });\n  kit.cylinder(0.011, 0.011, 0.14, { color: '#166534', pos: [0.01, 0.19, 0], rotation: [0, 0, kit.deg(-14)], parent: holder });\n  root.add(holder);\n  return holder;\n}\n\nconst cherryItems = [];\nconst remCoords = [[1.52, 0.06, 0.84], [1.84, 0.06, 0.84], [1.68, 0.06, 1.12]];\nfor (let idx = 0; idx < 27; idx++) {\n  const r = Math.floor(idx / 9);\n  const c = idx % 9;\n  const startCoord = [-1.42 + c * 0.285, 0.06, 0.66 + r * 0.30];\n  let destCoord;\n  let grpKind;\n  if (idx < 24) {\n    const trayId = Math.floor(idx / 6);\n    const slotId = idx % 6;\n    const dx = slotId % 2 === 0 ? -0.17 : 0.17;\n    const dz = Math.floor(slotId / 2) * 0.25 - 0.25;\n    destCoord = [trayXs[trayId] + dx, 0.045, -0.64 + dz];\n    grpKind = trayId < 2 ? 1 : 2;\n  } else {\n    destCoord = remCoords[idx - 24];\n    grpKind = 3;\n  }\n  const node = craftCherry();\n  node.position.set(startCoord[0], startCoord[1], startCoord[2]);\n  cherryItems.push({ node, from: startCoord, to: destCoord, grpKind, localIdx: idx });\n}\n\nfunction stepRatio(cur, prog, target) {\n  if (cur < target) return 0;\n  if (cur > target) return 1;\n  return prog;\n}\n\nfunction blendCoord(obj, a, b, u, arcH) {\n  obj.position.set(\n    kit.lerp(a[0], b[0], u),\n    kit.lerp(a[1], b[1], u) + Math.sin(u * Math.PI) * arcH,\n    kit.lerp(a[2], b[2], u)\n  );\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const r0 = stepRatio(stepIndex, stepProgress, 0);\n    const r1 = stepRatio(stepIndex, stepProgress, 1);\n    const r2 = stepRatio(stepIndex, stepProgress, 2);\n    const r3 = stepRatio(stepIndex, stepProgress, 3);\n\n    for (let i = 0; i < cherryItems.length; i++) {\n      const ch = cherryItems[i];\n      if (ch.grpKind === 1) {\n        const wStart = 0.03 + i * 0.038;\n        const u = kit.ease(kit.window(r1, wStart, wStart + 0.48));\n        blendCoord(ch.node, ch.from, ch.to, u, 0.34);\n      } else if (ch.grpKind === 2) {\n        const k = i - 12;\n        const wStart = 0.03 + k * 0.038;\n        const u = kit.ease(kit.window(r2, wStart, wStart + 0.48));\n        blendCoord(ch.node, ch.from, ch.to, u, 0.34);\n      } else {\n        const k = i - 24;\n        const wStart = 0.08 + k * 0.12;\n        const u = kit.ease(kit.window(r3, wStart, wStart + 0.52));\n        blendCoord(ch.node, ch.from, ch.to, u, 0.26);\n      }\n    }\n\n    const pulseY = Math.sin(kit.ease(r0) * Math.PI) * 0.03;\n    basketBoard.position.y = pulseY;\n\n    if (stepIndex === 0) mainBanner.setText('共 27 个樱桃，每 6 个摆 1 串');\n    else if (stepIndex === 1) mainBanner.setText('已摆 2 串：2 × 6 = 12（个）');\n    else if (stepIndex === 2) mainBanner.setText('已摆 4 串：4 × 6 = 24（个）');\n    else mainBanner.setText('27 ÷ 6 = 4（串）…… 3（个）');\n\n    mainBanner.setHighlight(stepIndex === 3);\n    remBadge.setVisible(stepIndex === 3);\n  }\n};\n",
+      "sceneDesignNote": "樱桃果园摆串工作台：前方暖黄果篮里整齐排列 27 个带果蒂的红樱桃，后方排开 4 个带绿色果枝的串果盘与右前方橙色小碟；樱桃分批以柔和抛物线慢速飞入 4 个串果盘，每盘摆满 6 个凑成 4 串（共 24 个），最后剩下的 3 个樱桃缓缓落入小碟，直观呈现余数 3 < 6。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数：27 个，每串：6 个",
+          "narration": "果篮里一共有 27 个红樱桃，后方放着带有果枝的串果托盘。题目要求每 6 个樱桃摆成 1 串，我们来数一数能摆几串、还剩几个。",
+          "title": "展示果篮中的 27 个樱桃"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2 × 6 = 12（个），摆成 2 串",
+          "narration": "先取出前 12 个樱桃，6 个一串依次飞入第 1 个和第 2 个托盘，沿着果枝摆得整整齐齐，用去了 12 个樱桃。",
+          "title": "每 6 个一串摆好前 2 串"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4 × 6 = 24（个），摆成 4 串",
+          "narration": "接着再取 12 个樱桃，继续每 6 个一串摆进第 3 个和第 4 个托盘。4 串一共摆了 4 × 6 = 24 个樱桃。",
+          "title": "再摆 2 串凑成 4 串 24 个"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "27 ÷ 6 = 4（串）…… 3（个）",
+          "narration": "果篮里最后还剩 3 个樱桃，滑进右边的小碟里。因为 3 < 6，不够再摆 1 串，所以 27 ÷ 6 = 4（串）…… 3（个）。",
+          "title": "余下 3 个樱桃得出算式"
+        }
+      ],
+      "summaryText": "27 ÷ 6 = 4（串）…… 3（个）"
+    },
+    {
+      "equationLines": [
+        "左侧（平均插在3个花瓶）：22 ÷ 3 = 7（枝）…… 1（枝）",
+        "左数含义：22枝总花数，3个花瓶，每瓶7枝，余1枝",
+        "右侧（每瓶插5枝）：22 ÷ 5 = 4（个）…… 2（枝）",
+        "右数含义：22枝总花数，每瓶5枝，插满4个花瓶，余2枝",
+        "检验：3 × 7 + 1 = 22（1 < 3）；4 × 5 + 2 = 22（2 < 5）"
+      ],
+      "fullAnswerText": "两幅情境的花朵总数都是 22 枝，但分法不同，算式里每个数的意思也不同。左侧算式 22 ÷ 3 = 7（枝）…… 1（枝）表示“平均分”：22 表示一共有 22 枝花，3 表示平均插在 3 个花瓶中，商 7 表示每个花瓶插 7 枝花，余数 1 表示还剩 1 枝花（3 × 7 = 21，22 - 21 = 1，1 < 3 不够每瓶再插 1 枝）。右侧算式 22 ÷ 5 = 4（个）…… 2（枝）表示“按每 5 枝一份来分”：22 表示一共有 22 枝花，5 表示每个花瓶插 5 枝花，商 4 表示可以插满 4 个花瓶，余数 2 表示还剩 2 枝花（4 × 5 = 20，22 - 20 = 2，2 < 5 不够再插满 1 个花瓶）。",
+      "id": "bsdb_2b_p017_03",
+      "sceneCode": "\nconst leftZone = kit.box(2.22, 0.04, 3.20, { color: '#f5f3ff', edgeColor: '#c4b5fd', bottomAtZero: true, pos: [-1.24, 0, 0] });\nconst rightZone = kit.box(2.22, 0.04, 3.20, { color: '#ecfdf5', edgeColor: '#6ee7b7', bottomAtZero: true, pos: [1.24, 0, 0] });\n\nconst leftDish = kit.cylinder(0.24, 0.20, 0.04, { color: '#fde68a', edgeColor: '#d97706', bottomAtZero: true, pos: [-1.24, 0.04, 0.12] });\nconst rightDish = kit.cylinder(0.32, 0.28, 0.04, { color: '#fde68a', edgeColor: '#d97706', bottomAtZero: true, pos: [1.24, 0.04, 0.12] });\n\nconst leftTitle = kit.card('左：22 ÷ 3 = 7（枝）…… 1（枝）', { width: 2.04, depth: 0.36, height: 0.035, bg: '#ffffff', color: '#6d28d9', border: '#a78bfa', pos: [-1.24, 0.05, -1.40] });\nconst rightTitle = kit.card('右：22 ÷ 5 = 4（个）…… 2（枝）', { width: 2.04, depth: 0.36, height: 0.035, bg: '#ffffff', color: '#047857', border: '#34d399', pos: [1.24, 0.05, -1.40] });\n\nconst leftExplain = kit.label('3个花瓶，每瓶7枝，剩1枝', [-1.24, 0.96, -0.78], { bg: '#f5f3ff', color: '#5b21b6', border: '#a78bfa', scale: 0.82 });\nconst rightExplain = kit.label('每瓶5枝，插满4个瓶，剩2枝', [1.24, 0.96, -0.78], { bg: '#ecfdf5', color: '#065f46', border: '#34d399', scale: 0.82 });\nleftExplain.setVisible(false);\nrightExplain.setVisible(false);\n\nfunction makeCeramicJar(x, z, bodyHex) {\n  kit.cylinder(0.15, 0.12, 0.40, { color: bodyHex, edgeColor: '#475569', bottomAtZero: true, pos: [x, 0.04, z] });\n  kit.ring(0.11, 0.165, 0.03, { color: '#ffffff', edgeColor: '#94a3b8', plane: 'xz', pos: [x, 0.44, z] });\n}\n\nconst trioVaseX = [-1.90, -1.24, -0.58];\ntrioVaseX.forEach(vx => makeCeramicJar(vx, -0.82, '#ddd6fe'));\n\nconst quintVaseX = [0.46, 0.98, 1.50, 2.02];\nquintVaseX.forEach(vx => makeCeramicJar(vx, -0.82, '#a7f3d0'));\n\nfunction makeBlossom(petalHex) {\n  return kit.prop('flower', { color: petalHex, scale: 0.56 });\n}\n\nconst leftStems = [];\nfor (let i = 0; i < 22; i++) {\n  const row = Math.floor(i / 8);\n  const col = i % 8;\n  const sx = -2.06 + col * 0.235;\n  const sz = 0.72 + row * 0.30;\n  let tx, ty, tz, tiltX = 0, tiltZ = 0;\n  if (i < 21) {\n    const vIdx = i % 3;\n    const rank = Math.floor(i / 3);\n    const ang = (rank / 7) * Math.PI * 2;\n    const rad = rank === 0 ? 0 : 0.08;\n    tx = trioVaseX[vIdx] + Math.cos(ang) * rad;\n    tz = -0.82 + Math.sin(ang) * rad;\n    ty = 0.44 + (rank % 2) * 0.04;\n    tiltX = Math.sin(ang) * 0.18;\n    tiltZ = -Math.cos(ang) * 0.18;\n  } else {\n    tx = -1.24;\n    ty = 0.08;\n    tz = 0.12;\n    tiltZ = kit.deg(75);\n  }\n  const sp = makeBlossom('#fb7185');\n  sp.position.set(sx, 0.06, sz);\n  sp.rotation.set(kit.deg(80), 0, 0);\n  leftStems.push({ sp, from: [sx, 0.06, sz], to: [tx, ty, tz], rotFrom: [kit.deg(80), 0, 0], rotTo: [tiltX, 0, tiltZ], idx: i });\n}\n\nconst rightStems = [];\nfor (let i = 0; i < 22; i++) {\n  const row = Math.floor(i / 8);\n  const col = i % 8;\n  const sx = 0.42 + col * 0.235;\n  const sz = 0.72 + row * 0.30;\n  let tx, ty, tz, tiltX = 0, tiltZ = 0;\n  if (i < 20) {\n    const vIdx = Math.floor(i / 5);\n    const rank = i % 5;\n    const ang = (rank / 5) * Math.PI * 2;\n    tx = quintVaseX[vIdx] + Math.cos(ang) * 0.075;\n    tz = -0.82 + Math.sin(ang) * 0.075;\n    ty = 0.44 + (rank % 2) * 0.03;\n    tiltX = Math.sin(ang) * 0.16;\n    tiltZ = -Math.cos(ang) * 0.16;\n  } else {\n    tx = 1.12 + (i - 20) * 0.24;\n    ty = 0.08;\n    tz = 0.12;\n    tiltZ = kit.deg(75);\n  }\n  const sp = makeBlossom('#f59e0b');\n  sp.position.set(sx, 0.06, sz);\n  sp.rotation.set(kit.deg(80), 0, 0);\n  rightStems.push({ sp, from: [sx, 0.06, sz], to: [tx, ty, tz], rotFrom: [kit.deg(80), 0, 0], rotTo: [tiltX, 0, tiltZ], idx: i });\n}\n\nfunction getFrac(si, sp, target) {\n  return si > target ? 1 : (si < target ? 0 : sp);\n}\n\nfunction smoothMove(entry, frac, wStart, wLen, lift) {\n  const k = kit.ease(kit.window(frac, wStart, wStart + wLen));\n  entry.sp.position.set(\n    kit.lerp(entry.from[0], entry.to[0], k),\n    kit.lerp(entry.from[1], entry.to[1], k) + Math.sin(k * Math.PI) * lift,\n    kit.lerp(entry.from[2], entry.to[2], k)\n  );\n  entry.sp.rotation.set(\n    kit.lerp(entry.rotFrom[0], entry.rotTo[0], k),\n    0,\n    kit.lerp(entry.rotFrom[2], entry.rotTo[2], k)\n  );\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const f0 = getFrac(stepIndex, stepProgress, 0);\n    const f1 = getFrac(stepIndex, stepProgress, 1);\n    const f2 = getFrac(stepIndex, stepProgress, 2);\n\n    const bob = Math.sin(kit.ease(f0) * Math.PI) * 0.03;\n    leftDish.position.y = 0.04 + bob;\n    rightDish.position.y = 0.04 + bob;\n\n    for (let i = 0; i < leftStems.length; i++) {\n      const ws = 0.02 + i * 0.022;\n      smoothMove(leftStems[i], f1, ws, 0.48, 0.28);\n    }\n\n    for (let i = 0; i < rightStems.length; i++) {\n      const ws = 0.02 + i * 0.022;\n      smoothMove(rightStems[i], f2, ws, 0.48, 0.28);\n    }\n\n    leftTitle.setHighlight(stepIndex === 1 || stepIndex === 3);\n    rightTitle.setHighlight(stepIndex === 2 || stepIndex === 3);\n    leftExplain.setVisible(stepIndex === 1 || stepIndex === 3);\n    rightExplain.setVisible(stepIndex === 2 || stepIndex === 3);\n  }\n};\n",
+      "sceneDesignNote": "春日花艺双台对比场景：左侧紫罗兰花台有 3 个陶瓷花瓶与 22 枝粉红花，花枝慢速轮流升起旋转插进 3 个瓶中成 7 枝花束并留 1 枝在余花碟；右侧薄荷绿花台有 4 个陶瓷花瓶与 22 枝金黄花，按每 5 枝一组依次飞入花瓶插满 4 瓶并留 2 枝在余花碟，立体对比两式每个数的含义。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "花朵总数 = 22 枝",
+          "narration": "左右两张花艺桌上都准备了 22 枝鲜花。左边摆了 3 个陶瓷花瓶准备平均插花，右边打算每个花瓶插 5 枝花。",
+          "title": "观察左右两侧的 22 枝花与花瓶"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "22 ÷ 3 = 7（枝）…… 1（枝）",
+          "narration": "先看左侧：22 枝粉红花轮流优雅升起插进 3 个花瓶，每个花瓶正好插了 7 枝（3 × 7 = 21），最后剩 1 枝落入余花碟。22 是总枝数，3 是花瓶数，7 是每瓶枝数，1 是剩的枝数。",
+          "title": "左侧平均插进 3 个花瓶"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "22 ÷ 5 = 4（个）…… 2（枝）",
+          "narration": "再看右侧：22 枝金黄花按每 5 枝一组依次插入花瓶，一共插满了 4 个花瓶（4 × 5 = 20），还剩 2 枝放入余花碟。这里 5 是每瓶枝数，4 是插满的花瓶数，2 是剩的枝数。",
+          "title": "右侧每瓶插 5 枝花"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3×7+1=22；4×5+2=22",
+          "narration": "把两个算式并排对比：同样是 22 枝花，左式商 7 单位是“枝”，右式商 4 单位是“个”，余数 1 和 2 都小于各自的除数且单位是“枝”。",
+          "title": "对比两个算式各数的含义"
+        }
+      ],
+      "summaryText": "左：22 ÷ 3 = 7（枝）…… 1（枝）；右：22 ÷ 5 = 4（个）…… 2（枝）"
+    },
+    {
+      "equationLines": [
+        "问题一（平均分）：10 个苹果平均分给 4 只小动物",
+        "算式与结果：10 ÷ 4 = 2（个）…… 2（个），每只 2 个，剩 2 个",
+        "问题二（每4个一份）：10 名同学去划船，每条船坐 4 人",
+        "算式与结果：10 ÷ 4 = 2（条）…… 2（人），坐满 2 条船，剩 2 人",
+        "检验：2 × 4 + 2 = 10，余数 2 < 除数 4"
+      ],
+      "fullAnswerText": "算式“10 ÷ 4 = 2 …… 2”能解决两类有余数除法问题：（1）平均分问题：例如把 10 个苹果平均分给 4 只小动物，每只小动物分到 2 个苹果，还剩 2 个苹果，算式为 10 ÷ 4 = 2（个）…… 2（个）；（2）按每 4 个一份来分的问题：例如有 10 名同学去划船，每条船限坐 4 人，可以坐满 2 条船，还剩 2 名同学在码头等候，算式为 10 ÷ 4 = 2（条）…… 2（人）。两种情况都满足 2 × 4 + 2 = 10，且余数 2 < 除数 4。",
+      "id": "bsdb_2b_p017_04",
+      "sceneCode": "\nkit.box(2.20, 0.04, 3.20, { color: '#dcfce7', edgeColor: '#4ade80', bottomAtZero: true, pos: [-1.25, 0, 0] });\nkit.box(2.20, 0.04, 1.92, { color: '#38bdf8', water: true, opacity: 0.72, bottomAtZero: true, pos: [1.25, 0, -0.58] });\nkit.box(2.20, 0.09, 1.22, { color: '#d97706', edgeColor: '#92400e', bottomAtZero: true, pos: [1.25, 0, 0.99] });\n\nkit.box(1.75, 0.025, 0.80, { color: '#fee2e2', edgeColor: '#ef4444', bottomAtZero: true, pos: [-1.25, 0.04, 0.86] });\nkit.cylinder(0.28, 0.24, 0.04, { color: '#fef3c7', edgeColor: '#f59e0b', bottomAtZero: true, pos: [-1.25, 0.04, 0.14] });\n\nconst cardLeft = kit.card('10 ÷ 4 = 2（个）…… 2（个）', { width: 2.02, depth: 0.36, height: 0.035, bg: '#ffffff', color: '#b91c1c', border: '#f87171', pos: [-1.25, 0.05, -1.40] });\nconst cardRight = kit.card('10 ÷ 4 = 2（条）…… 2（人）', { width: 2.02, depth: 0.36, height: 0.035, bg: '#ffffff', color: '#0369a1', border: '#38bdf8', pos: [1.25, 0.05, -1.40] });\n\nconst noteLeft = kit.label('10个平均分给4只小动物', [-1.25, 0.72, 0.14], { bg: '#fff1f2', color: '#be123c', border: '#fb7185', scale: 0.80 });\nconst noteRight = kit.label('10人划船，每船坐4人', [1.25, 0.72, 0.42], { bg: '#f0f9ff', color: '#0369a1', border: '#38bdf8', scale: 0.80 });\nnoteLeft.setVisible(false);\nnoteRight.setVisible(false);\n\nconst guestKinds = ['bunny', 'duck', 'chick', 'sheep'];\nconst guestXs = [-1.96, -1.49, -1.01, -0.54];\nconst animalGuests = guestKinds.map((kind, i) => {\n  kit.cylinder(0.17, 0.15, 0.025, { color: '#ffffff', edgeColor: '#cbd5e1', bottomAtZero: true, pos: [guestXs[i], 0.04, -0.46] });\n  return kit.prop(kind, { scale: 0.62, pos: [guestXs[i], 0.04, -0.92] });\n});\n\nconst picnicSnacks = [];\nfor (let i = 0; i < 10; i++) {\n  const r = Math.floor(i / 5);\n  const c = i % 5;\n  const sx = -1.85 + c * 0.30;\n  const sz = 0.68 + r * 0.34;\n  let tx, tz;\n  if (i < 8) {\n    const gIdx = i % 4;\n    const round = Math.floor(i / 4);\n    tx = guestXs[gIdx] + (round === 0 ? -0.06 : 0.06);\n    tz = -0.46;\n  } else {\n    tx = i === 8 ? -1.35 : -1.15;\n    tz = 0.14;\n  }\n  const apple = kit.prop('apple', { scale: 0.65, pos: [sx, 0.065, sz] });\n  picnicSnacks.push({ mesh: apple, src: [sx, 0.065, sz], dst: [tx, 0.065, tz], order: i });\n}\n\nconst lakeBoats = [0.76, 1.74].map((bx, idx) => {\n  const hull = new THREE.Group();\n  kit.box(0.68, 0.14, 0.86, { color: '#b45309', edgeColor: '#78350f', bottomAtZero: true, pos: [0, 0, 0], parent: hull });\n  kit.box(0.56, 0.04, 0.72, { color: '#fde68a', bottomAtZero: true, pos: [0, 0.11, 0], parent: hull });\n  kit.label((idx + 1) + '号船(限4人)', [0, 0.44, -0.42], { bg: '#fffbeb', color: '#92400e', border: '#f59e0b', scale: 0.62, parent: hull });\n  hull.position.set(bx, 0.05, -0.56);\n  root.add(hull);\n  return hull;\n});\n\nconst kidColors = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b', '#94a3b8'];\nconst pierKids = [];\nfor (let i = 0; i < 10; i++) {\n  const r = Math.floor(i / 5);\n  const c = i % 5;\n  const sx = 0.52 + c * 0.36;\n  const sz = 0.82 + r * 0.36;\n  let tx, ty, tz;\n  if (i < 8) {\n    const bIdx = Math.floor(i / 4);\n    const seat = i % 4;\n    const bx = bIdx === 0 ? 0.76 : 1.74;\n    tx = bx + (seat % 2 === 0 ? -0.14 : 0.14);\n    tz = -0.56 + (seat < 2 ? -0.16 : 0.16);\n    ty = 0.16;\n  } else {\n    tx = i === 8 ? 1.04 : 1.46;\n    tz = 0.56;\n    ty = 0.09;\n  }\n  const pawn = kit.pawn(String(i + 1), { kind: 'person', color: kidColors[i], scale: 0.56, pos: [sx, 0.09, sz] });\n  pierKids.push({ mesh: pawn, src: [sx, 0.09, sz], dst: [tx, ty, tz], order: i });\n}\n\nfunction clipWin(cur, sp, target) {\n  return cur < target ? 0 : (cur > target ? 1 : sp);\n}\n\nfunction glideArc(node, pA, pB, alpha, arcY) {\n  node.position.set(\n    kit.lerp(pA[0], pB[0], alpha),\n    kit.lerp(pA[1], pB[1], alpha) + Math.sin(alpha * Math.PI) * arcY,\n    kit.lerp(pA[2], pB[2], alpha)\n  );\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const w0 = clipWin(stepIndex, stepProgress, 0);\n    const w1 = clipWin(stepIndex, stepProgress, 1);\n    const w2 = clipWin(stepIndex, stepProgress, 2);\n\n    const nod = Math.sin(kit.ease(w0) * Math.PI) * 0.06;\n    animalGuests.forEach(ag => { ag.position.y = 0.04 + nod; });\n\n    for (let i = 0; i < picnicSnacks.length; i++) {\n      const s = 0.03 + i * 0.045;\n      const a = kit.ease(kit.window(w1, s, s + 0.48));\n      glideArc(picnicSnacks[i].mesh, picnicSnacks[i].src, picnicSnacks[i].dst, a, 0.28);\n    }\n\n    for (let i = 0; i < pierKids.length; i++) {\n      const s = 0.03 + i * 0.045;\n      const a = kit.ease(kit.window(w2, s, s + 0.48));\n      glideArc(pierKids[i].mesh, pierKids[i].src, pierKids[i].dst, a, 0.30);\n    }\n\n    cardLeft.setHighlight(stepIndex === 1 || stepIndex === 3);\n    cardRight.setHighlight(stepIndex === 2 || stepIndex === 3);\n    noteLeft.setVisible(stepIndex === 1 || stepIndex === 3);\n    noteRight.setVisible(stepIndex === 2 || stepIndex === 3);\n  }\n};\n",
+      "sceneDesignNote": "湖畔野餐与划船双生活剧场：左侧绿草野餐垫上摆着 10 个红苹果和 4 只小动物（兔、鸭、鸡、羊），苹果分两轮柔和抛物线飞进小动物餐盘并剩 2 个在果篮；右侧半透明蓝色湖泊与木码头上，10 名同学依次慢速登上 2 条限坐 4 人的木船，余 2 人留在码头等候，生动演绎算式 10÷4=2……2 能解决的两类生活问题。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "10 ÷ 4 = 2 …… 2",
+          "narration": "算式“10 ÷ 4 = 2 …… 2”可以帮我们解决生活里两种不同的小问题：左边是草地野餐分苹果，右边是湖边码头坐小船！",
+          "title": "认识 10 ÷ 4 = 2……2 的两个生活舞台"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "10 ÷ 4 = 2（个）…… 2（个）",
+          "narration": "看左边平均分苹果：10 个苹果平均分给 4 只小动物，分两轮每只分到 2 个（2 × 4 = 8 个），盘子旁还剩 2 个苹果不够再平均分。",
+          "title": "举例一：10 个苹果平均分给 4 只小动物"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "10 ÷ 4 = 2（条）…… 2（人）",
+          "narration": "看右边坐船问题：10 名同学去划船，每条船限坐 4 人。前 4 人坐满 1 号船，后 4 人坐满 2 号船，剩下 2 名同学留在码头上等候。",
+          "title": "举例二：10 人划船每条船坐 4 人"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 × 4 + 2 = 10，余数 2 < 除数 4",
+          "narration": "两边都在用 10 ÷ 4 = 2 …… 2 解决问题：不论是平均分给 4 份，还是每 4 个分成 1 份，算出来都是商 2 余 2，只是单位随问题变化！",
+          "title": "总结同一算式可解决两类问题"
+        }
+      ],
+      "summaryText": "10 ÷ 4 = 2 …… 2 可解决“10个苹果平均分给4只小动物（每人2个剩2个）”和“10人划船每船坐4人（坐满2条剩2人）”两类问题"
+    },
+    {
+      "equationLines": [
+        "13 ÷ 4 = 3（个）…… 1（根）；14 ÷ 4 = 3（个）…… 2（根）",
+        "15 ÷ 4 = 3（个）…… 3（根）；16 ÷ 4 = 4（个）",
+        "17 ÷ 4 = 4（个）…… 1（根）；18 ÷ 4 = 4（个）…… 2（根）",
+        "19 ÷ 4 = 4（个）…… 3（根）；20 ÷ 4 = 5（个）",
+        "规律：余数依次是 1、2、3，满 4 根就搭成 1 个新正方形，余数始终 < 4"
+      ],
+      "fullAnswerText": "用 4 根小棒搭 1 个正方形，小棒根数从 13 根增加到 20 根时，对应的除法算式依次填写如下：13 ÷ 4 = 3（个）…… 1（根）、14 ÷ 4 = 3（个）…… 2（根）、15 ÷ 4 = 3（个）…… 3（根）、16 ÷ 4 = 4（个）、17 ÷ 4 = 4（个）…… 1（根）、18 ÷ 4 = 4（个）…… 2（根）、19 ÷ 4 = 4（个）…… 3（根）、20 ÷ 4 = 5（个）。观察余数的变化规律可知：当除数是 4 时，余数只能是 1、2、3（始终小于除数 4），一旦凑满 4 根，就正好拼成 1 个新的正方形而没有剩余，所以余数呈现“1、2、3、无余数”周期变化。",
+      "id": "bsdb_2b_p018_01",
+      "sceneCode": "\nconst sqXs = [-1.72, -0.86, 0.00, 0.86, 1.72];\nconst sqZ = -0.44;\nsqXs.forEach((cx, idx) => {\n  const built = idx < 3;\n  kit.box(0.68, 0.025, 0.68, {\n    color: built ? '#fef9c3' : '#f1f5f9',\n    edgeColor: built ? '#eab308' : '#94a3b8',\n    bottomAtZero: true,\n    pos: [cx, 0, sqZ]\n  });\n});\n\nkit.box(2.08, 0.03, 0.72, { color: '#ffedd5', edgeColor: '#fb923c', bottomAtZero: true, pos: [-1.14, 0, 0.86] });\nkit.box(1.16, 0.03, 0.72, { color: '#e0e7ff', edgeColor: '#6366f1', bottomAtZero: true, pos: [0.88, 0, 0.62] });\n\nconst remBanner = kit.label('余数 1、2、3 周期循环（始终 < 4）', [0.88, 0.64, 0.62], { bg: '#eef2ff', color: '#4338ca', border: '#818cf8', scale: 0.82 });\nremBanner.setVisible(false);\n\nfunction spawnStick(woodHex) {\n  const g = new THREE.Group();\n  kit.box(0.46, 0.042, 0.042, { color: woodHex, edgeColor: '#92400e', pos: [0, 0, 0], parent: g });\n  kit.box(0.06, 0.048, 0.048, { color: '#ef4444', edgeColor: '#991b1b', pos: [0.22, 0, 0], parent: g });\n  root.add(g);\n  return g;\n}\n\nfunction edgePose(cx, cz, edgeId) {\n  const half = 0.25;\n  if (edgeId === 0) return { p: [cx - half, 0.05, cz], ry: kit.deg(90) };\n  if (edgeId === 1) return { p: [cx, 0.05, cz - half], ry: 0 };\n  if (edgeId === 2) return { p: [cx + half, 0.05, cz], ry: kit.deg(90) };\n  return { p: [cx, 0.05, cz + half], ry: 0 };\n}\n\nfor (let s = 0; s < 3; s++) {\n  for (let e = 0; e < 4; e++) {\n    const ep = edgePose(sqXs[s], sqZ, e);\n    const st = spawnStick('#f59e0b');\n    st.position.set(ep.p[0], ep.p[1], ep.p[2]);\n    st.rotation.y = ep.ry;\n  }\n}\n\nconst formulas = [\n  '13÷4=3…1', '14÷4=3…2', '15÷4=3…3', '16÷4=4',\n  '17÷4=4…1', '18÷4=4…2', '19÷4=4…3', '20÷4=5'\n];\nconst summaryCards = formulas.map((txt, idx) =>\n  kit.card(txt, {\n    width: 0.54, depth: 0.36, height: 0.035,\n    bg: '#ffffff', color: (idx === 3 || idx === 7) ? '#15803d' : '#1e293b',\n    border: (idx === 3 || idx === 7) ? '#22c55e' : '#94a3b8',\n    pos: [-2.03 + idx * 0.58, 0.04, -1.32]\n  })\n);\n\nconst waitPos = [[0.55, 0.05, 0.62], [0.88, 0.05, 0.62], [1.21, 0.05, 0.62]];\nconst matchRods = [];\nfor (let idx = 0; idx < 8; idx++) {\n  const trayPos = [-1.96 + idx * 0.235, 0.05, 0.86];\n  const st = spawnStick(idx < 4 ? '#38bdf8' : '#a78bfa');\n  st.position.set(trayPos[0], trayPos[1], trayPos[2]);\n  st.rotation.y = kit.deg(90);\n  const sqIdx = idx < 4 ? 3 : 4;\n  const sqPose = edgePose(sqXs[sqIdx], sqZ, idx % 4);\n  matchRods.push({ st, trayPos, sqPose, waitSlot: idx % 3, isCompleter: (idx % 4) === 3 });\n}\n\nfunction advancePhase(cur, sp, idx) {\n  if (cur < idx) return 0;\n  if (cur > idx) return 1;\n  return sp;\n}\n\nfunction interpTransform(obj, pA, ryA, pB, ryB, t, jumpH) {\n  obj.position.set(\n    kit.lerp(pA[0], pB[0], t),\n    kit.lerp(pA[1], pB[1], t) + Math.sin(t * Math.PI) * jumpH,\n    kit.lerp(pA[2], pB[2], t)\n  );\n  obj.rotation.y = kit.lerp(ryA, ryB, t);\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const a0 = advancePhase(stepIndex, stepProgress, 0);\n    const a1 = advancePhase(stepIndex, stepProgress, 1);\n    const a2 = advancePhase(stepIndex, stepProgress, 2);\n    const a3 = advancePhase(stepIndex, stepProgress, 3);\n\n    const pack1 = kit.ease(kit.window(a1, 0.48, 0.96));\n    for (let i = 0; i < 3; i++) {\n      const m = matchRods[i];\n      const enterPhase = i === 0 ? kit.ease(kit.window(a0, 0.04, 0.48))\n        : (i === 1 ? kit.ease(kit.window(a0, 0.48, 0.94))\n        : kit.ease(kit.window(a1, 0.02, 0.46)));\n      const midPos = [\n        kit.lerp(m.trayPos[0], waitPos[i][0], enterPhase),\n        kit.lerp(m.trayPos[1], waitPos[i][1], enterPhase) + Math.sin(enterPhase * Math.PI) * 0.24,\n        kit.lerp(m.trayPos[2], waitPos[i][2], enterPhase)\n      ];\n      interpTransform(m.st, midPos, kit.deg(90), m.sqPose.p, m.sqPose.ry, pack1, 0.24);\n    }\n    const t16 = kit.ease(kit.window(a1, 0.48, 0.96));\n    interpTransform(matchRods[3].st, matchRods[3].trayPos, kit.deg(90), matchRods[3].sqPose.p, matchRods[3].sqPose.ry, t16, 0.28);\n\n    const pack2 = kit.ease(kit.window(a3, 0.08, 0.62));\n    for (let k = 0; k < 3; k++) {\n      const m = matchRods[4 + k];\n      const sW = 0.02 + k * 0.32;\n      const enterPhase = kit.ease(kit.window(a2, sW, sW + 0.32));\n      const midPos = [\n        kit.lerp(m.trayPos[0], waitPos[k][0], enterPhase),\n        kit.lerp(m.trayPos[1], waitPos[k][1], enterPhase) + Math.sin(enterPhase * Math.PI) * 0.24,\n        kit.lerp(m.trayPos[2], waitPos[k][2], enterPhase)\n      ];\n      interpTransform(m.st, midPos, kit.deg(90), m.sqPose.p, m.sqPose.ry, pack2, 0.24);\n    }\n    const t20 = kit.ease(kit.window(a3, 0.04, 0.60));\n    interpTransform(matchRods[7].st, matchRods[7].trayPos, kit.deg(90), matchRods[7].sqPose.p, matchRods[7].sqPose.ry, t20, 0.28);\n\n    summaryCards.forEach((c, idx) => {\n      if (stepIndex === 0) c.setHighlight(idx <= 1);\n      else if (stepIndex === 1) c.setHighlight(idx === 2 || idx === 3);\n      else if (stepIndex === 2) c.setHighlight(idx >= 4 && idx <= 6);\n      else c.setHighlight(true);\n    });\n    remBanner.setVisible(stepIndex === 3);\n  }\n};\n",
+      "sceneDesignNote": "小棒搭正方形手工桌：上方 5 个方形拼搭区已有 3 个金黄正方形（12 根小棒），前左橙色托盘存放第 13 至第 20 根红头小棒，前右蓝紫区为余数暂存台，后排 8 张木质算式牌依次亮起；每逢余棒满 3 根再来第 4 根时，4 根小棒优雅旋转飞入新正方形槽位，直观演示余数 1、2、3 满 4 进一的规律。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "13÷4=3…1；14÷4=3…2",
+          "narration": "桌上已经用 12 根小棒搭好了 3 个正方形。第 13 根、第 14 根小棒依次滑进余数区，分别剩下 1 根和 2 根。",
+          "title": "演示 13 根与 14 根小棒余数 1、2"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "15÷4=3…3；16÷4=4（个）",
+          "narration": "第 15 根小棒进入余数区时剩 3 根；第 16 根小棒一来，和前面的 3 根余棒一起旋转飞上第 4 个方格，刚好搭成第 4 个正方形，没有余数！",
+          "title": "15 根余 3 根，16 根凑满第 4 个正方形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "17÷4=4…1；18÷4=4…2；19÷4=4…3",
+          "narration": "接着第 17、18、19 根小棒又一根根滑入余数区，分别得到余数 1 根、2 根和 3 根，它们都比 4 小，还不够搭第 5 个正方形。",
+          "title": "依次摆出 17、18、19 根小棒的余数"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "20÷4=5（个）；余数 < 4",
+          "narration": "第 20 根小棒滑来，与 3 根余棒再次拼成第 5 个正方形（20 ÷ 4 = 5）。看后排 8 张算式卡，余数总是 1、2、3，满 4 就进成 1 个新正方形，余数一定小于除数 4！",
+          "title": "20 根搭成 5 个正方形并总结余数规律"
+        }
+      ],
+      "summaryText": "15÷4=3(个)…3(根)，16÷4=4(个)，17÷4=4(个)…1(根)，18÷4=4(个)…2(根)，19÷4=4(个)…3(根)，20÷4=5(个)；余数总是小于 4"
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "左侧小鸡图（3组，每组7只，共21只）：连 7+7+7、3个7、7×3、3×7",
+        "右侧小鸭图（7组，每组3只，共21只）：连 3+3+3+3+3+3+3、7个3、7×3、3×7",
+        "干扰算式卡：3+7 = 10（表示3只与7只合起来，不与左右两图相连）"
+      ],
+      "fullAnswerText": "1. 左侧小鸡图有3组，每组7只，一共 7+7+7 = 21（只），表示“3个7相加”，因此应连向：7+7+7、3个7、7×3、3×7。\n2. 右侧小鸭图有7组，每组3只，一共 3+3+3+3+3+3+3 = 21（只），表示“7个3相加”，因此应连向：3+3+3+3+3+3+3、7个3、7×3、3×7。\n3. 中间卡片“3+7”表示3与7两个不同加数相加（3+7=10），不能表示相同加数的乘法意义，所以不与左图或右图相连。",
+      "id": "bsdb_2a_p037_03",
+      "sceneCode": "const meadowBase = kit.box(1.38, 0.06, 3.15, { color: '#95d5b2', edgeColor: '#52b788', bottomAtZero: true, pos: [-1.72, 0, 0] });\nconst pondDeck = kit.box(1.38, 0.06, 3.15, { color: '#90e0ef', edgeColor: '#48cae4', water: true, bottomAtZero: true, pos: [1.72, 0, 0] });\nconst rackBase = kit.box(0.92, 0.05, 3.32, { color: '#e9d8a6', edgeColor: '#ca6702', bottomAtZero: true, pos: [0, 0, 0] });\n\nconst leftHub = [-1.04, 0.24, 0];\nconst rightHub = [1.04, 0.24, 0];\nkit.cylinder(0.06, 0.08, 0.28, { color: '#f4a261', bottomAtZero: true, pos: [-1.04, 0.04, 0] });\nkit.cylinder(0.06, 0.08, 0.28, { color: '#00b4d8', bottomAtZero: true, pos: [1.04, 0.04, 0] });\nkit.label('小鸡: 3组×7只', [-1.72, 0.62, -1.55], { bg: '#fff3b0', color: '#5c3c00', border: '#e09f3e', scale: 0.78 });\nkit.label('小鸭: 7组×3只', [1.72, 0.62, -1.55], { bg: '#caf0f8', color: '#023e8a', border: '#0096c7', scale: 0.78 });\n\nconst chickFlock = [];\nconst chickOffsets = [\n  [-0.24, -0.14], [0, -0.16], [0.24, -0.14],\n  [-0.28, 0.14], [-0.09, 0.16], [0.09, 0.16], [0.28, 0.14]\n];\n[-1.02, 0, 1.02].forEach((gz) => {\n  kit.box(0.94, 0.03, 0.76, { color: '#d8f3dc', edgeColor: '#74c69d', bottomAtZero: true, pos: [-1.72, 0.06, gz] });\n  chickOffsets.forEach(([ox, oz]) => {\n    const ch = kit.prop('chick', { scale: 0.36, pos: [-1.72 + ox, 0.09, gz + oz] });\n    chickFlock.push({ obj: ch, baseY: 0.09, x: -1.72 + ox, z: gz + oz });\n  });\n});\n\nconst duckFlock = [];\nconst duckOffsets = [[-0.12, -0.06], [0.12, -0.06], [0, 0.11]];\nconst lilyCoords = [\n  [1.42, -1.16], [2.02, -1.04],\n  [1.42, -0.38], [2.02, -0.26],\n  [1.42, 0.38], [2.02, 0.50],\n  [1.72, 1.18]\n];\nlilyCoords.forEach(([lx, lz]) => {\n  kit.cylinder(0.24, 0.24, 0.03, { color: '#52b788', edgeColor: '#2d6a4f', bottomAtZero: true, pos: [lx, 0.06, lz] });\n  duckOffsets.forEach(([ox, oz]) => {\n    const dk = kit.prop('duck', { scale: 0.35, pos: [lx + ox, 0.09, lz + oz] });\n    duckFlock.push({ obj: dk, baseY: 0.09, x: lx + ox, z: lz + oz });\n  });\n});\n\nconst midSpecs = [\n  { text: '3+3+3+3+3+3+3', z: -1.38, side: 'R' },\n  { text: '7×3', z: -0.92, side: 'LR' },\n  { text: '7+7+7', z: -0.46, side: 'L' },\n  { text: '3个7', z: 0.00, side: 'L' },\n  { text: '3+7', z: 0.46, side: 'NONE' },\n  { text: '3×7', z: 0.92, side: 'LR' },\n  { text: '7个3', z: 1.38, side: 'R' }\n];\n\nconst midNodes = midSpecs.map((spec) => {\n  const card = kit.card(spec.text, {\n    width: 0.86, depth: 0.34, height: 0.06,\n    bg: '#ffffff', color: '#1d3557', border: '#a8dadc',\n    pos: [0, 0.12, spec.z]\n  });\n  let leftBridge = null;\n  let rightBridge = null;\n  let leftOrb = null;\n  let rightOrb = null;\n  if (spec.side.includes('L')) {\n    const pStart = [-0.43, 0.24, spec.z];\n    const pInit = [kit.lerp(pStart[0], leftHub[0], 0.02), 0.24, kit.lerp(pStart[2], leftHub[2], 0.02)];\n    leftBridge = kit.segment3D(pStart, pInit, { radius: 0.022, color: '#f4a261' });\n    leftOrb = kit.sphere(0.055, { color: '#e76f51', pos: pStart });\n    kit.setOpacity(leftBridge, 0);\n    kit.setOpacity(leftOrb, 0);\n  }\n  if (spec.side.includes('R')) {\n    const pStart = [0.43, 0.24, spec.z];\n    const pInit = [kit.lerp(pStart[0], rightHub[0], 0.02), 0.24, kit.lerp(pStart[2], rightHub[2], 0.02)];\n    rightBridge = kit.segment3D(pStart, pInit, { radius: 0.022, color: '#0096c7' });\n    rightOrb = kit.sphere(0.055, { color: '#0077b6', pos: pStart });\n    kit.setOpacity(rightBridge, 0);\n    kit.setOpacity(rightOrb, 0);\n  }\n  return { spec, card, leftBridge, rightBridge, leftOrb, rightOrb };\n});\n\nconst extraBadge = kit.label('3+7=10 (非相同加数)', [0, 0.48, 1.72], { bg: '#ffe5ec', color: '#9b2226', border: '#e63946', scale: 0.72 });\nextraBadge.setVisible(false);\n\nfunction stepProg(curStep, curSp, targetStep, s0, s1) {\n  if (curStep < targetStep) return 0;\n  if (curStep > targetStep) return 1;\n  return kit.ease(kit.window(curSp, s0, s1));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const liftT = stepProg(stepIndex, stepProgress, 0, 0.06, 0.90);\n    const leftMatchT1 = stepProg(stepIndex, stepProgress, 1, 0.06, 0.88);\n    const leftMatchT2 = stepProg(stepIndex, stepProgress, 1, 0.14, 0.94);\n    const rightMatchT1 = stepProg(stepIndex, stepProgress, 2, 0.06, 0.88);\n    const rightMatchT2 = stepProg(stepIndex, stepProgress, 2, 0.14, 0.94);\n    const bothT1 = stepProg(stepIndex, stepProgress, 3, 0.05, 0.84);\n    const bothT2 = stepProg(stepIndex, stepProgress, 3, 0.12, 0.90);\n    const oddSlideT = stepProg(stepIndex, stepProgress, 3, 0.18, 0.95);\n\n    chickFlock.forEach((c, idx) => {\n      const hop = stepIndex === 1 ? Math.sin(kit.window(stepProgress, 0.08, 0.92) * Math.PI) * (0.12 + (idx % 3) * 0.03) : 0;\n      c.obj.position.set(c.x, c.baseY + hop, c.z);\n    });\n    duckFlock.forEach((d, idx) => {\n      const hop = stepIndex === 2 ? Math.sin(kit.window(stepProgress, 0.08, 0.92) * Math.PI) * (0.12 + (idx % 3) * 0.03) : 0;\n      d.obj.position.set(d.x, d.baseY + hop, d.z);\n    });\n\n    midNodes.forEach((node) => {\n      const z0 = node.spec.z;\n      const baseY = kit.lerp(0.12, 0.24, liftT);\n      if (node.spec.side === 'NONE') {\n        const curZ = kit.lerp(z0, 1.72, oddSlideT);\n        const curY = kit.lerp(baseY, 0.14, oddSlideT) + Math.sin(oddSlideT * Math.PI) * 0.22;\n        node.card.position.set(0, curY, curZ);\n        node.card.rotation.y = kit.lerp(0, 0.14, oddSlideT);\n        node.card.setHighlight(stepIndex === 3 && oddSlideT > 0.2);\n        extraBadge.setVisible(stepIndex >= 3 && oddSlideT > 0.72);\n        return;\n      }\n      node.card.position.set(0, baseY, z0);\n\n      let lt = 0;\n      let rt = 0;\n      if (node.spec.text === '7+7+7') lt = leftMatchT1;\n      if (node.spec.text === '3个7') lt = leftMatchT2;\n      if (node.spec.text === '3+3+3+3+3+3+3') rt = rightMatchT1;\n      if (node.spec.text === '7个3') rt = rightMatchT2;\n      if (node.spec.text === '7×3') { lt = bothT1; rt = bothT1; }\n      if (node.spec.text === '3×7') { lt = bothT2; rt = bothT2; }\n\n      const active = (stepIndex === 1 && node.spec.side === 'L') ||\n        (stepIndex === 2 && node.spec.side === 'R') ||\n        (stepIndex === 3 && node.spec.side === 'LR');\n      node.card.setHighlight(active);\n\n      if (node.leftBridge) {\n        const sP = [-0.43, 0.24, z0];\n        const frac = Math.max(0.02, lt);\n        const eP = [kit.lerp(sP[0], leftHub[0], frac), 0.24, kit.lerp(sP[2], leftHub[2], frac)];\n        node.leftBridge.setEndpoints(sP, eP);\n        kit.setOpacity(node.leftBridge, lt);\n        node.leftOrb.position.set(eP[0], 0.24 + Math.sin(lt * Math.PI) * 0.16, eP[2]);\n        kit.setOpacity(node.leftOrb, lt);\n      }\n      if (node.rightBridge) {\n        const sP = [0.43, 0.24, z0];\n        const frac = Math.max(0.02, rt);\n        const eP = [kit.lerp(sP[0], rightHub[0], frac), 0.24, kit.lerp(sP[2], rightHub[2], frac)];\n        node.rightBridge.setEndpoints(sP, eP);\n        kit.setOpacity(node.rightBridge, rt);\n        node.rightOrb.position.set(eP[0], 0.24 + Math.sin(rt * Math.PI) * 0.16, eP[2]);\n        kit.setOpacity(node.rightOrb, rt);\n      }\n    });\n  }\n};",
+      "sceneDesignNote": "左右双牧场+中央连线卡架沙盘：左侧绿色围栏摆放3组×7只小鸡，右侧蓝色水池摆放7组×3只小鸭，中央竖排7张算式卡片。各步中对应光带与追踪球从卡片平滑伸向左右牧场桩柱，最后3+7滑向独立加法区以示不连线。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "左：3组×7只=21只 | 右：7组×3只=21只",
+          "narration": "左边的草坪里有3组小鸡，每组7只，表示3个7；右边的池塘里有7组小鸭，每组3只，表示7个3。",
+          "title": "看懂左右两幅动物图"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "7+7+7 与 3个7 → 左侧小鸡图",
+          "narration": "3组7只小鸡就是3个7相加，所以7+7+7和3个7这两张卡片缓缓连向左边的小鸡草坪。",
+          "title": "连出表示3个7的卡片"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "3+3+3+3+3+3+3 与 7个3 → 右侧小鸭图",
+          "narration": "7组3只小鸭就是7个3相加，所以3+3+3+3+3+3+3和7个3这两张卡片缓缓连向右边的小鸭池塘。",
+          "title": "连出表示7个3的卡片"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3×7、7×3 连双侧 | 3+7=10 不相连",
+          "narration": "3×7和7×3既可以表示3个7，也可以表示7个3，所以同时搭起左右双桥；而3+7表示3只与7只合起来共10只，不是相同加数相加，移入独立区不连线。",
+          "title": "分辨乘法双向卡与加法干扰卡"
+        }
+      ],
+      "summaryText": "左图（3组各7只）连 7+7+7、3个7、7×3、3×7；右图（7组各3只）连 3+3+3+3+3+3+3、7个3、7×3、3×7；3+7 不连线。"
+    },
+    {
+      "equationLines": [
+        "2个3 房子（和为6）：3×2、3+3",
+        "4个6 房子（和为24）：4×6、6+6+6+6",
+        "5个7 房子（和为35）：5×7、7×5、7+7+7+7+7",
+        "5个3 房子（和为15）：3×5、5×3、3+3+3+3+3"
+      ],
+      "fullAnswerText": "根据乘法的意义，把10张算式卡片分别送回对应的4座小房子：\n1. 标注“2个3”的小房子：连 3×2、3+3（都表示2个3相加，结果是6）。\n2. 标注“4个6”的小房子：连 4×6、6+6+6+6（都表示4个6相加，结果是24）。\n3. 标注“5个7”的小房子：连 5×7、7×5、7+7+7+7+7（都表示5个7相加，结果是35）。\n4. 标注“5个3”的小房子：连 3×5、5×3、3+3+3+3+3（都表示5个3相加，结果是15）。",
+      "id": "bsdb_2a_p037_04",
+      "sceneCode": "const villageData = [\n  { key: '2个3', x: -1.80, roof: '#ef476f', wall: '#fff1e6', slots: [[-1.96, -0.36], [-1.64, -0.02]] },\n  { key: '4个6', x: -0.60, roof: '#118ab2', wall: '#edf6f9', slots: [[-0.76, -0.36], [-0.44, -0.02]] },\n  { key: '5个7', x: 0.60, roof: '#f77f00', wall: '#fff8e7', slots: [[0.42, -0.44], [0.78, -0.44], [0.60, -0.04]] },\n  { key: '5个3', x: 1.80, roof: '#06d6a0', wall: '#ecfdf5', slots: [[1.62, -0.44], [1.98, -0.44], [1.80, -0.04]] }\n];\n\nconst villageLawn = kit.box(4.85, 0.04, 1.35, { color: '#cdeac0', edgeColor: '#95d5b2', bottomAtZero: true, pos: [0, 0, -0.95] });\nconst trailMat = kit.box(4.85, 0.03, 1.75, { color: '#faedcd', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0.85] });\n\nconst cottageMap = {};\nvillageData.forEach((v) => {\n  const walls = kit.box(0.76, 0.48, 0.56, { color: v.wall, edgeColor: '#8d99ae', bottomAtZero: true, pos: [v.x, 0.04, -1.32] });\n  const roof = kit.cone(0.56, 0.42, { color: v.roof, edgeColor: '#3d405b', bottomAtZero: true, pos: [v.x, 0.52, -1.32] });\n  const door = kit.box(0.20, 0.28, 0.04, { color: '#bc6c25', bottomAtZero: true, pos: [v.x, 0.04, -1.03] });\n  const sign = kit.label(v.key, [v.x, 1.08, -1.32], { bg: '#ffffff', color: '#1d3557', border: v.roof, scale: 0.85 });\n  const pad = kit.box(0.88, 0.02, 0.84, { color: '#fefae0', edgeColor: v.roof, bottomAtZero: true, pos: [v.x, 0.04, -0.22] });\n  cottageMap[v.key] = { ...v, walls, roof, door, sign, pad, used: 0 };\n});\n\nconst courierDefs = [\n  { text: '3×2', home: '2个3', step: 1, sx: -1.96, sz: 0.72 },\n  { text: '3+3', home: '2个3', step: 1, sx: -0.98, sz: 1.36 },\n  { text: '5×7', home: '5个7', step: 2, sx: 0.00, sz: 0.72 },\n  { text: '4×6', home: '4个6', step: 1, sx: -1.96, sz: 1.36 },\n  { text: '3+3+3+3+3', home: '5个3', step: 3, sx: 0.98, sz: 1.36 },\n  { text: '7×5', home: '5个7', step: 2, sx: 0.98, sz: 0.72 },\n  { text: '3×5', home: '5个3', step: 3, sx: 1.96, sz: 0.72 },\n  { text: '6+6+6+6', home: '4个6', step: 1, sx: -0.98, sz: 0.72 },\n  { text: '7+7+7+7+7', home: '5个7', step: 2, sx: 0.00, sz: 1.36 },\n  { text: '5×3', home: '5个3', step: 3, sx: 1.96, sz: 1.36 }\n];\n\nconst stageOrderCounters = { 1: 0, 2: 0, 3: 0 };\nconst couriers = courierDefs.map((def) => {\n  const house = cottageMap[def.home];\n  const slot = house.slots[house.used++];\n  const orderInStep = stageOrderCounters[def.step]++;\n  const ant = kit.pawn('', { color: '#582f0e', kind: 'animal', scale: 0.42, pos: [def.sx, 0.04, def.sz] });\n  const badge = kit.card(def.text, {\n    width: def.text.length > 5 ? 0.86 : 0.64,\n    depth: 0.28,\n    height: 0.05,\n    bg: '#ffffff',\n    color: '#2b2d42',\n    border: house.roof,\n    pos: [def.sx, 0.34, def.sz]\n  });\n  return { def, house, tx: slot[0], tz: slot[1], orderInStep, ant, badge };\n});\n\nfunction walkCurve(stepIdx, sp, targetStep, orderIdx) {\n  if (stepIdx < targetStep) return 0;\n  if (stepIdx > targetStep) return 1;\n  const s0 = 0.05 + orderIdx * 0.11;\n  const s1 = Math.min(0.96, s0 + 0.56);\n  return kit.ease(kit.window(sp, s0, s1));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const introLift = stepIndex === 0 ? kit.ease(kit.window(stepProgress, 0.08, 0.90)) : 1;\n    couriers.forEach((c) => {\n      const t = walkCurve(stepIndex, stepProgress, c.def.step, c.orderInStep);\n      const curX = kit.lerp(c.def.sx, c.tx, t);\n      const curZ = kit.lerp(c.def.sz, c.tz, t);\n      const arcY = Math.sin(t * Math.PI * 3) * 0.07;\n      const bounceIntro = stepIndex === 0 ? Math.sin(introLift * Math.PI) * 0.08 : 0;\n      const antY = 0.04 + Math.abs(arcY) + bounceIntro;\n      c.ant.position.set(curX, antY, curZ);\n      c.badge.position.set(curX, antY + 0.30, curZ);\n      c.badge.setHighlight(stepIndex === c.def.step && t > 0.05);\n    });\n\n    Object.values(cottageMap).forEach((h, idx) => {\n      const pulse = stepIndex === 3\n        ? kit.ease(kit.window(stepProgress, 0.20 + idx * 0.08, 0.85 + idx * 0.03))\n        : 0;\n      h.roof.position.y = 0.52 + Math.sin(pulse * Math.PI) * 0.08;\n    });\n  }\n};",
+      "sceneDesignNote": "森林蘑菇小屋与小蚂蚁邮差沙盘：后方沿一排摆放4座不同颜色屋顶的蘑菇小屋（2个3、4个6、5个7、5个3），前方草地上10只背着算式牌的小蚂蚁分步骤迈着小碎步，沿平滑弧线走回对应小屋门前归位。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2个3(=6) | 4个6(=24) | 5个7(=35) | 5个3(=15)",
+          "narration": "草地前方排开10只背着算式卡的小蚂蚁，后方有4座标着乘法意义的蘑菇小屋：2个3、4个6、5个7和5个3。",
+          "title": "看清4座小屋与10只小蚂蚁"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2个3: 3×2、3+3 | 4个6: 4×6、6+6+6+6",
+          "narration": "表示2个3相加的3×2和3+3走回红顶小屋；表示4个6相加的4×6和6+6+6+6走回蓝顶小屋。",
+          "title": "2个3与4个6的小蚂蚁回家"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "5个7: 5×7、7×5、7+7+7+7+7",
+          "narration": "5个7相加既可以写成连加7+7+7+7+7，也可以写成乘法5×7或7×5，这三只小蚂蚁缓慢爬回金顶小屋门前。",
+          "title": "5个7的小蚂蚁排队回家"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "5个3: 3×5、5×3、3+3+3+3+3",
+          "narration": "最后，表示5个3相加的3×5、5×3和3+3+3+3+3三只小蚂蚁慢步走回绿顶小屋，4座小屋全部匹配满员！",
+          "title": "5个3的小蚂蚁全部归巢"
+        }
+      ],
+      "summaryText": "2个3连3×2、3+3；4个6连4×6、6+6+6+6；5个7连5×7、7×5、7+7+7+7+7；5个3连3×5、5×3、3+3+3+3+3。"
+    },
+    {
+      "equationLines": [
+        "4×3 = 12：画3组圆点，每组4个（或4组，每组3个）",
+        "4×6 = 24：画6组圆点，每组4个（或4组，每组6个）",
+        "2×5 = 10：画5组圆点，每组2个（或2组，每组5个）",
+        "5×4 = 20：画4组圆点，每组5个（或5组，每组4个）"
+      ],
+      "fullAnswerText": "仿照示例“3×2”画2组圆点、每组3个的规律，4道算式的圆点图分别为：\n1. 4×3 = 12：画出3组圆点，每组4个，一共12个圆点（也可画4组，每组3个）。\n2. 4×6 = 24：画出6组圆点，每组4个，一共24个圆点（也可画4组，每组6个）。\n3. 2×5 = 10：画出5组圆点，每组2个，一共10个圆点（也可画2组，每组5个）。\n4. 5×4 = 20：画出4组圆点，每组5个，一共20个圆点（也可画5组，每组4个）。",
+      "id": "bsdb_2a_p037_05",
+      "sceneCode": "const demoPlate = kit.box(1.75, 0.05, 0.62, { color: '#fefae0', edgeColor: '#dda15e', bottomAtZero: true, pos: [0, 0, -1.48] });\nkit.label('示例 3×2=6 (2组×3个)', [0, 0.36, -1.72], { bg: '#faedcd', color: '#582f0e', border: '#bc6c25', scale: 0.78 });\nfor (let g = 0; g < 2; g++) {\n  const gx = -0.42 + g * 0.84;\n  kit.box(0.68, 0.02, 0.36, { color: '#ffe8d6', edgeColor: '#ddbea9', bottomAtZero: true, pos: [gx, 0.05, -1.46] });\n  for (let d = 0; d < 3; d++) {\n    kit.sphere(0.065, { color: '#e76f51', pos: [gx - 0.18 + d * 0.18, 0.12, -1.46] });\n  }\n}\n\nconst taskBoards = [\n  { title: '4×3', total: 12, groups: 3, perGroup: 4, cx: -1.32, cz: 0.94, step: 1, color: '#3a86ff', bg: '#e8f1ff', bowlX: -2.22 },\n  { title: '4×6', total: 24, groups: 6, perGroup: 4, cx: 1.32, cz: 0.94, step: 1, color: '#ff006e', bg: '#ffeaf2', bowlX: 2.22 },\n  { title: '2×5', total: 10, groups: 5, perGroup: 2, cx: -1.32, cz: -0.34, step: 2, color: '#f4a261', bg: '#fff3e6', bowlX: -2.22 },\n  { title: '5×4', total: 20, groups: 4, perGroup: 5, cx: 1.32, cz: -0.34, step: 2, color: '#2a9d8f', bg: '#e6f7f5', bowlX: 2.22 }\n];\n\nconst pegStudios = taskBoards.map((cfg) => {\n  const board = kit.box(1.48, 0.05, 1.06, { color: '#ffffff', edgeColor: cfg.color, bottomAtZero: true, pos: [cfg.cx, 0, cfg.cz] });\n  const bowl = kit.cylinder(0.20, 0.14, 0.08, { color: cfg.bg, edgeColor: cfg.color, bottomAtZero: true, pos: [cfg.bowlX, 0, cfg.cz] });\n  const titleTag = kit.label(cfg.title, [cfg.cx, 0.34, cfg.cz - 0.48], { bg: cfg.bg, color: '#1d3557', border: cfg.color, scale: 0.80 });\n  const sumTag = kit.label(`${cfg.title}=${cfg.total}`, [cfg.cx, 0.46, cfg.cz + 0.50], { bg: '#ffffff', color: '#1d3557', border: cfg.color, scale: 0.76 });\n  sumTag.setVisible(false);\n\n  const groupFrames = [];\n  const dots = [];\n  const rowSpan = cfg.groups <= 4 ? cfg.groups : Math.ceil(cfg.groups / 2);\n  const twoRows = cfg.groups > 4;\n  const gStepZ = twoRows ? 0.42 : 0.78 / Math.max(1, cfg.groups);\n\n  for (let g = 0; g < cfg.groups; g++) {\n    let gx = cfg.cx;\n    let gz = cfg.cz;\n    let boxW = 1.24;\n    let boxD = 0.22;\n    if (twoRows) {\n      const col = g % 3;\n      const row = Math.floor(g / 3);\n      gx = cfg.cx + (col - 1) * 0.44;\n      gz = cfg.cz + (row === 0 ? -0.22 : 0.22);\n      boxW = 0.38;\n      boxD = 0.36;\n    } else {\n      gz = cfg.cz - 0.34 + (g + 0.5) * (0.68 / cfg.groups);\n      boxW = 1.24;\n      boxD = Math.min(0.20, 0.58 / cfg.groups);\n    }\n    const frame = kit.box(boxW, 0.02, boxD, { color: cfg.bg, edgeColor: cfg.color, bottomAtZero: true, pos: [gx, 0.05, gz] });\n    kit.setOpacity(frame, 0.25);\n    groupFrames.push(frame);\n\n    for (let k = 0; k < cfg.perGroup; k++) {\n      let tx = gx;\n      let tz = gz;\n      if (twoRows) {\n        const subCol = k % 2;\n        const subRow = Math.floor(k / 2);\n        tx = gx + (subCol - 0.5) * 0.14;\n        tz = gz + (subRow - (cfg.perGroup > 2 ? 0.5 : 0)) * 0.14;\n      } else {\n        tx = gx + (k - (cfg.perGroup - 1) / 2) * (boxW / (cfg.perGroup + 0.6));\n      }\n      const startX = cfg.bowlX + ((k % 3) - 1) * 0.06;\n      const startZ = cfg.cz + ((g % 3) - 1) * 0.06;\n      const dot = kit.sphere(twoRows ? 0.045 : 0.052, { color: cfg.color, pos: [startX, 0.10, startZ] });\n      dots.push({ dot, g, sx: startX, sz: startZ, tx, tz });\n    }\n  }\n  return { cfg, board, bowl, titleTag, sumTag, groupFrames, dots };\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const demoGlow = stepIndex === 0 ? Math.sin(kit.ease(kit.window(stepProgress, 0.10, 0.90)) * Math.PI) * 0.06 : 0;\n    demoPlate.position.y = demoGlow;\n\n    pegStudios.forEach((st, idx) => {\n      const isBefore = stepIndex < st.cfg.step;\n      const isNow = stepIndex === st.cfg.step;\n      const done = stepIndex > st.cfg.step;\n\n      const lift = stepIndex === 3 ? kit.ease(kit.window(stepProgress, 0.08 + idx * 0.06, 0.72 + idx * 0.06)) : 0;\n      const baseRise = lift * 0.08;\n      st.board.position.y = baseRise;\n      st.sumTag.setVisible(stepIndex >= 3 && lift > 0.35);\n\n      st.groupFrames.forEach((fr, gIdx) => {\n        let fg = 0;\n        if (done) fg = 1;\n        else if (isNow) fg = kit.ease(kit.window(stepProgress, 0.04 + gIdx * 0.08, 0.44 + gIdx * 0.08));\n        kit.setOpacity(fr, kit.lerp(0.20, 0.95, fg));\n        fr.position.y = 0.05 + baseRise;\n      });\n\n      st.dots.forEach((item) => {\n        let t = 0;\n        if (done) t = 1;\n        else if (isNow) {\n          const s0 = 0.05 + item.g * 0.07;\n          const s1 = Math.min(0.95, s0 + 0.50);\n          t = kit.ease(kit.window(stepProgress, s0, s1));\n        } else if (isBefore) {\n          t = 0;\n        }\n        const x = kit.lerp(item.sx, item.tx, t);\n        const z = kit.lerp(item.sz, item.tz, t);\n        const y = 0.10 + baseRise + Math.sin(t * Math.PI) * 0.24;\n        item.dot.position.set(x, y, z);\n      });\n    });\n  }\n};",
+      "sceneDesignNote": "磁力圆点画板工坊：顶部摆放3×2示例板（2组×3颗），下方2×2四块磁力点阵板旁各配圆珠补给盘。对应步数中彩珠成组从圆盘沿柔和弧线飞入画板分组框，最后四块画板微微抬起展示12、24、10、20总数。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "示例 3×2 = 6（2组，每组3个）",
+          "narration": "观察上方示例板：3×2画出了2组圆点，每组有3个，一共有6个。我们可以按这个规律把4道乘法算式用磁力珠摆出来。",
+          "title": "看懂示例3×2的圆点画法"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4×3 = 12（3组×4个）| 4×6 = 24（6组×4个）",
+          "narration": "左下画板摆出3组、每组4颗蓝珠，共12颗表示4×3；右下画板摆出6组、每组4颗蜜桃珠，共24颗表示4×6。",
+          "title": "摆出4×3与4×6的点子图"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2×5 = 10（5组×2个）| 5×4 = 20（4组×5个）",
+          "narration": "左上画板摆出5组、每组2颗柠檬珠，共10颗表示2×5；右上画板摆出4组、每组5颗抹茶珠，共20颗表示5×4。",
+          "title": "摆出2×5与5×4的点子图"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "4×3=12 | 4×6=24 | 2×5=10 | 5×4=20",
+          "narration": "4块画板全部摆满：每组用浅色底框圈起来，总数分别是12、24、10和20，图形与算式一一对应！",
+          "title": "核对四幅点子图总颗数"
+        }
+      ],
+      "summaryText": "4×3画3组每组4个(12)；4×6画6组每组4个(24)；2×5画5组每组2个(10)；5×4画4组每组5个(20)。"
+    },
+    {
+      "equationLines": [
+        "问题一（2个5）：桌上有2个花瓶，每个花瓶插5朵花，一共有多少朵花？ 5×2 = 10（朵）",
+        "问题二（5个2）：有5个盘子，每个盘子放2个苹果，一共有多少个苹果？ 5×2 = 10（个）"
+      ],
+      "fullAnswerText": "可以用乘法算式“5×2”解决的两个生活实际问题：\n1. 问题一（表示2个5相加）：桌上有2个花瓶，每个花瓶里插5朵花，一共有多少朵花？解答：5×2 = 10（朵）或 2×5 = 10（朵）。\n2. 问题二（表示5个2相加）：有5个盘子，每个盘子里放2个苹果，一共有多少个苹果？解答：5×2 = 10（个）或 2×5 = 10（个）。",
+      "id": "bsdb_2a_p037_06",
+      "sceneCode": "const archLeftPillar = kit.cylinder(0.06, 0.07, 1.15, { color: '#d4a373', bottomAtZero: true, pos: [-0.85, 0, -1.42] });\nconst archRightPillar = kit.cylinder(0.06, 0.07, 1.15, { color: '#d4a373', bottomAtZero: true, pos: [0.85, 0, -1.42] });\nconst archBeam = kit.box(1.92, 0.10, 0.14, { color: '#bc6c25', bottomAtZero: true, pos: [0, 1.12, -1.42] });\nconst mainFormulaBanner = kit.label('5 × 2 = 10', [0, 1.46, -1.42], { bg: '#fff3b0', color: '#5c3c00', border: '#e09f3e', scale: 1.05 });\n\nconst floristDeck = kit.box(1.95, 0.05, 2.35, { color: '#e8f8f5', edgeColor: '#76c893', bottomAtZero: true, pos: [-1.25, 0, 0.25] });\nconst dinerDeck = kit.box(1.95, 0.05, 2.35, { color: '#fff1e6', edgeColor: '#f4a261', bottomAtZero: true, pos: [1.25, 0, 0.25] });\n\nconst vasePositions = [[-1.68, 0.05, 0.02], [-0.82, 0.05, 0.02]];\nvasePositions.forEach((vp, idx) => {\n  kit.cylinder(0.18, 0.14, 0.38, { color: idx === 0 ? '#a8dadc' : '#bde0fe', edgeColor: '#457b9d', bottomAtZero: true, pos: vp });\n});\nkit.box(0.86, 0.12, 0.48, { color: '#ddb892', edgeColor: '#9c6644', bottomAtZero: true, pos: [-1.25, 0.05, 1.12] });\n\nconst flowerPlan = [];\nfor (let v = 0; v < 2; v++) {\n  const vx = vasePositions[v][0];\n  for (let f = 0; f < 5; f++) {\n    const angle = (f / 5) * Math.PI * 2;\n    const tx = vx + Math.cos(angle) * 0.11;\n    const tz = 0.02 + Math.sin(angle) * 0.11;\n    const sx = -1.52 + ((v * 5 + f) % 5) * 0.135;\n    const sz = 1.02 + v * 0.20;\n    const fl = kit.prop('flower', { scale: 0.46, color: v === 0 ? '#ff758f' : '#ffb703', pos: [sx, 0.16, sz] });\n    flowerPlan.push({ obj: fl, sx, sy: 0.16, sz, tx, ty: 0.44, tz, idx: v * 5 + f });\n  }\n}\n\nconst plateCoords = [\n  [0.90, 0.05, -0.32], [1.60, 0.05, -0.32],\n  [0.68, 0.05, 0.36], [1.25, 0.05, 0.36], [1.82, 0.05, 0.36]\n];\nplateCoords.forEach((pp) => {\n  kit.cylinder(0.24, 0.20, 0.04, { color: '#ffffff', edgeColor: '#e76f51', bottomAtZero: true, pos: pp });\n});\nkit.box(0.92, 0.10, 0.48, { color: '#e6ccb2', edgeColor: '#7f5539', bottomAtZero: true, pos: [1.25, 0.05, 1.14] });\n\nconst applePlan = [];\nfor (let p = 0; p < 5; p++) {\n  const px = plateCoords[p][0];\n  const pz = plateCoords[p][2];\n  for (let a = 0; a < 2; a++) {\n    const sx = 0.96 + p * 0.145;\n    const sz = 1.04 + a * 0.20;\n    const tx = px + (a === 0 ? -0.09 : 0.09);\n    const tz = pz;\n    const ap = kit.prop('apple', { scale: 0.46, pos: [sx, 0.15, sz] });\n    applePlan.push({ obj: ap, sx, sy: 0.15, sz, tx, ty: 0.10, tz, idx: p * 2 + a });\n  }\n}\n\nconst leftTag = kit.label('问题一: 2瓶×5朵=10朵', [-1.25, 0.92, -0.75], { bg: '#d8f3dc', color: '#1b4332', border: '#40916c', scale: 0.78 });\nconst rightTag = kit.label('问题二: 5盘×2个=10个', [1.25, 0.92, -0.75], { bg: '#ffe5d9', color: '#9d0208', border: '#e76f51', scale: 0.78 });\nleftTag.setVisible(false);\nrightTag.setVisible(false);\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const bannerBob = stepIndex === 0\n      ? Math.sin(kit.ease(kit.window(stepProgress, 0.10, 0.90)) * Math.PI) * 0.10\n      : 0;\n    archBeam.position.y = 1.12 + bannerBob;\n\n    let fGlobal = 0;\n    if (stepIndex > 1) fGlobal = 1;\n    else if (stepIndex === 1) fGlobal = 1;\n\n    flowerPlan.forEach((item) => {\n      let t = 0;\n      if (stepIndex > 1) t = 1;\n      else if (stepIndex === 1) {\n        const s0 = 0.04 + item.idx * 0.045;\n        t = kit.ease(kit.window(stepProgress, s0, s0 + 0.48));\n      }\n      const x = kit.lerp(item.sx, item.tx, t);\n      const z = kit.lerp(item.sz, item.tz, t);\n      const y = kit.lerp(item.sy, item.ty, t) + Math.sin(t * Math.PI) * 0.34;\n      item.obj.position.set(x, y, z);\n    });\n    leftTag.setVisible(stepIndex >= 2 || (stepIndex === 1 && stepProgress > 0.72));\n\n    applePlan.forEach((item) => {\n      let t = 0;\n      if (stepIndex > 2) t = 1;\n      else if (stepIndex === 2) {\n        const s0 = 0.04 + item.idx * 0.045;\n        t = kit.ease(kit.window(stepProgress, s0, s0 + 0.48));\n      }\n      const x = kit.lerp(item.sx, item.tx, t);\n      const z = kit.lerp(item.sz, item.tz, t);\n      const y = kit.lerp(item.sy, item.ty, t) + Math.sin(t * Math.PI) * 0.30;\n      item.obj.position.set(x, y, z);\n    });\n    rightTag.setVisible(stepIndex >= 3 || (stepIndex === 2 && stepProgress > 0.72));\n\n    const summaryLift = stepIndex === 3 ? kit.ease(kit.window(stepProgress, 0.10, 0.88)) : 0;\n    floristDeck.position.y = summaryLift * 0.04;\n    dinerDeck.position.y = summaryLift * 0.04;\n    if (fGlobal > 0 && stepIndex === 3) {\n      flowerPlan.forEach((item) => { item.obj.position.y = item.ty + summaryLift * 0.04; });\n      applePlan.forEach((item) => { item.obj.position.y = item.ty + summaryLift * 0.04; });\n    }\n  }\n};",
+      "sceneDesignNote": "双幕生活剧场舞台：中央木拱门高悬“5×2=10”，左侧花艺台摆有2只花瓶与10朵待插鲜花（2个5），右侧餐桌台摆有5只空盘与10个苹果（5个2）。两步分别用慢动作抛物线将花插入瓶、将苹果分入盘，直观展现同一算式的两类生活问题。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "5 × 2 = 10（2个5相加 或 5个2相加）",
+          "narration": "乘法算式5×2在生活中既可以表示2个5相加，也可以表示5个2相加。我们搭起花店和果盘两个生活舞台来编题！",
+          "title": "明确乘法算式5×2的两种含义"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "每瓶5朵 × 2瓶 = 10朵",
+          "narration": "来到左边的花艺台：共有2个花瓶，每个花瓶里缓慢插进5朵鲜花。提问：2个花瓶一共有多少朵花？算式5×2=10朵！",
+          "title": "生活问题一：2个花瓶插花"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "每盘2个 × 5盘 = 10个",
+          "narration": "来到右边的餐桌台：摆着5个果盘，每个盘子里缓慢放入2个苹果。提问：5个盘子一共有多少个苹果？算式5×2=10个！",
+          "title": "生活问题二：5个果盘分苹果"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "5 × 2 = 10（口诀：二五一十）",
+          "narration": "两道生活问题虽然每份数和份数位置互换，但总数量都是10，都能用5×2=10（口诀：二五一十）来解决！",
+          "title": "对比总结乘法口诀二五一十"
+        }
+      ],
+      "summaryText": "问题一：2个花瓶每瓶插5朵花，共5×2=10朵；问题二：5个盘子每盘放2个苹果，共5×2=10个。"
+    },
+    {
+      "equationLines": [
+        "鹅有 6 只",
+        "松鼠有 2 只",
+        "孔雀有 1 只",
+        "猴子有 3 只",
+        "小鸟有 12 只",
+        "小鸡有 8 只"
+      ],
+      "fullAnswerText": "观察《快乐的动物》主题图，按动物种类逐一数出数量：\n1. 鹅有 6 只；\n2. 松鼠有 2 只；\n3. 孔雀有 1 只；\n4. 猴子有 3 只；\n5. 小鸟有 12 只；\n6. 小鸡有 8 只。",
+      "id": "bsdb_2a_p038_01",
+      "sceneCode": "const lagoon = kit.box(1.55, 0.05, 1.35, { color: '#90e0ef', edgeColor: '#00b4d8', water: true, bottomAtZero: true, pos: [-1.52, 0, -0.85] });\nconst forestTurf = kit.box(3.15, 0.04, 1.55, { color: '#b7e4c7', edgeColor: '#52b788', bottomAtZero: true, pos: [0.85, 0, -0.82] });\nkit.prop('tree', { scale: 0.78, pos: [-0.45, 0.04, -1.25] });\nkit.prop('tree', { scale: 0.72, pos: [1.98, 0.04, -1.28] });\n\nconst perchLow = kit.rod(1.35, { radius: 0.025, color: '#7f5539', anchor: 'center', pos: [1.32, 0.62, -1.18] });\nconst perchHigh = kit.rod(1.35, { radius: 0.025, color: '#7f5539', anchor: 'center', pos: [1.32, 0.92, -1.18] });\n\nconst critters = { goose: [], squirrel: [], peacock: [], monkey: [], bird: [], chick: [] };\n\n[[-1.95, -1.18], [-1.52, -1.20], [-1.08, -1.16], [-1.92, -0.58], [-1.48, -0.55], [-1.05, -0.60]].forEach(([gx, gz]) => {\n  const g = kit.prop('duck', { scale: 0.40, color: '#ffffff', pos: [gx, 0.05, gz] });\n  critters.goose.push({ obj: g, bx: gx, by: 0.05, bz: gz });\n});\n\n[[-0.65, -0.88], [-0.22, -0.92]].forEach(([sx, sz]) => {\n  const body = kit.sphere(0.11, { color: '#bc6c25', pos: [sx, 0.15, sz] });\n  kit.sphere(0.085, { color: '#dda15e', pos: [0, 0.06, -0.10], parent: body });\n  critters.squirrel.push({ obj: body, bx: sx, by: 0.15, bz: sz });\n});\n\nconst peaBody = kit.sphere(0.13, { color: '#0077b6', pos: [0.30, 0.17, -0.48] });\nkit.cone(0.24, 0.06, { color: '#2ec4b6', pos: [0, 0.12, -0.14], rotation: [kit.deg(75), 0, 0], parent: peaBody });\ncritters.peacock.push({ obj: peaBody, bx: 0.30, by: 0.17, bz: -0.48 });\n\n[[-0.48, -0.35], [-0.15, -0.42], [0.10, -1.05]].forEach(([mx, mz]) => {\n  const m = kit.prop('monkey', { scale: 0.42, pos: [mx, 0.04, mz] });\n  critters.monkey.push({ obj: m, bx: mx, by: 0.04, bz: mz });\n});\n\nfor (let i = 0; i < 6; i++) {\n  const bx = 0.78 + i * 0.21;\n  const b1 = kit.prop('bird', { scale: 0.33, pos: [bx, 0.68, -1.18] });\n  const b2 = kit.prop('bird', { scale: 0.33, pos: [bx, 0.98, -1.18] });\n  critters.bird.push({ obj: b1, bx, by: 0.68, bz: -1.18 });\n  critters.bird.push({ obj: b2, bx, by: 0.98, bz: -1.18 });\n}\n\nfor (let c = 0; c < 8; c++) {\n  const cx = 0.85 + (c % 4) * 0.38;\n  const cz = -0.62 + Math.floor(c / 4) * 0.38;\n  const ch = kit.prop('chick', { scale: 0.36, pos: [cx, 0.04, cz] });\n  critters.chick.push({ obj: ch, bx: cx, by: 0.04, bz: cz });\n}\n\nconst podiumSpecs = [\n  { key: 'goose', name: '鹅', count: 6, step: 1, x: -1.95, color: '#48cae4', origin: [-1.50, 0.20, -0.88] },\n  { key: 'squirrel', name: '松鼠', count: 2, step: 1, x: -1.17, color: '#dda15e', origin: [-0.44, 0.24, -0.90] },\n  { key: 'peacock', name: '孔雀', count: 1, step: 1, x: -0.39, color: '#2ec4b6', origin: [0.30, 0.24, -0.48] },\n  { key: 'monkey', name: '猴子', count: 3, step: 2, x: 0.39, color: '#e76f51', origin: [-0.18, 0.24, -0.60] },\n  { key: 'bird', name: '小鸟', count: 12, step: 2, x: 1.17, color: '#ffbe0b', origin: [1.32, 0.80, -1.18] },\n  { key: 'chick', name: '小鸡', count: 8, step: 3, x: 1.95, color: '#ffd166', origin: [1.42, 0.20, -0.43] }\n];\n\nconst podiums = podiumSpecs.map((sp, idx) => {\n  kit.box(0.62, 0.08, 0.72, { color: '#faedcd', edgeColor: sp.color, bottomAtZero: true, pos: [sp.x, 0, 1.06] });\n  const bar = kit.box(0.32, 1.0, 0.32, { color: sp.color, edgeColor: '#3d405b', bottomAtZero: true, pos: [sp.x, 0.08, 0.96] });\n  bar.scale.y = 0.03;\n  const card = kit.card(`${sp.name}: ?`, {\n    width: 0.62, depth: 0.30, height: 0.05,\n    bg: '#ffffff', color: '#1d3557', border: sp.color,\n    pos: [sp.x, 0.11, 1.48]\n  });\n  const orb = kit.sphere(0.075, { color: sp.color, pos: [sp.origin[0], sp.origin[1], sp.origin[2]] });\n  kit.setOpacity(orb, 0);\n  return { ...sp, bar, card, orb, idx };\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    podiums.forEach((p, i) => {\n      let t = 0;\n      if (stepIndex > p.step) t = 1;\n      else if (stepIndex === p.step) {\n        const offset = p.step === 1 ? (i * 0.10) : (p.step === 2 ? ((i - 3) * 0.16) : 0.06);\n        t = kit.ease(kit.window(stepProgress, 0.06 + offset, Math.min(0.95, 0.62 + offset)));\n      }\n\n      const targetH = 0.08 * p.count;\n      p.bar.scale.y = kit.lerp(0.03, targetH, t);\n\n      const ox = kit.lerp(p.origin[0], p.x, t);\n      const oz = kit.lerp(p.origin[2], 0.96, t);\n      const oy = kit.lerp(p.origin[1], 0.14 + targetH, t) + Math.sin(t * Math.PI) * 0.34;\n      p.orb.position.set(ox, oy, oz);\n      kit.setOpacity(p.orb, stepIndex >= p.step ? (t > 0.02 && t < 0.98 ? 1 : (t >= 0.98 ? 0.85 : 0)) : 0);\n\n      const numNow = t < 0.05 ? '?' : String(Math.max(1, Math.round(p.count * t)));\n      p.card.setText(`${p.name}: ${numNow}`);\n      p.card.setHighlight(stepIndex === p.step && t > 0.1);\n\n      critters[p.key].forEach((c, cIdx) => {\n        const hop = stepIndex === p.step\n          ? Math.sin(kit.window(stepProgress, 0.06 + (cIdx % 4) * 0.08, 0.86) * Math.PI) * 0.16\n          : 0;\n        c.obj.position.set(c.bx, c.by + hop, c.bz);\n      });\n    });\n  }\n};",
+      "sceneDesignNote": "快乐的动物生态沙盘与前排柱状计数台：后半区依池塘、松林、草坪和双层栖木精确摆出6只鹅、2只松鼠、1只孔雀、3只猴子、12只小鸟、8只小鸡；前半区6座计数台随各步动物跳跃，用上升柱状块、飞行能量球和动态数字牌直观统计并填出6、2、1、3、12、8。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "共6类动物：鹅、松鼠、孔雀、猴子、小鸟、小鸡",
+          "narration": "欢迎来到《快乐的动物》生态沙盘！湖面、树枝和草地上共有6种动物，前方有6个计数台，我们按顺序逐一数清楚！",
+          "title": "游览快乐的动物立体生态园"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "鹅：6只 | 松鼠：2只 | 孔雀：1只",
+          "narration": "先数水里的白鹅：1到6共6只；树旁小松鼠：1、2共2只；草坪中央：孔雀有1只。对应计数柱缓缓升高并填入6、2、1！",
+          "title": "先数湖面鹅、松鼠和孔雀"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "猴子：3只 | 小鸟：12只",
+          "narration": "数一数顽皮的猴子：1、2、3，猴子有3只；再数枝头上下两排小鸟：每排6只，一共12只，小鸟有12只！",
+          "title": "再数树上猴子与空中飞鸟"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "小鸡：8只 | 汇总：6、2、1、3、12、8",
+          "narration": "最后数草地上的小鸡：两排各4只，一共8只。六座计数台全部亮起：鹅6、松鼠2、孔雀1、猴子3、小鸟12、小鸡8！",
+          "title": "数清小鸡并核对全部6个方框"
+        }
+      ],
+      "summaryText": "鹅有6只，松鼠有2只，孔雀有1只，猴子有3只，小鸟有12只，小鸡有8只。"
+    }
+  ]
+}

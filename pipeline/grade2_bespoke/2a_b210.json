@@ -1,0 +1,199 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "1. 对折：黄色正方形纸沿竖直中线对折，左右完全重合",
+        "2. 画图：紧贴折痕画出五角星的右半边轮廓（共5段折线）",
+        "3. 裁剪：沿半个五角星轮廓线剪下，保持折痕处相连",
+        "4. 展开：沿折痕打开，拼成左右对称的完整黄色五角星"
+      ],
+      "fullAnswerText": "黄色五角星是轴对称图形，对称轴在正中间竖直线上。先把黄色正方形纸沿竖直中线左右对折，使两边完全重合；再紧靠折痕画出五角星的一半轮廓（从顶角到右下各角，端点连在折痕上）；接着用剪刀沿画好的轮廓线小心剪下（注意不要剪断折痕连接处）；最后展开纸张，左右两半合在一起，就得到了完整、对称的黄色五角星。",
+      "id": "bsdb_2a_p072_01",
+      "sceneCode": "const deskMat = kit.box(4.6, 0.04, 3.3, { color: '#f5ebe0', edgeColor: '#d5bdaf', bottomAtZero: true, pos: [0, 0, 0] });\nconst scrapTray = kit.box(1.1, 0.12, 1.35, { color: '#ddb892', edgeColor: '#b08968', bottomAtZero: true, pos: [1.58, 0.04, 0.15] });\nconst scrapSign = kit.label('边角料盒', [1.58, 0.35, -0.58], { bg: '#fff8e7', color: '#7f5539', border: '#ddb892', scale: 0.8 });\n\nconst stageBoard = new THREE.Group();\nstageBoard.position.set(-0.35, 0.06, 0.12);\nstageBoard.rotation.x = -kit.deg(74);\nroot.add(stageBoard);\n\nconst R = 0.78, r = 0.31;\nconst starPts = [];\nfor (let k = 0; k < 10; k++) {\n  const ang = Math.PI / 2 - k * (Math.PI / 5);\n  const rad = (k % 2 === 0) ? R : r;\n  starPts.push([Math.cos(ang) * rad, Math.sin(ang) * rad]);\n}\nconst rightHalfStar = [starPts[0], starPts[5], starPts[4], starPts[3], starPts[2], starPts[1]];\nconst leftHalfStar = [starPts[0], starPts[9], starPts[8], starPts[7], starPts[6], starPts[5]];\n\nconst rightPaperSheet = kit.box(0.88, 1.76, 0.018, { color: '#ffe066', edgeColor: '#e09f3e', pos: [0.44, 0, 0.01], parent: stageBoard });\nconst leftFoldPivot = new THREE.Group();\nleftFoldPivot.position.set(0, 0, 0.022);\nstageBoard.add(leftFoldPivot);\nconst leftPaperSheet = kit.box(0.88, 1.76, 0.018, { color: '#ffd166', edgeColor: '#e09f3e', pos: [-0.44, 0, -0.012], parent: leftFoldPivot });\n\nconst starRightMesh = kit.polygon3D(rightHalfStar, { depth: 0.024, color: '#ffbe0b', edgeColor: '#d97706', plane: 'xy', pos: [0, 0, 0.028], parent: stageBoard });\nconst starLeftPivot = new THREE.Group();\nstarLeftPivot.position.set(0, 0, 0.056);\nstageBoard.add(starLeftPivot);\nconst starLeftMesh = kit.polygon3D(leftHalfStar, { depth: 0.024, color: '#ffc300', edgeColor: '#d97706', plane: 'xy', pos: [0, 0, -0.024], parent: starLeftPivot });\n\nconst creaseGuide = kit.segment3D([0, -0.94, 0.058], [0, 0.94, 0.058], { radius: 0.012, color: '#ef476f', parent: stageBoard });\n\nconst traceSegs = [];\nfor (let i = 0; i < 5; i++) {\n  const a = starPts[i];\n  const b = starPts[i + 1];\n  const seg = kit.segment3D([a[0], a[1], 0.06], [a[0] + (b[0] - a[0]) * 0.02, a[1] + (b[1] - a[1]) * 0.02, 0.06], { radius: 0.014, color: '#d62828', parent: stageBoard });\n  traceSegs.push({ a, b, seg });\n}\n\nconst pencilGrp = new THREE.Group();\nstageBoard.add(pencilGrp);\nkit.cylinder(0.036, 0.036, 0.56, { color: '#f77f00', edgeColor: '#d62828', pos: [0, 0.36, 0], parent: pencilGrp });\nkit.cone(0.036, 0.14, { color: '#fcbf49', pos: [0, 0.01, 0], rotation: [Math.PI, 0, 0], parent: pencilGrp });\nkit.cylinder(0.038, 0.038, 0.08, { color: '#ff758f', pos: [0, 0.68, 0], parent: pencilGrp });\npencilGrp.rotation.x = kit.deg(28);\npencilGrp.rotation.z = kit.deg(-22);\n\nconst scissorGrp = new THREE.Group();\nstageBoard.add(scissorGrp);\nconst bladeA = new THREE.Group();\nconst bladeB = new THREE.Group();\nscissorGrp.add(bladeA, bladeB);\nkit.box(0.035, 0.34, 0.012, { color: '#adb5bd', edgeColor: '#495057', pos: [0, 0.15, 0.008], parent: bladeA });\nkit.ring(0.05, 0.08, 0.016, { color: '#3a86ff', plane: 'xy', pos: [0, -0.09, 0.008], parent: bladeA });\nkit.box(0.035, 0.34, 0.012, { color: '#ced4da', edgeColor: '#495057', pos: [0, 0.15, -0.008], parent: bladeB });\nkit.ring(0.05, 0.08, 0.016, { color: '#3a86ff', plane: 'xy', pos: [0, -0.09, -0.008], parent: bladeB });\n\nconst haloRing = kit.ring(0.86, 0.94, 0.018, { color: '#ffd166', edgeColor: '#f77f00', plane: 'xy', pos: [0, 0, 0.005], parent: stageBoard });\nconst statusSign = kit.label('第一步：竖直对折正方形纸', [-0.35, 1.15, -0.95], { bg: '#fff3cd', color: '#7c2d12', border: '#f59e0b', scale: 0.92 });\n\nconst calcPhase = (si, sp, target, s, e) => (si > target ? 1 : si < target ? 0 : kit.ease(kit.window(sp, s, e)));\n\nconst samplePath = (u) => {\n  const scaled = kit.clamp(u, 0, 1) * 5;\n  const idx = Math.min(4, Math.floor(scaled));\n  const frac = scaled - idx;\n  const p0 = starPts[idx], p1 = starPts[idx + 1];\n  return [kit.lerp(p0[0], p1[0], frac), kit.lerp(p0[1], p1[1], frac)];\n};\n\nreturn {\n  update(si, sp) {\n    const foldT = calcPhase(si, sp, 0, 0.08, 0.92);\n    const drawT = calcPhase(si, sp, 1, 0.06, 0.94);\n    const cutT = calcPhase(si, sp, 2, 0.06, 0.94);\n    const openT = calcPhase(si, sp, 3, 0.08, 0.92);\n\n    const paperFoldAngle = (si < 2) ? -Math.PI * foldT : (si === 2 ? -Math.PI * (1 - kit.window(cutT, 0.55, 0.95) * 0.0) : -Math.PI);\n    leftFoldPivot.rotation.y = paperFoldAngle;\n\n    const scrapDrop = cutT;\n    const scrapScale = Math.max(0.001, 1 - scrapDrop * 0.25);\n    rightPaperSheet.position.set(kit.lerp(0.44, 1.93, scrapDrop), kit.lerp(0, -0.05, scrapDrop), kit.lerp(0.01, 0.22, scrapDrop));\n    rightPaperSheet.rotation.z = kit.lerp(0, -0.35, scrapDrop);\n    rightPaperSheet.scale.setScalar(scrapScale);\n    leftFoldPivot.position.set(kit.lerp(0, 1.93, scrapDrop), kit.lerp(0, -0.05, scrapDrop), kit.lerp(0.022, 0.24, scrapDrop));\n    leftFoldPivot.scale.setScalar(scrapScale);\n\n    for (let i = 0; i < 5; i++) {\n      const localU = kit.clamp(drawT * 5 - i, 0.02, 1);\n      const { a, b, seg } = traceSegs[i];\n      seg.setEndpoints([a[0], a[1], 0.06], [kit.lerp(a[0], b[0], localU), kit.lerp(a[1], b[1], localU), 0.06]);\n      seg.scale.setScalar(drawT > 0.01 ? 1 : 0.001);\n    }\n\n    const pPos = samplePath(drawT);\n    pencilGrp.position.set(pPos[0], pPos[1], kit.lerp(0.55, 0.08, kit.window(drawT, 0, 0.1)) + (si === 1 ? 0 : 0.6));\n    pencilGrp.scale.setScalar(si === 1 ? 1 : 0.001);\n\n    const sPos = samplePath(cutT);\n    scissorGrp.position.set(sPos[0], sPos[1], 0.14);\n    scissorGrp.scale.setScalar(si === 2 ? 1 : 0.001);\n    const snip = Math.sin(cutT * Math.PI * 10) * 0.26 + 0.3;\n    bladeA.rotation.z = snip;\n    bladeB.rotation.z = -snip;\n\n    const unfoldAngle = -Math.PI * (1 - openT);\n    starLeftPivot.rotation.y = unfoldAngle;\n    const starShow = Math.max(0.001, Math.min(1, drawT * 1.2));\n    starRightMesh.scale.setScalar(starShow);\n    starLeftMesh.scale.setScalar(si >= 2 ? 1 : 0.001);\n\n    haloRing.scale.setScalar(0.001 + 0.999 * openT);\n    const liftZ = 0.02 + 0.14 * openT;\n    starRightMesh.position.z = liftZ;\n    starLeftPivot.position.z = liftZ + 0.028;\n\n    const titles = [\n      '第一步：沿竖直中线对折黄色正方形纸',\n      '第二步：紧靠折痕画出半个五角星轮廓',\n      '第三步：用剪刀沿轮廓线慢速剪去多余纸边',\n      '第四步：展开折痕，得到完整对称五角星'\n    ];\n    statusSign.setText(titles[si] || titles[0]);\n  }\n};",
+      "sceneDesignNote": "Warm craft desk with a hinged yellow origami square, animated tracing pencil, snipping articulated scissors, sliding paper-scrap tray, and hinged two-wing 5-pointed star unfolding along the vertical symmetry axis.",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "正方形 → 沿竖直中线对折",
+          "narration": "先取一张黄色正方形纸，沿中间竖直折痕缓慢向左对折，使左右两边完全重合。",
+          "title": "竖直对折正方形纸"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "沿折痕画出右半边五角星（5段折线）",
+          "narration": "紧靠对称折痕，用画笔一笔一笔描绘出五角星右半边的五个顶点轮廓线。",
+          "title": "画出半个五角星轮廓"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "沿轮廓线裁剪，折痕处保持相连",
+          "narration": "剪刀沿红色轮廓线稳稳剪开，多余的黄色边角料滑入右侧边角料盒中。",
+          "title": "沿轮廓线慢速裁剪"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "展开折痕 → 左右对称完整五角星",
+          "narration": "沿折痕缓缓展开剪好的半颗星，左右对称拼合，呈现完整的黄色五角星！",
+          "title": "展开得到完整五角星"
+        }
+      ],
+      "summaryText": "沿竖直中线对折黄色正方形纸，紧靠折痕画出半个五角星并沿线剪下，展开即得左右对称的完整黄色五角星。"
+    },
+    {
+      "equationLines": [
+        "1. 蓝色短袖上衣：左右对称 → 沿竖直中线对折，画半件上衣剪下展开",
+        "2. 红色“王”字：左右对称 → 沿竖直中线对折，画半个“王”字并镂空两格剪下展开",
+        "3. 绿色小鱼：上下对称 → 沿水平中线上下对折，画上半条小鱼剪下展开"
+      ],
+      "fullAnswerText": "先找准每个图案的对称轴方向，再按“对折—紧靠折痕画一半—裁剪—展开”的方法制作：1. 蓝色短袖上衣左右对称，把蓝色正方形纸沿竖直中线左右对折，紧靠折痕画出半个领口、袖子和衣身，剪下展开即得；2. 红色“王”字左右对称，把红色正方形纸沿竖直中线左右对折，紧靠折痕画出半个“王”字（三横的右半边和折痕上的半竖，注意剪去中间两处空白），剪下展开即得；3. 绿色小鱼是上下对称，把绿色正方形纸沿水平中线上下对折，紧靠折痕画出小鱼的上半身（半个鱼头、背鳍和半个鱼尾），剪下展开即得。",
+      "id": "bsdb_2a_p072_02",
+      "sceneCode": "const galleryFloor = kit.box(4.8, 0.05, 3.4, { color: '#faf3dd', edgeColor: '#d4c5a9', bottomAtZero: true, pos: [0, 0, 0] });\nconst scrapBasket = kit.cylinder(0.45, 0.36, 0.24, { color: '#e6ccb2', edgeColor: '#b08968', bottomAtZero: true, pos: [0, 0.05, -1.32] });\nkit.label('废纸回收篮', [0, 0.44, -1.32], { bg: '#fff8e7', color: '#7f5539', border: '#b08968', scale: 0.72 });\n\nconst stations = [\n  { x: -1.62, pad: '#dbeafe', border: '#60a5fa', tag: '蓝色上衣（竖直对称）' },\n  { x: 0.0, pad: '#fee2e2', border: '#f87171', tag: '红色王字（竖直对称）' },\n  { x: 1.62, pad: '#dcfce7', border: '#4ade80', tag: '绿色小鱼（上下对称）' }\n];\nconst easels = stations.map((st) => {\n  kit.box(1.36, 0.06, 1.36, { color: st.pad, edgeColor: st.border, bottomAtZero: true, pos: [st.x, 0.05, 0.28] });\n  kit.label(st.tag, [st.x, 0.28, 1.25], { bg: '#ffffff', color: '#1e293b', border: st.border, scale: 0.78 });\n  const grp = new THREE.Group();\n  grp.position.set(st.x, 0.12, 0.28);\n  grp.rotation.x = -kit.deg(64);\n  root.add(grp);\n  return grp;\n});\n\n// Station 0: Blue T-Shirt (vertical crease x=0)\nconst shirtRightPaper = kit.box(0.56, 1.12, 0.016, { color: '#93c5fd', edgeColor: '#3b82f6', pos: [0.28, 0, 0.01], parent: easels[0] });\nconst shirtLeftPaperPivot = new THREE.Group();\nshirtLeftPaperPivot.position.set(0, 0, 0.02);\neasels[0].add(shirtLeftPaperPivot);\nkit.box(0.56, 1.12, 0.016, { color: '#60a5fa', edgeColor: '#2563eb', pos: [-0.28, 0, -0.01], parent: shirtLeftPaperPivot });\n\nconst shirtRShape = [[0, 0.34], [0.12, 0.36], [0.18, 0.48], [0.52, 0.36], [0.54, 0.12], [0.35, 0.14], [0.34, -0.48], [0, -0.48]];\nconst shirtLShape = shirtRShape.map(([px, py]) => [-px, py]);\nconst shirtRMesh = kit.polygon3D(shirtRShape, { depth: 0.024, color: '#2563eb', edgeColor: '#1d4ed8', plane: 'xy', pos: [0, 0, 0.028], parent: easels[0] });\nconst shirtLPivot = new THREE.Group();\nshirtLPivot.position.set(0, 0, 0.054);\neasels[0].add(shirtLPivot);\nconst shirtLMesh = kit.polygon3D(shirtLShape, { depth: 0.024, color: '#3b82f6', edgeColor: '#1d4ed8', plane: 'xy', pos: [0, 0, -0.024], parent: shirtLPivot });\nconst axis0 = kit.segment3D([0, -0.62, 0.06], [0, 0.62, 0.06], { radius: 0.012, color: '#f59e0b', parent: easels[0] });\n\n// Station 1: Red Wang Character (vertical crease x=0)\nconst wangRightPaper = kit.box(0.56, 1.12, 0.016, { color: '#fca5a5', edgeColor: '#ef4444', pos: [0.28, 0, 0.01], parent: easels[1] });\nconst wangLeftPaperPivot = new THREE.Group();\nwangLeftPaperPivot.position.set(0, 0, 0.02);\neasels[1].add(wangLeftPaperPivot);\nkit.box(0.56, 1.12, 0.016, { color: '#f87171', edgeColor: '#dc2626', pos: [-0.28, 0, -0.01], parent: wangLeftPaperPivot });\n\nconst buildWangHalf = (dir, parentGrp, col) => {\n  const g = new THREE.Group();\n  parentGrp.add(g);\n  kit.box(0.36, 0.12, 0.024, { color: col, edgeColor: '#991b1b', pos: [dir * 0.18, 0.36, 0], parent: g });\n  kit.box(0.28, 0.11, 0.024, { color: col, edgeColor: '#991b1b', pos: [dir * 0.14, 0.0, 0], parent: g });\n  kit.box(0.42, 0.12, 0.024, { color: col, edgeColor: '#991b1b', pos: [dir * 0.21, -0.36, 0], parent: g });\n  kit.box(0.07, 0.84, 0.024, { color: col, edgeColor: '#991b1b', pos: [dir * 0.035, 0, 0], parent: g });\n  return g;\n};\nconst wangRGroup = buildWangHalf(1, easels[1], '#dc2626');\nwangRGroup.position.set(0, 0, 0.04);\nconst wangLPivot = new THREE.Group();\nwangLPivot.position.set(0, 0, 0.056);\neasels[1].add(wangLPivot);\nconst wangLGroup = buildWangHalf(-1, wangLPivot, '#ef4444');\nwangLGroup.position.set(0, 0, -0.016);\nconst axis1 = kit.segment3D([0, -0.62, 0.06], [0, 0.62, 0.06], { radius: 0.012, color: '#f59e0b', parent: easels[1] });\n\n// Station 2: Green Fish (HORIZONTAL crease y=0!)\nconst fishTopPaper = kit.box(1.12, 0.56, 0.016, { color: '#86efac', edgeColor: '#22c55e', pos: [0, 0.28, 0.01], parent: easels[2] });\nconst fishBotPaperPivot = new THREE.Group();\nfishBotPaperPivot.position.set(0, 0, 0.02);\neasels[2].add(fishBotPaperPivot);\nkit.box(1.12, 0.56, 0.016, { color: '#4ade80', edgeColor: '#16a34a', pos: [0, -0.28, -0.01], parent: fishBotPaperPivot });\n\nconst fishTopShape = [[-0.50, 0], [-0.24, 0.24], [-0.04, 0.26], [0.06, 0.42], [0.16, 0.22], [0.32, 0.10], [0.52, 0.30], [0.42, 0]];\nconst fishBotShape = fishTopShape.map(([px, py]) => [px, -py]);\nconst fishTopMesh = kit.polygon3D(fishTopShape, { depth: 0.024, color: '#16a34a', edgeColor: '#166534', plane: 'xy', pos: [0, 0, 0.028], parent: easels[2] });\nconst fishBotPivot = new THREE.Group();\nfishBotPivot.position.set(0, 0, 0.054);\neasels[2].add(fishBotPivot);\nconst fishBotMesh = kit.polygon3D(fishBotShape, { depth: 0.024, color: '#22c55e', edgeColor: '#166534', plane: 'xy', pos: [0, 0, -0.024], parent: fishBotPivot });\nconst axis2 = kit.segment3D([-0.62, 0, 0.06], [0.62, 0, 0.06], { radius: 0.014, color: '#eab308', parent: easels[2] });\n\nconst banner = kit.label('找准对称轴：蓝红左右对折，绿鱼上下对折', [0, 1.38, -0.65], { bg: '#ffffff', color: '#0f172a', border: '#94a3b8', scale: 0.88 });\n\nconst stepVal = (si, sp, target, a, b) => (si > target ? 1 : si < target ? 0 : kit.ease(kit.window(sp, a, b)));\n\nreturn {\n  update(si, sp) {\n    const f0 = stepVal(si, sp, 1, 0.04, 0.48);\n    const f1 = stepVal(si, sp, 1, 0.24, 0.68);\n    const f2 = stepVal(si, sp, 1, 0.44, 0.92);\n\n    shirtLeftPaperPivot.rotation.y = -Math.PI * f0;\n    wangLeftPaperPivot.rotation.y = -Math.PI * f1;\n    fishBotPaperPivot.rotation.x = Math.PI * f2;\n\n    const c0 = stepVal(si, sp, 2, 0.04, 0.48);\n    const c1 = stepVal(si, sp, 2, 0.24, 0.68);\n    const c2 = stepVal(si, sp, 2, 0.44, 0.92);\n\n    const trimMove = (sheet, pivot, amt, startX, startY, basketTargetX) => {\n      const sc = Math.max(0.001, 1 - amt * 0.72);\n      sheet.position.set(kit.lerp(startX, basketTargetX, amt), kit.lerp(startY, 1.45, amt), kit.lerp(0.01, 0.55, amt));\n      sheet.scale.setScalar(sc);\n      pivot.position.set(kit.lerp(0, basketTargetX, amt), kit.lerp(0, 1.45, amt), kit.lerp(0.02, 0.56, amt));\n      pivot.scale.setScalar(sc);\n    };\n    trimMove(shirtRightPaper, shirtLeftPaperPivot, c0, 0.28, 0, 1.5);\n    trimMove(wangRightPaper, wangLeftPaperPivot, c1, 0.28, 0, 0);\n    trimMove(fishTopPaper, fishBotPaperPivot, c2, 0, 0.28, -1.5);\n\n    const u0 = stepVal(si, sp, 3, 0.04, 0.44);\n    const u1 = stepVal(si, sp, 3, 0.26, 0.66);\n    const u2 = stepVal(si, sp, 3, 0.50, 0.92);\n\n    shirtLPivot.rotation.y = -Math.PI * (1 - u0);\n    wangLPivot.rotation.y = -Math.PI * (1 - u1);\n    fishBotPivot.rotation.x = Math.PI * (1 - u2);\n\n    const showHalves = si >= 1;\n    const halfScale = showHalves ? 1 : 0.001;\n    shirtRMesh.scale.setScalar(halfScale);\n    wangRGroup.scale.setScalar(halfScale);\n    fishTopMesh.scale.setScalar(halfScale);\n\n    shirtLMesh.scale.setScalar(si >= 2 ? 1 : 0.001);\n    wangLGroup.scale.setScalar(si >= 2 ? 1 : 0.001);\n    fishBotMesh.scale.setScalar(si >= 2 ? 1 : 0.001);\n\n    easels[0].position.y = 0.12 + 0.14 * u0;\n    easels[1].position.y = 0.12 + 0.14 * u1;\n    easels[2].position.y = 0.12 + 0.14 * u2;\n\n    const axisPulse = 1 + 0.25 * (si === 0 ? Math.sin(sp * Math.PI * 2) : 0);\n    axis0.scale.set(axisPulse, 1, 1);\n    axis1.scale.set(axisPulse, 1, 1);\n    axis2.scale.set(1, axisPulse, 1);\n\n    const msgs = [\n      '第1步：找准对称轴——蓝上衣、红王字竖直对称，绿小鱼上下对称',\n      '第2步：蓝红左右对折、绿鱼上下对折，紧靠折痕画出各自一半',\n      '第3步：沿轮廓剪去多余纸边，边角料收入上方回收篮',\n      '第4步：依次展开折痕，得到完整对称的上衣、王字与小鱼'\n    ];\n    banner.setText(msgs[si] || msgs[0]);\n  }\n};",
+      "sceneDesignNote": "Three angled studio craft easels side by side contrasting vertical fold symmetry (Blue T-shirt, Red 王 character) with horizontal fold symmetry (Green Fish), plus a shared scrap basket and staggered 3D unfolding.",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "上衣、王字竖直对称；小鱼水平对称",
+          "narration": "观察三个图形：蓝色上衣和红色“王”字是左右对称，绿色小鱼头朝左尾朝右，是上下对称！",
+          "title": "找准三个图案的对称轴"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "蓝红左右对折，绿鱼上下对折，各画一半",
+          "narration": "蓝色、红色纸沿竖直中线左右对折，绿色纸沿水平中线上下对折，再紧贴折痕画出半个图案。",
+          "title": "按对称轴对折并画半图"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "沿轮廓线剪去多余纸边",
+          "narration": "沿各自的一半轮廓线剪掉多余部分，边角料落入后方回收篮中。",
+          "title": "剪去多余边角料"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "依次展开 → 完整上衣、王字与小鱼",
+          "narration": "依次把折好的图形展开，蓝色短袖上衣、红色“王”字和绿色小鱼完整呈现在眼前！",
+          "title": "展开展示完整对称图案"
+        }
+      ],
+      "summaryText": "蓝色短袖上衣和红色“王”字都沿竖直方向左右对折；绿色小鱼头朝左尾朝右，必须沿水平方向上下对折，画出各自的一半轮廓剪下展开即可得到。"
+    },
+    {
+      "equationLines": [
+        "1. 取纸：准备一张绿色正方形纸",
+        "2. 对折：沿竖直中线对折，变成宽为原来一半的长方形",
+        "3. 画剪：紧靠折痕画出半棵松树轮廓，沿轮廓剪下",
+        "4. 展开：沿折痕打开，得到左右完全对称的完整松树"
+      ],
+      "fullAnswerText": "松树是左右对称的轴对称图形。第一步，取一张绿色正方形纸；第二步，沿竖直中线对折，使正方形变成宽为原来一半、高不变的长方形；第三步，紧靠折痕画出半棵松树的轮廓（树尖、三层向右斜伸的树枝和底部半根树干都要连在折痕上）；第四步，用剪刀沿轮廓线剪去多余纸边后展开，左右两半合在一起，就得到了完整、对称的绿色松树图案。",
+      "id": "bsdb_2a_p073_01",
+      "sceneCode": "const woodBase = kit.box(4.7, 0.05, 3.2, { color: '#efe5dc', edgeColor: '#d0b8a8', bottomAtZero: true, pos: [0, 0, 0] });\nconst forestStump = kit.cylinder(0.55, 0.62, 0.14, { color: '#bc8a5f', edgeColor: '#8b5e34', bottomAtZero: true, pos: [-1.42, 0.05, 0.25] });\nkit.prop('flower', { color: '#ffb703', scale: 0.75, pos: [-1.88, 0.05, -0.95] });\nkit.prop('flower', { color: '#fb8500', scale: 0.65, pos: [1.85, 0.05, -1.05] });\n\n// Wooden craft ruler along front edge\nconst ruler = kit.box(2.2, 0.03, 0.22, { color: '#f3d5b5', edgeColor: '#a47148', bottomAtZero: true, pos: [0.25, 0.05, 1.25] });\nfor (let tk = -4; tk <= 4; tk++) {\n  kit.segment3D([0.25 + tk * 0.22, 0.082, 1.14], [0.25 + tk * 0.22, 0.082, 1.21], { radius: 0.006, color: '#6f4518' });\n}\n\nconst treeRig = new THREE.Group();\ntreeRig.position.set(0.25, 0.09, 0.05);\ntreeRig.rotation.x = -kit.deg(80);\nroot.add(treeRig);\n\nconst sqRight = kit.box(0.72, 1.44, 0.016, { color: '#95d5b2', edgeColor: '#40916c', pos: [0.36, 0, 0.01], parent: treeRig });\nconst sqLeftHinge = new THREE.Group();\nsqLeftHinge.position.set(0, 0, 0.02);\ntreeRig.add(sqLeftHinge);\nkit.box(0.72, 1.44, 0.016, { color: '#74c69d', edgeColor: '#2d6a4f', pos: [-0.36, 0, -0.01], parent: sqLeftHinge });\n\nconst halfPinePts = [\n  [0, 0.68], [0.28, 0.34], [0.13, 0.34],\n  [0.44, -0.02], [0.20, -0.02], [0.60, -0.40],\n  [0.14, -0.40], [0.14, -0.68], [0, -0.68]\n];\nconst mirrorPinePts = halfPinePts.map(([px, py]) => [-px, py]);\n\nconst pineRightHalf = kit.polygon3D(halfPinePts, { depth: 0.024, color: '#2d6a4f', edgeColor: '#1b4332', plane: 'xy', pos: [0, 0, 0.03], parent: treeRig });\nconst pineLeftHinge = new THREE.Group();\npineLeftHinge.position.set(0, 0, 0.058);\ntreeRig.add(pineLeftHinge);\nconst pineLeftHalf = kit.polygon3D(mirrorPinePts, { depth: 0.024, color: '#40916c', edgeColor: '#1b4332', plane: 'xy', pos: [0, 0, -0.024], parent: pineLeftHinge });\n\nconst drawLines = [];\nfor (let k = 0; k < 8; k++) {\n  const a = halfPinePts[k], b = halfPinePts[k + 1];\n  const seg = kit.segment3D([a[0], a[1], 0.062], [a[0] + (b[0] - a[0]) * 0.02, a[1] + (b[1] - a[1]) * 0.02, 0.062], { radius: 0.014, color: '#fef08a', parent: treeRig });\n  drawLines.push({ a, b, seg });\n}\n\nconst greenMarker = new THREE.Group();\ntreeRig.add(greenMarker);\nkit.cylinder(0.032, 0.032, 0.48, { color: '#1b4332', pos: [0, 0.32, 0], parent: greenMarker });\nkit.cone(0.032, 0.12, { color: '#d8f3dc', pos: [0, 0.02, 0], rotation: [Math.PI, 0, 0], parent: greenMarker });\ngreenMarker.rotation.x = kit.deg(25);\n\nconst creaseAxis = kit.segment3D([0, -0.78, 0.065], [0, 0.78, 0.065], { radius: 0.011, color: '#fb8500', parent: treeRig });\nconst widthDim = kit.dimension([-0.47, 0.14, -0.82], [0.97, 0.14, -0.82], '宽减半成1:2长方形', { color: '#1b4332', offset: [0, 0.08, 0] });\nconst guideNote = kit.label('第1步：绿色正方形沿竖直中线对折', [0.2, 1.15, -1.05], { bg: '#ecfdf5', color: '#065f46', border: '#10b981', scale: 0.88 });\n\nconst phaseOf = (si, sp, idx, s, e) => (si > idx ? 1 : si < idx ? 0 : kit.ease(kit.window(sp, s, e)));\n\nreturn {\n  update(si, sp) {\n    const tFold = phaseOf(si, sp, 0, 0.08, 0.92);\n    const tDraw = phaseOf(si, sp, 1, 0.06, 0.94);\n    const tTrim = phaseOf(si, sp, 2, 0.08, 0.92);\n    const tOpen = phaseOf(si, sp, 3, 0.06, 0.56);\n    const tStand = phaseOf(si, sp, 3, 0.52, 0.95);\n\n    sqLeftHinge.rotation.y = -Math.PI * tFold;\n\n    const scrapSc = Math.max(0.001, 1 - tTrim * 0.45);\n    sqRight.position.set(kit.lerp(0.36, 1.55, tTrim), kit.lerp(0, 0.25, tTrim), kit.lerp(0.01, 0.18, tTrim));\n    sqRight.rotation.z = -0.3 * tTrim;\n    sqRight.scale.setScalar(scrapSc);\n    sqLeftHinge.position.set(kit.lerp(0, 1.55, tTrim), kit.lerp(0, 0.25, tTrim), kit.lerp(0.02, 0.19, tTrim));\n    sqLeftHinge.scale.setScalar(scrapSc);\n\n    for (let k = 0; k < 8; k++) {\n      const frac = kit.clamp(tDraw * 8 - k, 0.02, 1);\n      const { a, b, seg } = drawLines[k];\n      seg.setEndpoints([a[0], a[1], 0.062], [kit.lerp(a[0], b[0], frac), kit.lerp(a[1], b[1], frac), 0.062]);\n      seg.scale.setScalar(tDraw > 0.01 && si < 3 ? 1 : 0.001);\n    }\n\n    const segScaled = tDraw * 8;\n    const segIdx = Math.min(7, Math.floor(segScaled));\n    const segFrac = segScaled - segIdx;\n    const pA = halfPinePts[segIdx], pB = halfPinePts[segIdx + 1];\n    greenMarker.position.set(kit.lerp(pA[0], pB[0], segFrac), kit.lerp(pA[1], pB[1], segFrac), 0.08);\n    greenMarker.scale.setScalar(si === 1 ? 1 : 0.001);\n\n    pineRightHalf.scale.setScalar(si >= 1 ? Math.min(1, tDraw * 1.4 + (si > 1 ? 1 : 0)) : 0.001);\n    pineLeftHalf.scale.setScalar(si >= 2 ? 1 : 0.001);\n    pineLeftHinge.rotation.y = -Math.PI * (1 - tOpen);\n\n    treeRig.rotation.x = kit.lerp(-kit.deg(80), -kit.deg(8), tStand);\n    treeRig.position.set(kit.lerp(0.25, -1.42, tStand), kit.lerp(0.09, 0.87, tStand), kit.lerp(0.05, 0.25, tStand));\n\n    creaseAxis.scale.setScalar(si >= 1 && si <= 3 ? 1 : 0.85);\n    widthDim.scale.setScalar(si === 0 ? 1 : 0.001);\n\n    const stepMsgs = [\n      '第1步：绿色正方形纸沿竖直中线对折成长方形',\n      '第2步：紧靠折痕画出三层松树的一半轮廓',\n      '第3步：沿轮廓剪掉多余绿纸，保留折痕相连',\n      '第4步：展开得到左右对称松树，立上树桩底座！'\n    ];\n    guideNote.setText(stepMsgs[si] || stepMsgs[0]);\n  }\n};",
+      "sceneDesignNote": "Woodland craft desk with wooden ruler, corner blossoms, forest stump stand, green square paper folding to a 1:2 rectangle, marker tracing a 3-tier stepped pine tree contour, trimming scraps, and unfolding to stand upright on the wooden stump.",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "正方形纸沿竖直中线对折 → 宽减半的长方形",
+          "narration": "取一张绿色正方形纸，沿竖直中线对折，使宽度减半变成一个长方形。",
+          "title": "正方形纸对折成长方形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "紧靠折痕画出三层松树的右半边轮廓",
+          "narration": "用画笔紧贴折痕，自上而下画出三层锯齿状树枝和半根树干的轮廓。",
+          "title": "画出半棵松树轮廓"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "沿轮廓线剪去多余纸边",
+          "narration": "沿画好的半棵松树轮廓线剪下，将多余的边角绿纸稳稳移到右侧。",
+          "title": "沿轮廓剪下并移走废纸"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "展开折痕 → 左右对称的完整绿色松树",
+          "narration": "沿折痕缓缓展开，三层对称的绿色松树成形啦，轻轻立在森林木桩底座上！",
+          "title": "展开并立起完整松树"
+        }
+      ],
+      "summaryText": "把绿色正方形纸沿竖直中线对折成长方形，紧靠折痕画出三层松树的一半轮廓并沿线剪下，展开即得左右对称的完整松树。"
+    },
+    {
+      "equationLines": [
+        "苹果（第1个） —— 第3张剪纸（圆润果身与顶部果柄半轮廓）",
+        "莲花（第2个） —— 第4张剪纸（尖顶主瓣与层叠侧瓣半轮廓）",
+        "爱心（第3个） —— 第1张剪纸（顶凹弧与尖底半轮廓）",
+        "蝴蝶（第4个） —— 第2张剪纸（大前翅与小后翅半轮廓）"
+      ],
+      "fullAnswerText": "判断方法：先想象把第一行的每个对称图案沿竖直中线对折，只看折痕右半边的轮廓，再去第二行寻找轮廓完全相同的对折剪纸。具体连线如下：1. 第1个“苹果”的右半边有细小果柄和圆润饱满的果身弧线，连第3张剪纸；2. 第2个“莲花”的右半边有尖顶花瓣和斜伸的侧花瓣，连第4张剪纸；3. 第3个“爱心”的右半边顶部向内凹、侧面圆润、底部成尖角，连第1张剪纸；4. 第4个“蝴蝶”的右半边上方有宽大前翅、下方有小巧后翅，连第2张剪纸。",
+      "id": "bsdb_2a_p073_02",
+      "sceneCode": "const board = kit.box(4.8, 0.05, 3.4, { color: '#fdf8f5', edgeColor: '#e2d4cc', bottomAtZero: true, pos: [0, 0, 0] });\nkit.label('第一行：完整图案', [-1.85, 0.25, -1.42], { bg: '#fee2e2', color: '#991b1b', border: '#ef4444', scale: 0.72 });\nkit.label('第二行：对折剪纸', [-1.85, 0.25, 1.42], { bg: '#ffedd5', color: '#9a3412', border: '#f97316', scale: 0.72 });\n\nconst halfShapes = {\n  apple: [[0, 0.25], [0.04, 0.36], [0.09, 0.34], [0.04, 0.23], [0.21, 0.26], [0.34, 0.10], [0.32, -0.16], [0.16, -0.32], [0, -0.26]],\n  lotus: [[0, 0.34], [0.11, 0.16], [0.13, -0.02], [0.27, 0.18], [0.30, -0.04], [0.37, 0.04], [0.28, -0.22], [0.12, -0.30], [0, -0.30]],\n  heart: [[0, 0.14], [0.12, 0.29], [0.28, 0.28], [0.34, 0.12], [0.26, -0.08], [0, -0.34]],\n  butterfly: [[0, 0.20], [0.09, 0.34], [0.05, 0.20], [0.35, 0.30], [0.38, 0.10], [0.18, 0.02], [0.28, -0.10], [0.22, -0.26], [0.05, -0.22], [0, -0.28]]\n};\n\nconst topNames = ['苹果', '莲花', '爱心', '蝴蝶'];\nconst topKeys = ['apple', 'lotus', 'heart', 'butterfly'];\nconst xs = [-1.56, -0.52, 0.52, 1.56];\nconst topZ = -0.78, botZ = 0.78;\n\nconst topCards = [];\nconst topAxes = [];\nfor (let i = 0; i < 4; i++) {\n  const grp = new THREE.Group();\n  grp.position.set(xs[i], 0.08, topZ);\n  grp.rotation.x = -kit.deg(70);\n  root.add(grp);\n  kit.box(0.88, 0.88, 0.02, { color: '#ffffff', edgeColor: '#fca5a5', pos: [0, 0, 0], parent: grp });\n  const rPts = halfShapes[topKeys[i]];\n  const lPts = rPts.map(([px, py]) => [-px, py]);\n  kit.polygon3D(rPts, { depth: 0.02, color: '#e63946', edgeColor: '#9b2226', plane: 'xy', pos: [0, 0, 0.015], parent: grp });\n  kit.polygon3D(lPts, { depth: 0.02, color: '#ef4444', edgeColor: '#9b2226', plane: 'xy', pos: [0, 0, 0.015], parent: grp });\n  const ax = kit.segment3D([0, -0.40, 0.042], [0, 0.40, 0.042], { radius: 0.009, color: '#fbbf24', parent: grp });\n  topAxes.push(ax);\n  topCards.push(grp);\n  kit.label(topNames[i], [xs[i], 0.46, -1.24], { bg: '#fff1f2', color: '#9f1239', border: '#fda4af', scale: 0.72 });\n}\n\n// Row 2 scrambled order: [heart(0->2), butterfly(1->3), apple(2->0), lotus(3->1)]\nconst botMatchTop = [2, 3, 0, 1];\nconst botKeys = ['heart', 'butterfly', 'apple', 'lotus'];\nconst botLabels = ['第1张', '第2张', '第3张', '第4张'];\nconst botCards = [];\nfor (let j = 0; j < 4; j++) {\n  const grp = new THREE.Group();\n  grp.position.set(xs[j], 0.08, botZ);\n  grp.rotation.x = -kit.deg(70);\n  root.add(grp);\n  kit.box(0.46, 0.86, 0.02, { color: '#fff7ed', edgeColor: '#fdba74', pos: [0.22, 0, 0], parent: grp });\n  kit.segment3D([0, -0.43, 0.016], [0, 0.43, 0.016], { radius: 0.012, color: '#b91c1c', parent: grp });\n  kit.polygon3D(halfShapes[botKeys[j]], { depth: 0.02, color: '#dc2626', edgeColor: '#991b1b', plane: 'xy', pos: [0.01, 0, 0.016], parent: grp });\n  botCards.push(grp);\n  kit.label(botLabels[j], [xs[j], 0.46, 1.24], { bg: '#fff7ed', color: '#9a3412', border: '#fdba74', scale: 0.72 });\n}\n\nconst bridges = [];\nconst flyers = [];\nfor (let j = 0; j < 4; j++) {\n  const ti = botMatchTop[j];\n  const pStart = [xs[j], 0.14, botZ - 0.32];\n  const pEnd = [xs[ti], 0.14, topZ + 0.32];\n  const seg = kit.segment3D(pStart, [pStart[0] + 0.01, pStart[1], pStart[2] - 0.02], { radius: 0.018, color: '#f59e0b' });\n  bridges.push({ pStart, pEnd, seg });\n\n  const flyGrp = new THREE.Group();\n  flyGrp.position.set(xs[j], 0.20, botZ);\n  flyGrp.rotation.x = -kit.deg(70);\n  root.add(flyGrp);\n  const rPts = halfShapes[botKeys[j]];\n  const lPts = rPts.map(([px, py]) => [-px, py]);\n  kit.polygon3D(rPts, { depth: 0.018, color: '#fb7185', edgeColor: '#e11d48', plane: 'xy', pos: [0, 0, 0.01], parent: flyGrp });\n  const mirrorWing = new THREE.Group();\n  mirrorWing.position.set(0, 0, 0.03);\n  flyGrp.add(mirrorWing);\n  kit.polygon3D(lPts, { depth: 0.018, color: '#fda4af', edgeColor: '#e11d48', plane: 'xy', pos: [0, 0, -0.02], parent: mirrorWing });\n  flyers.push({ flyGrp, mirrorWing, ti, j });\n}\n\nconst infoLabel = kit.label('第1步：找出一行四个图案的对称轴', [0, 1.22, 0], { bg: '#ffffff', color: '#881337', border: '#f43f5e', scale: 0.88 });\nconst easeWin = (si, sp, k, a, b) => (si > k ? 1 : si < k ? 0 : kit.ease(kit.window(sp, a, b)));\n\nreturn {\n  update(si, sp) {\n    for (let i = 0; i < 4; i++) {\n      const wave = easeWin(si, sp, 0, i * 0.18 + 0.04, i * 0.18 + 0.42);\n      const lift = si === 0 ? Math.sin(wave * Math.PI) * 0.12 : 0;\n      topCards[i].position.y = 0.08 + lift;\n      topAxes[i].scale.setScalar(si === 0 ? 0.2 + 0.8 * wave : 1);\n    }\n\n    for (let j = 0; j < 4; j++) {\n      const tiltWave = easeWin(si, sp, 1, j * 0.18 + 0.04, j * 0.18 + 0.42);\n      const tiltDeg = si === 1 ? kit.lerp(70, 48, Math.sin(tiltWave * Math.PI)) : 70;\n      botCards[j].rotation.x = -kit.deg(tiltDeg);\n      botCards[j].position.y = 0.08 + (si === 1 ? Math.sin(tiltWave * Math.PI) * 0.10 : 0);\n    }\n\n    for (let j = 0; j < 4; j++) {\n      const grow = easeWin(si, sp, 2, j * 0.16 + 0.04, j * 0.16 + 0.46);\n      const { pStart, pEnd, seg } = bridges[j];\n      const curEnd = [\n        kit.lerp(pStart[0], pEnd[0], Math.max(0.02, grow)),\n        kit.lerp(pStart[1], pEnd[1], Math.max(0.02, grow)),\n        kit.lerp(pStart[2], pEnd[2], Math.max(0.02, grow))\n      ];\n      seg.setEndpoints(pStart, curEnd);\n      seg.scale.setScalar(si >= 2 && grow > 0.02 ? 1 : 0.001);\n    }\n\n    for (let j = 0; j < 4; j++) {\n      const glideT = easeWin(si, sp, 3, j * 0.10 + 0.04, j * 0.10 + 0.48);\n      const unfoldT = easeWin(si, sp, 3, j * 0.10 + 0.42, j * 0.10 + 0.68);\n      const { flyGrp, mirrorWing, ti } = flyers[j];\n      flyGrp.position.set(\n        kit.lerp(xs[j], xs[ti], glideT),\n        0.16 + Math.sin(glideT * Math.PI) * 0.26,\n        kit.lerp(botZ, topZ, glideT)\n      );\n      flyGrp.scale.setScalar(si === 3 ? 1 : 0.001);\n      mirrorWing.rotation.y = -Math.PI * (1 - unfoldT);\n    }\n\n    const captions = [\n      '第1步：观察第一行图案——苹果、莲花、爱心、蝴蝶都有竖直对称轴',\n      '第2步：看第二行对折剪纸——记住折痕旁的一半轮廓特征',\n      '第3步：一一连线——苹果↔第3张、莲花↔第4张、爱心↔第1张、蝴蝶↔第2张',\n      '第4步：将第二行半图移到上方展开，与第一行图案完全重合！'\n    ];\n    infoLabel.setText(captions[si] || captions[0]);\n  }\n};",
+      "sceneDesignNote": "Two-row museum matching board with 4 red symmetric 3D cutouts on top (Apple, Lotus, Heart, Butterfly), 4 folded half-cutout cards below in scrambled order, 4 smoothly extending golden connection bridges, and flying mirror-unfolding verification shapes.",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "苹果、莲花、爱心、蝴蝶均为左右对称图形",
+          "narration": "先观察第一行的苹果、莲花、爱心和蝴蝶，它们沿竖直中线左右对称。",
+          "title": "观察第一行对称图案"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第1张半心、第2张半蝶、第3张半果、第4张半莲",
+          "narration": "仔细看第二行四张对折红色剪纸折痕旁的缺口形状：半颗爱心、半只蝴蝶、半个苹果、半朵莲花。",
+          "title": "观察第二行对折剪纸"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "苹果↔第3张，莲花↔第4张，爱心↔第1张，蝴蝶↔第2张",
+          "narration": "根据右半边轮廓特征连线：苹果连第3张，莲花连第4张，爱心连第1张，蝴蝶连第2张。",
+          "title": "一一对应连线配对"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "剪纸展开与上方图案完全重合",
+          "narration": "把剪纸沿着连线移到上方并展开，每一张都和第一行的完整图案完全重合！",
+          "title": "展开验证完全重合"
+        }
+      ],
+      "summaryText": "连线结果：苹果连半个苹果缺口剪纸（第3张），莲花连半朵莲花缺口剪纸（第4张），爱心连半颗爱心缺口剪纸（第1张），蝴蝶连半只蝴蝶缺口剪纸（第2张）。"
+    },
+    {
+      "equationLines": [
+        "1. 赵云：第4行第2列 → 向左平移1格 → 第4行第1列",
+        "2. 兵：第4行第3列 → 向左平移1格 → 第4行第2列",
+        "3. 关羽：第5行第4列 → 向左平移2格 → 第5行第2列",
+        "4. 曹操：第1行第4列 → 向下平移4格 → 第5行第4列 → 向左平移1格 → 第5行第3列 → 向下走出出口"
+      ],
+      "fullAnswerText": "华容道中的人物只能横向或纵向平移，不能斜着移动或越过其他棋子。一种清晰的通关移法是：第一步，把第4行第2列的赵云向左平移1格到第4行第1列；第二步，把第4行第3列的兵向左平移1格到第4行第2列；第三步，把第5行第4列的关羽向左平移2格到第5行第2列，彻底让开右下角与出口通道；第四步，让曹操从第1行第4列沿第4列向下平移4格到达第5行第4列，再向左平移1格到达第5行第3列，最后向下平移1格从第5行第3列正下方的出口顺利走出华容道。（说明：本题也可直接将关羽向左平移2格到第5行第2列后让曹操按同样路线走出，或先左移赵云、兵后再将兵上移让曹操经第4行第3列走出。）",
+      "id": "bsdb_2a_p074_01",
+      "sceneCode": "const cell = 0.56;\nconst bx = (col) => (col - 2.5) * cell;\nconst bz = (row) => (row - 3.0) * cell - 0.14;\n\nkit.box(4 * cell + 0.36, 0.08, 5 * cell + 0.36, { color: '#7f4f24', edgeColor: '#582f0e', bottomAtZero: true, pos: [0, 0, -0.14] });\nkit.box(4 * cell + 0.08, 0.095, 5 * cell + 0.08, { color: '#ede0d4', edgeColor: '#b08968', bottomAtZero: true, pos: [0, 0, -0.14] });\n\n// Raised wooden rim with southern exit opening under col 3 (bx(3) = 0.28)\nkit.box(4 * cell + 0.36, 0.18, 0.12, { color: '#9c6644', edgeColor: '#582f0e', bottomAtZero: true, pos: [0, 0.08, bz(1) - cell * 0.5 - 0.08] });\nkit.box(0.12, 0.18, 5 * cell + 0.24, { color: '#9c6644', edgeColor: '#582f0e', bottomAtZero: true, pos: [bx(1) - cell * 0.5 - 0.08, 0.08, -0.14] });\nkit.box(0.12, 0.18, 5 * cell + 0.24, { color: '#9c6644', edgeColor: '#582f0e', bottomAtZero: true, pos: [bx(4) + cell * 0.5 + 0.08, 0.08, -0.14] });\nkit.box(2 * cell + 0.12, 0.18, 0.12, { color: '#9c6644', edgeColor: '#582f0e', bottomAtZero: true, pos: [-0.56, 0.08, bz(5) + cell * 0.5 + 0.08] });\nkit.box(cell + 0.12, 0.18, 0.12, { color: '#9c6644', edgeColor: '#582f0e', bottomAtZero: true, pos: [0.84, 0.08, bz(5) + cell * 0.5 + 0.08] });\n\n// Golden Exit Archway below Row 5 Col 3\nkit.cylinder(0.05, 0.06, 0.48, { color: '#ffb703', edgeColor: '#b45309', bottomAtZero: true, pos: [bx(3) - 0.27, 0.08, bz(5) + cell * 0.5 + 0.08] });\nkit.cylinder(0.05, 0.06, 0.48, { color: '#ffb703', edgeColor: '#b45309', bottomAtZero: true, pos: [bx(3) + 0.27, 0.08, bz(5) + cell * 0.5 + 0.08] });\nkit.box(0.68, 0.10, 0.12, { color: '#fb8500', edgeColor: '#9a3412', pos: [bx(3), 0.60, bz(5) + cell * 0.5 + 0.08] });\nkit.label('出口', [bx(3), 0.80, bz(5) + cell * 0.5 + 0.12], { bg: '#dcfce7', color: '#166534', border: '#22c55e', scale: 0.78 });\n\n// Grid tiles + trail markers\nconst trailTiles = [];\nfor (let r = 1; r <= 5; r++) {\n  kit.label(`${r}行`, [bx(1) - 0.56, 0.18, bz(r)], { bg: '#fef3c7', color: '#78350f', border: '#d97706', scale: 0.55 });\n  for (let c = 1; c <= 4; c++) {\n    if (r === 1) kit.label(`${c}列`, [bx(c), 0.18, bz(1) - 0.50], { bg: '#fef3c7', color: '#78350f', border: '#d97706', scale: 0.55 });\n    const shade = (r + c) % 2 === 0 ? '#e6ccb2' : '#ddb892';\n    kit.box(cell - 0.04, 0.02, cell - 0.04, { color: shade, edgeColor: '#b08968', pos: [bx(c), 0.10, bz(r)] });\n  }\n}\n\nfor (let r = 2; r <= 5; r++) {\n  trailTiles.push(kit.box(cell - 0.14, 0.025, cell - 0.14, { color: '#fde047', edgeColor: '#eab308', pos: [bx(4), 0.108, bz(r)] }));\n}\ntrailTiles.push(kit.box(cell - 0.14, 0.025, cell - 0.14, { color: '#86efac', edgeColor: '#22c55e', pos: [bx(3), 0.108, bz(5)] }));\n\nconst makeHero = (name, bg, badgeBg, col, row) => {\n  const g = new THREE.Group();\n  g.position.set(bx(col), 0.115, bz(row));\n  root.add(g);\n  kit.box(cell - 0.08, 0.14, cell - 0.08, { color: bg, edgeColor: '#1f2937', bottomAtZero: true, pos: [0, 0, 0], parent: g });\n  kit.pawn(name, { color: bg, kind: 'person', scale: 0.62, pos: [0, 0.14, -0.05], parent: g });\n  kit.card(name, { width: 0.42, depth: 0.18, height: 0.03, bg: badgeBg, color: '#111827', border: '#ffffff', pos: [0, 0.145, 0.15], parent: g });\n  return g;\n};\n\nconst cao = makeHero('曹操', '#dc2626', '#fecaca', 4, 1);\nconst zhao = makeHero('赵云', '#2563eb', '#bfdbfe', 2, 4);\nconst bing = makeHero('兵', '#65a30d', '#d9f99d', 3, 4);\nconst guan = makeHero('关羽', '#059669', '#a7f3d0', 4, 5);\n\nconst hud = kit.label('第1步：观察棋盘位置与出口，只能横向或纵向平移', [0, 1.15, -1.65], { bg: '#fffbeb', color: '#78350f', border: '#f59e0b', scale: 0.86 });\nconst stepFrac = (si, sp, k, a, b) => (si > k ? 1 : si < k ? 0 : kit.ease(kit.window(sp, a, b)));\n\nreturn {\n  update(si, sp) {\n    const tZhao = stepFrac(si, sp, 1, 0.04, 0.38);\n    const tBing = stepFrac(si, sp, 1, 0.28, 0.62);\n    const tGuan = stepFrac(si, sp, 1, 0.52, 0.94);\n\n    zhao.position.set(kit.lerp(bx(2), bx(1), tZhao), 0.115 + Math.sin(tZhao * Math.PI) * 0.06, bz(4));\n    bing.position.set(kit.lerp(bx(3), bx(2), tBing), 0.115 + Math.sin(tBing * Math.PI) * 0.06, bz(4));\n    guan.position.set(kit.lerp(bx(4), bx(2), tGuan), 0.115 + Math.sin(tGuan * Math.PI) * 0.07, bz(5));\n\n    const tCaoDown = stepFrac(si, sp, 2, 0.06, 0.94);\n    const tCaoLeft = stepFrac(si, sp, 3, 0.05, 0.46);\n    const tCaoExit = stepFrac(si, sp, 3, 0.50, 0.95);\n\n    const caoX = kit.lerp(bx(4), bx(3), tCaoLeft);\n    const caoZ = si < 2\n      ? bz(1)\n      : si === 2\n        ? kit.lerp(bz(1), bz(5), tCaoDown)\n        : kit.lerp(bz(5), bz(5) + cell * 1.42, tCaoExit);\n    const caoHop = (si === 2 ? Math.sin(tCaoDown * Math.PI) : (si === 3 ? Math.sin(tCaoExit * Math.PI) : 0)) * 0.05;\n    cao.position.set(caoX, 0.115 + caoHop, caoZ);\n\n    for (let k = 0; k < 4; k++) {\n      const lit = si > 2 ? 1 : (si === 2 && tCaoDown > k * 0.22 ? 1 : 0.001);\n      trailTiles[k].scale.setScalar(lit);\n    }\n    trailTiles[4].scale.setScalar(si === 3 && tCaoLeft > 0.2 ? 1 : 0.001);\n\n    const prompts = [\n      '第1步：记住规则——只能横移或竖移，出口在第5行第3列下方',\n      '第2步：赵云左移1格、兵左移1格、关羽左移2格，腾出右下通道',\n      '第3步：曹操沿第4列向下平移4格，到达第5行第4列',\n      '第4步：曹操向左平移1格到第5行第3列，顺利走出华容道！'\n    ];\n    hud.setText(prompts[si] || prompts[0]);\n  }\n};",
+      "sceneDesignNote": "Wooden 5x4 Huarongdao sliding-puzzle board with row/column markers, golden southern Exit gate below Row 5 Col 3, distinct character blocks (Cao Cao, Zhao Yun, Soldier, Guan Yu), glowing path tiles, and smooth collision-free orthogonal sliding.",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "只能横向或纵向平移，出口在第5行第3列正下方",
+          "narration": "看清4个人物位置：曹操在(1,4)，赵云在(4,2)，兵在(4,3)，关羽在(5,4)，出口在(5,3)正下方。",
+          "title": "观察棋盘位置与移动规则"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "赵云左移1格，兵左移1格，关羽左移2格",
+          "narration": "先把赵云向左平移1格到(4,1)，兵向左平移1格到(4,2)，再把关羽向左平移2格到(5,2)，让开右下角通路！",
+          "title": "移动赵云兵与关羽让路"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "曹操：(1,4) → 向下平移4格 → (5,4)",
+          "narration": "第4列已经畅通，曹操从第1行第4列沿着第4列稳稳向下平移4格，来到第5行第4列。",
+          "title": "曹操沿第4列向下平移"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "曹操：(5,4) → 左移1格到(5,3) → 向下走出出口",
+          "narration": "最后曹操向左平移1格到第5行第3列，再向下平移走出黄金出口，成功脱困！",
+          "title": "曹操左移并走出华容道"
+        }
+      ],
+      "summaryText": "先将赵云左移1格到第4行第1列、兵左移1格到第4行第2列、关羽左移2格到第5行第2列让出通道，再让曹操从第1行第4列向下平移4格到第5行第4列，最后向左平移1格到第5行第3列并向下走出出口。"
+    }
+  ]
+}

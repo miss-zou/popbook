@@ -1,0 +1,200 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "总数：12 个苹果，平均分成 3 份",
+        "第1轮每份分 2 个：2 + 2 + 2 = 6（个），还剩 12 - 6 = 6（个）",
+        "第2轮每份再分 2 个：2 + 2 = 4（个），还剩 6 - 6 = 0（个）",
+        "结果检验：4 + 4 + 4 = 12（个），每份有 4 个"
+      ],
+      "fullAnswerText": "把 12 个苹果平均分成 3 份（每份数量一样多），可以用以下几种方法分，最后每份都是 4 个：\n\n1. **1个1个地分**：每次给 3 个盘子各放 1 个苹果（每次分走 1 + 1 + 1 = 3 个），一共分 4 次正好分完（12 - 3 - 3 - 3 - 3 = 0），每个盘子里有 4 个。\n2. **2个2个地分**：\n   - 第 1 次给每个盘子各放 2 个苹果，分走 2 + 2 + 2 = 6（个），果盘上还剩 12 - 6 = 6（个）；\n   - 第 2 次再给每个盘子各放 2 个苹果，剩下的 6 个正好分完（6 - 6 = 0），每个盘子里有 2 + 2 = 4（个）。\n3. **4个4个地分**：直接给每个盘子放 4 个苹果，1 次就能全部分完，因为 4 + 4 + 4 = 12（个）。\n\n**答**：可以 1个1个地分（分 4 次）、2个2个地分（分 2 次），也可以 4个4个地分（1 次分完）。无论哪种分法，每份都有 **4 个**苹果。",
+      "id": "bsdb_2a_p058_01",
+      "sceneCode": "const trayY = 0.06;\nconst trayZ = -0.92;\nconst plateBaseZ = 0.62;\nconst plateY = 0.08;\n\nkit.box(3.75, trayY, 1.08, {\n  color: '#f6ebd8',\n  edgeColor: '#d9b98c',\n  bottomAtZero: true,\n  pos: [0, 0, trayZ]\n});\n\nconst trayLabel = kit.label('一共有 12 个苹果，要平均分成 3 份', [0, 0.56, -1.62], {\n  bg: '#fffaf0',\n  color: '#7c2d12',\n  border: '#e0a96d',\n  scale: 0.92\n});\n\nconst resultLabel = kit.label('4 + 4 + 4 = 12（个）', [0, 0.62, -0.18], {\n  bg: '#fef3c7',\n  color: '#92400e',\n  border: '#f59e0b',\n  scale: 1.0\n});\nresultLabel.setVisible(false);\n\nconst plateHomeX = [-1.55, 0, 1.55];\nconst plateFinalX = [-1.40, 0, 1.40];\nconst plateColors = ['#fde68a', '#bbf7d0', '#bfdbfe'];\nconst plateBorders = ['#f59e0b', '#22c55e', '#3b82f6'];\n\nconst plates = [];\nconst plateRings = [];\nconst plateCards = [];\n\nfor (let i = 0; i < 3; i++) {\n  const px = plateHomeX[i];\n  const plateGroup = new THREE.Group();\n  plateGroup.position.set(px, 0, plateBaseZ);\n  root.add(plateGroup);\n\n  kit.cylinder(0.68, 0.56, 0.065, {\n    color: '#ffffff',\n    edgeColor: '#cbd5e1',\n    bottomAtZero: true,\n    pos: [0, 0, 0],\n    parent: plateGroup\n  });\n\n  kit.cylinder(0.58, 0.58, 0.015, {\n    color: plateColors[i],\n    bottomAtZero: true,\n    pos: [0, 0.065, 0],\n    parent: plateGroup\n  });\n\n  const ring = kit.ring(0.69, 0.76, 0.02, {\n    color: plateBorders[i],\n    plane: 'xz',\n    pos: [0, 0.01, 0],\n    parent: plateGroup\n  });\n  kit.setOpacity(ring, 0);\n\n  const card = kit.card(`第${i + 1}份: 0个`, {\n    width: 1.18,\n    depth: 0.40,\n    height: 0.06,\n    bg: '#fffdf7',\n    color: '#334155',\n    border: plateBorders[i],\n    pos: [px, 0.03, 1.48]\n  });\n\n  plates.push(plateGroup);\n  plateRings.push(ring);\n  plateCards.push(card);\n}\n\nconst colX = [-1.35, -0.81, -0.27, 0.27, 0.81, 1.35];\nconst rowZ = [-1.16, -0.68];\nconst slotOffsets = [\n  [-0.21, 0.19],\n  [0.21, 0.19],\n  [-0.21, -0.19],\n  [0.21, -0.19]\n];\n\nconst apples = [];\nfor (let r = 0; r < 2; r++) {\n  for (let c = 0; c < 6; c++) {\n    const plateIdx = Math.floor(c / 2);\n    const localCol = c % 2;\n    const round = r === 1 ? 1 : 2;\n    const slotIdx = (round === 1 ? 0 : 2) + localCol;\n    const apple = kit.prop('apple', {\n      scale: 0.72,\n      pos: [colX[c], trayY, rowZ[r]]\n    });\n    apples.push({\n      mesh: apple,\n      startX: colX[c],\n      startZ: rowZ[r],\n      plateIdx,\n      round,\n      slotOffsetX: slotOffsets[slotIdx][0],\n      slotOffsetZ: slotOffsets[slotIdx][1]\n    });\n  }\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const easeMain = kit.ease(kit.window(sp, 0.06, 0.94));\n\n    if (stepIndex === 0) {\n      const pZ = kit.lerp(1.02, plateBaseZ, easeMain);\n      const cardZ = kit.lerp(1.66, 1.48, easeMain);\n      const appleY = kit.lerp(0.30, trayY, easeMain);\n\n      for (let i = 0; i < 3; i++) {\n        plates[i].position.set(plateHomeX[i], 0, pZ);\n        plateCards[i].position.set(plateHomeX[i], 0.03, cardZ);\n        plateCards[i].setText(`第${i + 1}份: 0个`);\n        plateCards[i].setHighlight(false);\n        kit.setOpacity(plateRings[i], 0);\n      }\n\n      for (let k = 0; k < apples.length; k++) {\n        const a = apples[k];\n        a.mesh.position.set(a.startX, appleY, a.startZ);\n        a.mesh.rotation.y = 0;\n      }\n\n      trayLabel.setText('一共有 12 个苹果，要平均分成 3 份');\n      resultLabel.setVisible(false);\n    } else if (stepIndex === 1) {\n      for (let i = 0; i < 3; i++) {\n        plates[i].position.set(plateHomeX[i], 0, plateBaseZ);\n        plateCards[i].position.set(plateHomeX[i], 0.03, 1.48);\n\n        const ti = kit.ease(kit.window(sp, 0.06 + i * 0.03, 0.88 + i * 0.03));\n        const count = ti >= 0.95 ? 2 : 0;\n        plateCards[i].setText(`第${i + 1}份: ${count}个`);\n        plateCards[i].setHighlight(ti > 0.05 && ti < 0.98);\n        kit.setOpacity(plateRings[i], 0.55 * 4 * ti * (1 - ti));\n      }\n\n      for (let k = 0; k < apples.length; k++) {\n        const a = apples[k];\n        if (a.round === 1) {\n          const t = kit.ease(kit.window(sp, 0.06 + a.plateIdx * 0.03, 0.88 + a.plateIdx * 0.03));\n          const targetX = plateHomeX[a.plateIdx] + a.slotOffsetX;\n          const targetZ = plateBaseZ + a.slotOffsetZ;\n          const x = kit.lerp(a.startX, targetX, t);\n          const z = kit.lerp(a.startZ, targetZ, t);\n          const y = kit.lerp(trayY, plateY, t) + 4 * t * (1 - t) * 0.56;\n          a.mesh.position.set(x, y, z);\n        } else {\n          a.mesh.position.set(a.startX, trayY, a.startZ);\n        }\n        a.mesh.rotation.y = 0;\n      }\n\n      trayLabel.setText(easeMain >= 0.95 ? '第1轮分走 6 个，果盘还剩 6 个' : '第1轮：每份先分 2 个苹果');\n      resultLabel.setVisible(false);\n    } else if (stepIndex === 2) {\n      for (let i = 0; i < 3; i++) {\n        plates[i].position.set(plateHomeX[i], 0, plateBaseZ);\n        plateCards[i].position.set(plateHomeX[i], 0.03, 1.48);\n\n        const ti = kit.ease(kit.window(sp, 0.06 + i * 0.03, 0.88 + i * 0.03));\n        const count = ti >= 0.95 ? 4 : 2;\n        plateCards[i].setText(`第${i + 1}份: ${count}个`);\n        plateCards[i].setHighlight(ti > 0.05 && ti < 0.98);\n        kit.setOpacity(plateRings[i], 0.55 * 4 * ti * (1 - ti));\n      }\n\n      for (let k = 0; k < apples.length; k++) {\n        const a = apples[k];\n        const targetX = plateHomeX[a.plateIdx] + a.slotOffsetX;\n        const targetZ = plateBaseZ + a.slotOffsetZ;\n        if (a.round === 1) {\n          a.mesh.position.set(targetX, plateY, targetZ);\n        } else {\n          const t = kit.ease(kit.window(sp, 0.06 + a.plateIdx * 0.03, 0.88 + a.plateIdx * 0.03));\n          const x = kit.lerp(a.startX, targetX, t);\n          const z = kit.lerp(a.startZ, targetZ, t);\n          const y = kit.lerp(trayY, plateY, t) + 4 * t * (1 - t) * 0.64;\n          a.mesh.position.set(x, y, z);\n        }\n        a.mesh.rotation.y = 0;\n      }\n\n      trayLabel.setText(easeMain >= 0.95 ? '第2轮分走 6 个，果盘剩余 0 个' : '第2轮：每份再分 2 个苹果');\n      resultLabel.setVisible(false);\n    } else {\n      const cardZ = kit.lerp(1.48, 1.38, easeMain);\n      const spinY = easeMain * kit.deg(90);\n      for (let i = 0; i < 3; i++) {\n        const px = kit.lerp(plateHomeX[i], plateFinalX[i], easeMain);\n        plates[i].position.set(px, 0, plateBaseZ);\n        plateCards[i].position.set(px, 0.03, cardZ);\n        plateCards[i].setText(`第${i + 1}份: 4个`);\n        plateCards[i].setHighlight(true);\n        kit.setOpacity(plateRings[i], 0.85 * easeMain);\n      }\n\n      for (let k = 0; k < apples.length; k++) {\n        const a = apples[k];\n        const px = kit.lerp(plateHomeX[a.plateIdx], plateFinalX[a.plateIdx], easeMain);\n        a.mesh.position.set(px + a.slotOffsetX, plateY, plateBaseZ + a.slotOffsetZ);\n        a.mesh.rotation.y = spinY;\n      }\n\n      trayLabel.setText(easeMain >= 0.5 ? '1个1个分 / 2个2个分 / 4个4个分' : '12 个苹果全部分完，每份一样多');\n      resultLabel.setText(easeMain >= 0.6 ? '4 + 4 + 4 = 12 · 每份 4 个' : '4 + 4 + 4 = 12（个）');\n      resultLabel.setVisible(easeMain > 0.1);\n    }\n  }\n};",
+      "sceneDesignNote": "在暖橡木桌面上方放置果盘（z=-0.92），整齐摆放 2 排×6 列的 12 个苹果；下方水平排列 3 个不同色系的内衬瓷盘（x=-1.55, 0, 1.55, z=0.62）与计数卡片。动画分 4 步展开：第 0 步呈现 12 个苹果与 3 个空盘；第 1 步前排苹果按 2+2+2=6 平滑抛物线落入各盘（剩 6 个）；第 2 步后排苹果再按 2+2+2=6 落入各盘（每盘 2+2=4 个，剩 0 个）；第 3 步俯视点验 4+4+4=12 并微拢聚光总结多种分法。所有位移动作均使用 kit.ease(kit.window(sp, ...)) 覆盖 82%~88% 步长，跨步起止坐标严格无缝衔接。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数：12 个苹果，平均分成 3 份",
+          "narration": "果盘上整齐摆着 2 排、每排 6 个，一共 12 个红苹果；前方摆着 3 个空盘子，代表要平均分成的 3 份。要让每份数量一样多，下面按 2个2个地分 来演示。",
+          "title": "清点12个苹果与3个空盘"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 + 2 + 2 = 6（个），12 - 6 = 6（个）",
+          "narration": "第1轮分配：从果盘前排每次拿 2 个苹果，分别放进第1份、第2份和第3份盘子。这一轮共分走 2 + 2 + 2 = 6 个苹果，果盘上还剩 12 - 6 = 6 个。",
+          "title": "第1轮每份先分2个苹果"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 + 2 = 4（个），6 - 6 = 0（个）",
+          "narration": "第2轮分配：把果盘上剩下的 6 个苹果再分别给每个盘子放 2 个。原来每盘有 2 个，再加上 2 个，现在每盘都有 2 + 2 = 4 个，剩余 6 - 6 = 0 个，全部分完。",
+          "title": "第2轮剩余6个再每份分2个"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4 + 4 + 4 = 12（个），每份 4 个",
+          "narration": "检查 3 个盘子，每份都有 4 个苹果，合起来是 4 + 4 + 4 = 12 个。除了 2个2个地分（2次分完），也可以 1个1个地分（4次分完）或 4个4个地分（1次分完），每份都是 4 个。",
+          "title": "检验每份4个并总结分法"
+        }
+      ],
+      "summaryText": "把 12 个苹果平均分成 3 份，可以 1个1个地分（分4次）、2个2个地分（分2次）或 4个4个地分（1次分完）；因为 4 + 4 + 4 = 12，所以每份都有 4 个苹果。"
+    },
+    {
+      "equationLines": [
+        "总数：12 个苹果，每袋固定装 3 个",
+        "连减验证：12 - 3 - 3 - 3 - 3 = 0，正好减了 4 次",
+        "乘法口诀：三四十二，4 × 3 = 12（个）",
+        "除法算式：12 ÷ 3 = 4（袋）"
+      ],
+      "fullAnswerText": "一共有 12 个苹果，如果每袋装 3 个苹果，就是看 12 里面有几个 3。每 3 个装成 1 袋，12 - 3 - 3 - 3 - 3 = 0，正好装满 4 个袋子，没有剩余。算式为 12 ÷ 3 = 4（袋）。",
+      "id": "bsdb_2a_p058_02",
+      "sceneCode": "// 阳光水果店柜台：12个苹果，每袋装3个，需要4个袋子\nkit.box(4.6, 0.08, 3.1, {\n  color: '#ede0d4', edgeColor: '#b08968', bottomAtZero: true, pos: [0, 0, 0.05]\n});\nkit.box(1.38, 0.12, 2.15, {\n  color: '#ddb892', edgeColor: '#7f5539', bottomAtZero: true, pos: [-1.42, 0.08, 0.12]\n});\nkit.pawn('小店长', {\n  color: '#4ea8de', kind: 'person', scale: 0.72, pos: [-1.42, 0.08, -1.32]\n});\n\nconst signBoard = kit.card('每袋装 3 个 → 需要几个袋子？', {\n  width: 2.5, depth: 0.48, height: 0.07, bg: '#fff3b0', color: '#540b0e', border: '#e09f3e',\n  pos: [0.58, 0.08, -1.25]\n});\n\nconst bagCoords = [\n  [0.25, -0.35],\n  [1.55, -0.35],\n  [0.25, 0.82],\n  [1.55, 0.82]\n];\nconst toteBadges = [];\nconst totePads = [];\nconst toteHandles = [];\n\nfor (let b = 0; b < 4; b++) {\n  const bx = bagCoords[b][0];\n  const bz = bagCoords[b][1];\n  totePads.push(kit.box(0.95, 0.09, 0.82, {\n    color: '#e6ccb2', edgeColor: '#9c6644', bottomAtZero: true, pos: [bx, 0.08, bz]\n  }));\n  toteHandles.push(kit.ring(0.18, 0.23, 0.04, {\n    color: '#7f5539', plane: 'xy', pos: [bx, 0.17, bz + 0.40]\n  }));\n  toteBadges.push(kit.label((b + 1) + '号袋: 0/3', [bx, 0.56, bz], {\n    bg: '#fefae0', color: '#6b4423', border: '#bc6c25', scale: 0.85\n  }));\n}\n\nconst crateApples = [];\nconst originXY = [];\nconst destXY = [];\nconst slotOffsets = [\n  [-0.25, -0.14],\n  [0.25, -0.14],\n  [0.0, 0.20]\n];\n\nfor (let k = 0; k < 12; k++) {\n  const bagNo = Math.floor(k / 3);\n  const inBag = k % 3;\n  const p0 = [-1.84 + inBag * 0.42, 0.22, -0.62 + bagNo * 0.48];\n  const p1 = [bagCoords[bagNo][0] + slotOffsets[inBag][0], 0.19, bagCoords[bagNo][1] + slotOffsets[inBag][1]];\n  originXY.push(p0);\n  destXY.push(p1);\n  crateApples.push(kit.prop('apple', {\n    color: '#ef233c', scale: 0.55, pos: p0\n  }));\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const p = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      signBoard.setText('总数 12 个苹果，按每袋 3 个打包');\n      signBoard.setHighlight(false);\n      const pulse = kit.ease(kit.window(p, 0.1, 0.9));\n      for (let k = 0; k < 12; k++) {\n        crateApples[k].position.set(\n          originXY[k][0],\n          originXY[k][1] + Math.sin(pulse * Math.PI) * 0.08,\n          originXY[k][2]\n        );\n      }\n      for (let b = 0; b < 4; b++) {\n        totePads[b].position.y = 0.08;\n        toteHandles[b].position.y = 0.17;\n        toteBadges[b].setText((b + 1) + '号袋: 0/3');\n      }\n    } else if (stepIndex === 1) {\n      signBoard.setText('装满第 1、2 袋：12 - 3 - 3 = 6（个）');\n      signBoard.setHighlight(false);\n      for (let k = 0; k < 6; k++) {\n        const w = kit.ease(kit.window(p, 0.05 + k * 0.06, 0.55 + k * 0.06));\n        kit.lerpVec(crateApples[k], originXY[k], destXY[k], w);\n        crateApples[k].position.y += Math.sin(w * Math.PI) * 0.38;\n      }\n      for (let k = 6; k < 12; k++) {\n        crateApples[k].position.set(originXY[k][0], originXY[k][1], originXY[k][2]);\n      }\n      for (let b = 0; b < 4; b++) {\n        totePads[b].position.y = 0.08;\n        toteHandles[b].position.y = 0.17;\n      }\n      toteBadges[0].setText(p > 0.40 ? '1号袋: 3/3' : '1号袋: 打包中');\n      toteBadges[1].setText(p > 0.78 ? '2号袋: 3/3' : (p > 0.45 ? '2号袋: 打包中' : '2号袋: 0/3'));\n      toteBadges[2].setText('3号袋: 0/3');\n      toteBadges[3].setText('4号袋: 0/3');\n    } else if (stepIndex === 2) {\n      signBoard.setText('装满第 3、4 袋：6 - 3 - 3 = 0（个）');\n      signBoard.setHighlight(false);\n      for (let k = 0; k < 6; k++) {\n        crateApples[k].position.set(destXY[k][0], destXY[k][1], destXY[k][2]);\n      }\n      for (let k = 6; k < 12; k++) {\n        const m = k - 6;\n        const w = kit.ease(kit.window(p, 0.05 + m * 0.06, 0.55 + m * 0.06));\n        kit.lerpVec(crateApples[k], originXY[k], destXY[k], w);\n        crateApples[k].position.y += Math.sin(w * Math.PI) * 0.38;\n      }\n      for (let b = 0; b < 4; b++) {\n        totePads[b].position.y = 0.08;\n        toteHandles[b].position.y = 0.17;\n      }\n      toteBadges[0].setText('1号袋: 3/3');\n      toteBadges[1].setText('2号袋: 3/3');\n      toteBadges[2].setText(p > 0.40 ? '3号袋: 3/3' : '3号袋: 打包中');\n      toteBadges[3].setText(p > 0.78 ? '4号袋: 3/3' : (p > 0.45 ? '4号袋: 打包中' : '4号袋: 0/3'));\n    } else {\n      signBoard.setText('一共需要 4 个袋子：12 ÷ 3 = 4（袋）');\n      signBoard.setHighlight(true);\n      const lift = kit.ease(kit.window(p, 0.1, 0.85)) * 0.10;\n      for (let b = 0; b < 4; b++) {\n        totePads[b].position.y = 0.08 + lift;\n        toteHandles[b].position.y = 0.17 + lift;\n        toteBadges[b].setText((b + 1) + '号袋: 3个 ✓');\n      }\n      for (let k = 0; k < 12; k++) {\n        crateApples[k].position.set(destXY[k][0], destXY[k][1] + lift, destXY[k][2]);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "水果店打包木柜台：左侧长木箱内12个苹果按4排3列摆好，小店长站在上方，右侧2×2摆放4只带拱形提手的牛皮纸袋底座与进度标签，苹果分两步每3个飞入1袋，最后4袋整体微抬展示12÷3=4（袋）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数：12 个苹果，每袋装 3 个",
+          "narration": "阳光水果店的木果箱里有 12 个苹果，小店长准备按“每袋装 3 个”的规格把它们装进右边的牛皮纸袋里。",
+          "title": "清点果箱里的12个苹果"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "12 - 3 - 3 = 6（个）",
+          "narration": "先从果箱拿出前两排，每 3 个装进 1 号袋和 2 号袋。装满 2 个袋子用了 6 个苹果，果箱里还剩 6 个。",
+          "title": "装满第1袋和第2袋"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 - 3 - 3 = 0（个）",
+          "narration": "继续每 3 个装一袋：剩下的 6 个苹果正好装满 3 号袋和 4 号袋，果箱里的苹果全部分装完毕。",
+          "title": "再装满第3袋和第4袋"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "12 ÷ 3 = 4（袋）",
+          "narration": "数一数打包台上的牛皮纸袋，一共有 4 个袋子，每个袋子里都刚好装着 3 个苹果，所以需要 4 个袋子：12 ÷ 3 = 4（袋）。",
+          "title": "数出共需要4个袋子"
+        }
+      ],
+      "summaryText": "12 个苹果，每袋装 3 个，需要 4 个袋子（12 ÷ 3 = 4）。"
+    },
+    {
+      "equationLines": [
+        "总数：12 个苹果，每袋固定装 4 个",
+        "连减验证：12 - 4 - 4 - 4 = 0，正好减了 3 次",
+        "乘法口诀：三四十二，3 × 4 = 12（个）",
+        "除法算式：12 ÷ 4 = 3（袋）"
+      ],
+      "fullAnswerText": "一共有 12 个苹果，如果每袋装 4 个苹果，就是把 12 个苹果按每 4 个一份来分。12 - 4 - 4 - 4 = 0，正好装满 3 个袋子，没有剩余。算式为 12 ÷ 4 = 3（袋）。",
+      "id": "bsdb_2a_p058_03",
+      "sceneCode": "// 小鸭子果园装货站台：12个苹果，每袋装4个，需要3个袋子\nkit.box(4.4, 0.11, 0.95, {\n  color: '#cdb4db', edgeColor: '#6d597a', bottomAtZero: true, pos: [0, 0, -0.95]\n});\nkit.rod(4.5, { radius: 0.04, color: '#8d5b4c', anchor: 'center', pos: [0, 0.05, 0.35] });\nkit.rod(4.5, { radius: 0.04, color: '#8d5b4c', anchor: 'center', pos: [0, 0.05, 0.95] });\n\nkit.prop('duck', {\n  color: '#ffd166', scale: 0.82, label: '小鸭站长', pos: [-2.05, 0.02, -0.15]\n});\nconst ruleSlate = kit.card('每袋装 4 个苹果 → 需几袋？', {\n  width: 2.45, depth: 0.44, height: 0.06, bg: '#e9ecef', color: '#2b2d42', border: '#457b9d',\n  pos: [0, 0.03, -1.62]\n});\n\nconst cartBaseX = [-1.45, -0.15, 1.15];\nconst cartColors = ['#52b788', '#4ea8de', '#f4a261'];\nconst cartGroups = [];\nconst cartTags = [];\nconst cartWheels = [];\n\nfor (let c = 0; c < 3; c++) {\n  const grp = new THREE.Group();\n  grp.position.set(cartBaseX[c], 0.06, 0.65);\n  root.add(grp);\n  kit.box(0.92, 0.12, 0.88, {\n    color: cartColors[c], edgeColor: '#264653', bottomAtZero: true, pos: [0, 0, 0], parent: grp\n  });\n  for (const wx of [-0.30, 0.30]) {\n    for (const wz of [-0.36, 0.36]) {\n      cartWheels.push(kit.cylinder(0.08, 0.08, 0.05, {\n        color: '#2b2d42', pos: [wx, 0.02, wz], rotation: [Math.PI / 2, 0, 0], parent: grp\n      }));\n    }\n  }\n  cartGroups.push(grp);\n  cartTags.push(kit.label('第' + (c + 1) + '袋: 0/4', [cartBaseX[c], 0.62, 0.65], {\n    bg: '#ffffff', color: '#1d3557', border: cartColors[c], scale: 0.86\n  }));\n}\n\nconst cargoApples = [];\nconst dockCoords = [];\nconst localSlots = [\n  [-0.21, -0.19],\n  [0.21, -0.19],\n  [-0.21, 0.19],\n  [0.21, 0.19]\n];\nconst bagWorldCoords = [];\n\nfor (let n = 0; n < 12; n++) {\n  const col = n % 6;\n  const row = Math.floor(n / 6);\n  const startXYZ = [-1.65 + col * 0.66, 0.18, -1.16 + row * 0.42];\n  dockCoords.push(startXYZ);\n\n  const bagIdx = Math.floor(n / 4);\n  const cellIdx = n % 4;\n  bagWorldCoords.push([\n    cartBaseX[bagIdx] + localSlots[cellIdx][0],\n    0.24,\n    0.65 + localSlots[cellIdx][1]\n  ]);\n  cargoApples.push(kit.prop('apple', {\n    color: '#d90429', scale: 0.56, pos: startXYZ\n  }));\n}\n\nconst shiftTrain = (dx) => {\n  for (let c = 0; c < 3; c++) {\n    cartGroups[c].position.x = cartBaseX[c] + dx;\n  }\n  for (const wh of cartWheels) {\n    wh.rotation.y = -dx * 4;\n  }\n};\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const u = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      shiftTrain(0);\n      ruleSlate.setText('站台共 12 个苹果，每袋要装 4 个');\n      ruleSlate.setHighlight(false);\n      const bob = kit.ease(kit.window(u, 0.08, 0.92));\n      for (let n = 0; n < 12; n++) {\n        cargoApples[n].position.set(\n          dockCoords[n][0],\n          dockCoords[n][1] + Math.sin(bob * Math.PI) * 0.06,\n          dockCoords[n][2]\n        );\n      }\n      for (let c = 0; c < 3; c++) cartTags[c].setText('第' + (c + 1) + '袋: 0/4');\n    } else if (stepIndex === 1) {\n      shiftTrain(0);\n      ruleSlate.setText('第 1 袋装满 4 个：12 - 4 = 8（个）');\n      ruleSlate.setHighlight(false);\n      for (let n = 0; n < 4; n++) {\n        const s = kit.ease(kit.window(u, 0.06 + n * 0.11, 0.52 + n * 0.11));\n        kit.lerpVec(cargoApples[n], dockCoords[n], bagWorldCoords[n], s);\n        cargoApples[n].position.y += Math.sin(s * Math.PI) * 0.42;\n      }\n      for (let n = 4; n < 12; n++) {\n        cargoApples[n].position.set(dockCoords[n][0], dockCoords[n][1], dockCoords[n][2]);\n      }\n      cartTags[0].setText(u > 0.78 ? '第1袋: 4/4 ✓' : '第1袋: 装袋中');\n      cartTags[1].setText('第2袋: 0/4');\n      cartTags[2].setText('第3袋: 0/4');\n    } else if (stepIndex === 2) {\n      shiftTrain(0);\n      ruleSlate.setText('第 2、3 袋各装 4 个：8 - 4 - 4 = 0');\n      ruleSlate.setHighlight(false);\n      for (let n = 0; n < 4; n++) {\n        cargoApples[n].position.set(bagWorldCoords[n][0], bagWorldCoords[n][1], bagWorldCoords[n][2]);\n      }\n      for (let n = 4; n < 12; n++) {\n        const idx = n - 4;\n        const s = kit.ease(kit.window(u, 0.04 + idx * 0.055, 0.50 + idx * 0.055));\n        kit.lerpVec(cargoApples[n], dockCoords[n], bagWorldCoords[n], s);\n        cargoApples[n].position.y += Math.sin(s * Math.PI) * 0.40;\n      }\n      cartTags[0].setText('第1袋: 4/4 ✓');\n      cartTags[1].setText(u > 0.48 ? '第2袋: 4/4 ✓' : '第2袋: 装袋中');\n      cartTags[2].setText(u > 0.85 ? '第3袋: 4/4 ✓' : (u > 0.45 ? '第3袋: 装袋中' : '第3袋: 0/4'));\n    } else {\n      const glide = kit.ease(kit.window(u, 0.08, 0.92)) * 0.45;\n      shiftTrain(glide);\n      ruleSlate.setText('12 ÷ 4 = 3（袋） 正好装满 3 袋！');\n      ruleSlate.setHighlight(true);\n      for (let n = 0; n < 12; n++) {\n        cargoApples[n].position.set(\n          bagWorldCoords[n][0] + glide,\n          bagWorldCoords[n][1],\n          bagWorldCoords[n][2]\n        );\n      }\n      for (let c = 0; c < 3; c++) {\n        cartTags[c].setText('第' + (c + 1) + '袋: 4个 ✓');\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "小鸭站长装货站台：后方紫丁香色站台上排着2×6共12个苹果，前方双根木质铁轨上停着绿、蓝、橙3辆带轮大装果袋车厢，依次按每袋4个（2×2）慢速装满后，整列小火车伴随车轮转动平缓向前驶出。",
+      "steps": [
+        {
+          "cameraPreset": "side_low",
+          "formula": "总数：12 个苹果，每袋装 4 个",
+          "narration": "小鸭站长守在果园站台旁，站台上排着 12 个苹果，轨道上停着大容量装果袋车厢，这一次规定每袋装 4 个苹果。",
+          "title": "观察站台12个苹果与大果袋"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "12 - 4 = 8（个）",
+          "narration": "先把前 4 个苹果排好队，一个个稳稳装进第 1 个绿色大袋里，凑齐 2×2 的 4 个苹果，站台上还剩 8 个。",
+          "title": "第1袋装进4个苹果"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "8 - 4 - 4 = 0（个）",
+          "narration": "接着把剩下的 8 个苹果分成两份 4 个：第 2 个蓝色袋装 4 个，第 3 个橙色袋也装满最后 4 个，站台全部清空啦。",
+          "title": "第2和第3袋各装4个"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "12 ÷ 4 = 3（袋）",
+          "narration": "3 个大袋子每袋整整齐齐装了 4 个苹果，沿着轨道稳稳出发！一共需要 3 个袋子，算式是 12 ÷ 4 = 3（袋）。",
+          "title": "3袋满载出发得出答案"
+        }
+      ],
+      "summaryText": "12 个苹果，每袋装 4 个，需要 3 个袋子（12 ÷ 4 = 3）。"
+    },
+    {
+      "equationLines": [
+        "每次每份分2个：2 + 2 + 2 = 6（个）",
+        "每次每份分3个：3 + 3 = 6（个）",
+        "每次每份分1个：1 + 1 + 1 + 1 + 1 + 1 = 6（个）",
+        "除法算式：18 ÷ 3 = 6（个）"
+      ],
+      "fullAnswerText": "要把18个苹果平均分成3份（每份一样多），可以每次给每份分同样多的苹果，直到分完：\n1. 方法一（2个2个地分）：第1次每份放2个（共分走 2 × 3 = 6 个，还剩 18 - 6 = 12 个）；第2次每份再放2个（每份已有 2 + 2 = 4 个，还剩 12 - 6 = 6 个）；第3次每份再放2个（每份共有 2 + 2 + 2 = 6 个，正好分完）。\n2. 方法二（1个1个地分）：每次每份放1个，一共分6次，每份得到 1 + 1 + 1 + 1 + 1 + 1 = 6 个。\n3. 方法三（3个3个地分）：第1次每份放3个（共分走9个），第2次每份再放3个（又分走9个），每份得到 3 + 3 = 6 个。\n无论采用哪种分法，最后每份都有6个苹果，用除法算式表示就是 18 ÷ 3 = 6（个）。",
+      "id": "bsdb_2a_p059_01",
+      "sceneCode": "const tray = kit.box(2.55, 0.05, 1.25, {\n  color: '#f5ebd6',\n  edgeColor: '#d4b88c',\n  bottomAtZero: true,\n  pos: [0, 0, -0.92]\n});\n\nconst remainCard = kit.card('待分：18 个苹果', {\n  width: 2.5,\n  depth: 0.34,\n  height: 0.04,\n  bg: '#fffbeb',\n  color: '#92400e',\n  border: '#f59e0b',\n  pos: [0, 0, -1.70]\n});\n\nconst plateXs = [-1.5, 0, 1.5];\nconst plateZ = 0.68;\nconst plateBorderColors = ['#60a5fa', '#34d399', '#f59e0b'];\nconst plateCards = [];\nconst plateLabels = [];\nconst guideLines = [];\n\nfor (let p = 0; p < 3; p++) {\n  const px = plateXs[p];\n  kit.cylinder(0.64, 0.56, 0.05, {\n    color: '#fffdf9',\n    edgeColor: '#cbd5e1',\n    bottomAtZero: true,\n    pos: [px, 0, plateZ]\n  });\n  kit.ring(0.50, 0.58, 0.015, {\n    color: plateBorderColors[p],\n    plane: 'xz',\n    pos: [px, 0.052, plateZ]\n  });\n  const card = kit.card('第' + (p + 1) + '份：0 个', {\n    width: 1.18,\n    depth: 0.40,\n    height: 0.04,\n    bg: '#ffffff',\n    color: '#1e293b',\n    border: plateBorderColors[p],\n    pos: [px, 0, 1.52]\n  });\n  plateCards.push(card);\n\n  const lbl = kit.label('', [px, 0.58, plateZ], {\n    bg: '#ffffff',\n    color: '#1e293b',\n    border: plateBorderColors[p],\n    scale: 0.9\n  });\n  lbl.setVisible(false);\n  plateLabels.push(lbl);\n\n  const line = kit.line(\n    [\n      [px * 0.48, 0.08, -0.35],\n      [px, 0.08, 0.08]\n    ],\n    {\n      color: plateBorderColors[p],\n      dashed: true,\n      opacity: 0.55\n    }\n  );\n  guideLines.push(line);\n}\n\nconst summaryLabel = kit.label('18 ÷ 3 = 6（个）', [0, 0.85, 0.05], {\n  bg: '#ecfdf5',\n  color: '#065f46',\n  border: '#10b981',\n  scale: 1.08\n});\nsummaryLabel.setVisible(false);\n\nconst apples = [];\nconst startPos = [];\nconst endPos = [];\n\nconst trayRowZs = [-0.58, -0.92, -1.26];\nconst plateRowDzs = [-0.25, 0.0, 0.25];\n\nfor (let round = 0; round < 3; round++) {\n  for (let p = 0; p < 3; p++) {\n    for (let slot = 0; slot < 2; slot++) {\n      const col = p * 2 + slot;\n      const sx = (col - 2.5) * 0.38;\n      const sz = trayRowZs[round];\n      const sy = 0.05;\n\n      const ex = plateXs[p] + (slot === 0 ? -0.17 : 0.17);\n      const ez = plateZ + plateRowDzs[round];\n      const ey = 0.055;\n\n      const apple = kit.prop('apple', {\n        scale: 0.60,\n        pos: [sx, sy, sz]\n      });\n\n      apples.push(apple);\n      startPos.push([sx, sy, sz]);\n      endPos.push([ex, ey, ez]);\n    }\n  }\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const t = kit.ease(kit.window(sp, 0.06, 0.94));\n\n    for (let i = 0; i < 18; i++) {\n      const roundStep = Math.floor(i / 6);\n      const pA = startPos[i];\n      const pB = endPos[i];\n      if (stepIndex < roundStep) {\n        apples[i].position.set(pA[0], pA[1], pA[2]);\n      } else if (stepIndex === roundStep) {\n        const x = kit.lerp(pA[0], pB[0], t);\n        const z = kit.lerp(pA[2], pB[2], t);\n        const y = kit.lerp(pA[1], pB[1], t) + Math.sin(t * Math.PI) * 0.56;\n        apples[i].position.set(x, y, z);\n      } else {\n        apples[i].position.set(pB[0], pB[1], pB[2]);\n      }\n    }\n\n    for (let p = 0; p < 3; p++) {\n      kit.setOpacity(guideLines[p], stepIndex < 3 ? 0.55 : 0.55 * (1 - t));\n    }\n\n    if (stepIndex === 0) {\n      const started = t >= 0.08;\n      const done = t >= 0.98;\n      remainCard.setText(done ? '第1次分完，还剩 12 个' : started ? '第1次分：每盘放 2 个...' : '待分：18 个苹果');\n      remainCard.setHighlight(false);\n      summaryLabel.setVisible(false);\n      for (let p = 0; p < 3; p++) {\n        plateCards[p].setText(done ? '第' + (p + 1) + '份：2 个' : started ? '第' + (p + 1) + '份：0 → 2 个' : '第' + (p + 1) + '份：0 个');\n        plateCards[p].setHighlight(started && !done);\n        plateLabels[p].setText('+2');\n        plateLabels[p].setVisible(started && t < 0.95);\n      }\n    } else if (stepIndex === 1) {\n      const started = t >= 0.08;\n      const done = t >= 0.98;\n      remainCard.setText(done ? '第2次分完，还剩 6 个' : started ? '第2次分：每盘再放 2 个...' : '第1次分完，还剩 12 个');\n      remainCard.setHighlight(false);\n      summaryLabel.setVisible(false);\n      for (let p = 0; p < 3; p++) {\n        plateCards[p].setText(done ? '第' + (p + 1) + '份：4 个' : started ? '第' + (p + 1) + '份：2 → 4 个' : '第' + (p + 1) + '份：2 个');\n        plateCards[p].setHighlight(started && !done);\n        plateLabels[p].setText('2 + 2 = 4');\n        plateLabels[p].setVisible(started && t < 0.95);\n      }\n    } else if (stepIndex === 2) {\n      const started = t >= 0.08;\n      const done = t >= 0.98;\n      remainCard.setText(done ? '分完了，还剩 0 个' : started ? '第3次分：每盘再放 2 个...' : '第2次分完，还剩 6 个');\n      remainCard.setHighlight(false);\n      summaryLabel.setVisible(false);\n      for (let p = 0; p < 3; p++) {\n        plateCards[p].setText(done ? '第' + (p + 1) + '份：6 个' : started ? '第' + (p + 1) + '份：4 → 6 个' : '第' + (p + 1) + '份：4 个');\n        plateCards[p].setHighlight(started && !done);\n        plateLabels[p].setText('2 + 2 + 2 = 6');\n        plateLabels[p].setVisible(started);\n      }\n    } else {\n      remainCard.setText('18 ÷ 3 = 6（个）正好分完');\n      remainCard.setHighlight(true);\n      summaryLabel.setVisible(t > 0.15);\n      for (let p = 0; p < 3; p++) {\n        plateCards[p].setText('第' + (p + 1) + '份：6 个');\n        plateCards[p].setHighlight(true);\n        plateLabels[p].setText('共 6 个');\n        plateLabels[p].setVisible(true);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "桌面后方木托盘上整齐摆放3行6列共18个苹果，前方放置3个带不同颜色描边的白色果盘与计数卡片。第0至第2步演示“2个2个地分”，每步利用 kit.ease(kit.window(sp, 0.06, 0.94)) 平滑抛物线弧线将一行6个苹果（每盘2个）移入3个果盘，跨步坐标完全无缝衔接，实时更新剩余数量与每盘累计数量（2、4、6）；第3步切换俯视视角核对每盘均为6个并呈现 18 ÷ 3 = 6。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第1次：每份 2 个，共分走 2 × 3 = 6（个），还剩 18 - 6 = 12（个）",
+          "narration": "托盘里有18个苹果，前面有3个空果盘。采用2个2个地分的方法，第1次给3个果盘各放2个苹果，共分走6个，还剩12个。",
+          "title": "第1次分：每盘放2个"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第2次：每份 2 + 2 = 4（个），还剩 12 - 6 = 6（个）",
+          "narration": "第2次再给每个果盘各放2个苹果，现在每盘有 2 + 2 = 4 个苹果，托盘里还剩6个苹果。",
+          "title": "第2次分：每盘再放2个"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第3次：每份 2 + 2 + 2 = 6（个），还剩 6 - 6 = 0（个）",
+          "narration": "第3次把剩下的6个苹果再按每盘2个放进3个果盘，苹果正好全部放完，每盘共有 2 + 2 + 2 = 6 个苹果。",
+          "title": "第3次分：每盘再放2个，分完"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "18 ÷ 3 = 6（个），每份一样多",
+          "narration": "从上方核对，3个果盘里各有6个苹果，每份一样多。无论是1个1个分（6次）、2个2个分（3次）还是3个3个分（2次），结果都是每份6个：18 ÷ 3 = 6。",
+          "title": "核对结果并记录除法算式"
+        }
+      ],
+      "summaryText": "把18个苹果平均分成3份，每份有6个（18 ÷ 3 = 6）。可以1个1个地分（分6次）、2个2个地分（分3次：2 + 2 + 2 = 6），或3个3个地分（分2次：3 + 3 = 6），结果都是每份6个。"
+    },
+    {
+      "equationLines": [
+        "每袋装 2 个：18 ÷ 2 = 9（袋）",
+        "每袋装 3 个：18 ÷ 3 = 6（袋）",
+        "每袋装 6 个：18 ÷ 6 = 3（袋）",
+        "每袋装 9 个：18 ÷ 9 = 2（袋）"
+      ],
+      "fullAnswerText": "把 18 个苹果按每袋不同个数分装，结果分别如下：① 每袋装 2 个，可以装 18 ÷ 2 = 9（袋）；② 每袋装 3 个，可以装 18 ÷ 3 = 6（袋）；③ 每袋装 6 个，可以装 18 ÷ 6 = 3（袋）；④ 每袋装 9 个，可以装 18 ÷ 9 = 2（袋）。可以发现：苹果总数不变时，每袋装得越多，需要的袋子越少。",
+      "id": "bsdb_2a_p059_02",
+      "sceneCode": "// 魔法分装矩阵棋盘：同一批 18 个苹果依次按每袋 2、3、6、9 个丝滑重组\nkit.box(4.65, 0.06, 2.75, {\n  color: '#f1faee', edgeColor: '#a8dadc', bottomAtZero: true, pos: [0, 0, 0.25]\n});\n\nconst modeBadge = kit.label('18 个苹果按每袋 2 个装袋', [0, 0.85, -1.08], {\n  bg: '#fff3b0', color: '#1d3557', border: '#e09f3e', scale: 0.96\n});\n\nconst tabX = [-1.71, -0.57, 0.57, 1.71];\nconst perBagList = [2, 3, 6, 9];\nconst bagCountList = [9, 6, 3, 2];\nconst summaryTabs = tabX.map((tx, idx) =>\n  kit.card('每袋' + perBagList[idx] + '个: ?袋', {\n    width: 1.06, depth: 0.42, height: 0.06, bg: '#ffffff', color: '#1d3557', border: '#457b9d',\n    pos: [tx, 0.03, -1.52]\n  })\n);\n\nconst layouts = [[], [], [], [], []];\nfor (let idx = 0; idx < 18; idx++) {\n  const c0 = idx % 6;\n  const r0 = Math.floor(idx / 6);\n  layouts[0].push([-1.25 + c0 * 0.50, 0.14, -0.35 + r0 * 0.45]);\n\n  const g2 = Math.floor(idx / 2);\n  const s2 = idx % 2;\n  layouts[1].push([-1.45 + (g2 % 3) * 1.45 + (s2 === 0 ? -0.18 : 0.18), 0.14, -0.58 + Math.floor(g2 / 3) * 0.82]);\n\n  const g3 = Math.floor(idx / 3);\n  const s3 = idx % 3;\n  layouts[2].push([-1.45 + (g3 % 3) * 1.45 + (s3 - 1) * 0.27, 0.14, -0.35 + Math.floor(g3 / 3) * 1.05]);\n\n  const g6 = Math.floor(idx / 6);\n  const s6 = idx % 6;\n  layouts[3].push([-1.45 + g6 * 1.45 + (s6 % 2 === 0 ? -0.22 : 0.22), 0.14, -0.22 + Math.floor(s6 / 2) * 0.44]);\n\n  const g9 = Math.floor(idx / 9);\n  const s9 = idx % 9;\n  layouts[4].push([-1.15 + g9 * 2.30 + ((s9 % 3) - 1) * 0.38, 0.14, -0.25 + Math.floor(s9 / 3) * 0.46]);\n}\n\nconst padGroups = [[], [], [], []];\nfor (let g = 0; g < 9; g++) {\n  padGroups[0].push(kit.box(0.86, 0.05, 0.56, {\n    color: '#ffd6a5', edgeColor: '#e76f51', opacity: 0, bottomAtZero: true,\n    pos: [-1.45 + (g % 3) * 1.45, 0.06, -0.58 + Math.floor(g / 3) * 0.82]\n  }));\n}\nfor (let g = 0; g < 6; g++) {\n  padGroups[1].push(kit.box(1.06, 0.05, 0.62, {\n    color: '#caffbf', edgeColor: '#52b788', opacity: 0, bottomAtZero: true,\n    pos: [-1.45 + (g % 3) * 1.45, 0.06, -0.35 + Math.floor(g / 3) * 1.05]\n  }));\n}\nfor (let g = 0; g < 3; g++) {\n  padGroups[2].push(kit.box(1.08, 0.05, 1.32, {\n    color: '#a0c4ff', edgeColor: '#4361ee', opacity: 0, bottomAtZero: true,\n    pos: [-1.45 + g * 1.45, 0.06, 0.22]\n  }));\n}\nfor (let g = 0; g < 2; g++) {\n  padGroups[3].push(kit.box(1.52, 0.05, 1.38, {\n    color: '#ffc6ff', edgeColor: '#b5179e', opacity: 0, bottomAtZero: true,\n    pos: [-1.15 + g * 2.30, 0.06, 0.21]\n  }));\n}\n\nconst magicApples = [];\nfor (let idx = 0; idx < 18; idx++) {\n  magicApples.push(kit.prop('apple', {\n    color: '#e63946', scale: 0.50, pos: layouts[0][idx]\n  }));\n}\n\nconst fadeLayer = (layerIdx, alpha) => {\n  for (const box of padGroups[layerIdx]) {\n    kit.setOpacity(box, alpha);\n  }\n};\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const tRaw = kit.clamp(stepProgress, 0, 1);\n    const active = Math.min(3, Math.max(0, stepIndex));\n    const fromL = layouts[active];\n    const toL = layouts[active + 1];\n\n    modeBadge.setText('每袋 ' + perBagList[active] + ' 个：18 ÷ ' + perBagList[active] + ' = ' + bagCountList[active] + '（袋）');\n\n    for (let idx = 0; idx < 18; idx++) {\n      const stagger = (idx % 6) * 0.035;\n      const e = kit.ease(kit.window(tRaw, 0.06 + stagger, 0.72 + stagger));\n      kit.lerpVec(magicApples[idx], fromL[idx], toL[idx], e);\n      magicApples[idx].position.y += Math.sin(e * Math.PI) * 0.28;\n    }\n\n    const fadeIn = kit.ease(kit.window(tRaw, 0.14, 0.56)) * 0.88;\n    const fadeOut = (1 - kit.ease(kit.window(tRaw, 0.02, 0.34))) * 0.88;\n    for (let layer = 0; layer < 4; layer++) {\n      if (layer === active) fadeLayer(layer, fadeIn);\n      else if (layer === active - 1) fadeLayer(layer, fadeOut);\n      else fadeLayer(layer, 0);\n    }\n\n    for (let c = 0; c < 4; c++) {\n      if (c < active || (c === active && tRaw > 0.72)) {\n        summaryTabs[c].setText('每袋' + perBagList[c] + '个: ' + bagCountList[c] + '袋');\n        summaryTabs[c].setHighlight(c === active);\n      } else {\n        summaryTabs[c].setText('每袋' + perBagList[c] + '个: ?袋');\n        summaryTabs[c].setHighlight(false);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "薄荷绿魔法分装矩阵棋盘：同一批18个苹果全程无缝连续重组，依次切换为9个双果橘色托盘、6个三果青绿托盘、3个六果天蓝大盒、2个九果粉紫巨箱，上方4张填一填卡片实时揭晓9/6/3/2袋并对比规律。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "每袋装 2 个：18 ÷ 2 = 9（袋）",
+          "narration": "棋盘上共有 18 个苹果。先按每袋装 2 个来分，18 个苹果丝滑排成 9 组双果小托盘，可以装 9 袋，填上“9 袋”。",
+          "title": "每袋装2个排成9袋"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "每袋装 3 个：18 ÷ 3 = 6（袋）",
+          "narration": "还是这 18 个苹果，改按每袋装 3 个重新分组，9 个小托盘收起，苹果平稳聚拢成 6 组三果托盘，可以装 6 袋。",
+          "title": "每袋装3个重组成6袋"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "每袋装 6 个：18 ÷ 6 = 3（袋）",
+          "narration": "继续变阵！每袋装 6 个苹果时，18 个苹果排成 3 个整齐的 2×3 大果盒，一共需要 3 袋。",
+          "title": "每袋装6个聚成3袋"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "每袋装 9 个：18 ÷ 9 = 2（袋）",
+          "narration": "最后按每袋装 9 个来分，18 个苹果刚好装进 2 个 3×3 的超大果箱，需要 2 袋！每袋装得越多，袋子就越少。",
+          "title": "每袋装9个汇成2袋"
+        }
+      ],
+      "summaryText": "18 个苹果按不同规格装袋：每袋 2 个装 9 袋；每袋 3 个装 6 袋；每袋 6 个装 3 袋；每袋 9 个装 2 袋。"
+    }
+  ]
+}

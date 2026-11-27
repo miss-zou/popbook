@@ -1,0 +1,199 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "540 中的 4 在十位 → 表示 4 个十（40）→ 连第 1 个计数器（十位 4 颗珠子）",
+        "4220 中的 4 在千位 → 表示 4 个千（4000）→ 连第 2 个计数器（千位 4 颗珠子）",
+        "1064 中的 4 在个位 → 表示 4 个一（4）→ 连第 3 个计数器（个位 4 颗珠子）",
+        "403 中的 4 在百位 → 表示 4 个百（400）→ 连第 4 个计数器（百位 4 颗珠子）"
+      ],
+      "fullAnswerText": "判断每个数中“4”表示的意义，要看“4”所在的数位：\n1. 540 中的“4”在十位上，表示 4 个十（40），连左起第 1 个十位有 4 颗珠子的计数器；\n2. 4220 中的“4”在千位上，表示 4 个千（4000），连左起第 2 个千位有 4 颗珠子的计数器；\n3. 1064 中的“4”在个位上，表示 4 个一（4），连左起第 3 个个位有 4 颗珠子的计数器；\n4. 403 中的“4”在百位上，表示 4 个百（400），连左起第 4 个百位有 4 颗珠子的计数器。",
+      "id": "bsdb_2b_p041_01",
+      "sceneCode": "const postalPalette = ['#f4a261', '#e76f51', '#2a9d8f', '#457b9d'];\nconst beadTints = ['#e63946', '#f4a261', '#2a9d8f', '#3a86ff'];\nconst rodSlots = [-0.30, -0.10, 0.10, 0.30];\nconst digitNames = ['千', '百', '十', '个'];\n\nconst numberCards = [];\nconst courierSprites = [];\nconst ribbons = [];\nconst counterBeads = [];\nconst counterBadges = [];\n\nconst topNumbers = [\n  { text: '403', x: -1.8, animal: 'chick', color: '#ffd166', targetCounter: 3 },\n  { text: '540', x: -0.6, animal: 'bunny', color: '#ffcad4', targetCounter: 0 },\n  { text: '4220', x: 0.6, animal: 'duck', color: '#a8dadc', targetCounter: 1 },\n  { text: '1064', x: 1.8, animal: 'sheep', color: '#cdeac0', targetCounter: 2 }\n];\n\nconst countersSpec = [\n  { x: -1.8, rodIdx: 2, hint: '十位4珠 = 40' },\n  { x: -0.6, rodIdx: 0, hint: '千位4珠 = 4000' },\n  { x: 0.6, rodIdx: 3, hint: '个位4珠 = 4' },\n  { x: 1.8, rodIdx: 1, hint: '百位4珠 = 400' }\n];\n\n// Build upper postal plaques and courier animals\nfor (let i = 0; i < topNumbers.length; i++) {\n  const item = topNumbers[i];\n  const card = kit.card(item.text, {\n    width: 0.92,\n    depth: 0.56,\n    height: 0.08,\n    bg: '#fff8ec',\n    color: '#2b2d42',\n    border: postalPalette[i],\n    pos: [item.x, 0.06, -1.20]\n  });\n  numberCards.push(card);\n\n  const courier = kit.prop(item.animal, {\n    color: item.color,\n    scale: 0.85,\n    pos: [item.x, 0, -0.78]\n  });\n  courierSprites.push(courier);\n\n  const ribbon = kit.segment3D([item.x, 0.18, -0.92], [item.x, 0.18, -0.84], {\n    radius: 0.025,\n    color: beadTints[i]\n  });\n  ribbons.push(ribbon);\n}\n\n// Build lower 4-rod counters\nfor (let c = 0; c < countersSpec.length; c++) {\n  const spec = countersSpec[c];\n  const station = new THREE.Group();\n  station.position.set(spec.x, 0, 0.96);\n  root.add(station);\n\n  kit.box(0.96, 0.09, 0.44, {\n    color: '#d4a373',\n    edgeColor: '#8d5b2d',\n    bottomAtZero: true,\n    pos: [0, 0, 0],\n    parent: station\n  });\n\n  for (let r = 0; r < 4; r++) {\n    kit.cylinder(0.018, 0.018, 0.58, {\n      color: '#faedcd',\n      edgeColor: '#bc8a5f',\n      bottomAtZero: true,\n      pos: [rodSlots[r], 0.09, 0],\n      parent: station\n    });\n    kit.label(digitNames[r], [spec.x + rodSlots[r], 0.06, 1.24], {\n      bg: '#fefae0',\n      color: '#5f432c',\n      border: '#d4a373',\n      scale: 0.42\n    });\n  }\n\n  const stack = [];\n  for (let b = 0; b < 4; b++) {\n    const bead = kit.sphere(0.056, {\n      color: beadTints[c],\n      edgeColor: '#ffffff',\n      pos: [rodSlots[spec.rodIdx], 0.64 + b * 0.10, 0],\n      parent: station\n    });\n    stack.push(bead);\n  }\n  counterBeads.push({ beads: stack });\n\n  const badge = kit.label(spec.hint, [spec.x, 0.88, 0.96], {\n    bg: '#ffffff',\n    color: '#264653',\n    border: beadTints[c],\n    scale: 0.62\n  });\n  badge.setVisible(false);\n  counterBadges.push(badge);\n}\n\n// 4 steps matching the 4 numbers: step 0 -> 540(idx 1), step 1 -> 4220(idx 2), step 2 -> 1064(idx 3), step 3 -> 403(idx 0)\nconst deliveryOrder = [1, 2, 3, 0];\n\nfunction segProgress(si, sp, targetStep, tStart, tEnd) {\n  if (si < targetStep) return 0;\n  if (si > targetStep) return 1;\n  return kit.ease(kit.window(sp, tStart, tEnd));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    // Gently drop counter beads into resting positions during early Step 0\n    for (let c = 0; c < countersSpec.length; c++) {\n      const group = counterBeads[c];\n      for (let b = 0; b < 4; b++) {\n        const dropT = segProgress(stepIndex, stepProgress, 0, 0.04 + b * 0.05, 0.34 + b * 0.05);\n        const targetY = 0.145 + b * 0.112;\n        const startY = 0.64 + b * 0.10;\n        group.beads[b].position.y = kit.lerp(startY, targetY, dropT);\n      }\n    }\n\n    // Steps 0..3: each courier walks smoothly to its matching counter pulling a ribbon\n    for (let k = 0; k < deliveryOrder.length; k++) {\n      const numIdx = deliveryOrder[k];\n      const item = topNumbers[numIdx];\n      const targetSpec = countersSpec[item.targetCounter];\n      const walkStart = k === 0 ? 0.14 : 0.06;\n      const walkEnd = 0.92;\n\n      const walkT = segProgress(stepIndex, stepProgress, k, walkStart, walkEnd);\n      const curX = kit.lerp(item.x, targetSpec.x, walkT);\n      const curZ = kit.lerp(-0.78, 0.56, walkT);\n      const hopY = Math.sin(walkT * Math.PI) * 0.26;\n\n      courierSprites[numIdx].position.set(curX, hopY, curZ);\n\n      const cardLift = segProgress(stepIndex, stepProgress, k, 0.04, 0.35);\n      numberCards[numIdx].position.y = kit.lerp(0.06, 0.18, cardLift);\n      numberCards[numIdx].setHighlight(stepIndex === k || stepIndex > k);\n\n      const anchorStart = [item.x, 0.18, -0.92];\n      const tipPos = [\n        kit.lerp(item.x, targetSpec.x, walkT),\n        0.18 + hopY * 0.45,\n        kit.lerp(-0.84, 0.68, walkT)\n      ];\n      ribbons[numIdx].setEndpoints(anchorStart, tipPos);\n\n      counterBadges[item.targetCounter].setVisible(walkT > 0.80 || stepIndex > k);\n    }\n  }\n};",
+      "sceneDesignNote": "设计“数位邮局与计数器驿站”：上方4块数字牌（403、540、4220、1064）分别由小鸡、小兔、小鸭、小羊护送，下方4台4柱计数器分别在十位、千位、个位、百位穿有4颗彩珠。第0步珠子顺杆滑落归位同时小兔连线540，第1~3步小鸭、小羊、小鸡依次沿柔和弧线慢速走向对应计数器并拉出彩色连线丝带。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "540 的 4 在十位 → 4 个十（40）",
+          "narration": "先看下方第一个计数器，十位上有 4 颗珠子，表示 4 个十。540 中的 4 正好在十位，小兔子拉着红丝带慢步走向第一个计数器并连线。",
+          "title": "连线 540 到十位计数器"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "4220 的 4 在千位 → 4 个千（4000）",
+          "narration": "再看 4220 中的 4 在千位上，表示 4 个千。小鸭子拉着蓝色丝带，走向第二个千位有 4 颗珠子的计数器并连线。",
+          "title": "连线 4220 到千位计数器"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1064 的 4 在个位 → 4 个一（4）",
+          "narration": "接着看 1064 中的 4 在个位上，表示 4 个一。小绵羊拉着绿色丝带，稳步走向第三个个位有 4 颗珠子的计数器并连线。",
+          "title": "连线 1064 到个位计数器"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "403 的 4 在百位 → 4 个百（400）",
+          "narration": "最后看 403 中的 4 在百位上，表示 4 个百。小鸡拉着金色丝带滑向第四个百位有 4 颗珠子的计数器，四组连线全部完成！",
+          "title": "连线 403 到百位计数器"
+        }
+      ],
+      "summaryText": "540 连第 1 个计数器（十位 4 颗珠子，表示 4 个十）；4220 连第 2 个计数器（千位 4 颗珠子，表示 4 个千）；1064 连第 3 个计数器（个位 4 颗珠子，表示 4 个一）；403 连第 4 个计数器（百位 4 颗珠子，表示 4 个百）。"
+    },
+    {
+      "equationLines": [
+        "1. 一千一百 写作：1100（千位拨 1 颗下珠，百位拨 1 颗下珠）",
+        "2. 二千五百 写作：2500（千位拨 2 颗下珠，百位拨 1 颗上珠）",
+        "3. 九百八十 写作：980（百位拨 1 颗上珠与 4 颗下珠，十位拨 1 颗上珠与 3 颗下珠）",
+        "4. 一千九百 写作：1900（千位拨 1 颗下珠，百位拨 1 颗上珠与 4 颗下珠）"
+      ],
+      "fullAnswerText": "根据读数写数并在算盘上拨珠（上珠 1 颗表示 5，下珠 1 颗表示 1）：\n1. 唐朝火药武器距今约一千一百年，写作：1100。算盘拨珠：千位拨 1 颗下珠靠梁，百位拨 1 颗下珠靠梁，十位和个位不拨。\n2. 战国“指南针”司南距今约二千五百年，写作：2500。算盘拨珠：千位拨 2 颗下珠靠梁，百位拨 1 颗上珠靠梁（表示 5），十位和个位不拨。\n3. 北宋活字印刷距今约九百八十年，写作：980。算盘拨珠：千位不拨，百位拨 1 颗上珠和 4 颗下珠靠梁（5＋4＝9），十位拨 1 颗上珠和 3 颗下珠靠梁（5＋3＝8），个位不拨。\n4. 东汉蔡伦改进造纸术距今约一千九百年，写作：1900。算盘拨珠：千位拨 1 颗下珠靠梁，百位拨 1 颗上珠和 4 颗下珠靠梁（5＋4＝9），十位和个位不拨。",
+      "id": "bsdb_2b_p041_02",
+      "sceneCode": "const exhibitX = [-1.8, -0.6, 0.6, 1.8];\nconst rodOffsets = [-0.27, -0.09, 0.09, 0.27];\nconst placeTags = ['千', '百', '十', '个'];\n\nconst stories = [\n  { era: '唐朝火药', words: '一千一百', num: '1100', digits: [1, 1, 0, 0], accent: '#e63946' },\n  { era: '战国司南', words: '二千五百', num: '2500', digits: [2, 5, 0, 0], accent: '#f4a261' },\n  { era: '北宋印刷', words: '九百八十', num: '980', digits: [0, 9, 8, 0], accent: '#2a9d8f' },\n  { era: '东汉造纸', words: '一千九百', num: '1900', digits: [1, 9, 0, 0], accent: '#457b9d' }\n];\n\nconst scrollCards = [];\nconst abacusRigs = [];\n\n// 1. Gunpowder firework rocket\nconst rocketGrp = new THREE.Group();\nrocketGrp.position.set(exhibitX[0], 0, -1.25);\nroot.add(rocketGrp);\nkit.box(0.46, 0.08, 0.46, { color: '#8d5b2d', bottomAtZero: true, parent: rocketGrp });\nkit.cylinder(0.11, 0.11, 0.36, { color: '#e63946', edgeColor: '#ffb703', bottomAtZero: true, pos: [0, 0.08, 0], parent: rocketGrp });\nkit.cone(0.15, 0.20, { color: '#ffb703', bottomAtZero: true, pos: [0, 0.44, 0], parent: rocketGrp });\n\n// 2. Bronze SiNan compass dish + spoon\nconst sinanGrp = new THREE.Group();\nsinanGrp.position.set(exhibitX[1], 0, -1.25);\nroot.add(sinanGrp);\nkit.box(0.52, 0.08, 0.52, { color: '#b08968', edgeColor: '#582f0e', bottomAtZero: true, parent: sinanGrp });\nkit.cylinder(0.20, 0.22, 0.05, { color: '#e9c46a', bottomAtZero: true, pos: [0, 0.08, 0], parent: sinanGrp });\nkit.sphere(0.075, { color: '#495057', pos: [0, 0.17, 0.04], parent: sinanGrp });\nkit.rod(0.22, { radius: 0.02, color: '#343a40', anchor: 'start', pos: [0, 0.17, 0.04], rotation: [-Math.PI / 2, 0, 0], parent: sinanGrp });\n\n// 3. Movable type block grid\nconst typeGrp = new THREE.Group();\ntypeGrp.position.set(exhibitX[2], 0, -1.25);\nroot.add(typeGrp);\nkit.box(0.54, 0.07, 0.54, { color: '#6b705c', bottomAtZero: true, parent: typeGrp });\nfor (let gx = -1; gx <= 1; gx++) {\n  for (let gz = -1; gz <= 1; gz++) {\n    const h = 0.14 + ((gx + gz + 4) % 3) * 0.05;\n    kit.box(0.12, h, 0.12, { color: '#cb997e', edgeColor: '#582f0e', bottomAtZero: true, pos: [gx * 0.15, 0.07, gz * 0.15], parent: typeGrp });\n  }\n}\n\n// 4. Bamboo paper vat + scroll\nconst paperGrp = new THREE.Group();\npaperGrp.position.set(exhibitX[3], 0, -1.25);\nroot.add(paperGrp);\nkit.box(0.54, 0.14, 0.44, { color: '#a98467', edgeColor: '#582f0e', bottomAtZero: true, parent: paperGrp });\nkit.box(0.44, 0.02, 0.34, { color: '#f8f9fa', bottomAtZero: true, pos: [0, 0.15, 0], parent: paperGrp });\nkit.cylinder(0.06, 0.06, 0.40, { color: '#fefae0', edgeColor: '#d4a373', pos: [0, 0.23, 0.08], rotation: [0, 0, Math.PI / 2], parent: paperGrp });\n\n// Build plaques and 4-rod Chinese abacuses (upper bead = 5, lower beads = 1 each)\nfor (let i = 0; i < stories.length; i++) {\n  const st = stories[i];\n  const card = kit.card(st.era + '\\n' + st.words, {\n    width: 0.96,\n    depth: 0.54,\n    height: 0.07,\n    bg: '#fffaf0',\n    color: '#2b2d42',\n    border: st.accent,\n    pos: [exhibitX[i], 0.05, -0.58]\n  });\n  scrollCards.push(card);\n\n  const frame = new THREE.Group();\n  frame.position.set(exhibitX[i], 0.24, 0.58);\n  frame.rotation.x = -0.34;\n  root.add(frame);\n\n  kit.box(0.92, 0.06, 0.06, { color: '#6f4518', pos: [0, 0, -0.44], parent: frame });\n  kit.box(0.92, 0.06, 0.06, { color: '#6f4518', pos: [0, 0, 0.58], parent: frame });\n  kit.box(0.06, 0.06, 1.08, { color: '#6f4518', pos: [-0.43, 0, 0.07], parent: frame });\n  kit.box(0.06, 0.06, 1.08, { color: '#6f4518', pos: [0.43, 0, 0.07], parent: frame });\n  kit.box(0.84, 0.065, 0.045, { color: '#bc6c25', edgeColor: '#3d250d', pos: [0, 0.01, -0.07], parent: frame });\n  kit.box(0.84, 0.02, 1.02, { color: '#faedcd', pos: [0, -0.02, 0.07], parent: frame });\n\n  const rodsData = [];\n  for (let r = 0; r < 4; r++) {\n    kit.cylinder(0.012, 0.012, 1.00, {\n      color: '#d4a373',\n      pos: [rodOffsets[r], 0.01, 0.07],\n      rotation: [Math.PI / 2, 0, 0],\n      parent: frame\n    });\n    kit.label(placeTags[r], [exhibitX[i] + rodOffsets[r], 0.05, 1.24], {\n      bg: '#fff8ec',\n      color: '#582f0e',\n      border: '#d4a373',\n      scale: 0.38\n    });\n\n    const upperBead = kit.sphere(0.044, {\n      color: '#e76f51',\n      edgeColor: '#ffffff',\n      pos: [rodOffsets[r], 0.02, -0.31],\n      parent: frame\n    });\n\n    const lowerBeads = [];\n    const restZ = [0.21, 0.30, 0.39, 0.48];\n    for (let b = 0; b < 4; b++) {\n      const lb = kit.sphere(0.040, {\n        color: st.accent,\n        edgeColor: '#ffffff',\n        pos: [rodOffsets[r], 0.02, restZ[b]],\n        parent: frame\n      });\n      lowerBeads.push({ mesh: lb, rest: restZ[b], active: restZ[b] - 0.19 });\n    }\n    rodsData.push({ upperBead, lowerBeads });\n  }\n  abacusRigs.push(rodsData);\n}\n\nconst frogGuide = kit.prop('frog', {\n  color: '#52b788',\n  scale: 0.78,\n  pos: [-2.35, 0, 1.18]\n});\n\nfunction dialProgress(si, sp, stepIdx, a, b) {\n  if (si < stepIdx) return 0;\n  if (si > stepIdx) return 1;\n  return kit.ease(kit.window(sp, a, b));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = dialProgress(stepIndex, stepProgress, 0, 0.04, 0.42);\n    const p1 = dialProgress(stepIndex, stepProgress, 1, 0.04, 0.48);\n    const p2 = dialProgress(stepIndex, stepProgress, 2, 0.04, 0.48);\n    const p3 = dialProgress(stepIndex, stepProgress, 3, 0.04, 0.48);\n\n    const fx = -2.35 + 0.55 * p0 + 1.2 * p1 + 1.2 * p2 + 1.2 * p3;\n    const hop = (Math.sin(p0 * Math.PI) + Math.sin(p1 * Math.PI) + Math.sin(p2 * Math.PI) + Math.sin(p3 * Math.PI)) * 0.26;\n    frogGuide.position.set(fx, hop, 1.18);\n\n    for (let s = 0; s < stories.length; s++) {\n      const st = stories[s];\n      const rig = abacusRigs[s];\n      const activeT = dialProgress(stepIndex, stepProgress, s, 0.20, 0.92);\n\n      scrollCards[s].setHighlight(stepIndex === s || stepIndex > s);\n      if (activeT > 0.45 || stepIndex > s) {\n        scrollCards[s].setText(st.era + '\\n' + st.words + ' → ' + st.num);\n      } else {\n        scrollCards[s].setText(st.era + '\\n' + st.words);\n      }\n\n      for (let r = 0; r < 4; r++) {\n        const dVal = st.digits[r];\n        const useUpper = dVal >= 5 ? 1 : 0;\n        const lowerCount = dVal % 5;\n\n        const rodT = kit.ease(kit.clamp((activeT - r * 0.06) / 0.78, 0, 1));\n        rig[r].upperBead.position.z = kit.lerp(-0.31, useUpper ? -0.14 : -0.31, rodT);\n\n        for (let b = 0; b < 4; b++) {\n          const item = rig[r].lowerBeads[b];\n          const destZ = b < lowerCount ? item.active : item.rest;\n          item.mesh.position.z = kit.lerp(item.rest, destZ, rodT);\n        }\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "设计“四大发明历史展台与四联算盘”：4座木台分别摆出火药火箭、司南铜盘、活字印章与造纸竹槽，前面是中文描述牌与4台传统上一下四珠算盘（上珠每颗代表5，下珠每颗代表1）。第0~3步小青蛙依次从左向右轻跳导览，数字牌翻出阿拉伯数字，对应算盘上的上珠与下珠丝滑向横梁靠拢拨数。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "一千一百 = 1100（千位1下珠，百位1下珠）",
+          "narration": "唐朝火药武器距今约一千一百年，写作 1100。小青蛙跳到第一座算盘前，千位拨 1 颗下珠，百位拨 1 颗下珠靠梁。",
+          "title": "拨出唐朝火药的 1100"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "二千五百 = 2500（千位2下珠，百位1上珠）",
+          "narration": "战国司南距今约二千五百年，写作 2500。小青蛙跳到第二座算盘前，千位拨 2 颗下珠，百位拨 1 颗上珠代表 5。",
+          "title": "拨出战国司南的 2500"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "九百八十 = 980（百位1上珠4下珠，十位1上珠3下珠）",
+          "narration": "北宋活字印刷距今约九百八十年，写作 980。百位拨 1 颗上珠和 4 颗下珠表示 9，十位拨 1 颗上珠和 3 颗下珠表示 8。",
+          "title": "拨出活字印刷的 980"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "一千九百 = 1900（千位1下珠，百位1上珠4下珠）",
+          "narration": "东汉蔡伦改进造纸术距今约一千九百年，写作 1900。千位拨 1 颗下珠，百位拨 1 颗上珠和 4 颗下珠表示 9，四组拨珠全部完成！",
+          "title": "拨出东汉造纸术的 1900"
+        }
+      ],
+      "summaryText": "1. 一千一百写作 1100（千位 1 颗下珠，百位 1 颗下珠）；2. 二千五百写作 2500（千位 2 颗下珠，百位 1 颗上珠）；3. 九百八十写作 980（百位 1 颗上珠和 4 颗下珠，十位 1 颗上珠和 3 颗下珠）；4. 一千九百写作 1900（千位 1 颗下珠，百位 1 颗上珠和 4 颗下珠）。"
+    },
+    {
+      "equationLines": [
+        "1 个大正方体 = 1000（1 个千）",
+        "3 个正方形板 = 300（3 个百）",
+        "2 个长条 = 20（2 个十），4 个小正方体 = 4（4 个一）",
+        "1324 = 1000 + 300 + 20 + 4"
+      ],
+      "fullAnswerText": "分别数出各类小正方体方块的数量并按数位相加：\n- 1 个由 1000 个小正方体组成的大正方体，表示 1 个千，即 1000；\n- 3 个由 100 个小正方体组成的正方形板，表示 3 个百，即 300；\n- 2 个由 10 个小正方体组成的长条，表示 2 个十，即 20；\n- 4 个单独的小正方体，表示 4 个一，即 4。\n合起来共有 1324 个小正方体，等式为：1324 = 1000 + 300 + 20 + 4。",
+      "id": "bsdb_2b_p041_03",
+      "sceneCode": "const trayCoords = [-1.65, -0.55, 0.55, 1.65];\nconst trayNames = ['千位盘\\n(1个千)', '百位盘\\n(3个百)', '十位盘\\n(2个十)', '个位盘\\n(4个一)'];\n\nfor (let i = 0; i < 4; i++) {\n  kit.box(0.92, 0.07, 0.88, {\n    color: '#fefae0',\n    edgeColor: '#d4a373',\n    bottomAtZero: true,\n    pos: [trayCoords[i], 0, 0.48]\n  });\n  kit.label(trayNames[i], [trayCoords[i], 0.08, 1.02], {\n    bg: '#ffffff',\n    color: '#3d405b',\n    border: '#d4a373',\n    scale: 0.52\n  });\n}\n\n// 1000-cube composite\nconst thousandStart = [-1.65, 0, -1.02];\nconst thousandEnd = [-1.65, 0.07, 0.48];\nconst thousandBlock = new THREE.Group();\nthousandBlock.position.set(thousandStart[0], thousandStart[1], thousandStart[2]);\nroot.add(thousandBlock);\nkit.box(0.74, 0.74, 0.74, {\n  color: '#f4a261',\n  edgeColor: '#9c6644',\n  bottomAtZero: true,\n  parent: thousandBlock\n});\nfor (let g = -2; g <= 2; g++) {\n  kit.box(0.746, 0.012, 0.746, { color: '#e76f51', pos: [0, 0.37 + g * 0.14, 0], parent: thousandBlock });\n  kit.box(0.012, 0.746, 0.746, { color: '#e76f51', pos: [g * 0.14, 0.37, 0], parent: thousandBlock });\n}\n\n// 3 hundred-plates\nconst hundredPlates = [];\nconst hundredStarts = [\n  [-0.55, 0.00, -1.02],\n  [-0.55, 0.11, -1.02],\n  [-0.55, 0.22, -1.02]\n];\nconst hundredEnds = [\n  [-0.55, 0.07, 0.48],\n  [-0.55, 0.18, 0.48],\n  [-0.55, 0.29, 0.48]\n];\nfor (let p = 0; p < 3; p++) {\n  hundredPlates.push(kit.box(0.66, 0.08, 0.66, {\n    color: '#4ea8de',\n    edgeColor: '#1d3557',\n    bottomAtZero: true,\n    pos: hundredStarts[p]\n  }));\n}\n\n// 2 ten-rods\nconst tenRods = [];\nconst tenStarts = [\n  [0.43, 0, -1.02],\n  [0.67, 0, -1.02]\n];\nconst tenEnds = [\n  [0.43, 0.07, 0.48],\n  [0.67, 0.07, 0.48]\n];\nfor (let r = 0; r < 2; r++) {\n  tenRods.push(kit.box(0.11, 0.11, 0.66, {\n    color: '#52b788',\n    edgeColor: '#1b4332',\n    bottomAtZero: true,\n    pos: tenStarts[r]\n  }));\n}\n\n// 4 single unit cubes\nconst unitCubes = [];\nconst unitStarts = [\n  [1.38, 0, -1.02],\n  [1.56, 0, -1.02],\n  [1.74, 0, -1.02],\n  [1.92, 0, -1.02]\n];\nconst unitEnds = [\n  [1.38, 0.07, 0.48],\n  [1.56, 0.07, 0.48],\n  [1.74, 0.07, 0.48],\n  [1.92, 0.07, 0.48]\n];\nfor (let u = 0; u < 4; u++) {\n  unitCubes.push(kit.box(0.11, 0.11, 0.11, {\n    color: '#ff758f',\n    edgeColor: '#800f2f',\n    bottomAtZero: true,\n    pos: unitStarts[u]\n  }));\n}\n\n// Front equation slots: [total] = [1000] + [300] + [20] + [4]\nconst slotTotal = kit.card('?', { width: 0.68, depth: 0.36, height: 0.06, bg: '#fff3b0', color: '#3d405b', border: '#e09f3e', pos: [-1.72, 0.04, 1.50] });\nkit.label('=', [-1.22, 0.10, 1.50], { bg: '#ffffff', color: '#3d405b', scale: 0.65 });\nconst slot1000 = kit.card('?', { width: 0.64, depth: 0.36, height: 0.06, bg: '#ffffff', color: '#e76f51', border: '#f4a261', pos: [-0.72, 0.04, 1.50] });\nkit.label('+', [-0.26, 0.10, 1.50], { bg: '#ffffff', color: '#3d405b', scale: 0.65 });\nconst slot300 = kit.card('?', { width: 0.56, depth: 0.36, height: 0.06, bg: '#ffffff', color: '#1d3557', border: '#4ea8de', pos: [0.18, 0.04, 1.50] });\nkit.label('+', [0.58, 0.10, 1.50], { bg: '#ffffff', color: '#3d405b', scale: 0.65 });\nconst slot20 = kit.card('?', { width: 0.48, depth: 0.36, height: 0.06, bg: '#ffffff', color: '#1b4332', border: '#52b788', pos: [0.96, 0.04, 1.50] });\nkit.label('+', [1.34, 0.10, 1.50], { bg: '#ffffff', color: '#3d405b', scale: 0.65 });\nconst slot4 = kit.card('?', { width: 0.44, depth: 0.36, height: 0.06, bg: '#ffffff', color: '#800f2f', border: '#ff758f', pos: [1.70, 0.04, 1.50] });\n\nconst sumLines = [];\nfor (let i = 0; i < 4; i++) {\n  sumLines.push(kit.segment3D([trayCoords[i], 0.12, 0.92], [trayCoords[i], 0.12, 0.96], { radius: 0.018, color: '#ffb703' }));\n}\n\nfunction stepMotion(si, sp, targetStep, s, e) {\n  if (si < targetStep) return 0;\n  if (si > targetStep) return 1;\n  return kit.ease(kit.window(sp, s, e));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    // Step 0: move 1000-cube\n    const m0 = stepMotion(stepIndex, stepProgress, 0, 0.08, 0.88);\n    kit.lerpVec(thousandBlock, thousandStart, thousandEnd, m0);\n    thousandBlock.position.y += Math.sin(m0 * Math.PI) * 0.24;\n    slot1000.setText(m0 > 0.72 || stepIndex > 0 ? '1000' : '?');\n    slot1000.setHighlight(stepIndex === 0);\n\n    // Step 1: move 3 hundred-plates staggered\n    for (let p = 0; p < 3; p++) {\n      const mp = stepMotion(stepIndex, stepProgress, 1, 0.06 + p * 0.14, 0.58 + p * 0.14);\n      kit.lerpVec(hundredPlates[p], hundredStarts[p], hundredEnds[p], mp);\n      hundredPlates[p].position.y += Math.sin(mp * Math.PI) * 0.22;\n    }\n    const m1End = stepMotion(stepIndex, stepProgress, 1, 0.75, 0.90);\n    slot300.setText(m1End > 0.3 || stepIndex > 1 ? '300' : '?');\n    slot300.setHighlight(stepIndex === 1);\n\n    // Step 2: move 2 ten-rods staggered\n    for (let r = 0; r < 2; r++) {\n      const mr = stepMotion(stepIndex, stepProgress, 2, 0.08 + r * 0.18, 0.68 + r * 0.18);\n      kit.lerpVec(tenRods[r], tenStarts[r], tenEnds[r], mr);\n      tenRods[r].position.y += Math.sin(mr * Math.PI) * 0.20;\n    }\n    const m2End = stepMotion(stepIndex, stepProgress, 2, 0.75, 0.90);\n    slot20.setText(m2End > 0.3 || stepIndex > 2 ? '20' : '?');\n    slot20.setHighlight(stepIndex === 2);\n\n    // Step 3: move 4 unit cubes in first half, then combine rays into 1324 in second half\n    for (let u = 0; u < 4; u++) {\n      const mu = stepMotion(stepIndex, stepProgress, 3, 0.04 + u * 0.09, 0.40 + u * 0.09);\n      kit.lerpVec(unitCubes[u], unitStarts[u], unitEnds[u], mu);\n      unitCubes[u].position.y += Math.sin(mu * Math.PI) * 0.18;\n    }\n    const m3Units = stepMotion(stepIndex, stepProgress, 3, 0.50, 0.64);\n    slot4.setText(m3Units > 0.3 ? '4' : '?');\n    slot4.setHighlight(stepIndex === 3 && stepProgress < 0.65);\n\n    const mCombine = stepMotion(stepIndex, stepProgress, 3, 0.56, 0.94);\n    for (let i = 0; i < 4; i++) {\n      const sx = trayCoords[i];\n      const ex = kit.lerp(sx, -1.72, mCombine);\n      const ez = kit.lerp(0.96, 1.32, mCombine);\n      sumLines[i].setEndpoints([sx, 0.12, 0.92], [ex, 0.12, ez]);\n    }\n    slotTotal.setText(mCombine > 0.65 ? '1324' : '?');\n    slotTotal.setHighlight(stepIndex === 3 && mCombine > 0.3);\n  }\n};",
+      "sceneDesignNote": "设计“积木拼搭工厂与数位托盘”：后排展示1个1000大正方体、3个100正方形板、2个10长条与4个小正方体，前排摆设千位、百位、十位、个位四个木托盘和等式牌。第0~2步千、百、十位方块依次呈柔和抛物线慢速飞入托盘；第3步4个小正方体飞入个位盘后，金色光束从四个托盘缓缓汇聚到总和牌，亮出完整等式 1324 = 1000 + 300 + 20 + 4。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1 个大正方体 = 1000",
+          "narration": "先数最左边的大正方体，它由 1000 个小正方体组成，表示 1 个千。大正方体缓缓滑进千位盘，等式填入 1000。",
+          "title": "移入千位大正方体 1000"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3 个正方形板 = 300",
+          "narration": "接着数 3 块正方形板，每块有 100 个小正方体，合起来是 3 个百。三块板错峰滑入百位盘，等式填入 300。",
+          "title": "移入百位正方形板 300"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 个长条 = 20",
+          "narration": "再数 2 根长条，每根有 10 个小正方体，合起来是 2 个十。两根长条滑入十位盘，等式填入 20。",
+          "title": "移入十位长条 20"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1324 = 1000 + 300 + 20 + 4",
+          "narration": "最后 4 个单独的小正方体跳进个位盘表示 4；金色光束把 1000、300、20 和 4 汇合起来，一共 1324 个小正方体！",
+          "title": "移入个位 4 并合并得 1324"
+        }
+      ],
+      "summaryText": "一共有 1324 个小正方体，等式填写为：1324 = 1000 + 300 + 20 + 4。"
+    },
+    {
+      "equationLines": [
+        "先比位数：957 是三位数，1057、1533、2155 都是四位数",
+        "三位数小于四位数：957 ＜ 1057 ＜ 1533 ＜ 2155",
+        "结论：大帽山最矮（海拔约 957 米）"
+      ],
+      "fullAnswerText": "比较四座山的海拔高度（1057 米、1533 米、957 米、2155 米）：\n1. 先比较数位个数：957 是三位数，而 1057、1533、2155 都是四位数。\n2. 根据“位数少的数比位数多的数小”，可得 957 小于所有的四位数（957 ＜ 1057 ＜ 1533 ＜ 2155）。\n所以，大帽山最矮，海拔约 957 米。",
+      "id": "bsdb_2b_p042_01",
+      "sceneCode": "const mountainRoster = [\n  { name: '雁荡山', alt: 1057, h: 1.06, x: -1.68, col: '#52b788', digits: '4位数' },\n  { name: '泰山', alt: 1533, h: 1.53, x: -0.56, col: '#40916c', digits: '4位数' },\n  { name: '大帽山', alt: 957, h: 0.96, x: 0.56, col: '#74c69d', digits: '3位数' },\n  { name: '华山', alt: 2155, h: 2.16, x: 1.68, col: '#457b9d', digits: '4位数' }\n];\n\nconst digitBoards = [];\nconst peakMarkers = [];\nconst trees = [];\n\nkit.box(4.8, 0.04, 2.2, { color: '#d8f3dc', bottomAtZero: true, pos: [0, 0, -0.1] });\n\nfor (let i = 0; i < mountainRoster.length; i++) {\n  const m = mountainRoster[i];\n  kit.cone(0.50, m.h, {\n    color: m.col,\n    edgeColor: '#1b4332',\n    bottomAtZero: true,\n    pos: [m.x, 0.04, -0.35]\n  });\n\n  if (m.alt > 2000) {\n    kit.cone(0.18, 0.45, {\n      color: '#f8f9fa',\n      bottomAtZero: true,\n      pos: [m.x, 0.04 + m.h - 0.45, -0.35]\n    });\n  }\n\n  trees.push(kit.prop('tree', {\n    color: '#2d6a4f',\n    scale: 0.58,\n    pos: [m.x - 0.34, 0.04, 0.06]\n  }));\n\n  peakMarkers.push(kit.label(m.name + '\\n' + m.alt + '米', [m.x, 0.25, -0.35], {\n    bg: '#ffffff',\n    color: '#1b4332',\n    border: m.col,\n    scale: 0.58\n  }));\n\n  digitBoards.push(kit.card(m.digits, {\n    width: 0.78,\n    depth: 0.42,\n    height: 0.06,\n    bg: '#fffef2',\n    color: '#264653',\n    border: '#95d5b2',\n    pos: [m.x, -0.18, 0.62]\n  }));\n}\n\nkit.cylinder(0.035, 0.035, 2.45, { color: '#6c757d', bottomAtZero: true, pos: [-2.28, 0.04, -0.35] });\nkit.cylinder(0.035, 0.035, 2.45, { color: '#6c757d', bottomAtZero: true, pos: [2.28, 0.04, -0.35] });\n\nconst levelBeam = kit.segment3D([-2.28, 2.38, -0.35], [2.28, 2.38, -0.35], {\n  radius: 0.025,\n  color: '#ff9f1c'\n});\nconst levelTag = kit.label('水平对比标尺', [0, 2.52, -0.35], {\n  bg: '#fff3b0',\n  color: '#7f4f24',\n  border: '#ff9f1c',\n  scale: 0.55\n});\n\nconst winnerRing = kit.ring(0.52, 0.68, 0.06, {\n  color: '#ffbe0b',\n  edgeColor: '#fb8500',\n  plane: 'xz',\n  pos: [0.56, 0.05, -0.35]\n});\n\nconst bunnyScout = kit.prop('bunny', {\n  color: '#ffd6e0',\n  scale: 0.85,\n  pos: [-2.15, 0.04, 1.15]\n});\n\nconst resultPlaque = kit.card('比一比谁最矮？', {\n  width: 2.30,\n  depth: 0.48,\n  height: 0.06,\n  bg: '#ffffff',\n  color: '#1b4332',\n  border: '#52b788',\n  pos: [-0.35, 0.04, 1.42]\n});\n\nfunction calcWindow(si, sp, target, s, e) {\n  if (si < target) return 0;\n  if (si > target) return 1;\n  return kit.ease(kit.window(sp, s, e));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    for (let i = 0; i < mountainRoster.length; i++) {\n      const m = mountainRoster[i];\n      const t0 = calcWindow(stepIndex, stepProgress, 0, 0.06 + i * 0.08, 0.66 + i * 0.08);\n      const yPos = kit.lerp(0.25, m.h + 0.34, t0);\n      peakMarkers[i].position.set(m.x, yPos, -0.35);\n    }\n\n    for (let i = 0; i < mountainRoster.length; i++) {\n      const t1 = calcWindow(stepIndex, stepProgress, 1, 0.05 + i * 0.08, 0.60 + i * 0.08);\n      digitBoards[i].position.y = kit.lerp(-0.18, 0.08, t1);\n      digitBoards[i].setHighlight(i === 2 && (t1 > 0.7 || stepIndex > 1));\n    }\n\n    const t2 = calcWindow(stepIndex, stepProgress, 2, 0.06, 0.92);\n    const beamY = kit.lerp(2.38, 1.00, t2);\n    levelBeam.setEndpoints([-2.28, beamY, -0.35], [2.28, beamY, -0.35]);\n    levelTag.position.set(0, beamY + 0.16, -0.35);\n\n    const t3 = calcWindow(stepIndex, stepProgress, 3, 0.06, 0.86);\n    const bx = kit.lerp(-2.15, 0.56, t3);\n    const bz = kit.lerp(1.15, 0.96, t3);\n    const by = 0.04 + Math.sin(t3 * Math.PI) * 0.32;\n    bunnyScout.position.set(bx, by, bz);\n\n    winnerRing.position.y = kit.lerp(0.05, 0.24, t3);\n    if (t3 > 0.65) {\n      resultPlaque.setText('最矮的山：大帽山（957米）');\n      resultPlaque.setHighlight(true);\n    } else {\n      resultPlaque.setText('比一比谁最矮？');\n      resultPlaque.setHighlight(false);\n    }\n  }\n};",
+      "sceneDesignNote": "设计“山谷水准测高站”：用4座比例精确的圆锥山峰展示雁荡山(1057m)、泰山(1533m)、大帽山(957m)、华山(2155m)。第0步山名海拔牌缓缓升至各峰顶；第1步前方“位数牌”逐个升起并亮出大帽山唯一的“3位数”；第2步两根测高塔之间的水平对比标尺从2.38高空匀速徐徐降落至957米峰顶；第3步小兔子跳向大帽山，金色圆环升起加冕最矮山峰。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "雁荡山 1057米、泰山 1533米、大帽山 957米、华山 2155米",
+          "narration": "四座山按海拔比例排开，各山的海拔牌缓缓升到山顶，一眼就能看出每座山大约有多高。",
+          "title": "升起四座山的海拔标牌"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "957 是三位数，其余三个都是四位数",
+          "narration": "比大小先看位数：位数牌升起后，只有大帽山的 957 是三位数，另外三座山都是四位数。三位数一定比四位数小！",
+          "title": "比较数字位数找出三位数"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "957 ＜ 1057 ＜ 1533 ＜ 2155",
+          "narration": "水平对比标尺从高空缓缓下降，先后扫过华山、泰山和雁荡山，最后稳稳停在大帽山顶，大帽山比其他三座山都低。",
+          "title": "水平标尺自上而下对比高度"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "最矮的山：大帽山（957 米）",
+          "narration": "小兔子蹦跳着来到大帽山前，金色光环缓缓升起，确定最矮的山是大帽山，海拔约 957 米。",
+          "title": "确定大帽山为最矮的山"
+        }
+      ],
+      "summaryText": "大帽山最矮（海拔约 957 米，因为 957 是三位数，小于另外三座山的四位数海拔）。"
+    },
+    {
+      "equationLines": [
+        "先比位数：957 是三位数，先排除（957 ＜ 四位数）",
+        "再比四位数 1057、1533、2155 的千位：2 ＞ 1",
+        "2155 ＞ 1533 ＞ 1057 ＞ 957",
+        "结论：华山最高（海拔约 2155 米）"
+      ],
+      "fullAnswerText": "比较四座山的海拔高度（1057 米、1533 米、957 米、2155 米）：\n1. 先比较位数：957 是三位数，1057、1533、2155 都是四位数，所以 957 最小，先排除大帽山。\n2. 再比较三个四位数 1057、1533、2155：从最高位千位开始比，1057 和 1533 的千位都是 1（表示 1 个千），而 2155 的千位是 2（表示 2 个千）。\n3. 因为 2 个千大于 1 个千，所以 2155 ＞ 1533 ＞ 1057 ＞ 957。\n因此，华山最高，海拔约 2155 米。",
+      "id": "bsdb_2b_p042_02",
+      "sceneCode": "const peaks = [\n  { label: '雁荡山', meters: 1057, x: -1.72, tiers: [0.55, 0.51], tone: '#6c9a8b', thou: '千位: 1' },\n  { label: '泰山', meters: 1533, x: -0.58, tiers: [0.55, 0.50, 0.48], tone: '#e09f3e', thou: '千位: 1' },\n  { label: '大帽山', meters: 957, x: 0.58, tiers: [0.50, 0.46], tone: '#90be6d', thou: '3位数' },\n  { label: '华山', meters: 2155, x: 1.72, tiers: [0.60, 0.55, 0.52, 0.49], tone: '#577590', thou: '千位: 2' }\n];\n\nconst ridgeGroups = [];\nconst thouCards = [];\n\nfor (let idx = 0; idx < peaks.length; idx++) {\n  const pk = peaks[idx];\n  const g = new THREE.Group();\n  g.position.set(pk.x, 0, -0.52);\n  root.add(g);\n\n  let curY = 0;\n  for (let t = 0; t < pk.tiers.length; t++) {\n    const rTop = 0.44 - t * 0.085;\n    const rBot = 0.50 - t * 0.085;\n    const hTier = pk.tiers[t];\n    kit.cylinder(rTop, rBot, hTier, {\n      color: t === pk.tiers.length - 1 && pk.meters > 2000 ? '#edf2f4' : pk.tone,\n      edgeColor: '#2b2d42',\n      bottomAtZero: true,\n      pos: [0, curY, 0],\n      parent: g\n    });\n    curY += hTier;\n  }\n  ridgeGroups.push({ group: g, topY: curY });\n\n  kit.label(pk.label + ' ' + pk.meters + 'm', [pk.x, curY + 0.24, -0.52], {\n    bg: '#fffcf2',\n    color: '#2b2d42',\n    border: pk.tone,\n    scale: 0.52\n  });\n\n  thouCards.push(kit.card(pk.thou, {\n    width: 0.84,\n    depth: 0.40,\n    height: 0.06,\n    bg: '#ffffff',\n    color: '#2b2d42',\n    border: '#adb5bd',\n    pos: [pk.x, 0.04, 0.82]\n  }));\n}\n\nconst balloon = new THREE.Group();\nballoon.position.set(-2.05, 0.90, 0.35);\nroot.add(balloon);\n\nkit.sphere(0.28, { color: '#ff595e', edgeColor: '#ffca3a', pos: [0, 0.44, 0], parent: balloon });\nkit.box(0.18, 0.14, 0.18, { color: '#bc6c25', edgeColor: '#603808', pos: [0, 0, 0], parent: balloon });\nkit.prop('chick', { color: '#ffd166', scale: 0.42, pos: [0, 0.05, 0], parent: balloon });\n\nconst ropeCorners = [[-0.08, -0.08], [0.08, -0.08], [-0.08, 0.08], [0.08, 0.08]];\nfor (let c = 0; c < 4; c++) {\n  kit.segment3D([ropeCorners[c][0], 0.07, ropeCorners[c][1]], [ropeCorners[c][0] * 1.4, 0.26, ropeCorners[c][1] * 1.4], {\n    radius: 0.008,\n    color: '#6c757d',\n    parent: balloon\n  });\n}\n\nconst crownGroup = new THREE.Group();\ncrownGroup.position.set(1.72, 2.75, -0.52);\nroot.add(crownGroup);\nkit.ring(0.14, 0.24, 0.06, { color: '#ffd166', edgeColor: '#f77f00', plane: 'xz', parent: crownGroup });\nkit.sphere(0.10, { color: '#ffb703', pos: [0, 0.08, 0], parent: crownGroup });\n\nconst banner = kit.card('比较谁最高？', {\n  width: 2.35,\n  depth: 0.44,\n  height: 0.06,\n  bg: '#fff8ec',\n  color: '#2b2d42',\n  border: '#ffb703',\n  pos: [0, 0.04, 1.48]\n});\n\nfunction glideVal(si, sp, stepTarget, a, b) {\n  if (si < stepTarget) return 0;\n  if (si > stepTarget) return 1;\n  return kit.ease(kit.window(sp, a, b));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const f0 = glideVal(stepIndex, stepProgress, 0, 0.06, 0.88);\n    const f1 = glideVal(stepIndex, stepProgress, 1, 0.06, 0.88);\n    const f2 = glideVal(stepIndex, stepProgress, 2, 0.06, 0.88);\n    const f3 = glideVal(stepIndex, stepProgress, 3, 0.06, 0.88);\n\n    let bx = kit.lerp(-2.05, 0.58, f0);\n    let by = kit.lerp(0.90, 1.45, f0);\n    let bz = kit.lerp(0.35, 0.25, f0);\n\n    bx = kit.lerp(bx, -0.58, f1);\n    by = kit.lerp(by, 1.98, f1);\n    bz = kit.lerp(bz, 0.25, f1);\n\n    bx = kit.lerp(bx, 1.72, f2);\n    by = kit.lerp(by, 2.52, f2);\n    bz = kit.lerp(bz, 0.05, f2);\n\n    by = kit.lerp(by, 2.64, f3);\n    balloon.position.set(bx, by, bz);\n\n    const dim957 = f0 > 0.65 || stepIndex > 0 ? 0.55 : 1.0;\n    kit.setOpacity(ridgeGroups[2].group, dim957);\n    thouCards[2].setHighlight(stepIndex === 0 && f0 > 0.35);\n\n    thouCards[0].setHighlight(stepIndex === 1 && f1 > 0.25);\n    thouCards[1].setHighlight(stepIndex === 1 && f1 > 0.25);\n\n    thouCards[3].setHighlight((stepIndex === 2 && f2 > 0.45) || stepIndex > 2);\n\n    crownGroup.position.y = kit.lerp(2.75, ridgeGroups[3].topY + 0.14, f3);\n    if (stepIndex === 3 && f3 > 0.55) {\n      banner.setText('最高的山：华山（2155米）');\n      banner.setHighlight(true);\n    } else if (stepIndex === 2 && f2 > 0.5) {\n      banner.setText('千位 2 ＞ 1 → 2155 最大');\n      banner.setHighlight(false);\n    } else {\n      banner.setText('比较谁最高？');\n      banner.setHighlight(false);\n    }\n  }\n};",
+      "sceneDesignNote": "设计“云端热气球测高赛”：采用六边形阶梯岩层山体造型（华山带雪顶），搭配载着小鸡探险家的彩色热气球与金色皇冠。第0步热气球先飞到957米大帽山上方确认它是三位数并淡出排除；第1步飞向泰山与雁荡山对比千位数字1；第2步一路爬升飞越至千位为2的华山巅；第3步金色皇冠缓缓降落在华山雪顶，公布最高山峰为华山（2155米）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "957 是三位数 ＜ 四位数（先排除大帽山）",
+          "narration": "热气球载着小鸡缓缓升空，先飞到大帽山（957 米）上空：它是唯一的三位数，一定比另外三座四位数的山矮，先排除。",
+          "title": "热气球飞往大帽山排除三位数"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "1057 和 1533 的千位都是 1（1 个千）",
+          "narration": "热气球向左缓缓爬升，比较四位数 1057 和 1533，它们的千位数字都是 1，表示 1 个千。",
+          "title": "比较雁荡山与泰山的千位数字"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "2155 的千位是 2，2 个千 ＞ 1 个千",
+          "narration": "热气球继续高飞向华山（2155 米），它的千位数字是 2，表示 2 个千，比千位是 1 的数都要大！",
+          "title": "热气球爬升飞往千位为 2 的华山"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2155 ＞ 1533 ＞ 1057 ＞ 957 → 华山最高",
+          "narration": "金色星冠缓缓降落在华山雪顶！所以四座山中最高的是华山，海拔约 2155 米。",
+          "title": "金色星冠加冕最高峰华山"
+        }
+      ],
+      "summaryText": "华山最高（海拔约 2155 米，因为先排除三位数 957 后，三个四位数 1057、1533、2155 中 2155 的千位数字 2 最大）。"
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "问题1（买2碗粥多少元）：3 × 2 ＝ 6（元）",
+        "问题2（买4张肉饼多少元）：6 × 4 ＝ 24（元）",
+        "问题3（一共需要多少元）：6 ＋ 24 ＝ 30（元）",
+        "问题4（肉饼比粥多花多少元）：24 － 6 ＝ 18（元）"
+      ],
+      "fullAnswerText": "根据早餐单价表（粥3元、茶鸡蛋2元、油条2元、肉饼6元）和小明买的“2碗粥、4张肉饼”，可以提出并解决以下数学问题：\n1. 买2碗粥需要多少元？3 × 2 ＝ 6（元）。\n2. 买4张肉饼需要多少元？6 × 4 ＝ 24（元）。\n3. 买2碗粥和4张肉饼一共需要多少元？6 ＋ 24 ＝ 30（元）。\n4. 买4张肉饼比买2碗粥多花多少元？（或买2碗粥比买4张肉饼少花多少元？）24 － 6 ＝ 18（元）。\n5. 买4张肉饼的钱是买2碗粥的几倍？24 ÷ 6 ＝ 4。",
+      "id": "bsdb_2a_p098_03",
+      "sceneCode": "\nconst counterDeck = kit.box(4.7, 0.08, 3.4, { color: '#f3e5cc', edgeColor: '#c9ad82', bottomAtZero: true, pos: [0, 0, -0.05] });\nconst menuBackboard = kit.box(4.2, 0.88, 0.12, { color: '#8d5b3c', edgeColor: '#5c3a24', bottomAtZero: true, pos: [0, 0.08, -1.48] });\nconst menuItems = [\n  { title: '粥 3元', x: -1.5, active: true, bg: '#fff3d6', border: '#e08e45' },\n  { title: '茶鸡蛋 2元', x: -0.5, active: false, bg: '#f4f1ea', border: '#b8b0a2' },\n  { title: '油条 2元', x: 0.5, active: false, bg: '#f4f1ea', border: '#b8b0a2' },\n  { title: '肉饼 6元', x: 1.5, active: true, bg: '#ffe7c7', border: '#d46b27' }\n];\nconst menuPlaques = menuItems.map((m) => kit.card(m.title, { width: 0.86, depth: 0.54, height: 0.05, bg: m.bg, color: '#3b2618', border: m.border, pos: [m.x, 0.54, -1.36], rotation: [kit.deg(82), 0, 0] }));\nconst leftTray = kit.box(1.45, 0.04, 0.88, { color: '#a8d5ba', edgeColor: '#5b9e78', bottomAtZero: true, pos: [-1.05, 0.08, 0.05] });\nconst rightTray = kit.box(2.15, 0.04, 0.88, { color: '#f9c784', edgeColor: '#d98a36', bottomAtZero: true, pos: [0.95, 0.08, 0.05] });\nconst billPad = kit.box(2.5, 0.03, 0.72, { color: '#fff8eb', edgeColor: '#d4a373', bottomAtZero: true, pos: [0.1, 0.08, 1.12] });\n\nconst porridgeBowls = [];\nfor (let i = 0; i < 2; i++) {\n  const g = new THREE.Group();\n  kit.cylinder(0.22, 0.14, 0.17, { color: '#ffffff', edgeColor: '#c9d6df', bottomAtZero: true, parent: g });\n  kit.cylinder(0.19, 0.18, 0.03, { color: '#f7d89c', bottomAtZero: true, pos: [0, 0.14, 0], parent: g });\n  kit.prop('bubble', { color: '#e0f4ff', scale: 0.24, pos: [-0.05, 0.24, 0], parent: g });\n  kit.prop('bubble', { color: '#e0f4ff', scale: 0.18, pos: [0.06, 0.31, 0.03], parent: g });\n  root.add(g);\n  porridgeBowls.push({ node: g, start: [-1.36 + i * 0.62, 0.12, -0.95], served: [-1.36 + i * 0.62, 0.12, 0.05] });\n}\n\nconst meatPies = [];\nfor (let j = 0; j < 4; j++) {\n  const g = new THREE.Group();\n  kit.cylinder(0.19, 0.19, 0.09, { color: '#e09132', edgeColor: '#a85d14', bottomAtZero: true, parent: g });\n  kit.cylinder(0.15, 0.16, 0.02, { color: '#f5b85d', bottomAtZero: true, pos: [0, 0.08, 0], parent: g });\n  root.add(g);\n  meatPies.push({ node: g, start: [0.22 + j * 0.48, 0.12, -0.95], served: [0.22 + j * 0.48, 0.12, 0.05] });\n}\n\nfunction makeCoinStack(count, shade, edgeShade) {\n  const stack = new THREE.Group();\n  for (let c = 0; c < count; c++) {\n    kit.cylinder(0.12, 0.12, 0.04, { color: shade, edgeColor: edgeShade, bottomAtZero: true, pos: [0, c * 0.042, 0], parent: stack });\n  }\n  root.add(stack);\n  return stack;\n}\n\nconst bowlCoins = [0, 1].map((i) => ({\n  node: makeCoinStack(3, '#ffd166', '#cc8b1c'),\n  rail: [-1.36 + i * 0.62, 0.08, -0.58],\n  underFood: [-1.36 + i * 0.62, 0.08, 0.64],\n  merged: [-0.66 + i * 0.32, 0.11, 1.12],\n  pillar: [-0.72, 0.08 + i * 0.126, 0.96]\n}));\n\nconst pieCoins = [0, 1, 2, 3].map((j) => ({\n  node: makeCoinStack(6, '#f4a261', '#b55b1c'),\n  rail: [0.22 + j * 0.48, 0.08, -0.58],\n  underFood: [0.22 + j * 0.48, 0.08, 0.64],\n  merged: [-0.02 + j * 0.32, 0.11, 1.12],\n  pillar: [0.72, 0.08 + j * 0.252, 0.96]\n}));\n\nconst leftMsg = kit.label('2碗粥: 3×2=6元', [-1.05, 0.56, 0.64], { bg: '#e9f7ef', color: '#1b4332', border: '#52b788', scale: 0.92 });\nconst rightMsg = kit.label('4张肉饼: 6×4=24元', [0.95, 0.56, 0.64], { bg: '#fff3e0', color: '#7f3f00', border: '#e08e45', scale: 0.92 });\nconst totalMsg = kit.label('一共: 6+24=30元', [0.1, 0.72, 1.12], { bg: '#fff8d6', color: '#6b4200', border: '#d49a1a', scale: 1.05 });\nconst diffMsg = kit.label('多花: 24-6=18元', [0.0, 1.18, 0.96], { bg: '#ffe8e8', color: '#8c1d18', border: '#e05347', scale: 1.02 });\nconst diffColumn = kit.box(0.14, 0.756, 0.14, { color: '#ef476f', edgeColor: '#b52b4c', opacity: 0.85, bottomAtZero: true, pos: [1.12, 0.332, 0.96] });\nconst matchLine = kit.line([[-0.72, 0.332, 0.96], [0.72, 0.332, 0.96]], { color: '#2b9348', dashed: true });\nconst shopGuest = kit.pawn('小明', { color: '#4ea8de', kind: 'person', scale: 0.85, pos: [-2.08, 0.08, 0.85] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const si = stepIndex;\n\n    for (let i = 0; i < 2; i++) {\n      const b = porridgeBowls[i];\n      if (si === 0) {\n        const t = kit.ease(kit.window(sp, 0.06 + i * 0.1, 0.62 + i * 0.1));\n        kit.lerpVec(b.node, b.start, b.served, t);\n        b.node.position.y += Math.sin(t * Math.PI) * 0.24;\n      } else {\n        b.node.position.set(b.served[0], b.served[1], b.served[2]);\n      }\n    }\n\n    for (let j = 0; j < 4; j++) {\n      const p = meatPies[j];\n      if (si === 0) {\n        const t = kit.ease(kit.window(sp, 0.18 + j * 0.09, 0.64 + j * 0.09));\n        kit.lerpVec(p.node, p.start, p.served, t);\n        p.node.position.y += Math.sin(t * Math.PI) * 0.22;\n      } else {\n        p.node.position.set(p.served[0], p.served[1], p.served[2]);\n      }\n    }\n\n    menuPlaques[0].setHighlight(si === 0 || si === 1);\n    menuPlaques[3].setHighlight(si === 0 || si === 1);\n\n    for (let i = 0; i < 2; i++) {\n      const bc = bowlCoins[i];\n      if (si === 0) {\n        bc.node.position.set(bc.rail[0], bc.rail[1], bc.rail[2]);\n      } else if (si === 1) {\n        const t = kit.ease(kit.window(sp, 0.06 + i * 0.08, 0.68 + i * 0.08));\n        kit.lerpVec(bc.node, bc.rail, bc.underFood, t);\n        bc.node.position.y += Math.sin(t * Math.PI) * 0.22;\n      } else if (si === 2) {\n        const t = kit.ease(kit.window(sp, 0.06 + i * 0.07, 0.72 + i * 0.07));\n        kit.lerpVec(bc.node, bc.underFood, bc.merged, t);\n        bc.node.position.y += Math.sin(t * Math.PI) * 0.20;\n      } else {\n        const t = kit.ease(kit.window(sp, 0.06 + i * 0.08, 0.72 + i * 0.08));\n        kit.lerpVec(bc.node, bc.merged, bc.pillar, t);\n        bc.node.position.y += Math.sin(t * Math.PI) * 0.18;\n      }\n    }\n\n    for (let j = 0; j < 4; j++) {\n      const pc = pieCoins[j];\n      if (si === 0) {\n        pc.node.position.set(pc.rail[0], pc.rail[1], pc.rail[2]);\n      } else if (si === 1) {\n        const t = kit.ease(kit.window(sp, 0.22 + j * 0.07, 0.70 + j * 0.07));\n        kit.lerpVec(pc.node, pc.rail, pc.underFood, t);\n        pc.node.position.y += Math.sin(t * Math.PI) * 0.22;\n      } else if (si === 2) {\n        const t = kit.ease(kit.window(sp, 0.18 + j * 0.07, 0.70 + j * 0.07));\n        kit.lerpVec(pc.node, pc.underFood, pc.merged, t);\n        pc.node.position.y += Math.sin(t * Math.PI) * 0.20;\n      } else {\n        const t = kit.ease(kit.window(sp, 0.18 + j * 0.08, 0.68 + j * 0.08));\n        kit.lerpVec(pc.node, pc.merged, pc.pillar, t);\n        pc.node.position.y += Math.sin(t * Math.PI) * 0.22;\n      }\n    }\n\n    leftMsg.setVisible(si === 1);\n    rightMsg.setVisible(si === 1);\n    totalMsg.setVisible(si === 2);\n    diffMsg.setVisible(si === 3);\n\n    const diffGrow = si < 3 ? 0.001 : kit.ease(kit.window(sp, 0.55, 0.94));\n    diffColumn.scale.set(1, Math.max(0.001, diffGrow), 1);\n    kit.setOpacity(diffColumn, si === 3 ? kit.clamp(diffGrow * 0.85, 0, 0.85) : 0);\n    kit.setOpacity(matchLine, si === 3 ? kit.ease(kit.window(sp, 0.45, 0.85)) : 0);\n    shopGuest.position.y = 0.08 + Math.sin(sp * Math.PI * 2) * 0.02;\n  }\n};\n",
+      "sceneDesignNote": "清晨早餐小铺柜台：后排木质价目牌展示四种早餐单价，中间托盘依次摆出2碗热粥与4张金黄肉饼，元宝硬币柱从货架平稳滑移至食物前计算单类总价，再合拢结算30元总账，最后竖立叠高对比24元与6元相差18元。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "粥 3元/碗，肉饼 6元/张",
+          "narration": "先从早餐架上端出2碗热粥和4张肉饼摆在柜台上，对应价目表里的单价：粥每碗3元，肉饼每张6元。",
+          "title": "点单摆放：2碗粥与4张肉饼"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "3×2＝6（元），6×4＝24（元）",
+          "narration": "第一问：买2碗粥要多少元？2个3元是6元。第二问：买4张肉饼要多少元？4个6元是24元。",
+          "title": "提问一二：分别算粥和肉饼的钱"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 ＋ 24 ＝ 30（元）",
+          "narration": "第三问：买2碗粥和4张肉饼一共需要多少元？把6元和24元合到中间结账盘，一共是30元。",
+          "title": "提问三：算一算一共要花多少元"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "24 － 6 ＝ 18（元）",
+          "narration": "第四问：买肉饼比买粥多花多少元？把两堆硬币叠成柱子比一比，24元比6元高出一大截，相差18元。",
+          "title": "提问四：比一比肉饼比粥多花多少"
+        }
+      ],
+      "summaryText": "可以提出4个常见数学问题：①买2碗粥要6元（3×2＝6）；②买4张肉饼要24元（6×4＝24）；③一共需要30元（6＋24＝30）；④买肉饼比买粥多花18元（24－6＝18）。"
+    },
+    {
+      "equationLines": [
+        "肉饼单价：6元，油条单价：2元",
+        "画图比较：以2元为1份，6元可以圈出3个2元",
+        "列式计算：6 ÷ 2 ＝ 3",
+        "答：肉饼的价格是油条的 3 倍。"
+      ],
+      "fullAnswerText": "从早餐单价表中可知：肉饼每张6元，油条每根2元。\n求“肉饼的价格是油条的几倍”，就是求6元里面有几个2元。\n画一画：用2个小圆片表示油条的2元，用6个小圆片表示肉饼的6元；每2个圈成1份，6个圆片正好可以圈出3份。\n列式计算：6 ÷ 2 ＝ 3。\n所以，肉饼的价格是油条的 3 倍。",
+      "id": "bsdb_2a_p098_04",
+      "sceneCode": "\nconst ratioPlank = kit.box(4.6, 0.08, 3.25, { color: '#eef4ed', edgeColor: '#9ab39e', bottomAtZero: true, pos: [0, 0, 0] });\nconst upperRail = kit.box(3.8, 0.03, 0.64, { color: '#d8f3dc', edgeColor: '#52b788', bottomAtZero: true, pos: [0.05, 0.08, -0.78] });\nconst lowerRail = kit.box(3.8, 0.03, 0.64, { color: '#fde4cf', edgeColor: '#e07a5f', bottomAtZero: true, pos: [0.05, 0.08, 0.16] });\nconst rulerTrack = kit.box(3.2, 0.05, 0.34, { color: '#e9ecef', edgeColor: '#6c757d', bottomAtZero: true, pos: [0.25, 0.08, 1.24] });\n\nconst youtiaoGroup = new THREE.Group();\nkit.rod(0.56, { radius: 0.045, color: '#e9a838', anchor: 'center', pos: [0, 0.05, -0.06], parent: youtiaoGroup });\nkit.rod(0.56, { radius: 0.045, color: '#df9424', anchor: 'center', pos: [0, 0.05, 0.06], parent: youtiaoGroup });\nroot.add(youtiaoGroup);\nconst youtiaoDock = [-1.42, 0.11, -0.78];\nconst youtiaoOff = [-1.95, 0.11, -1.25];\n\nconst pieGroup = new THREE.Group();\nkit.cylinder(0.24, 0.24, 0.09, { color: '#d47c2a', edgeColor: '#8d4810', bottomAtZero: true, parent: pieGroup });\nroot.add(pieGroup);\nconst pieDock = [-1.42, 0.11, 0.16];\nconst pieOff = [-1.95, 0.11, 0.85];\n\nconst youtiaoTag = kit.card('油条 2元', { width: 0.86, depth: 0.34, height: 0.04, bg: '#ffffff', color: '#1b4332', border: '#52b788', pos: [-1.42, 0.12, -1.28] });\nconst pieTag = kit.card('肉饼 6元', { width: 0.86, depth: 0.34, height: 0.04, bg: '#ffffff', color: '#7f2f1d', border: '#e07a5f', pos: [-1.42, 0.12, 0.66] });\n\nconst upperChips = [0, 1].map((idx) => {\n  const chip = kit.cylinder(0.14, 0.14, 0.06, { color: '#74c69d', edgeColor: '#2d6a4f', bottomAtZero: true });\n  return {\n    node: chip,\n    init: [-0.62 + idx * 0.40, 0.11, -1.28],\n    lane: [-0.62 + idx * 0.40, 0.11, -0.78]\n  };\n});\n\nconst lowerChips = [0, 1, 2, 3, 4, 5].map((idx) => {\n  const chip = kit.cylinder(0.14, 0.14, 0.06, { color: '#f4a261', edgeColor: '#b55622', bottomAtZero: true });\n  const grp = Math.floor(idx / 2);\n  const sub = idx % 2;\n  return {\n    node: chip,\n    dock: [-0.62 + idx * 0.38, 0.08, 0.78],\n    staged: [-0.62 + idx * 0.38, 0.11, 0.78],\n    grouped: [-0.62 + grp * 0.94 + sub * 0.40, 0.11, 0.16]\n  };\n});\n\nconst stdFrame = kit.ring(0.32, 0.38, 0.05, { color: '#2d6a4f', plane: 'xz', pos: [-0.42, 0.12, -0.78] });\nstdFrame.scale.set(1.25, 1, 0.75);\nconst dropGuideA = kit.line([[-0.82, 0.14, -0.52], [-0.82, 0.14, 0.42]], { color: '#40916c', dashed: true });\nconst dropGuideB = kit.line([[-0.02, 0.14, -0.52], [-0.02, 0.14, 0.42]], { color: '#40916c', dashed: true });\n\nconst groupHoops = [0, 1, 2].map((g) => {\n  const r = kit.ring(0.32, 0.38, 0.05, { color: '#e76f51', plane: 'xz', pos: [-0.42 + g * 0.94, 0.12, 0.16] });\n  r.scale.set(1.25, 1, 0.75);\n  return { node: r, cx: -0.42 + g * 0.94 };\n});\n\nconst tickLabels = ['0', '1倍', '2倍', '3倍'];\nfor (let t = 0; t < 4; t++) {\n  kit.label(tickLabels[t], [-1.05 + t * 0.82, 0.18, 1.24], { bg: '#ffffff', color: '#343a40', border: '#adb5bd', scale: 0.76 });\n}\nconst ratioPointer = kit.pawn('倍率', { color: '#e63946', kind: 'animal', scale: 0.72, pos: [-1.05, 0.13, 1.24] });\nconst stdLabel = kit.label('1份 = 2元', [-0.42, 0.52, -0.78], { bg: '#d8f3dc', color: '#1b4332', border: '#40916c', scale: 0.88 });\nconst groupTags = [0, 1, 2].map((g) => kit.label((g + 1) + '份', [-0.42 + g * 0.94, 0.48, 0.16], { bg: '#fff3e0', color: '#9c4221', border: '#e76f51', scale: 0.84 }));\nconst answerSign = kit.label('6 ÷ 2 = 3（倍）', [0.35, 0.82, 0.72], { bg: '#fff8d6', color: '#7f2f1d', border: '#e63946', scale: 1.12 });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const si = stepIndex;\n\n    if (si === 0) {\n      const tFood = kit.ease(kit.window(sp, 0.05, 0.58));\n      kit.lerpVec(youtiaoGroup, youtiaoOff, youtiaoDock, tFood);\n      youtiaoGroup.position.y += Math.sin(tFood * Math.PI) * 0.22;\n      kit.lerpVec(pieGroup, pieOff, pieDock, tFood);\n      pieGroup.position.y += Math.sin(tFood * Math.PI) * 0.22;\n\n      for (let i = 0; i < 2; i++) {\n        const tc = kit.ease(kit.window(sp, 0.25 + i * 0.12, 0.78 + i * 0.12));\n        kit.lerpVec(upperChips[i].node, upperChips[i].init, upperChips[i].lane, tc);\n        upperChips[i].node.position.y += Math.sin(tc * Math.PI) * 0.20;\n      }\n      for (let j = 0; j < 6; j++) {\n        const td = kit.ease(kit.window(sp, 0.15 + j * 0.07, 0.55 + j * 0.07));\n        kit.lerpVec(lowerChips[j].node, lowerChips[j].dock, lowerChips[j].staged, td);\n        lowerChips[j].node.position.y += Math.sin(td * Math.PI) * 0.16;\n      }\n    } else {\n      youtiaoGroup.position.set(youtiaoDock[0], youtiaoDock[1], youtiaoDock[2]);\n      pieGroup.position.set(pieDock[0], pieDock[1], pieDock[2]);\n      for (let i = 0; i < 2; i++) {\n        upperChips[i].node.position.set(upperChips[i].lane[0], upperChips[i].lane[1], upperChips[i].lane[2]);\n      }\n    }\n\n    const frameT = si < 1 ? 0 : (si === 1 ? kit.ease(kit.window(sp, 0.10, 0.85)) : 1);\n    stdFrame.position.y = 0.72 - frameT * 0.60;\n    stdFrame.scale.set(1.25 * Math.max(0.01, frameT), Math.max(0.01, frameT), 0.75 * Math.max(0.01, frameT));\n    kit.setOpacity(dropGuideA, frameT);\n    kit.setOpacity(dropGuideB, frameT);\n    stdLabel.setVisible(si >= 1 && frameT > 0.5);\n\n    for (let j = 0; j < 6; j++) {\n      const lc = lowerChips[j];\n      if (si === 1) {\n        lc.node.position.set(lc.staged[0], lc.staged[1], lc.staged[2]);\n      } else if (si === 2) {\n        const tg = kit.ease(kit.window(sp, 0.06 + j * 0.08, 0.50 + j * 0.08));\n        kit.lerpVec(lc.node, lc.staged, lc.grouped, tg);\n        lc.node.position.y += Math.sin(tg * Math.PI) * 0.25;\n      } else if (si > 2) {\n        lc.node.position.set(lc.grouped[0], lc.grouped[1], lc.grouped[2]);\n      }\n    }\n\n    for (let g = 0; g < 3; g++) {\n      const ht = si < 2 ? 0 : (si === 2 ? kit.ease(kit.window(sp, 0.28 + g * 0.14, 0.64 + g * 0.14)) : 1);\n      groupHoops[g].node.position.y = 0.68 - ht * 0.56;\n      groupHoops[g].node.scale.set(1.25 * Math.max(0.01, ht), Math.max(0.01, ht), 0.75 * Math.max(0.01, ht));\n      groupTags[g].setVisible(si >= 2 && ht > 0.65);\n    }\n\n    const ptrT = si < 3 ? 0 : kit.ease(kit.window(sp, 0.08, 0.88));\n    ratioPointer.position.set(-1.05 + ptrT * 2.46, 0.13 + Math.sin(ptrT * Math.PI * 3) * 0.08, 1.24);\n    answerSign.setVisible(si === 3 && ptrT > 0.72);\n    youtiaoTag.setHighlight(si === 1);\n    pieTag.setHighlight(si === 2 || si === 3);\n  }\n};\n",
+      "sceneDesignNote": "双轨绘本圈组比倍台：上轨陈列香脆油条与2枚1元圆片代表标准1份，下轨陈列肉饼与6枚1元圆片；首先框出上轨2元标准份并垂下虚线标尺，接着下轨6枚圆片分组滑入并套上3个分组圆环，最后前方倍率尺滑标移至3倍位置。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "油条：2元，肉饼：6元",
+          "narration": "从早餐单价表里找到油条和肉饼：油条每根2元，摆出2个圆片；肉饼每张6元，准备好6个圆片。",
+          "title": "摆出油条2元与肉饼6元的圆片"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1份 ＝ 2元",
+          "narration": "求肉饼是油条的几倍，就把油条的2元看作1份，用绿框圈起来作为比较的标准。",
+          "title": "把油条的2元圈作标准1份"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "6里面有 3 个 2",
+          "narration": "把代表肉饼的6个圆片按每2个一份摆整齐并画圈，正好圈出了1份、2份、3份！",
+          "title": "每2个圈一圈，看6里有几个2"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 ÷ 2 ＝ 3（倍）",
+          "narration": "6里面有3个2，列式 6 ÷ 2 ＝ 3，所以肉饼的价格是油条的3倍。",
+          "title": "写出除法算式得出3倍"
+        }
+      ],
+      "summaryText": "肉饼价格是油条的 3 倍，算式为 6 ÷ 2 ＝ 3（倍）。"
+    },
+    {
+      "equationLines": [
+        "含义一（3个2元）：2 × 3 ＝ 6（元）",
+        "可解决：买3个茶鸡蛋多少元？或买3根油条多少元？",
+        "含义二（2个3元）：3 × 2 ＝ 6（元）",
+        "可解决：买2碗粥多少元？"
+      ],
+      "fullAnswerText": "在早餐单价表中：粥3元，茶鸡蛋2元，油条2元，肉饼6元。\n算式“2 × 3 ＝ 6”可以表示两种不同的乘法意义，对应两类购物问题：\n1. 表示“3个2元”：单价是2元的食物有茶鸡蛋和油条，所以 2×3 可以解决“买3个茶鸡蛋需要多少元？”或“买3根油条需要多少元？”，一共都需要 6 元。\n2. 表示“2个3元”：单价是3元的食物是粥，所以 2×3 也可以解决“买2碗粥需要多少元？”，一共同样需要 6 元。",
+      "id": "bsdb_2a_p098_05",
+      "sceneCode": "\nconst theaterFloor = kit.box(4.8, 0.08, 3.3, { color: '#f7f4ea', edgeColor: '#c9c2b2', bottomAtZero: true, pos: [0, 0, 0] });\nconst leftZoneMat = kit.box(1.95, 0.04, 1.95, { color: '#d8f3dc', edgeColor: '#52b788', bottomAtZero: true, pos: [-1.18, 0.08, 0.35] });\nconst rightZoneMat = kit.box(1.95, 0.04, 1.95, { color: '#ffedd5', edgeColor: '#fb923c', bottomAtZero: true, pos: [1.18, 0.08, 0.35] });\nconst midBanner = kit.card('2 × 3 ＝ 6（元）', { width: 1.38, depth: 0.44, height: 0.06, bg: '#fff3b0', color: '#7c2d12', border: '#e09f3e', pos: [0, 0.72, -0.78], rotation: [kit.deg(75), 0, 0] });\n\nconst priceData = [\n  { text: '茶鸡蛋 2元', x: -1.65, match: true },\n  { text: '油条 2元', x: -0.68, match: true },\n  { text: '粥 3元', x: 0.68, match: true },\n  { text: '肉饼 6元', x: 1.65, match: false }\n];\nconst priceTags = priceData.map((pd) => ({\n  card: kit.card(pd.text, { width: 0.86, depth: 0.42, height: 0.05, bg: pd.match ? '#ffffff' : '#e5e7eb', color: '#1f2937', border: pd.match ? '#f59e0b' : '#9ca3af', pos: [pd.x, 0.28, -1.32], rotation: [kit.deg(78), 0, 0] }),\n  baseZ: -1.32,\n  frontZ: pd.match ? -1.04 : -1.32,\n  match: pd.match\n}));\n\nconst eggProps = [0, 1, 2].map((idx) => {\n  const egg = new THREE.Group();\n  kit.sphere(0.12, { color: '#d4a373', edgeColor: '#9c6644', bottomAtZero: true, parent: egg });\n  egg.scale.set(0.95, 1.25, 0.95);\n  root.add(egg);\n  return {\n    node: egg,\n    shelf: [-1.68 + idx * 0.50, 0.12, -0.82],\n    zone: [-1.68 + idx * 0.50, 0.12, -0.25]\n  };\n});\n\nconst soupProps = [0, 1].map((idx) => {\n  const bowl = new THREE.Group();\n  kit.cylinder(0.20, 0.13, 0.15, { color: '#ffffff', edgeColor: '#cbd5e1', bottomAtZero: true, parent: bowl });\n  kit.cylinder(0.17, 0.16, 0.03, { color: '#f6d38a', bottomAtZero: true, pos: [0, 0.12, 0], parent: bowl });\n  root.add(bowl);\n  return {\n    node: bowl,\n    shelf: [0.80 + idx * 0.76, 0.12, -0.82],\n    zone: [0.80 + idx * 0.76, 0.12, -0.25]\n  };\n});\n\nconst leftCubes = [];\nfor (let k = 0; k < 6; k++) {\n  const col = Math.floor(k / 2);\n  const row = k % 2;\n  const cube = kit.box(0.24, 0.14, 0.24, { color: '#52b788', edgeColor: '#2d6a4f', bottomAtZero: true });\n  leftCubes.push({\n    node: cube,\n    shelf: [-1.68 + col * 0.50, 0.12, -0.54],\n    grid: [-1.68 + col * 0.50, 0.12, 0.28 + row * 0.38],\n    lifted: [-1.46 + col * 0.50, 0.28, 0.28 + row * 0.38]\n  });\n}\n\nconst rightCubes = [];\nfor (let m = 0; m < 6; m++) {\n  const col = m % 3;\n  const row = Math.floor(m / 3);\n  const cube = kit.box(0.24, 0.14, 0.24, { color: '#fb923c', edgeColor: '#c2410c', bottomAtZero: true });\n  rightCubes.push({\n    node: cube,\n    shelf: [0.80 + row * 0.76, 0.12, -0.54],\n    grid: [0.80 + col * 0.38, 0.12, 0.28 + row * 0.38],\n    lifted: [0.58 + col * 0.38, 0.28, 0.28 + row * 0.38]\n  });\n}\n\nconst leftRiser = kit.box(1.36, 0.16, 0.80, { color: '#b7e4c7', edgeColor: '#40916c', bottomAtZero: true, pos: [-0.96, 0.12, 0.47] });\nconst rightRiser = kit.box(1.24, 0.16, 0.80, { color: '#fed7aa', edgeColor: '#ea580c', bottomAtZero: true, pos: [0.96, 0.12, 0.47] });\n\nconst leftCap = kit.label('3个2元 = 6元', [-1.18, 0.54, 1.02], { bg: '#d8f3dc', color: '#1b4332', border: '#40916c', scale: 0.92 });\nconst rightCap = kit.label('2个3元 = 6元', [1.18, 0.54, 1.02], { bg: '#ffedd5', color: '#7c2d12', border: '#ea580c', scale: 0.92 });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const si = stepIndex;\n\n    for (let i = 0; i < priceTags.length; i++) {\n      const pt = priceTags[i];\n      const t = si === 0 ? kit.ease(kit.window(sp, 0.08 + i * 0.10, 0.62 + i * 0.10)) : 1;\n      pt.card.position.z = kit.lerp(pt.baseZ, pt.frontZ, t);\n      pt.card.position.y = pt.match ? kit.lerp(0.28, 0.38, t) : 0.28;\n      pt.card.setHighlight(pt.match && (si === 0 || (si === 1 && i < 2) || (si === 2 && i === 2)));\n    }\n\n    for (let i = 0; i < eggProps.length; i++) {\n      const ep = eggProps[i];\n      if (si === 0) {\n        ep.node.position.set(ep.shelf[0], ep.shelf[1], ep.shelf[2]);\n      } else if (si === 1) {\n        const te = kit.ease(kit.window(sp, 0.04 + i * 0.10, 0.46 + i * 0.10));\n        kit.lerpVec(ep.node, ep.shelf, ep.zone, te);\n        ep.node.position.y += Math.sin(te * Math.PI) * 0.22;\n      } else {\n        ep.node.position.set(ep.zone[0], ep.zone[1], ep.zone[2]);\n      }\n    }\n\n    for (let k = 0; k < leftCubes.length; k++) {\n      const lc = leftCubes[k];\n      if (si === 0) {\n        lc.node.position.set(lc.shelf[0], lc.shelf[1], lc.shelf[2]);\n      } else if (si === 1) {\n        const tc = kit.ease(kit.window(sp, 0.16 + k * 0.08, 0.56 + k * 0.08));\n        kit.lerpVec(lc.node, lc.shelf, lc.grid, tc);\n        lc.node.position.y += Math.sin(tc * Math.PI) * 0.24;\n      } else if (si === 2) {\n        lc.node.position.set(lc.grid[0], lc.grid[1], lc.grid[2]);\n      } else {\n        const tl = kit.ease(kit.window(sp, 0.06 + k * 0.06, 0.62 + k * 0.06));\n        kit.lerpVec(lc.node, lc.grid, lc.lifted, tl);\n        lc.node.position.y += Math.sin(tl * Math.PI) * 0.14;\n      }\n    }\n\n    for (let i = 0; i < soupProps.length; i++) {\n      const spObj = soupProps[i];\n      if (si < 2) {\n        spObj.node.position.set(spObj.shelf[0], spObj.shelf[1], spObj.shelf[2]);\n      } else if (si === 2) {\n        const ts = kit.ease(kit.window(sp, 0.04 + i * 0.12, 0.48 + i * 0.12));\n        kit.lerpVec(spObj.node, spObj.shelf, spObj.zone, ts);\n        spObj.node.position.y += Math.sin(ts * Math.PI) * 0.22;\n      } else {\n        spObj.node.position.set(spObj.zone[0], spObj.zone[1], spObj.zone[2]);\n      }\n    }\n\n    for (let m = 0; m < rightCubes.length; m++) {\n      const rc = rightCubes[m];\n      if (si < 2) {\n        rc.node.position.set(rc.shelf[0], rc.shelf[1], rc.shelf[2]);\n      } else if (si === 2) {\n        const tr = kit.ease(kit.window(sp, 0.16 + m * 0.08, 0.56 + m * 0.08));\n        kit.lerpVec(rc.node, rc.shelf, rc.grid, tr);\n        rc.node.position.y += Math.sin(tr * Math.PI) * 0.24;\n      } else {\n        const tl = kit.ease(kit.window(sp, 0.06 + m * 0.06, 0.62 + m * 0.06));\n        kit.lerpVec(rc.node, rc.grid, rc.lifted, tl);\n        rc.node.position.y += Math.sin(tl * Math.PI) * 0.14;\n      }\n    }\n\n    const riserT = si < 3 ? 0.001 : Math.max(0.001, kit.ease(kit.window(sp, 0.05, 0.50)));\n    leftRiser.scale.set(1, riserT, 1);\n    rightRiser.scale.set(1, riserT, 1);\n\n    leftCap.setVisible(si >= 1);\n    rightCap.setVisible(si >= 2);\n  }\n};\n",
+      "sceneDesignNote": "双向乘法配对舞台：后排价目栏高亮单价为2元与3元的早餐；左侧薄荷绿区演示“3个2元”（3枚茶鸡蛋配3×2块1元积木），右侧杏黄区演示“2个3元”（2碗粥配2×3块1元积木），最终两组积木阵同时升上双座领奖台验证均等于6元。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "茶鸡蛋2元，油条2元，粥3元",
+          "narration": "先看早餐单价表：算式 2×3 里的“2”和“3”，分别对应2元的茶鸡蛋/油条和3元的粥。",
+          "title": "圈出单价表里的2元和3元食物"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "3个2元：2 × 3 ＝ 6（元）",
+          "narration": "如果“2”表示单价2元，“3”表示买3个，3个茶鸡蛋或3根油条需要 3个2元，共 2×3＝6 元。",
+          "title": "含义一：3个2元（买3个茶鸡蛋）"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2个3元：2 × 3 ＝ 6（元）",
+          "narration": "如果“3”表示单价3元，“2”表示买2碗，买2碗粥需要 2个3元，同样用 2×3＝6 元来解决！",
+          "title": "含义二：2个3元（买2碗粥）"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3个2元 ＝ 2个3元 ＝ 6（元）",
+          "narration": "看两边排好的1元积木：3行2列和2行3列正好一样多，所以 2×3 都能帮它们算出总价6元。",
+          "title": "双阵同台对比：都是6元"
+        }
+      ],
+      "summaryText": "2×3＝6（元）既可以表示“3个2元”，解决买3个茶鸡蛋或买3根油条一共多少元；也可以表示“2个3元”，解决买2碗粥一共多少元。"
+    },
+    {
+      "equationLines": [
+        "34 ＋ 29 ＝ 29 ＋ 34（和都是 63）",
+        "53 － 36 ＜ 54 － 36（17 ＜ 18，减数相同看被减数）",
+        "49 － 37 ＜ 49 － 36（12 ＜ 13，被减数相同看减数）",
+        "57 ＋ 38 ＞ 57 ＋ 34（95 ＞ 91，加数57相同看另一加数）"
+      ],
+      "fullAnswerText": "四组算式的大小比较与推理过程如下：\n1. 34＋29 ＝ 29＋34：两个加数交换位置，和不变（34＋29＝63，29＋34＝63），填“＝”。\n2. 53－36 ＜ 54－36：减数都是36，被减数53＜54，差也更小（17＜18），填“＜”。\n3. 49－37 ＜ 49－36：被减数都是49，减数37＞36，减掉得越多，剩下的越少（12＜13），填“＜”。\n4. 57＋38 ＞ 57＋34：一个加数都是57，另一个加数38＞34，和也更大（95＞91），填“＞”。",
+      "id": "bsdb_2a_p099_01",
+      "sceneCode": "\nconst arenaBase = kit.box(4.75, 0.08, 3.45, { color: '#edf2fb', edgeColor: '#abc4ff', bottomAtZero: true, pos: [0, 0, 0] });\nconst laneZ = [-1.22, -0.41, 0.40, 1.21];\n\nconst laneSpecs = [\n  { lTxt: '34+29', rTxt: '29+34', sym: '=', tiltDeg: 0, mode: 'add', lBaseH: 0.22, lAddH: 0.19, rBaseH: 0.19, rAddH: 0.22 },\n  { lTxt: '53-36', rTxt: '54-36', sym: '<', tiltDeg: -10, mode: 'sub', lBaseH: 0.17, lCutH: 0.24, rBaseH: 0.21, rCutH: 0.24 },\n  { lTxt: '49-37', rTxt: '49-36', sym: '<', tiltDeg: -10, mode: 'sub', lBaseH: 0.14, lCutH: 0.26, rBaseH: 0.18, rCutH: 0.22 },\n  { lTxt: '57+38', rTxt: '57+34', sym: '>', tiltDeg: 10, mode: 'add', lBaseH: 0.24, lAddH: 0.22, rBaseH: 0.24, rAddH: 0.17 }\n];\n\nconst arenaRows = laneSpecs.map((spec, r) => {\n  const z = laneZ[r];\n  kit.box(4.35, 0.02, 0.66, { color: r % 2 === 0 ? '#ffffff' : '#f8f9fa', edgeColor: '#d0d7de', bottomAtZero: true, pos: [0, 0.08, z] });\n  kit.cone(0.10, 0.16, { color: '#6c757d', bottomAtZero: true, pos: [0, 0.10, z] });\n\n  const pivot = new THREE.Group();\n  pivot.position.set(0, 0.26, z);\n  root.add(pivot);\n\n  kit.box(1.76, 0.04, 0.16, { color: '#b08968', edgeColor: '#7f5539', bottomAtZero: true, pos: [0, -0.02, 0], parent: pivot });\n  kit.box(0.42, 0.03, 0.30, { color: '#dde5b6', edgeColor: '#adc178', bottomAtZero: true, pos: [-0.74, 0.02, 0], parent: pivot });\n  kit.box(0.42, 0.03, 0.30, { color: '#dde5b6', edgeColor: '#adc178', bottomAtZero: true, pos: [0.74, 0.02, 0], parent: pivot });\n\n  const lCard = kit.card(spec.lTxt, { width: 0.78, depth: 0.36, height: 0.04, bg: '#ffffff', color: '#1d3557', border: '#457b9d', pos: [-1.62, 0.13, z] });\n  const rCard = kit.card(spec.rTxt, { width: 0.78, depth: 0.36, height: 0.04, bg: '#ffffff', color: '#1d3557', border: '#457b9d', pos: [1.62, 0.13, z] });\n  const signBadge = kit.card('?', { width: 0.34, depth: 0.32, height: 0.05, bg: '#fff3cd', color: '#664d03', border: '#ffc107', pos: [0, 0.56, z], rotation: [kit.deg(75), 0, 0] });\n\n  const lBase = kit.box(0.24, spec.lBaseH, 0.20, { color: '#4cc9f0', edgeColor: '#3a86ff', bottomAtZero: true, pos: [-0.74, 0.05, 0], parent: pivot });\n  const rBase = kit.box(0.24, spec.rBaseH, 0.20, { color: '#4cc9f0', edgeColor: '#3a86ff', bottomAtZero: true, pos: [0.74, 0.05, 0], parent: pivot });\n\n  const lDynH = spec.mode === 'add' ? spec.lAddH : spec.lCutH;\n  const rDynH = spec.mode === 'add' ? spec.rAddH : spec.rCutH;\n  const dynColor = spec.mode === 'add' ? '#ff9f1c' : '#ff6b6b';\n  const dynEdge = spec.mode === 'add' ? '#e76f51' : '#c9184a';\n\n  const lDyn = kit.box(0.24, lDynH, 0.20, { color: dynColor, edgeColor: dynEdge, bottomAtZero: true, parent: pivot });\n  const rDyn = kit.box(0.24, rDynH, 0.20, { color: dynColor, edgeColor: dynEdge, bottomAtZero: true, parent: pivot });\n\n  return { spec, pivot, lCard, rCard, signBadge, lBase, rBase, lDyn, rDyn };\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const si = stepIndex;\n\n    for (let r = 0; r < arenaRows.length; r++) {\n      const row = arenaRows[r];\n      const active = si === r;\n      const done = si > r;\n      const rawT = done ? 1 : (active ? kit.ease(kit.window(sp, 0.06, 0.88)) : 0);\n      const slideT = done ? 1 : (active ? kit.ease(kit.window(sp, 0.06, 0.56)) : 0);\n      const tiltT = done ? 1 : (active ? kit.ease(kit.window(sp, 0.44, 0.90)) : 0);\n\n      row.lCard.setHighlight(active);\n      row.rCard.setHighlight(active);\n\n      if (row.spec.mode === 'add') {\n        const lStart = [-0.74, 0.05 + row.spec.lBaseH + 0.34, -0.26];\n        const lEnd = [-0.74, 0.05 + row.spec.lBaseH, 0];\n        const rStart = [0.74, 0.05 + row.spec.rBaseH + 0.34, -0.26];\n        const rEnd = [0.74, 0.05 + row.spec.rBaseH, 0];\n        kit.lerpVec(row.lDyn, lStart, lEnd, slideT);\n        kit.lerpVec(row.rDyn, rStart, rEnd, slideT);\n      } else {\n        const lStart = [-0.74, 0.05 + row.spec.lBaseH, 0];\n        const lEnd = [-1.14, 0.02, -0.24];\n        const rStart = [0.74, 0.05 + row.spec.rBaseH, 0];\n        const rEnd = [1.14, 0.02, -0.24];\n        kit.lerpVec(row.lDyn, lStart, lEnd, slideT);\n        kit.lerpVec(row.rDyn, rStart, rEnd, slideT);\n        row.lDyn.position.y += Math.sin(slideT * Math.PI) * 0.22;\n        row.rDyn.position.y += Math.sin(slideT * Math.PI) * 0.22;\n      }\n\n      if (row.spec.tiltDeg === 0) {\n        row.pivot.rotation.z = active ? Math.sin(tiltT * Math.PI * 2) * kit.deg(4) * (1 - tiltT) : 0;\n      } else {\n        row.pivot.rotation.z = kit.deg(row.spec.tiltDeg * tiltT);\n      }\n\n      const showSym = rawT > 0.72;\n      row.signBadge.setText(showSym ? row.spec.sym : '?');\n      row.signBadge.setHighlight(showSym && active);\n    }\n  }\n};\n",
+      "sceneDesignNote": "四组算式天平对照台：从后往前依次排开4架木质小天平，每架天平两侧放置算式木牌与对应高度的数块柱，加法组滑入第二加数压秤，减法组滑走被减掉的数块，天平杠杆按真实差值平稳倾斜并点亮中间的“＝”“＜”“＞”号。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "34 ＋ 29 ＝ 29 ＋ 34",
+          "narration": "第一组天平上，左边34加上29，右边29加上34，只是交换了加数位置，两边一样重（都是63），天平保持平衡，填“＝”。",
+          "title": "第一组：比较 34＋29 与 29＋34"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "53 － 36 ＜ 54 － 36",
+          "narration": "第二组天平减数都是36：分别拿走36后，右边54剩下的18比左边53剩下的17多，天平向右倾斜，填“＜”。",
+          "title": "第二组：比较 53－36 与 54－36"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "49 － 37 ＜ 49 － 36",
+          "narration": "第三组天平被减数都是49：左边减掉37，右边只减掉36，减得多剩得少（12＜13），天平向右倾斜，填“＜”。",
+          "title": "第三组：比较 49－37 与 49－36"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "57 ＋ 38 ＞ 57 ＋ 34",
+          "narration": "第四组天平都有57：左边再放上38，右边只放上34，95比91重，天平向左倾斜，填“＞”。",
+          "title": "第四组：比较 57＋38 与 57＋34"
+        }
+      ],
+      "summaryText": "四组大小比较结果为：34＋29 ＝ 29＋34；53－36 ＜ 54－36；49－37 ＜ 49－36；57＋38 ＞ 57＋34。"
+    },
+    {
+      "equationLines": [
+        "乘法算式：5 × 7 ＝ 35（个）（5盘，每盘7个，共35个）",
+        "除法算式1：35 ÷ 5 ＝ 7（个）（35个平均分5盘，每盘7个）",
+        "除法算式2：35 ÷ 7 ＝ 5（盘）（35个每7个放1盘，放5盘）"
+      ],
+      "fullAnswerText": "图中有5盘樱桃，每盘有7个，写出的算式与各数意思如下：\n1. 乘法算式：5 × 7 ＝ 35（个）（或 7 × 5 ＝ 35（个））。5表示有5盘樱桃，7表示每盘有7个樱桃，35表示5盘一共有35个樱桃。\n2. 第一道除法算式：35 ÷ 5 ＝ 7（个）。表示一共有35个樱桃，平均装在5个盘子里，每盘装7个。\n3. 第二道除法算式：35 ÷ 7 ＝ 5（盘）。表示一共有35个樱桃，每7个装成1盘，可以装成5盘。",
+      "id": "bsdb_2a_p099_02",
+      "sceneCode": "\nconst orchardTable = kit.box(4.8, 0.08, 3.45, { color: '#f1f7ed', edgeColor: '#a3b18a', bottomAtZero: true, pos: [0, 0, 0] });\nconst harvestMat = kit.box(2.35, 0.04, 1.38, { color: '#fefae0', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0.08, 0.88] });\n\nconst dishX = [-1.68, -0.84, 0, 0.84, 1.68];\nconst ceramicDishes = dishX.map((dx) => {\n  const dish = new THREE.Group();\n  kit.cylinder(0.32, 0.24, 0.05, { color: '#ffffff', edgeColor: '#cbd5e1', bottomAtZero: true, parent: dish });\n  kit.cylinder(0.24, 0.24, 0.015, { color: '#f8fafc', bottomAtZero: true, pos: [0, 0.045, 0], parent: dish });\n  root.add(dish);\n  return {\n    node: dish,\n    x: dx,\n    backZ: -0.92,\n    midZ: -0.44,\n    frontZ: -0.14\n  };\n});\n\nconst localOffsets = [[0, 0]];\nfor (let k = 0; k < 6; k++) {\n  const ang = (k * Math.PI) / 3;\n  localOffsets.push([Math.cos(ang) * 0.16, Math.sin(ang) * 0.16]);\n}\n\nconst cherryFruits = [];\nfor (let p = 0; p < 5; p++) {\n  for (let c = 0; c < 7; c++) {\n    const fruit = new THREE.Group();\n    kit.sphere(0.058, { color: '#e63946', edgeColor: '#9b2226', bottomAtZero: true, parent: fruit });\n    kit.cylinder(0.008, 0.01, 0.065, { color: '#38b000', bottomAtZero: true, pos: [0, 0.105, 0], rotation: [0, 0, kit.deg(14)], parent: fruit });\n    root.add(fruit);\n\n    const ox = localOffsets[c][0];\n    const oz = localOffsets[c][1];\n    const idx = p * 7 + c;\n    cherryFruits.push({\n      node: fruit,\n      idx,\n      plateIdx: p,\n      backPos: [dishX[p] + ox, 0.13, -0.92 + oz],\n      midPos: [dishX[p] + ox, 0.13, -0.44 + oz],\n      gridPos: [-0.84 + c * 0.28, 0.12, 0.44 + p * 0.22],\n      frontPos: [dishX[p] + ox, 0.13, -0.14 + oz]\n    });\n  }\n}\n\nconst batchHalos = dishX.map((dx) => {\n  const ring = kit.ring(0.32, 0.37, 0.04, { color: '#38b000', plane: 'xz', pos: [dx, 0.12, -0.44] });\n  return { node: ring, x: dx };\n});\n\nconst dishTags = dishX.map((dx, i) => kit.label((i + 1) + '盘(7个)', [dx, 0.42, -0.14], { bg: '#ffffff', color: '#1b4332', border: '#52b788', scale: 0.72 }));\nconst sumPlaque = kit.label('5 × 7 ＝ 35（个）', [0, 0.68, 0.92], { bg: '#fff3b0', color: '#7f1d1d', border: '#e63946', scale: 1.05 });\nconst div1Plaque = kit.label('35 ÷ 5 ＝ 7（个）', [0, 0.78, -0.95], { bg: '#e0f2fe', color: '#0c4a6e', border: '#0284c7', scale: 1.05 });\nconst div2Plaque = kit.label('35 ÷ 7 ＝ 5（盘）', [0, 0.78, -0.95], { bg: '#dcfce7', color: '#14532d', border: '#16a34a', scale: 1.05 });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const si = stepIndex;\n\n    for (let p = 0; p < 5; p++) {\n      const cd = ceramicDishes[p];\n      if (si === 0) {\n        const tp = kit.ease(kit.window(sp, 0.05 + p * 0.08, 0.58 + p * 0.08));\n        cd.node.position.set(cd.x, 0.08, kit.lerp(cd.backZ, cd.midZ, tp));\n      } else if (si === 1 || si === 2) {\n        cd.node.position.set(cd.x, 0.08, cd.midZ);\n      } else {\n        const tf = kit.ease(kit.window(sp, 0.08 + p * 0.08, 0.60 + p * 0.08));\n        cd.node.position.set(cd.x, 0.08, kit.lerp(cd.midZ, cd.frontZ, tf));\n      }\n    }\n\n    for (let i = 0; i < cherryFruits.length; i++) {\n      const ch = cherryFruits[i];\n      if (si === 0) {\n        const tp = kit.ease(kit.window(sp, 0.05 + ch.plateIdx * 0.08, 0.58 + ch.plateIdx * 0.08));\n        kit.lerpVec(ch.node, ch.backPos, ch.midPos, tp);\n      } else if (si === 1) {\n        const w0 = 0.04 + ch.idx * 0.013;\n        const w1 = 0.48 + ch.idx * 0.013;\n        const tg = kit.ease(kit.window(sp, w0, w1));\n        kit.lerpVec(ch.node, ch.midPos, ch.gridPos, tg);\n        ch.node.position.y += Math.sin(tg * Math.PI) * 0.28;\n      } else if (si === 2) {\n        const w0 = 0.04 + ch.idx * 0.013;\n        const w1 = 0.48 + ch.idx * 0.013;\n        const tb = kit.ease(kit.window(sp, w0, w1));\n        kit.lerpVec(ch.node, ch.gridPos, ch.midPos, tb);\n        ch.node.position.y += Math.sin(tb * Math.PI) * 0.28;\n      } else {\n        const tf = kit.ease(kit.window(sp, 0.08 + ch.plateIdx * 0.08, 0.60 + ch.plateIdx * 0.08));\n        kit.lerpVec(ch.node, ch.midPos, ch.frontPos, tf);\n      }\n    }\n\n    for (let p = 0; p < 5; p++) {\n      const bh = batchHalos[p];\n      const ht = si < 3 ? 0.001 : Math.max(0.001, kit.ease(kit.window(sp, 0.20 + p * 0.10, 0.56 + p * 0.10)));\n      const tf = si < 3 ? 0 : kit.ease(kit.window(sp, 0.08 + p * 0.08, 0.60 + p * 0.08));\n      bh.node.position.set(bh.x, 0.12, kit.lerp(-0.44, -0.14, tf));\n      bh.node.scale.set(ht, ht, ht);\n      dishTags[p].setVisible(si === 0 || (si === 3 && ht > 0.6));\n    }\n\n    sumPlaque.setVisible(si === 1 && sp > 0.75);\n    div1Plaque.setVisible(si === 2 && sp > 0.75);\n    div2Plaque.setVisible(si === 3 && sp > 0.75);\n  }\n};\n",
+      "sceneDesignNote": "果园五盘樱桃圆桌：5个白瓷盘呈一排摆开，每盘装7颗带绿梗的红樱桃；接着35颗樱桃沿柔美弧线逐颗飞入前方5×7木格点子盘演示乘法总数35，再平均飞回5个盘子演示35÷5=7，最后逐盘套上5个绿色分组环前移点亮盘数演示35÷7=5。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "共 5 盘，每盘 7 个",
+          "narration": "桌面上一共摆出了5个白瓷盘，每个盘子里都整整齐齐地放着7颗红樱桃。",
+          "title": "数清楚：5盘樱桃，每盘7个"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "5 × 7 ＝ 35（个）",
+          "narration": "把5盘樱桃收到前方方阵盘里排成5行7列，5个7相加就是 5×7＝35（个），一共有35颗樱桃。",
+          "title": "乘法算式：合起来一共35个"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "35 ÷ 5 ＝ 7（个）",
+          "narration": "现在把35颗樱桃平均分回5个盘子，每个盘子里恰好分到7颗，算式是 35 ÷ 5 ＝ 7（个）。",
+          "title": "除法一：35个平均分到5个盘子"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "35 ÷ 7 ＝ 5（盘）",
+          "narration": "反过来把35颗樱桃按每7个圈成1盘，一共可以装出5盘，算式是 35 ÷ 7 ＝ 5（盘）。",
+          "title": "除法二：每7个装1盘，可装5盘"
+        }
+      ],
+      "summaryText": "5盘樱桃每盘7个，一共有35个樱桃。乘法算式：5×7＝35（个）或 7×5＝35（个）；两道除法算式：35÷5＝7（个）、35÷7＝5（盘）。"
+    }
+  ]
+}

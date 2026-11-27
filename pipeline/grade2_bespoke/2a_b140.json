@@ -1,0 +1,197 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "5 + 5 + 5 + 5 + 5 + 5 + 5 = 35",
+        "5 × 7 = 35（口诀：五七三十五）",
+        "2 × 6 = 12（口诀：二六十二）",
+        "12 + 2 = 14",
+        "2 × 7 = 14（口诀：二七十四）"
+      ],
+      "fullAnswerText": "编出5和2的乘法口诀，常用的推导方法有两种：\n\n1. 连加求积法（以5的乘法口诀为例）：\n要算“五七”是多少，就是求7个5相加的和。\n把7个5依次连加：5 + 5 = 10，10 + 5 = 15，15 + 5 = 20，20 + 5 = 25，25 + 5 = 30，30 + 5 = 35。\n写成乘法算式是 5 × 7 = 35（或 7 × 5 = 35），编出口诀：五七三十五。\n\n2. 相邻口诀推算法（以2的乘法口诀为例）：\n如果已经知道“二六十二”，即6个2相加等于12（2 × 6 = 12）。\n要算7个2是多少，只需在6个2的基础上再加1个2：\n12 + 2 = 14。\n写成乘法算式是 2 × 7 = 14（或 7 × 2 = 14），就推导出口诀：二七十四。\n\n规律小结：在5的乘法口诀中，每多1个5，积就增加5；在2的乘法口诀中，每多1个2，积就增加2。利用连加或相邻口诀推算，就能编出5和2的全部乘法口诀。",
+      "id": "bsdb_2a_p046_01",
+      "sceneCode": "const group5 = new THREE.Group();\nroot.add(group5);\n\nconst trays5 = [];\nconst apples5 = [];\nconst labels5 = [];\nconst appleOffsets = [\n  [-0.12, -0.10],\n  [0.12, -0.10],\n  [0.0, 0.0],\n  [-0.12, 0.10],\n  [0.12, 0.10],\n];\n\nfor (let i = 0; i < 7; i++) {\n  const x = (i - 3) * 0.62;\n  const tray = kit.box(0.50, 0.06, 0.46, {\n    color: '#ffe5d9',\n    edgeColor: '#e07a5f',\n    bottomAtZero: true,\n    pos: [x, 0, 0],\n    parent: group5,\n  });\n  trays5.push(tray);\n\n  const rowApples = [];\n  for (let j = 0; j < 5; j++) {\n    const [dx, dz] = appleOffsets[j];\n    const apple = kit.prop('apple', {\n      scale: 0.22,\n      pos: [x + dx, 1.15, dz],\n      parent: group5,\n    });\n    apple.scale.setScalar(0.001);\n    kit.setOpacity(apple, 0);\n    rowApples.push({ obj: apple, x: x + dx, z: dz });\n  }\n  apples5.push(rowApples);\n\n  const lbl = kit.label('5', [x, 0.38, 0], {\n    bg: '#fff3e0',\n    color: '#9c2b0e',\n    border: '#e07a5f',\n    scale: 0.72,\n    parent: group5,\n  });\n  lbl.setVisible(false);\n  labels5.push(lbl);\n}\n\nconst marker5 = kit.ring(0.20, 0.27, 0.04, {\n  color: '#f4a261',\n  edgeColor: '#e76f51',\n  plane: 'xz',\n  pos: [-1.86, 0.26, 0],\n  parent: group5,\n});\nmarker5.scale.setScalar(0.001);\nkit.setOpacity(marker5, 0);\n\nconst line5 = kit.line([[-1.86, 0.03, 0.34], [-1.859, 0.03, 0.34]], {\n  color: '#e76f51',\n  opacity: 0,\n  parent: group5,\n});\n\nconst card5 = kit.card('5的口诀：先摆出7个5', {\n  width: 3.4,\n  depth: 0.62,\n  height: 0.05,\n  bg: '#fff8f0',\n  color: '#7f2f16',\n  border: '#e76f51',\n  pos: [0, 0.02, 0.92],\n  parent: root,\n});\ncard5.scale.setScalar(0.001);\nkit.setOpacity(card5, 0);\n\nconst group2 = new THREE.Group();\nroot.add(group2);\n\nconst trays2 = [];\nconst flowers2 = [];\nconst labels2 = [];\nconst flowerDz = [-0.09, 0.09];\n\nfor (let i = 0; i < 6; i++) {\n  const x = -1.65 + i * 0.55;\n  const tray = kit.box(0.46, 0.06, 0.44, {\n    color: '#d8f3dc',\n    edgeColor: '#52b788',\n    bottomAtZero: true,\n    pos: [x, 1.10, 0.35],\n    parent: group2,\n  });\n  tray.scale.setScalar(0.001);\n  kit.setOpacity(tray, 0);\n  trays2.push({ obj: tray, x });\n\n  const rowFlowers = [];\n  for (let j = 0; j < 2; j++) {\n    const fl = kit.prop('flower', {\n      scale: 0.24,\n      pos: [x, 1.16, 0.35 + flowerDz[j]],\n      parent: group2,\n    });\n    fl.scale.setScalar(0.001);\n    kit.setOpacity(fl, 0);\n    rowFlowers.push({ obj: fl, x, z: 0.35 + flowerDz[j] });\n  }\n  flowers2.push(rowFlowers);\n\n  const lbl = kit.label('2', [x, 0.42, 0.35], {\n    bg: '#e8f8f0',\n    color: '#1b4332',\n    border: '#52b788',\n    scale: 0.68,\n    parent: group2,\n  });\n  lbl.setVisible(false);\n  labels2.push(lbl);\n}\n\nconst tray2_7 = new THREE.Group();\ntray2_7.position.set(2.18, 0.55, 0.35);\ngroup2.add(tray2_7);\n\nkit.box(0.46, 0.06, 0.44, {\n  color: '#ffe8cc',\n  edgeColor: '#f77f00',\n  bottomAtZero: true,\n  pos: [0, 0, 0],\n  parent: tray2_7,\n});\nkit.prop('flower', {\n  scale: 0.24,\n  pos: [0, 0.06, -0.09],\n  parent: tray2_7,\n});\nkit.prop('flower', {\n  scale: 0.24,\n  pos: [0, 0.06, 0.09],\n  parent: tray2_7,\n});\ntray2_7.scale.setScalar(0.001);\nkit.setOpacity(tray2_7, 0);\n\nconst plus2Label = kit.label('再加1个2（+2）', [1.65, 0.58, 0.35], {\n  bg: '#fff3cd',\n  color: '#b45309',\n  border: '#f77f00',\n  scale: 0.78,\n  parent: group2,\n});\nplus2Label.setVisible(false);\n\nconst line2_6 = kit.line([[-1.88, 0.03, 0.68], [-1.879, 0.03, 0.68]], {\n  color: '#2d6a4f',\n  opacity: 0,\n  parent: group2,\n});\n\nconst line2_7 = kit.line([[1.33, 0.03, 0.68], [1.331, 0.03, 0.68]], {\n  color: '#f77f00',\n  opacity: 0,\n  parent: group2,\n});\n\nconst card2 = kit.card('二六十二：2 × 6 = 12', {\n  width: 3.4,\n  depth: 0.62,\n  height: 0.05,\n  bg: '#f0fdf4',\n  color: '#1b4332',\n  border: '#52b788',\n  pos: [0, 0.02, 1.18],\n  parent: root,\n});\ncard2.scale.setScalar(0.001);\nkit.setOpacity(card2, 0);\n\nlet lastCard5Text = '';\nlet lastCard2Text = '';\nconst lastLbl5Text = ['5', '5', '5', '5', '5', '5', '5'];\n\nfunction setCard5(text) {\n  if (text !== lastCard5Text) {\n    lastCard5Text = text;\n    card5.setText(text);\n  }\n}\n\nfunction setCard2(text) {\n  if (text !== lastCard2Text) {\n    lastCard2Text = text;\n    card2.setText(text);\n  }\n}\n\nfunction setLbl5(idx, text, visible) {\n  labels5[idx].setVisible(visible);\n  if (text !== lastLbl5Text[idx]) {\n    lastLbl5Text[idx] = text;\n    labels5[idx].setText(text);\n  }\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      const t = kit.ease(kit.window(sp, 0.06, 0.94));\n      group5.position.set(0, 0, 0);\n      group5.scale.setScalar(1);\n\n      for (let i = 0; i < 7; i++) {\n        const ti = kit.ease(kit.window(sp, 0.06 + i * 0.01, 0.88 + i * 0.01));\n        for (let j = 0; j < 5; j++) {\n          const ap = apples5[i][j];\n          ap.obj.position.set(ap.x, kit.lerp(1.15, 0.06, ti), ap.z);\n          ap.obj.scale.setScalar(kit.lerp(0.001, 0.22, ti));\n          kit.setOpacity(ap.obj, ti);\n        }\n        setLbl5(i, '5', ti > 0.05);\n      }\n\n      marker5.position.set(-1.86, 0.26, 0);\n      marker5.scale.setScalar(0.001);\n      kit.setOpacity(marker5, 0);\n\n      line5.setPoints([[-1.86, 0.03, 0.34], [-1.859, 0.03, 0.34]]);\n      kit.setOpacity(line5, 0);\n\n      card5.position.set(0, 0.02, 0.92);\n      card5.scale.setScalar(kit.lerp(0.001, 1, t));\n      kit.setOpacity(card5, t);\n      setCard5('5的口诀：先摆出7个5');\n\n      for (let i = 0; i < 6; i++) {\n        trays2[i].obj.scale.setScalar(0.001);\n        kit.setOpacity(trays2[i].obj, 0);\n        labels2[i].setVisible(false);\n        for (let j = 0; j < 2; j++) {\n          flowers2[i][j].obj.scale.setScalar(0.001);\n          kit.setOpacity(flowers2[i][j].obj, 0);\n        }\n      }\n      tray2_7.position.set(2.18, 0.55, 0.35);\n      tray2_7.scale.setScalar(0.001);\n      kit.setOpacity(tray2_7, 0);\n      plus2Label.setVisible(false);\n      kit.setOpacity(line2_6, 0);\n      kit.setOpacity(line2_7, 0);\n      card2.scale.setScalar(0.001);\n      kit.setOpacity(card2, 0);\n    } else if (stepIndex === 1) {\n      const t = kit.ease(kit.window(sp, 0.06, 0.94));\n      group5.position.set(0, 0, 0);\n      group5.scale.setScalar(1);\n\n      for (let i = 0; i < 7; i++) {\n        for (let j = 0; j < 5; j++) {\n          const ap = apples5[i][j];\n          ap.obj.position.set(ap.x, 0.06, ap.z);\n          ap.obj.scale.setScalar(0.22);\n          kit.setOpacity(ap.obj, 1);\n        }\n        const reach = t >= i / 6 - 0.01 && t > 0.01;\n        const sumVal = String((i + 1) * 5);\n        setLbl5(i, reach ? sumVal : '5', true);\n      }\n\n      const markerX = kit.lerp(-1.86, 1.86, t);\n      const markerAlpha = kit.clamp(t * 5, 0, 1);\n      marker5.position.set(markerX, 0.26, 0);\n      marker5.scale.setScalar(kit.lerp(0.001, 1, markerAlpha));\n      kit.setOpacity(marker5, markerAlpha);\n\n      const endX = Math.max(-1.859, markerX);\n      line5.setPoints([[-1.86, 0.03, 0.34], [endX, 0.03, 0.34]]);\n      kit.setOpacity(line5, markerAlpha);\n\n      card5.position.set(0, 0.02, 0.92);\n      card5.scale.setScalar(1);\n      kit.setOpacity(card5, 1);\n\n      if (t <= 0.01) {\n        setCard5('5的口诀：先摆出7个5');\n      } else if (t < 1 / 6) {\n        setCard5('1个5：5');\n      } else if (t < 2 / 6) {\n        setCard5('2个5：5 + 5 = 10');\n      } else if (t < 3 / 6) {\n        setCard5('3个5：10 + 5 = 15');\n      } else if (t < 4 / 6) {\n        setCard5('4个5：15 + 5 = 20');\n      } else if (t < 5 / 6) {\n        setCard5('5个5：20 + 5 = 25');\n      } else if (t < 0.96) {\n        setCard5('6个5：25 + 5 = 30，再加5得35');\n      } else {\n        setCard5('5+5+5+5+5+5+5 = 35 | 五七三十五');\n      }\n\n      tray2_7.scale.setScalar(0.001);\n      kit.setOpacity(tray2_7, 0);\n      plus2Label.setVisible(false);\n      card2.scale.setScalar(0.001);\n      kit.setOpacity(card2, 0);\n    } else if (stepIndex === 2) {\n      const t = kit.ease(kit.window(sp, 0.06, 0.94));\n\n      group5.position.set(0, 0, kit.lerp(0, -1.25, t));\n      group5.scale.setScalar(kit.lerp(1, 0.62, t));\n      for (let i = 0; i < 7; i++) {\n        for (let j = 0; j < 5; j++) {\n          const ap = apples5[i][j];\n          ap.obj.position.set(ap.x, 0.06, ap.z);\n          ap.obj.scale.setScalar(0.22);\n          kit.setOpacity(ap.obj, 1);\n        }\n        setLbl5(i, String((i + 1) * 5), t < 0.5);\n      }\n\n      marker5.position.set(1.86, 0.26, 0);\n      marker5.scale.setScalar(kit.lerp(1, 0.001, t));\n      kit.setOpacity(marker5, 1 - t);\n      line5.setPoints([[-1.86, 0.03, 0.34], [1.86, 0.03, 0.34]]);\n      kit.setOpacity(line5, 1 - t);\n\n      card5.position.set(0, 0.02, kit.lerp(0.92, -0.76, t));\n      card5.scale.setScalar(kit.lerp(1, 0.68, t));\n      kit.setOpacity(card5, 1);\n      setCard5(t < 0.5 ? '5+5+5+5+5+5+5 = 35 | 五七三十五' : '5 × 7 = 35（五七三十五）');\n\n      for (let i = 0; i < 6; i++) {\n        const ti = kit.ease(kit.window(sp, 0.06 + i * 0.01, 0.88 + i * 0.01));\n        const tr = trays2[i];\n        tr.obj.position.set(tr.x, kit.lerp(1.10, 0, ti), 0.35);\n        tr.obj.scale.setScalar(kit.lerp(0.001, 1, ti));\n        kit.setOpacity(tr.obj, ti);\n        for (let j = 0; j < 2; j++) {\n          const fl = flowers2[i][j];\n          fl.obj.position.set(fl.x, kit.lerp(1.16, 0.06, ti), fl.z);\n          fl.obj.scale.setScalar(kit.lerp(0.001, 0.24, ti));\n          kit.setOpacity(fl.obj, ti);\n        }\n        labels2[i].setVisible(ti > 0.08);\n      }\n\n      const end2X = kit.lerp(-1.879, 1.33, t);\n      line2_6.setPoints([[-1.88, 0.03, 0.68], [end2X, 0.03, 0.68]]);\n      kit.setOpacity(line2_6, t);\n\n      tray2_7.position.set(2.18, 0.55, 0.35);\n      tray2_7.scale.setScalar(0.001);\n      kit.setOpacity(tray2_7, 0);\n      plus2Label.setVisible(false);\n      kit.setOpacity(line2_7, 0);\n\n      card2.position.set(0, 0.02, 1.18);\n      card2.scale.setScalar(kit.lerp(0.001, 1, t));\n      kit.setOpacity(card2, t);\n      setCard2('二六十二：2 × 6 = 12');\n    } else {\n      const t = kit.ease(kit.window(sp, 0.06, 0.94));\n\n      group5.position.set(0, 0, -1.25);\n      group5.scale.setScalar(0.62);\n      for (let i = 0; i < 7; i++) {\n        setLbl5(i, String((i + 1) * 5), false);\n      }\n      marker5.scale.setScalar(0.001);\n      kit.setOpacity(marker5, 0);\n      kit.setOpacity(line5, 0);\n\n      card5.position.set(0, 0.02, -0.76);\n      card5.scale.setScalar(0.68);\n      kit.setOpacity(card5, 1);\n      setCard5('5 × 7 = 35（五七三十五）');\n\n      for (let i = 0; i < 6; i++) {\n        const tr = trays2[i];\n        tr.obj.position.set(tr.x, 0, 0.35);\n        tr.obj.scale.setScalar(1);\n        kit.setOpacity(tr.obj, 1);\n        for (let j = 0; j < 2; j++) {\n          const fl = flowers2[i][j];\n          fl.obj.position.set(fl.x, 0.06, fl.z);\n          fl.obj.scale.setScalar(0.24);\n          kit.setOpacity(fl.obj, 1);\n        }\n        labels2[i].setVisible(true);\n      }\n\n      line2_6.setPoints([[-1.88, 0.03, 0.68], [1.33, 0.03, 0.68]]);\n      kit.setOpacity(line2_6, 1);\n\n      const x7 = kit.lerp(2.18, 1.65, t);\n      const y7 = kit.lerp(0.55, 0, t) + 0.22 * Math.sin(t * Math.PI);\n      const vis7 = kit.clamp(t * 2.2, 0, 1);\n      tray2_7.position.set(x7, y7, 0.35);\n      tray2_7.scale.setScalar(kit.lerp(0.001, 1, vis7));\n      kit.setOpacity(tray2_7, vis7);\n\n      plus2Label.setVisible(t > 0.08);\n      const end7X = kit.lerp(1.331, 1.88, t);\n      line2_7.setPoints([[1.33, 0.03, 0.68], [end7X, 0.03, 0.68]]);\n      kit.setOpacity(line2_7, vis7);\n\n      card2.position.set(0, 0.02, 1.18);\n      card2.scale.setScalar(1);\n      kit.setOpacity(card2, 1);\n      setCard2(t < 0.55 ? '6个2是12，再加1个2：12 + 2' : '12 + 2 = 14 → 2 × 7 = 14（二七十四）');\n    }\n  },\n};",
+      "sceneDesignNote": "舞台中心为暖橡木桌面 [0,0,0]，所有道具严格限制在 x∈[-2.5,2.5], z∈[-1.9,1.9], y≥0。第0步7个托盘各迎入5颗苹果展示7个5；第1步金色光环与连线按88%步长平滑扫过7个托盘，逐个累加 5、10、15、20、25、30、35，得出“五七三十五”；第2步7个5平滑后撤并缩放至后方 [0,0,-1.25] 保留对照，前方平滑落位6组各2朵小花展示“二六十二”；第3步第7组2朵小花沿弧线从右侧平滑飞入并轨，标注“再加1个2”，完成 12 + 2 = 14 推导出“二七十四”。跨步位置、缩放与透明度完全连续无跳变。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "7个5：5、5、5、5、5、5、5",
+          "narration": "编5的乘法口诀可以用连加的方法。桌面上摆出7个托盘，每个托盘里慢慢放入5颗苹果，一共准备了7个5。",
+          "title": "摆出7个5准备连加"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "5 + 5 + 5 + 5 + 5 + 5 + 5 = 35，5 × 7 = 35",
+          "narration": "把7个5依次累加：5加5等于10，10加5等于15，一直加到第7个5等于35。因此5乘7等于35，编出口诀“五七三十五”。",
+          "title": "7个5连加得三十五"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 × 6 = 12（二六十二）",
+          "narration": "编2的乘法口诀可以借助记住的口诀来推算。先在桌面前面摆出6组小花，每组2朵，由“二六十二”可知共有12朵。",
+          "title": "先摆二六十二得12"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "12 + 2 = 14，2 × 7 = 14",
+          "narration": "要求7个2是多少，就在6个2的12朵上再添上1组2朵小花。12加2等于14，所以2乘7等于14，推导出“二七十四”。",
+          "title": "再加1个2推出二七十四"
+        }
+      ],
+      "summaryText": "编5和2的乘法口诀主要有两种推导方法：一是连加法，例如用7个5连加：5 + 5 + 5 + 5 + 5 + 5 + 5 = 35，算出 5 × 7 = 35，编出“五七三十五”；二是相邻口诀推算法，例如知道了“二六十二”（2 × 6 = 12），再加1个2就是 12 + 2 = 14，算出 2 × 7 = 14，推导出“二七十四”。"
+    },
+    {
+      "equationLines": [
+        "袋鼠（每次跳5格）：0 → 5 → 10 → 15 → 20（5×1=5，5×2=10，5×3=15，5×4=20）",
+        "兔子（每次跳2格）：0 → 2 → 4 → 6 → 8 → 10 → 12 → 14 → 16 → 18 → 20",
+        "共同落点：10、20"
+      ],
+      "fullAnswerText": "1. 袋鼠每次跳5格，已经从0跳到5，后续在0到20的数轴上依次画出3段跳跃箭头：5→10（二五一十）、10→15（三五十五）、15→20（四五二十）。\n2. 兔子每次跳2格，已经从0跳到2，后续在0到20的数轴上依次画出9段跳跃箭头：2→4→6→8→10→12→14→16→18→20。\n3. 对比两条数轴可以发现，刻度10和20是袋鼠和兔子的共同落点。",
+      "id": "bsdb_2a_p046_02",
+      "sceneCode": "const mapBoard = kit.box(4.85, 0.08, 3.3, { color: '#f3f7ec', edgeColor: '#bfd3a7', bottomAtZero: true, pos: [0, 0, 0] });\n\nfunction valToX(v) {\n  return -2.1 + v * 0.21;\n}\n\nconst backZ = -0.82;\nconst frontZ = 0.68;\n\n// 两条 0..20 木尺跑道\nkit.box(4.45, 0.09, 0.38, { color: '#f6d8ae', edgeColor: '#c99352', bottomAtZero: true, pos: [0, 0.08, backZ] });\nkit.box(4.45, 0.09, 0.38, { color: '#d8f3dc', edgeColor: '#52b788', bottomAtZero: true, pos: [0, 0.08, frontZ] });\n\n// 刻度钉与数字牌\nfor (let k = 0; k <= 20; k++) {\n  const xk = valToX(k);\n  const major5 = k % 5 === 0;\n  const major2 = k % 2 === 0;\n  kit.cylinder(major5 ? 0.024 : 0.013, major5 ? 0.024 : 0.013, major5 ? 0.06 : 0.03, { color: major5 ? '#bc6c25' : '#ddb892', pos: [xk, 0.18, backZ] });\n  kit.cylinder(major2 ? 0.020 : 0.012, major2 ? 0.020 : 0.012, major2 ? 0.05 : 0.025, { color: major2 ? '#2d6a4f' : '#95d5b2', pos: [xk, 0.18, frontZ] });\n  if (major5) {\n    kit.label(String(k), [xk, 0.25, backZ - 0.27], { bg: '#fff8eb', color: '#7f4f24', border: '#c99352', scale: 0.72 });\n  }\n  if (major2) {\n    kit.label(String(k), [xk, 0.25, frontZ + 0.27], { bg: '#f0fff4', color: '#1b4332', border: '#52b788', scale: 0.64 });\n  }\n}\n\nfunction makeArcPoints(xA, xB, zPos, height, frac) {\n  const pts = [];\n  const steps = 12;\n  const endFrac = Math.max(0.002, frac);\n  for (let s = 0; s <= steps; s++) {\n    const u = (s / steps) * endFrac;\n    const px = kit.lerp(xA, xB, u);\n    const py = 0.21 + Math.sin(u * Math.PI) * height;\n    pts.push([px, py, zPos]);\n  }\n  return pts;\n}\n\n// 已有轨迹：袋鼠 0->5，兔子 0->2\nkit.line(makeArcPoints(valToX(0), valToX(5), backZ, 0.42, 1), { color: '#e76f51' });\nkit.line(makeArcPoints(valToX(0), valToX(2), frontZ, 0.26, 1), { color: '#2a9d8f' });\n\n// 袋鼠后续3段弧线与落点圈\nconst rooArcs = [];\nconst rooRings = [];\nconst rooStops = [5, 10, 15, 20];\nfor (let i = 0; i < 3; i++) {\n  const a = valToX(rooStops[i]);\n  const line = kit.line(makeArcPoints(a, valToX(rooStops[i + 1]), backZ, 0.44, 0.002), { color: '#d62828' });\n  const ring = kit.ring(0.045, 0.085, 0.02, { color: '#f77f00', pos: [valToX(rooStops[i + 1]), 0.18, backZ] });\n  ring.scale.set(0.01, 0.01, 0.01);\n  rooArcs.push({ line, x0: a, x1: valToX(rooStops[i + 1]) });\n  rooRings.push(ring);\n}\n\n// 兔子后续9段弧线与落点圈\nconst bunArcs = [];\nconst bunRings = [];\nfor (let j = 0; j < 9; j++) {\n  const v0 = 2 + j * 2;\n  const v1 = v0 + 2;\n  const x0 = valToX(v0);\n  const x1 = valToX(v1);\n  const line = kit.line(makeArcPoints(x0, x1, frontZ, 0.28, 0.002), { color: '#1b998b' });\n  const ring = kit.ring(0.035, 0.065, 0.02, { color: '#40916c', pos: [x1, 0.18, frontZ] });\n  ring.scale.set(0.01, 0.01, 0.01);\n  bunArcs.push({ line, x0, x1 });\n  bunRings.push(ring);\n}\n\nconst kangaroo = kit.pawn('袋鼠', { color: '#e76f51', kind: 'animal', scale: 0.78, pos: [valToX(5), 0.18, backZ] });\nconst bunny = kit.prop('bunny', { color: '#ffffff', scale: 0.72, pos: [valToX(2), 0.18, frontZ] });\n\nconst bridge10 = kit.segment3D([valToX(10), 0.22, backZ], [valToX(10), 0.22, backZ + 0.002], { radius: 0.02, color: '#f4a261' });\nconst bridge20 = kit.segment3D([valToX(20), 0.22, backZ], [valToX(20), 0.22, backZ + 0.002], { radius: 0.02, color: '#e76f51' });\nconst infoCard = kit.card('袋鼠停在5，兔子停在2', { width: 2.8, depth: 0.38, height: 0.06, bg: '#fffaf0', color: '#4a3520', border: '#d4a373', pos: [0, 0.12, 1.36] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const raw0 = stepIndex === 0 ? stepProgress : 1;\n    const raw1 = stepIndex < 1 ? 0 : (stepIndex === 1 ? stepProgress : 1);\n    const raw2 = stepIndex < 2 ? 0 : (stepIndex === 2 ? stepProgress : 1);\n    const raw3 = stepIndex < 3 ? 0 : stepProgress;\n\n    const introPulse = kit.ease(kit.window(raw0, 0.08, 0.90));\n\n    // 袋鼠 3 段跳跃\n    let rooX = valToX(5);\n    let rooY = 0.18 + Math.sin(introPulse * Math.PI) * 0.06;\n    for (let i = 0; i < 3; i++) {\n      const s = 0.05 + i * 0.30;\n      const f = kit.ease(kit.window(raw1, s, s + 0.28));\n      rooArcs[i].line.setPoints(makeArcPoints(rooArcs[i].x0, rooArcs[i].x1, backZ, 0.44, f));\n      const rs = Math.max(0.01, kit.clamp((f - 0.7) / 0.3, 0, 1));\n      rooRings[i].scale.set(rs, rs, rs);\n      if (f > 0 && f < 1) {\n        rooX = kit.lerp(rooArcs[i].x0, rooArcs[i].x1, f);\n        rooY = 0.18 + Math.sin(f * Math.PI) * 0.44;\n      } else if (f >= 1) {\n        rooX = rooArcs[i].x1;\n        rooY = 0.18;\n      }\n    }\n    kangaroo.position.set(rooX, rooY, backZ);\n\n    // 兔子 9 段跳跃\n    let bunX = valToX(2);\n    let bunY = 0.18 + Math.sin(introPulse * Math.PI) * 0.05;\n    for (let j = 0; j < 9; j++) {\n      const s = 0.04 + j * 0.10;\n      const f = kit.ease(kit.window(raw2, s, s + 0.10));\n      bunArcs[j].line.setPoints(makeArcPoints(bunArcs[j].x0, bunArcs[j].x1, frontZ, 0.28, f));\n      const rs = Math.max(0.01, kit.clamp((f - 0.65) / 0.35, 0, 1));\n      bunRings[j].scale.set(rs, rs, rs);\n      if (f > 0 && f < 1) {\n        bunX = kit.lerp(bunArcs[j].x0, bunArcs[j].x1, f);\n        bunY = 0.18 + Math.sin(f * Math.PI) * 0.28;\n      } else if (f >= 1) {\n        bunX = bunArcs[j].x1;\n        bunY = 0.18;\n      }\n    }\n    bunny.position.set(bunX, bunY, frontZ);\n\n    // 共同落点连桥\n    const bProg = kit.ease(kit.window(raw3, 0.08, 0.90));\n    const curZ = kit.lerp(backZ + 0.002, frontZ, bProg);\n    bridge10.setEndpoints([valToX(10), 0.22, backZ], [valToX(10), 0.22, curZ]);\n    bridge20.setEndpoints([valToX(20), 0.22, backZ], [valToX(20), 0.22, curZ]);\n\n    if (stepIndex === 0) infoCard.setText('已有轨迹：袋鼠 0→5，兔子 0→2');\n    else if (stepIndex === 1) infoCard.setText('袋鼠每次跳5格：5 → 10 → 15 → 20');\n    else if (stepIndex === 2) infoCard.setText('兔子每次跳2格：2 → 4 → 6 → … → 20');\n    else infoCard.setText('共同落点：刻度 10 与 20');\n    infoCard.setHighlight(bProg > 0.7);\n  }\n};",
+      "sceneDesignNote": "双层森林木尺跑道：后排袋鼠木尺（每次+5）与前排兔子草地尺（每次+2）并排呈现0到20刻度，角色跳跃时动态描绘出抛物线弧迹并点亮落点圈，最后用连桥高亮10和20两个共同落点。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "袋鼠：0 → 5（+5）；兔子：0 → 2（+2）",
+          "narration": "观察0到20的双数轴跑道，袋鼠已经从0跳到5，兔子已经从0跳到2。",
+          "title": "确认袋鼠和兔子的起始落点"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "5 → 10 → 15 → 20",
+          "narration": "袋鼠每次跳5格，从5起跳画出3段高高的弧线，依次落在10、15和20上。",
+          "title": "袋鼠每次跳5格依次落到20"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "2 → 4 → 6 → 8 → 10 → 12 → 14 → 16 → 18 → 20",
+          "narration": "兔子每次跳2格，从2起跳小步快跑画出9段弧线，稳稳落到4、6、8、10、12、14、16、18和20。",
+          "title": "兔子每次跳2格依次落到20"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "共同落点：10（2个5，5个2）、20（4个5，10个2）",
+          "narration": "架起跨轨连桥对比发现，袋鼠和兔子都会在刻度10和刻度20相遇。",
+          "title": "连线对比10和20两个共同落点"
+        }
+      ],
+      "summaryText": "袋鼠接着跳到 10、15、20（每次+5）；兔子接着跳到 4、6、8、10、12、14、16、18、20（每次+2）"
+    },
+    {
+      "equationLines": [
+        "1×2=2，2×2=4（已圈）",
+        "3×2=6，4×2=8，5×2=10（第一行再圈 6、8、10）",
+        "6×2=12，7×2=14，8×2=16，9×2=18（第二行再圈 12、14、16、18）"
+      ],
+      "fullAnswerText": "将1到9分别与2相乘，得到的结果依次为：\n1×2=2（已圈）、2×2=4（已圈）、3×2=6、4×2=8、5×2=10、6×2=12、7×2=14、8×2=16、9×2=18。\n因此，第一行（1~10）中继续圈出 6、8、10；第二行（11~20）中继续圈出 12、14、16、18。\n注意：题目只要求1到9分别与2相乘，所以20不在圈选范围内。",
+      "id": "bsdb_2a_p046_03",
+      "sceneCode": "const gameBoard = kit.box(4.85, 0.08, 2.95, { color: '#fefae0', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0.1] });\nconst ringRack = kit.box(3.35, 0.10, 0.48, { color: '#e9edc9', edgeColor: '#a3b18a', bottomAtZero: true, pos: [0, 0.08, -1.02] });\nconst cursorRail = kit.rod(4.10, { radius: 0.018, color: '#adb5bd', anchor: 'center', pos: [0, 0.14, -0.56] });\n\nconst tiles = [];\nconst rowZ = [-0.22, 0.46];\nfor (let r = 0; r < 2; r++) {\n  for (let c = 0; c < 10; c++) {\n    const num = r * 10 + c + 1;\n    const tx = -1.98 + c * 0.44;\n    const tz = rowZ[r];\n    const card = kit.card(String(num), {\n      width: 0.36, depth: 0.42, height: 0.06,\n      bg: '#ffffff', color: '#2b2d42', border: '#cbd5e1',\n      pos: [tx, 0.11, tz]\n    });\n    tiles.push({ num, card, tx, tz });\n  }\n}\n\n// 已圈出的 2 和 4\nconst blueRing2 = kit.ring(0.15, 0.20, 0.035, { color: '#3a86ff', pos: [tiles[1].tx, 0.16, tiles[1].tz] });\nconst blueRing4 = kit.ring(0.15, 0.20, 0.035, { color: '#3a86ff', pos: [tiles[3].tx, 0.16, tiles[3].tz] });\n\n// 待圈出的 7 个目标：[6, 8, 10, 12, 14, 16, 18]\nconst targets = [6, 8, 10, 12, 14, 16, 18];\nconst flyRings = [];\nfor (let idx = 0; idx < targets.length; idx++) {\n  const n = targets[idx];\n  const tTile = tiles[n - 1];\n  const startPos = [-1.32 + idx * 0.44, 0.21, -1.02];\n  const endPos = [tTile.tx, 0.16, tTile.tz];\n  const ring = kit.ring(0.15, 0.20, 0.035, { color: '#ef476f', pos: startPos });\n  flyRings.push({ ring, startPos, endPos, num: n, tile: tTile });\n}\n\nconst ladybug = kit.prop('ladybug', { scale: 0.68, pos: [tiles[0].tx, 0.17, -0.56] });\nconst multLabel = kit.card('1×2 = 2，2×2 = 4（已圈出）', {\n  width: 2.95, depth: 0.40, height: 0.06,\n  bg: '#fff0f3', color: '#9d0208', border: '#ef476f',\n  pos: [0, 0.12, 1.15]\n});\nconst note20 = kit.label('止步 9×2=18', [tiles[19].tx - 0.12, 0.26, tiles[19].tz + 0.34], {\n  bg: '#f8f9fa', color: '#495057', border: '#adb5bd', scale: 0.72\n});\nnote20.setVisible(false);\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const raw0 = stepIndex === 0 ? stepProgress : 1;\n    const raw1 = stepIndex < 1 ? 0 : (stepIndex === 1 ? stepProgress : 1);\n    const raw2 = stepIndex < 2 ? 0 : (stepIndex === 2 ? stepProgress : 1);\n    const raw3 = stepIndex < 3 ? 0 : stepProgress;\n\n    // 瓢虫游标从第1列滑向第9列，绝不越过9\n    let colPos = 0;\n    if (stepIndex === 0) {\n      colPos = kit.lerp(0, 1, kit.ease(kit.window(raw0, 0.10, 0.85)));\n    } else if (stepIndex === 1) {\n      colPos = kit.lerp(1, 4, kit.ease(kit.window(raw1, 0.08, 0.88)));\n    } else {\n      colPos = kit.lerp(4, 8, kit.ease(kit.window(raw2, 0.08, 0.88)));\n    }\n    ladybug.position.set(-1.98 + colPos * 0.44, 0.17, -0.56);\n\n    const waveRise = kit.ease(kit.window(raw3, 0.10, 0.88));\n\n    // 已圈 2 和 4 的状态\n    const lift24 = waveRise * 0.10;\n    tiles[1].card.position.y = 0.11 + lift24;\n    tiles[3].card.position.y = 0.11 + lift24;\n    blueRing2.position.y = 0.16 + lift24;\n    blueRing4.position.y = 0.16 + lift24;\n    tiles[1].card.setHighlight(true);\n    tiles[3].card.setHighlight(true);\n\n    // 第一行 6,8,10（idx 0..2）与 第二行 12,14,16,18（idx 3..6）\n    for (let idx = 0; idx < flyRings.length; idx++) {\n      const fr = flyRings[idx];\n      let t = 0;\n      if (idx < 3) {\n        t = kit.ease(kit.window(raw1, 0.06 + idx * 0.14, 0.56 + idx * 0.14));\n      } else {\n        const k = idx - 3;\n        t = kit.ease(kit.window(raw2, 0.05 + k * 0.11, 0.50 + k * 0.11));\n      }\n      kit.lerpVec(fr.ring, fr.startPos, fr.endPos, t);\n      fr.ring.position.y += Math.sin(t * Math.PI) * 0.42 + waveRise * 0.10;\n      fr.tile.card.position.y = 0.11 + waveRise * 0.10;\n      fr.tile.card.setHighlight(t > 0.78);\n    }\n\n    note20.setVisible(waveRise > 0.45);\n    if (stepIndex === 0) multLabel.setText('已圈：2（1×2）、4（2×2）');\n    else if (stepIndex === 1) multLabel.setText('第一行再圈：6（3×2）、8（4×2）、10（5×2）');\n    else if (stepIndex === 2) multLabel.setText('第二行再圈：12、14、16、18（6~9×2）');\n    else multLabel.setText('共圈 2,4,6,8,10,12,14,16,18（20不圈）');\n    multLabel.setHighlight(waveRise > 0.6);\n  }\n};",
+      "sceneDesignNote": "2×10 立体翻牌数表与套圈架：数字1~20分两行摆放在棋盘上，小瓢虫沿上方乘数导轨从1滑到9，珊瑚红套圈从后排托架依次跃起落入6,8,10及12,14,16,18，清晰保留20不圈。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1 × 2 = 2，2 × 2 = 4",
+          "narration": "先观察1到20的两行数表，1×2=2 和 2×2=4 已经被蓝色圆环圈好了。",
+          "title": "看清1到20数表与已圈的2和4"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3 × 2 = 6，4 × 2 = 8，5 × 2 = 10",
+          "narration": "小瓢虫游标滑向3、4、5，红圆环依次落到第一行的6、8和10上完成画圈。",
+          "title": "圈出第一行的6、8、10"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 × 2 = 12，7 × 2 = 14，8 × 2 = 16，9 × 2 = 18",
+          "narration": "继续从6乘2算到9乘2，把第二行的12、14、16和18一一圈出来。",
+          "title": "圈出第二行的12、14、16、18"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "结果：2, 4, 6, 8, 10, 12, 14, 16, 18",
+          "narration": "所有圈出的9个数都是双数；因为题目只让1到9分别乘2，所以20不需要圈。",
+          "title": "核对9个结果并确认20不圈"
+        }
+      ],
+      "summaryText": "共圈出 2, 4, 6, 8, 10, 12, 14, 16, 18；除已圈的2和4外，需再圈 6, 8, 10, 12, 14, 16, 18（20不圈）"
+    },
+    {
+      "equationLines": [
+        "口诀：二九十八",
+        "2 × 9 = 18",
+        "9 × 2 = 18"
+      ],
+      "fullAnswerText": "根据乘法口诀“二九十八”，可以同时写出两道乘法算式：\n2 × 9 = 18\n9 × 2 = 18\n因为2个9相加和9个2相加的结果都是18，所以两个乘数交换位置后积不变。",
+      "id": "bsdb_2a_p046_04",
+      "sceneCode": "const tableCloth = kit.box(4.6, 0.06, 3.1, { color: '#fff1e6', edgeColor: '#e8c5b0', bottomAtZero: true, pos: [0, 0, 0] });\nconst pedestal = kit.cylinder(0.52, 0.62, 0.08, { color: '#d4a373', edgeColor: '#a97142', bottomAtZero: true, pos: [0, 0.06, -0.05] });\n\n// 可90度旋转的草莓蛋糕转盘\nconst platterGroup = new THREE.Group();\nplatterGroup.position.set(0, 0.14, -0.05);\nroot.add(platterGroup);\n\nkit.cylinder(1.56, 1.56, 0.07, { color: '#ffffff', edgeColor: '#e5989b', parent: platterGroup });\nkit.ring(1.42, 1.52, 0.02, { color: '#ffb5a7', pos: [0, 0.04, 0], parent: platterGroup });\n\nconst berries = [];\nfor (let r = 0; r < 2; r++) {\n  for (let c = 0; c < 9; c++) {\n    const bx = (c - 4) * 0.28;\n    const baseZ = (r - 0.5) * 0.38;\n    const cup = new THREE.Group();\n    cup.position.set(bx, 0.05, baseZ);\n    platterGroup.add(cup);\n\n    kit.cylinder(0.10, 0.08, 0.03, { color: '#fde2e4', edgeColor: '#f28482', parent: cup });\n    kit.prop('strawberry', { scale: 0.62, pos: [0, 0.02, 0], parent: cup });\n    berries.push({ cup, r, c, bx, baseZ });\n  }\n}\n\nconst leftCard = kit.card('2 × 9 = 18', { width: 1.45, depth: 0.42, height: 0.06, bg: '#ffe5ec', color: '#9e1946', border: '#ff758f', pos: [-1.45, 0.10, 1.24] });\nconst midCard = kit.card('口诀：二九十八', { width: 1.55, depth: 0.44, height: 0.07, bg: '#fff3b0', color: '#7f4f24', border: '#e09f3e', pos: [0, 0.10, -1.38] });\nconst rightCard = kit.card('9 × 2 = ?', { width: 1.45, depth: 0.42, height: 0.06, bg: '#e2ece9', color: '#1b4332', border: '#52b788', pos: [1.45, 0.10, 1.24] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const raw0 = stepIndex === 0 ? stepProgress : 1;\n    const raw1 = stepIndex < 1 ? 0 : (stepIndex === 1 ? stepProgress : 1);\n    const raw2 = stepIndex < 2 ? 0 : (stepIndex === 2 ? stepProgress : 1);\n    const raw3 = stepIndex < 3 ? 0 : stepProgress;\n\n    const pSplit = kit.ease(kit.window(raw1, 0.08, 0.86));\n    const pJoin = kit.ease(kit.window(raw2, 0.04, 0.34));\n    const pTurn = kit.ease(kit.window(raw2, 0.28, 0.94));\n\n    platterGroup.rotation.y = pTurn * (Math.PI * 0.5);\n\n    for (let i = 0; i < berries.length; i++) {\n      const b = berries[i];\n      const settle = kit.ease(kit.window(raw0, 0.04 + b.c * 0.06, 0.44 + b.c * 0.06));\n      const sepSign = b.r === 0 ? -1 : 1;\n      const splitOffset = sepSign * 0.18 * (pSplit - pJoin);\n      const wave9 = Math.sin(kit.ease(kit.window(raw3, 0.04 + b.c * 0.06, 0.44 + b.c * 0.06)) * Math.PI) * 0.14;\n      b.cup.position.set(b.bx, 0.02 + settle * 0.04 + wave9, b.baseZ + splitOffset);\n    }\n\n    const done3 = kit.ease(kit.window(raw3, 0.12, 0.85));\n    leftCard.setHighlight(pSplit > 0.5 || done3 > 0.5);\n    midCard.setHighlight(pTurn > 0.5 || pSplit > 0.7);\n    if (done3 > 0.45) {\n      rightCard.setText('9 × 2 = 18');\n      rightCard.setHighlight(true);\n    } else if (pTurn > 0.65) {\n      rightCard.setText('变成 9 行 2 列');\n      rightCard.setHighlight(false);\n    } else {\n      rightCard.setText('9 × 2 = ?');\n      rightCard.setHighlight(false);\n    }\n  }\n};",
+      "sceneDesignNote": "可90°旋转的草莓蛋糕魔术转盘：先呈2行9列展示2个9相加（2×9=18），再将整个圆形转盘丝滑旋转90°，直观变成9行2列（9×2=18），用同一盘草莓证明“二九十八”同时对应两道算式。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2行 × 9列 = 18（个）",
+          "narration": "蛋糕转盘上整齐摆好了2行、每行9颗草莓，一共是18颗。",
+          "title": "摆出2行9列的18颗草莓"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 × 9 = 18（二九十八）",
+          "narration": "两行草莓轻轻分开成上下两组，9加9等于18，对应算式 2×9=18，口诀“二九十八”。",
+          "title": "按2个9理解2×9=18"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "旋转90° → 9行2列",
+          "narration": "现在把圆形转盘缓缓旋转90度，原本2行9列的草莓立刻变成了9行、每行2颗。",
+          "title": "转盘旋转90°变成9行2列"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9 × 2 = 18（二九十八）",
+          "narration": "草莓一颗没多也没少，9个2合起来依然是18，所以 2×9=18 和 9×2=18 都用“二九十八”。",
+          "title": "总结一诀两式9×2=18"
+        }
+      ],
+      "summaryText": "2 × 9 = 18，9 × 2 = 18（都用口诀“二九十八”）"
+    },
+    {
+      "equationLines": [
+        "已圈：2 × 4 = 8（二四得八）",
+        "剩余：2 × 6 = 12（二六十二）",
+        "合计：8 + 12 = 20（个）"
+      ],
+      "fullAnswerText": "图中共有2行10列，一共有 2×10=20 个绿色圆点。\n1. 左边已经圈出2行4列，共 2×4=8 个圆点，对应乘法口诀“二四得八”。\n2. 右边剩余2行6列，继续圈出共 2×6=12 个圆点，对应乘法口诀“二六十二”。\n3. 合起来总数是 8+12=20 个圆点。",
+      "id": "bsdb_2a_p046_05",
+      "sceneCode": "const walnutFrame = kit.box(4.65, 0.08, 1.85, { color: '#d8f3dc', edgeColor: '#52b788', bottomAtZero: true, pos: [0, 0, -0.18] });\nconst matFelt = kit.box(4.35, 0.04, 1.48, { color: '#f8faf5', edgeColor: '#95d5b2', bottomAtZero: true, pos: [0, 0.08, -0.18] });\n\nconst dots = [];\nconst zRows = [-0.46, 0.10];\nfor (let r = 0; r < 2; r++) {\n  for (let c = 0; c < 10; c++) {\n    const dx = -1.80 + c * 0.40;\n    const dz = zRows[r];\n    const btn = kit.cylinder(0.135, 0.145, 0.06, {\n      color: c < 4 ? '#40916c' : '#74c69d',\n      edgeColor: '#1b4332',\n      pos: [dx, 0.15, dz]\n    });\n    dots.push({ btn, r, c, dx, dz });\n  }\n}\n\n// 左侧固定蓝框：2行4列（x: -2.00 到 -0.40）\nconst bx0 = -2.00;\nconst bx1 = -0.40;\nconst bz0 = -0.70;\nconst bz1 = 0.34;\nkit.segment3D([bx0, 0.17, bz0], [bx1, 0.17, bz0], { radius: 0.022, color: '#219ebc' });\nkit.segment3D([bx0, 0.17, bz1], [bx1, 0.17, bz1], { radius: 0.022, color: '#219ebc' });\nkit.segment3D([bx0, 0.17, bz0], [bx0, 0.17, bz1], { radius: 0.022, color: '#219ebc' });\nkit.segment3D([bx1, 0.17, bz0], [bx1, 0.17, bz1], { radius: 0.022, color: '#219ebc' });\n\n// 右侧伸缩珊瑚框：从第5列起向右平滑拉开（x: -0.36 到 +2.00）\nconst cxStart = -0.36;\nconst edgeTop = kit.segment3D([cxStart, 0.18, bz0], [cxStart + 0.02, 0.18, bz0], { radius: 0.022, color: '#e76f51' });\nconst edgeBot = kit.segment3D([cxStart, 0.18, bz1], [cxStart + 0.02, 0.18, bz1], { radius: 0.022, color: '#e76f51' });\nconst edgeLeft = kit.segment3D([cxStart, 0.18, bz0], [cxStart, 0.18, bz1], { radius: 0.022, color: '#e76f51' });\nconst edgeRight = kit.segment3D([cxStart + 0.02, 0.18, bz0], [cxStart + 0.02, 0.18, bz1], { radius: 0.022, color: '#e76f51' });\n\nconst leftCard = kit.card('已圈：2×4 = 8（二四得八）', { width: 1.78, depth: 0.42, height: 0.06, bg: '#e0fbfc', color: '#023047', border: '#219ebc', pos: [-1.20, 0.10, 1.18] });\nconst rightCard = kit.card('待圈剩余6列…', { width: 1.85, depth: 0.42, height: 0.06, bg: '#fff1e6', color: '#9c2c13', border: '#e76f51', pos: [0.85, 0.10, 1.18] });\nconst totalTag = kit.label('8 + 12 = 20（个）', [0, 0.36, -1.22], { bg: '#fff8d6', color: '#6b4200', border: '#e09f3e', scale: 0.92 });\ntotalTag.setVisible(false);\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const raw0 = stepIndex === 0 ? stepProgress : 1;\n    const raw1 = stepIndex < 1 ? 0 : (stepIndex === 1 ? stepProgress : 1);\n    const raw2 = stepIndex < 2 ? 0 : (stepIndex === 2 ? stepProgress : 1);\n    const raw3 = stepIndex < 3 ? 0 : stepProgress;\n\n    const p0 = kit.ease(kit.window(raw0, 0.08, 0.88));\n    const p1 = kit.ease(kit.window(raw1, 0.08, 0.90));\n    const p2 = kit.ease(kit.window(raw2, 0.08, 0.90));\n    const p3 = kit.ease(kit.window(raw3, 0.10, 0.86));\n\n    // 右框边界平滑从 -0.34 -> +0.80 (step1) -> +2.00 (step2)\n    let cxRight = -0.34;\n    if (stepIndex === 1) cxRight = kit.lerp(-0.34, 0.80, p1);\n    else if (stepIndex >= 2) cxRight = kit.lerp(0.80, 2.00, p2);\n\n    const frameY = 0.18 + p3 * 0.04;\n    edgeTop.setEndpoints([cxStart, frameY, bz0], [cxRight, frameY, bz0]);\n    edgeBot.setEndpoints([cxStart, frameY, bz1], [cxRight, frameY, bz1]);\n    edgeLeft.setEndpoints([cxStart, frameY, bz0], [cxStart, frameY, bz1]);\n    edgeRight.setEndpoints([cxRight, frameY, bz0], [cxRight, frameY, bz1]);\n\n    let circledRightCols = 0;\n    for (let i = 0; i < dots.length; i++) {\n      const d = dots[i];\n      if (d.c < 4) {\n        const lift = p0 * 0.05 + p3 * 0.04;\n        d.btn.position.set(d.dx, 0.15 + lift, d.dz);\n      } else {\n        const colReach = kit.clamp((cxRight - (d.dx - 0.12)) / 0.28, 0, 1);\n        d.btn.position.set(d.dx, 0.15 + colReach * 0.05 + p3 * 0.04, d.dz);\n        if (d.r === 0 && colReach > 0.75) circledRightCols++;\n      }\n    }\n\n    leftCard.setHighlight(p0 > 0.4 || p3 > 0.5);\n    if (p3 > 0.5) {\n      rightCard.setText('再圈：2×6 = 12（二六十二）');\n      rightCard.setHighlight(true);\n    } else if (circledRightCols >= 6) {\n      rightCard.setText('已圈6列：2×6 = 12（二六十二）');\n      rightCard.setHighlight(true);\n    } else if (circledRightCols > 0) {\n      rightCard.setText('已圈' + circledRightCols + '列：2×' + circledRightCols + ' = ' + (circledRightCols * 2));\n      rightCard.setHighlight(false);\n    } else {\n      rightCard.setText('待圈剩余6列…');\n      rightCard.setHighlight(false);\n    }\n    totalTag.setVisible(p3 > 0.45);\n  }\n};",
+      "sceneDesignNote": "2×10 翡翠圆点拼插板：2行10列绿色圆扣平铺在暖白垫板上，左边蓝框稳稳圈住2行4列（二四得八），右边珊瑚橙伸缩框柱从第5列开始逐列向右丝滑拉开，依次圈完剩余6列（二六十二），直观合出8+12=20。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2 × 4 = 8（二四得八）",
+          "narration": "先看2行10列的绿色圆点阵，左边蓝框已经圈出了2行4列共8个圆点，对应口诀“二四得八”。",
+          "title": "认清2行10列与已圈的二四得八"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 × 1 = 2，2 × 2 = 4，2 × 3 = 6",
+          "narration": "珊瑚色框尺从第5列向右缓缓拉开，依次框住第5、6、7列，每多1列就多出2个圆点，数出2、4、6。",
+          "title": "向右接力圈出第5到第7列"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 × 6 = 12（二六十二）",
+          "narration": "继续向右拉完第8、9、10列，把剩下的2行6列全部圈起来，一共是12个圆点，对应口诀“二六十二”。",
+          "title": "圈完剩余6列得出二六十二"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "8 + 12 = 20（个）",
+          "narration": "左右两个框合起来就是全部2行10列：左边8个加上右边12个，一共20个绿色圆点。",
+          "title": "合计8加12共20个圆点"
+        }
+      ],
+      "summaryText": "剩余2行6列共12个圆点，对应口诀“二六十二”（2×6=12），合计8+12=20个"
+    }
+  ]
+}

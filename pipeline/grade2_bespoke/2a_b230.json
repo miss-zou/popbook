@@ -1,0 +1,195 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "9 × 11 = 9 × 9 + 9 × 2",
+        "9 × 9 = 81，9 × 2 = 18",
+        "81 + 18 = 99",
+        "9 × 11 = 99"
+      ],
+      "fullAnswerText": "观察点阵图，每列有 9 个点，一共有 11 列，也就是 11 个 9，总数可以用算式 9 × 11 表示。把 11 列拆成左边的 9 列和右边的 2 列，即 9 个 9 加 2 个 9，算式填写为：9 × 11 = 9 × 9 + 9 × 2。先分别用口诀算出两部分的点数：9 × 9 = 81，9 × 2 = 18；再把两部分合起来：81 + 18 = 99，因此 9 × 11 = 99。",
+      "id": "bsdb_2a_p080_04",
+      "sceneCode": "const leftGroup = new THREE.Group();\nconst rightGroup = new THREE.Group();\nroot.add(leftGroup);\nroot.add(rightGroup);\n\nconst dx = 0.28;\nconst dz = 0.26;\nconst zOffset = -0.10;\n\n// 左半部分托盘（第 0~8 列，共 9 列，x 中心 = -0.28）\nconst leftTray = kit.box(2.46, 0.06, 2.32, {\n  color: '#e9f5db',\n  edgeColor: '#74c69d',\n  bottomAtZero: true,\n  pos: [-0.28, 0, zOffset],\n  parent: leftGroup\n});\n\n// 右半部分托盘（第 9~10 列，共 2 列，x 中心 = +1.26）\nconst rightTray = kit.box(0.50, 0.06, 2.32, {\n  color: '#fff3e0',\n  edgeColor: '#f4a261',\n  bottomAtZero: true,\n  pos: [1.26, 0, zOffset],\n  parent: rightGroup\n});\n\n// 生成 9 行 × 11 列点阵圆球（共 99 个点）\nfor (let r = 0; r < 9; r++) {\n  const zPos = (r - 4) * dz + zOffset;\n  for (let c = 0; c < 11; c++) {\n    const xPos = (c - 5) * dx;\n    const isLeft = c < 9;\n    kit.sphere(0.088, {\n      color: isLeft ? '#52b788' : '#f4a261',\n      edgeColor: isLeft ? '#2d6a4f' : '#e76f51',\n      bottomAtZero: true,\n      pos: [xPos, 0.06, zPos],\n      parent: isLeft ? leftGroup : rightGroup\n    });\n  }\n}\n\n// 左侧行数尺寸标注（随左半部分平移）\nkit.dimension([-1.58, 0.08, -1.14 + zOffset], [-1.58, 0.08, 1.04 + zOffset], '9行(每列9个)', {\n  color: '#2d6a4f',\n  offset: [-0.24, 0, 0],\n  parent: leftGroup\n});\n\n// 顶部标签\nconst leftTopLabel = kit.label('9列 (9个9)', [-0.28, 0.36, -1.42], {\n  bg: '#d8f3dc',\n  color: '#1b4332',\n  border: '#52b788',\n  scale: 0.92,\n  parent: leftGroup\n});\n\nconst rightTopLabel = kit.label('2列 (2个9)', [1.26, 0.36, -1.42], {\n  bg: '#ffedd5',\n  color: '#9c4221',\n  border: '#f4a261',\n  scale: 0.92,\n  parent: rightGroup\n});\n\n// 第 0 步：逐列扫过的高亮框\nconst scanBar = kit.box(0.24, 0.24, 2.24, {\n  color: '#ffd166',\n  edgeColor: '#f77f00',\n  opacity: 0.30,\n  bottomAtZero: true,\n  pos: [-1.40, 0.05, zOffset],\n  parent: root\n});\n\n// 拆分指示分隔片\nconst splitBlade = kit.box(0.03, 0.42, 2.38, {\n  color: '#ef476f',\n  edgeColor: '#d90429',\n  opacity: 0.75,\n  bottomAtZero: true,\n  pos: [0.98, 0.75, zOffset],\n  parent: root\n});\n\n// 前方算式卡片\nconst mainCard = kit.card('9 × 11 = ?', {\n  width: 1.55,\n  depth: 0.46,\n  height: 0.06,\n  bg: '#ffffff',\n  color: '#1b4332',\n  border: '#52b788',\n  pos: [0, 0.01, 1.46],\n  parent: root\n});\n\nconst leftCard = kit.card('9 × 9', {\n  width: 1.26,\n  depth: 0.44,\n  height: 0.06,\n  bg: '#e9f5db',\n  color: '#1b4332',\n  border: '#52b788',\n  pos: [-0.28, 0.01, 1.78],\n  parent: root\n});\n\nconst plusCard = kit.card('+', {\n  width: 0.34,\n  depth: 0.34,\n  height: 0.06,\n  bg: '#fff8e1',\n  color: '#d97706',\n  border: '#fbbf24',\n  pos: [0.58, 0.01, 1.78],\n  parent: root\n});\n\nconst rightCard = kit.card('9 × 2', {\n  width: 1.10,\n  depth: 0.44,\n  height: 0.06,\n  bg: '#fff3e0',\n  color: '#9c4221',\n  border: '#f4a261',\n  pos: [1.26, 0.01, 1.78],\n  parent: root\n});\n\nconst resultCard = kit.card('9×11 = 81+18 = 99', {\n  width: 2.25,\n  depth: 0.50,\n  height: 0.07,\n  bg: '#fef3c7',\n  color: '#92400e',\n  border: '#f59e0b',\n  pos: [0, 0.02, 1.78],\n  parent: root\n});\n\nlet lastLeftLabelText = '';\nlet lastRightLabelText = '';\nlet lastLeftCardText = '';\nlet lastRightCardText = '';\nlet lastLeftHighlight = null;\nlet lastRightHighlight = null;\nlet lastResultHighlight = null;\n\nfunction setLeftLabel(txt) {\n  if (txt !== lastLeftLabelText) {\n    leftTopLabel.setText(txt);\n    lastLeftLabelText = txt;\n  }\n}\n\nfunction setRightLabel(txt) {\n  if (txt !== lastRightLabelText) {\n    rightTopLabel.setText(txt);\n    lastRightLabelText = txt;\n  }\n}\n\nfunction setLeftCard(txt, hl) {\n  if (txt !== lastLeftCardText) {\n    leftCard.setText(txt);\n    lastLeftCardText = txt;\n  }\n  if (hl !== lastLeftHighlight) {\n    leftCard.setHighlight(hl);\n    lastLeftHighlight = hl;\n  }\n}\n\nfunction setRightCard(txt, hl) {\n  if (txt !== lastRightCardText) {\n    rightCard.setText(txt);\n    lastRightCardText = txt;\n  }\n  if (hl !== lastRightHighlight) {\n    rightCard.setHighlight(hl);\n    lastRightHighlight = hl;\n  }\n}\n\nfunction setResultHighlight(hl) {\n  if (hl !== lastResultHighlight) {\n    resultCard.setHighlight(hl);\n    lastResultHighlight = hl;\n  }\n}\n\nfunction applyObjState(obj, x, y, z, scaleVal, opacityVal) {\n  obj.position.set(x, y, z);\n  const s = Math.max(0.001, scaleVal);\n  obj.scale.set(s, s, s);\n  kit.setOpacity(obj, opacityVal);\n  obj.visible = opacityVal > 0.005;\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      const t = kit.ease(kit.window(sp, 0.06, 0.94));\n      leftGroup.position.set(0, 0, 0);\n      rightGroup.position.set(0, 0, 0);\n      setLeftLabel('9列 (9个9)');\n      setRightLabel('2列 (2个9)');\n\n      const scanOp = Math.sin(t * Math.PI) * 0.34;\n      scanBar.position.set(kit.lerp(-1.40, 1.40, t), 0.05, zOffset);\n      kit.setOpacity(scanBar, scanOp);\n      scanBar.visible = scanOp > 0.005;\n\n      applyObjState(splitBlade, 0.98, 0.75, zOffset, 1, 0);\n      applyObjState(mainCard, 0, 0.01, kit.lerp(1.78, 1.46, t), kit.lerp(0.65, 1.0, t), t);\n      applyObjState(leftCard, -0.28, 0.01, 1.78, 0.001, 0);\n      applyObjState(plusCard, 0.58, 0.01, 1.78, 0.001, 0);\n      applyObjState(rightCard, 1.26, 0.01, 1.78, 0.001, 0);\n      applyObjState(resultCard, 0, 0.02, 1.78, 0.001, 0);\n      setLeftCard('9 × 9', false);\n      setRightCard('9 × 2', false);\n      setResultHighlight(false);\n    } else if (stepIndex === 1) {\n      const t = kit.ease(kit.window(sp, 0.06, 0.94));\n      leftGroup.position.set(kit.lerp(0, -0.35, t), Math.sin(t * Math.PI) * 0.10, 0);\n      rightGroup.position.set(kit.lerp(0, 0.45, t), Math.sin(t * Math.PI) * 0.14, 0);\n      setLeftLabel('9列 (9个9)');\n      setRightLabel('2列 (2个9)');\n\n      scanBar.visible = false;\n      applyObjState(splitBlade, kit.lerp(0.98, 1.03, t), kit.lerp(0.75, 0.02, t), zOffset, 1, kit.lerp(0, 0.75, t));\n\n      applyObjState(mainCard, 0, 0.01, kit.lerp(1.46, 1.78, t), kit.lerp(1.0, 0.001, t), 1 - t);\n      applyObjState(leftCard, kit.lerp(-0.28, -0.63, t), 0.01, kit.lerp(1.78, 1.46, t), kit.lerp(0.001, 1.0, t), t);\n      applyObjState(plusCard, 0.58, 0.01, kit.lerp(1.78, 1.46, t), kit.lerp(0.001, 1.0, t), t);\n      applyObjState(rightCard, kit.lerp(1.26, 1.71, t), 0.01, kit.lerp(1.78, 1.46, t), kit.lerp(0.001, 1.0, t), t);\n      applyObjState(resultCard, 0, 0.02, 1.78, 0.001, 0);\n      setLeftCard('9 × 9', false);\n      setRightCard('9 × 2', false);\n      setResultHighlight(false);\n    } else if (stepIndex === 2) {\n      const t1 = kit.ease(kit.window(sp, 0.06, 0.48));\n      const t2 = kit.ease(kit.window(sp, 0.50, 0.94));\n      const tAll = kit.ease(kit.window(sp, 0.06, 0.94));\n\n      leftGroup.position.set(-0.35, Math.sin(t1 * Math.PI) * 0.12, 0);\n      rightGroup.position.set(0.45, Math.sin(t2 * Math.PI) * 0.14, 0);\n\n      setLeftLabel(t1 > 0.5 ? '9×9 = 81' : '9列 (9个9)');\n      setRightLabel(t2 > 0.5 ? '9×2 = 18' : '2列 (2个9)');\n      setLeftCard(t1 > 0.5 ? '9 × 9 = 81' : '9 × 9', t1 > 0.5);\n      setRightCard(t2 > 0.5 ? '9 × 2 = 18' : '9 × 2', t2 > 0.5);\n\n      scanBar.visible = false;\n      applyObjState(splitBlade, 1.03, 0.02, zOffset, 1, 0.75);\n      applyObjState(mainCard, 0, 0.01, 1.78, 0.001, 0);\n      applyObjState(leftCard, -0.63, 0.01, kit.lerp(1.46, 1.38, t1), 1.0 + 0.06 * Math.sin(t1 * Math.PI), 1);\n      applyObjState(plusCard, 0.58, 0.01, kit.lerp(1.46, 1.38, tAll), 1.0, 1);\n      applyObjState(rightCard, 1.71, 0.01, kit.lerp(1.46, 1.38, t2), 1.0 + 0.06 * Math.sin(t2 * Math.PI), 1);\n      applyObjState(resultCard, 0, 0.02, 1.78, 0.001, 0);\n      setResultHighlight(false);\n    } else {\n      const t = kit.ease(kit.window(sp, 0.06, 0.94));\n\n      leftGroup.position.set(kit.lerp(-0.35, 0, t), Math.sin(t * Math.PI) * 0.08, 0);\n      rightGroup.position.set(kit.lerp(0.45, 0, t), Math.sin(t * Math.PI) * 0.10, 0);\n\n      setLeftLabel('9×9 = 81');\n      setRightLabel('9×2 = 18');\n      setLeftCard('9 × 9 = 81', true);\n      setRightCard('9 × 2 = 18', true);\n\n      scanBar.visible = false;\n      applyObjState(splitBlade, kit.lerp(1.03, 0.98, t), kit.lerp(0.02, 0.75, t), zOffset, 1, kit.lerp(0.75, 0, t));\n      applyObjState(mainCard, 0, 0.01, 1.78, 0.001, 0);\n      applyObjState(leftCard, kit.lerp(-0.63, -0.35, t), 0.01, kit.lerp(1.38, 1.78, t), kit.lerp(1.0, 0.001, t), 1 - t);\n      applyObjState(plusCard, 0.58, 0.01, kit.lerp(1.38, 1.78, t), kit.lerp(1.0, 0.001, t), 1 - t);\n      applyObjState(rightCard, kit.lerp(1.71, 0.55, t), 0.01, kit.lerp(1.38, 1.78, t), kit.lerp(1.0, 0.001, t), 1 - t);\n      applyObjState(resultCard, 0, kit.lerp(0.02, 0.08, t), kit.lerp(1.78, 1.46, t), kit.lerp(0.001, 1.04, t), t);\n      setResultHighlight(t > 0.55);\n    }\n  }\n};",
+      "sceneDesignNote": "采用 9 行 × 11 列的彩色球形点阵置于双色托盘上（绿色 9×9=81 点阵与橙色 9×2=18 点阵），全部元素严格约束在桌面安全区内。第 0 步高亮扫视框平滑掠过 11 列点阵建立 11 个 9 的整体感知；第 1 步分隔片缓慢下降并将左右两组托盘沿水平方向丝滑拆离，同时引出 9×9 与 9×2 算式卡片；第 2 步依次轻柔托起左右点阵并揭晓 81 与 18；第 3 步两组点阵平滑合拢还原，底部呈现最终总算式 9×11 = 81+18 = 99。全程使用 kit.ease(kit.window(sp, ...)) 进行 80%+ 步长慢动作插值，跨步位置与显隐状态完全无缝衔接。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9 × 11 = ?",
+          "narration": "屏幕上共有 9 行、11 列的圆点，也就是 11 个 9，总点数可以用 9 × 11 来表示。",
+          "title": "观察九乘十一点阵"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "9 × 11 = 9 × 9 + 9 × 2",
+          "narration": "把 11 列拆成左边的 9 列和右边的 2 列，即 9 个 9 加 2 个 9，方框里分别填 9 和 2。",
+          "title": "拆分成九个九加两个九"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9 × 9 = 81，9 × 2 = 18",
+          "narration": "用 9 的乘法口诀分别计算：左边 9 × 9 = 81，右边 9 × 2 = 18。",
+          "title": "分别计算两部分点数"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "81 + 18 = 99，所以 9 × 11 = 99",
+          "narration": "把两部分的点数合起来：81 + 18 = 99，由此推算出 9 × 11 = 99。",
+          "title": "合并求和得出九十九"
+        }
+      ],
+      "summaryText": "9 × 11 = 9 × 9 + 9 × 2 = 81 + 18 = 99（方框依次填 9 和 2，最终结果为 99）。"
+    },
+    {
+      "equationLines": [
+        "七八五十六：7 × 8 = 56，8 × 7 = 56",
+        "七七四十九：7 × 7 = 49，7 × 7 = 49",
+        "六七四十二：6 × 7 = 42，7 × 6 = 42"
+      ],
+      "fullAnswerText": "1. 口诀“七八五十六”对应的两道乘法算式是：7 × 8 = 56 和 8 × 7 = 56。\\n2. 口诀“七七四十九”的两个乘数都是 7，交换乘数位置后算式不变，因此对应的乘法算式只有 7 × 7 = 49（两个方框内都填 7 × 7 = 49）。\\n3. 口诀“六七四十二”对应的两道乘法算式是：6 × 7 = 42 和 7 × 6 = 42。",
+      "id": "bsdb_2a_p081_01",
+      "sceneCode": "const podiumConfigs = [\n  { motto: '七八五十六', rows: 7, cols: 8, eqA: '7 × 8 = 56', eqB: '8 × 7 = 56', x: -1.68, discColor: '#ffd6a5', rimColor: '#f4a261', cubeColor: '#e76f51' },\n  { motto: '七七四十九', rows: 7, cols: 7, eqA: '7 × 7 = 49', eqB: '7 × 7 = 49', x: 0.0, discColor: '#caffbf', rimColor: '#52b788', cubeColor: '#2a9d8f' },\n  { motto: '六七四十二', rows: 6, cols: 7, eqA: '6 × 7 = 42', eqB: '7 × 6 = 42', x: 1.68, discColor: '#bde0fe', rimColor: '#4ea8de', cubeColor: '#3a86ff' }\n];\n\nconst podiumObjs = podiumConfigs.map((cfg) => {\n  const stageGroup = new THREE.Group();\n  stageGroup.position.set(cfg.x, 0, -0.28);\n  root.add(stageGroup);\n\n  kit.box(1.48, 0.10, 2.28, { color: '#faf3dd', edgeColor: cfg.rimColor, bottomAtZero: true, pos: [0, 0, 0.38], parent: stageGroup });\n  const mottoBanner = kit.card(cfg.motto, { width: 1.24, depth: 0.36, height: 0.08, bg: '#fff8dc', color: '#2b2d42', border: cfg.rimColor, pos: [0, 0.24, -0.58], rotation: [kit.deg(26), 0, 0], parent: stageGroup });\n\n  const carouselPivot = new THREE.Group();\n  carouselPivot.position.set(0, 0.11, 0.06);\n  stageGroup.add(carouselPivot);\n\n  kit.cylinder(0.62, 0.66, 0.07, { color: cfg.discColor, edgeColor: cfg.rimColor, bottomAtZero: true, pos: [0, 0, 0], parent: carouselPivot });\n\n  const gap = 0.115;\n  for (let r = 0; r < cfg.rows; r++) {\n    for (let c = 0; c < cfg.cols; c++) {\n      const bx = (c - (cfg.cols - 1) / 2) * gap;\n      const bz = (r - (cfg.rows - 1) / 2) * gap;\n      kit.box(0.085, 0.11, 0.085, { color: cfg.cubeColor, edgeColor: '#ffffff', bottomAtZero: true, pos: [bx, 0.07, bz], parent: carouselPivot });\n    }\n  }\n\n  const slateOne = kit.card('□ × □ = □', { width: 1.22, depth: 0.34, height: 0.06, bg: '#ffffff', color: '#2b2d42', border: cfg.rimColor, pos: [0, 0.12, 0.90], parent: stageGroup });\n  const slateTwo = kit.card('□ × □ = □', { width: 1.22, depth: 0.34, height: 0.06, bg: '#ffffff', color: '#2b2d42', border: cfg.rimColor, pos: [0, 0.12, 1.30], parent: stageGroup });\n  const hintBadge = kit.label(cfg.rows + '行' + cfg.cols + '列', [cfg.x, 0.56, -0.22], { bg: '#fffef9', color: '#1d3557', border: cfg.rimColor, scale: 0.82 });\n\n  return { cfg, stageGroup, carouselPivot, mottoBanner, slateOne, slateTwo, hintBadge };\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const pArr = [\n      stepIndex > 0 ? 1 : (stepIndex === 0 ? stepProgress : 0),\n      stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0),\n      stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0),\n      stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0)\n    ];\n\n    const alignForward = kit.ease(kit.window(pArr[3], 0.08, 0.84)) * 0.24;\n\n    podiumObjs.forEach((pod, idx) => {\n      const localP = pArr[idx];\n      const liftArc = Math.sin(kit.ease(kit.window(localP, 0.06, 0.90)) * Math.PI) * 0.08;\n      pod.stageGroup.position.set(pod.cfg.x, liftArc, -0.28 + alignForward);\n\n      const spinT = kit.ease(kit.window(localP, 0.36, 0.92));\n      pod.carouselPivot.rotation.y = spinT * kit.deg(90);\n\n      const showFirst = kit.ease(kit.window(localP, 0.08, 0.36));\n      const showSecond = kit.ease(kit.window(localP, 0.62, 0.95));\n\n      pod.slateOne.setText(showFirst > 0.35 ? pod.cfg.eqA : '□ × □ = □');\n      pod.slateTwo.setText(showSecond > 0.35 ? pod.cfg.eqB : '□ × □ = □');\n      pod.slateOne.position.y = 0.12 + showFirst * 0.06;\n      pod.slateTwo.position.y = 0.12 + showSecond * 0.06;\n\n      const isFocus = stepIndex === idx || stepIndex === 3;\n      pod.mottoBanner.setHighlight(isFocus);\n      pod.slateOne.setHighlight(isFocus && showFirst > 0.35);\n      pod.slateTwo.setHighlight(isFocus && showSecond > 0.35);\n\n      if (spinT > 0.5) {\n        pod.hintBadge.setText(pod.cfg.rows === pod.cfg.cols ? '转90°仍是7行7列' : pod.cfg.cols + '行' + pod.cfg.rows + '列');\n      } else {\n        pod.hintBadge.setText(pod.cfg.rows + '行' + pod.cfg.cols + '列');\n      }\n      pod.hintBadge.setVisible(isFocus);\n    });\n  }\n};",
+      "sceneDesignNote": "三座旋转积木展台：左中右依次摆放“七八五十六（7×8）”“七七四十九（7×7）”“六七四十二（6×7）”立方块方阵转盘，转盘顺滑旋转90度直观展示交换乘数后的行列变化与七七四十九的重合特例。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "7 × 8 = 56，8 × 7 = 56",
+          "narration": "左侧展台先摆出 7 行 8 列的积木方阵（7 × 8 = 56），圆盘顺滑旋转 90 度后变成 8 行 7 列，得到另一道算式 8 × 7 = 56。",
+          "title": "旋转展示七八五十六"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "7 × 7 = 49",
+          "narration": "中间展台摆出 7 行 7 列的正方形方阵，圆盘旋转 90 度后形状和行列数完全不变，所以两个方框对应的都是 7 × 7 = 49。",
+          "title": "验证特例七七四十九"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 × 7 = 42，7 × 6 = 42",
+          "narration": "右侧展台先摆出 6 行 7 列方阵（6 × 7 = 42），圆盘转过 90 度后变成 7 行 6 列，写下第二道算式 7 × 6 = 42。",
+          "title": "旋转展示六七四十二"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "56 / 49 / 42",
+          "narration": "三座旋转展台一齐向前平稳靠拢对齐，清楚对比每句口诀交换乘数后的算式变化。",
+          "title": "三组口诀算式总览"
+        }
+      ],
+      "summaryText": "七八五十六：7×8=56、8×7=56；七七四十九：7×7=49；六七四十二：6×7=42、7×6=42"
+    },
+    {
+      "equationLines": [
+        "黄色笑脸：9 × 4 = 36（个），口诀：四九三十六",
+        "浅蓝色笑脸：9 × 2 = 18（个），口诀：二九十八"
+      ],
+      "fullAnswerText": "1. 黄色笑脸有 4 行，每行有 9 个，求一共有多少个，就是求 4 个 9 是多少，列式为 9 × 4 = 36（个）（也可以写成 4 × 9 = 36（个）），用到的乘法口诀是“四九三十六”。\\n2. 浅蓝色笑脸有 2 行，每行有 9 个，求一共有多少个，就是求 2 个 9 是多少，列式为 9 × 2 = 18（个）（也可以写成 2 × 9 = 18（个）），用到的乘法口诀是“二九十八”。",
+      "id": "bsdb_2a_p081_02",
+      "sceneCode": "const yellowDeck = kit.box(2.15, 0.07, 1.35, { color: '#fff3b0', edgeColor: '#f4a261', bottomAtZero: true, pos: [-1.18, 0, 0.15] });\nconst blueDeck = kit.box(2.15, 0.07, 0.95, { color: '#d8f3ff', edgeColor: '#48cae4', bottomAtZero: true, pos: [1.18, 0, 0.15] });\n\nfunction makeSmileyToken(faceHex, rimHex) {\n  const grp = new THREE.Group();\n  kit.cylinder(0.088, 0.088, 0.042, { color: faceHex, edgeColor: rimHex, bottomAtZero: true, pos: [0, 0, 0], parent: grp });\n  kit.sphere(0.015, { color: '#2b2d42', pos: [-0.028, 0.046, -0.02], parent: grp });\n  kit.sphere(0.015, { color: '#2b2d42', pos: [0.028, 0.046, -0.02], parent: grp });\n  kit.box(0.056, 0.012, 0.016, { color: '#2b2d42', pos: [0, 0.046, 0.028], parent: grp });\n  root.add(grp);\n  return grp;\n}\n\nconst yellowSquad = [];\nfor (let r = 0; r < 4; r++) {\n  const rowList = [];\n  for (let c = 0; c < 9; c++) {\n    const sx = -1.18 + (c - 4) * 0.21;\n    const startZ = -1.25 + r * 0.22;\n    const endZ = -0.18 + r * 0.22;\n    const tok = makeSmileyToken('#ffd166', '#e09f3e');\n    tok.position.set(sx, 0.02, startZ);\n    rowList.push({ tok, sx, startZ, endZ });\n  }\n  yellowSquad.push(rowList);\n}\n\nconst blueSquad = [];\nfor (let r = 0; r < 2; r++) {\n  const rowList = [];\n  for (let c = 0; c < 9; c++) {\n    const sx = 1.18 + (c - 4) * 0.21;\n    const startZ = -1.15 + r * 0.22;\n    const endZ = 0.04 + r * 0.22;\n    const tok = makeSmileyToken('#90e0ef', '#0096c7');\n    tok.position.set(sx, 0.02, startZ);\n    rowList.push({ tok, sx, startZ, endZ });\n  }\n  blueSquad.push(rowList);\n}\n\nconst maestro = kit.prop('bunny', { scale: 0.72, pos: [0, 0, -1.35] });\n\nconst yellowEqBoard = kit.card('9 × 4 = 36（个）', { width: 1.85, depth: 0.44, height: 0.08, bg: '#fff3b0', color: '#5c3d00', border: '#e09f3e', pos: [-1.18, 0.04, 1.32] });\nconst yellowKoujue = kit.card('口诀：四九三十六', { width: 1.75, depth: 0.36, height: 0.06, bg: '#ffffff', color: '#2b2d42', border: '#e09f3e', pos: [-1.18, 0.04, 1.76] });\nconst blueEqBoard = kit.card('9 × 2 = 18（个）', { width: 1.85, depth: 0.44, height: 0.08, bg: '#caf0f8', color: '#023e8a', border: '#0096c7', pos: [1.18, 0.04, 1.32] });\nconst blueKoujue = kit.card('口诀：二九十八', { width: 1.75, depth: 0.36, height: 0.06, bg: '#ffffff', color: '#2b2d42', border: '#0096c7', pos: [1.18, 0.04, 1.76] });\nkit.setOpacity(yellowEqBoard, 0);\nkit.setOpacity(yellowKoujue, 0);\nkit.setOpacity(blueEqBoard, 0);\nkit.setOpacity(blueKoujue, 0);\n\nconst leftNote = kit.label('黄色：4行 × 每行9个', [-1.18, 0.46, -0.58], { bg: '#fffdf0', color: '#7f4f24', border: '#e09f3e', scale: 0.85 });\nconst rightNote = kit.label('浅蓝色：2行 × 每行9个', [1.18, 0.46, -0.58], { bg: '#f0fbff', color: '#023e8a', border: '#0096c7', scale: 0.85 });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const s0 = stepIndex > 0 ? 1 : (stepIndex === 0 ? stepProgress : 0);\n    const s1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const s2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const s3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    const bunnyMove = kit.ease(kit.window(s0, 0.10, 0.90));\n    const bunnyHop = Math.sin(bunnyMove * Math.PI) * 0.25;\n    const bunnyCelebrate = Math.sin(kit.ease(kit.window(s3, 0.15, 0.85)) * Math.PI) * 0.22;\n    maestro.position.set(0, bunnyHop + bunnyCelebrate, kit.lerp(-1.35, 1.05, bunnyMove));\n\n    for (let r = 0; r < 4; r++) {\n      const tr = kit.ease(kit.window(s1, 0.05 + r * 0.10, 0.55 + r * 0.10));\n      const arc = Math.sin(tr * Math.PI) * 0.28;\n      for (let c = 0; c < 9; c++) {\n        const cell = yellowSquad[r][c];\n        cell.tok.position.set(cell.sx, kit.lerp(0.02, 0.07, tr) + arc, kit.lerp(cell.startZ, cell.endZ, tr));\n      }\n    }\n\n    for (let r = 0; r < 2; r++) {\n      const tr = kit.ease(kit.window(s2, 0.08 + r * 0.18, 0.64 + r * 0.18));\n      const arc = Math.sin(tr * Math.PI) * 0.28;\n      for (let c = 0; c < 9; c++) {\n        const cell = blueSquad[r][c];\n        cell.tok.position.set(cell.sx, kit.lerp(0.02, 0.07, tr) + arc, kit.lerp(cell.startZ, cell.endZ, tr));\n      }\n    }\n\n    const yBoardT = kit.ease(kit.window(s1, 0.55, 0.95));\n    const bBoardT = kit.ease(kit.window(s2, 0.55, 0.95));\n    const finalRaise = kit.ease(kit.window(s3, 0.10, 0.75)) * 0.12;\n\n    kit.setOpacity(yellowEqBoard, yBoardT);\n    kit.setOpacity(yellowKoujue, yBoardT);\n    yellowEqBoard.position.y = kit.lerp(0.02, 0.14, yBoardT) + finalRaise;\n    yellowKoujue.position.y = kit.lerp(0.02, 0.10, yBoardT) + finalRaise;\n    yellowEqBoard.setHighlight(stepIndex === 1 || stepIndex === 3);\n\n    kit.setOpacity(blueEqBoard, bBoardT);\n    kit.setOpacity(blueKoujue, bBoardT);\n    blueEqBoard.position.y = kit.lerp(0.02, 0.14, bBoardT) + finalRaise;\n    blueKoujue.position.y = kit.lerp(0.02, 0.10, bBoardT) + finalRaise;\n    blueEqBoard.setHighlight(stepIndex === 2 || stepIndex === 3);\n\n    leftNote.setVisible(true);\n    rightNote.setVisible(true);\n  }\n};",
+      "sceneDesignNote": "笑脸合唱团双舞台：54枚带眉眼的3D笑脸徽章分黄色4行9个与浅蓝色2行9个，在小兔指挥官引导下逐行带弧线错峰走上各自阶梯舞台，先后亮出9×4=36（四九三十六）和9×2=18（二九十八）。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "黄色4行×9个，蓝色2行×9个",
+          "narration": "舞台左侧候场区排着 4 行黄色笑脸，右侧排着 2 行浅蓝色笑脸，每行都整整齐齐有 9 个笑脸宝宝。",
+          "title": "观察两组笑脸队形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9 × 4 = 36（个）｜四九三十六",
+          "narration": "4 排黄色笑脸一排接一排迈着小弧线走上金色舞台，4 个 9 合起来是 36 个，口诀是“四九三十六”。",
+          "title": "黄色笑脸登台算总数"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9 × 2 = 18（个）｜二九十八",
+          "narration": "2 排浅蓝色笑脸迈着弧线走上天蓝舞台，2 个 9 合起来是 18 个，口诀是“二九十八”。",
+          "title": "蓝色笑脸登台算总数"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "36个（四九三十六）与 18个（二九十八）",
+          "narration": "两组笑脸在舞台上并排亮相，对比 4 个 9 和 2 个 9 的结果与所用乘法口诀。",
+          "title": "并排对比口诀与算式"
+        }
+      ],
+      "summaryText": "黄色笑脸：9 × 4 = 36（个）（口诀：四九三十六）；浅蓝色笑脸：9 × 2 = 18（个）（口诀：二九十八）"
+    },
+    {
+      "equationLines": [
+        "示例：3 × 8 = 24，24 ÷ 8 = 3",
+        "第一组（选 8、9、72）：8 × 9 = 72，72 ÷ 9 = 8",
+        "第二组（选 3、9、27）：3 × 9 = 27，27 ÷ 9 = 3"
+      ],
+      "fullAnswerText": "观察给出的 6 个数“72，24，27，3，8，9”，先找出能用同一句乘法口诀连起来的三个数：\\n1. 示例用去了 3、8、24（口诀：三八二十四），写出 3 × 8 = 24，24 ÷ 8 = 3。\\n2. 选出 8、9、72（口诀：八九七十二），写出第一组乘除算式：8 × 9 = 72，72 ÷ 9 = 8（也可以写 9 × 8 = 72，72 ÷ 8 = 9）。\\n3. 选出 3、9、27（口诀：三九二十七），写出第二组乘除算式：3 × 9 = 27，27 ÷ 9 = 3（也可以写 9 × 3 = 27，27 ÷ 3 = 9）。",
+      "id": "bsdb_2a_p081_03",
+      "sceneCode": "const depotShelf = kit.box(4.55, 0.14, 0.72, { color: '#ede0d4', edgeColor: '#b08968', bottomAtZero: true, pos: [0, 0, -1.28] });\nconst poolValues = [72, 24, 27, 3, 8, 9];\nconst poolX = [-1.85, -1.11, -0.37, 0.37, 1.11, 1.85];\nconst dockColors = ['#ffd6a5', '#d8f3dc', '#bde0fe', '#d8f3dc', '#ffd6a5', '#ffc8dd'];\nconst dockPosByVal = {};\n\nconst shelfBlocks = poolValues.map((val, idx) => {\n  const bx = poolX[idx];\n  dockPosByVal[val] = [bx, 0.22, -1.28];\n  return kit.card(String(val), { width: 0.56, depth: 0.52, height: 0.12, bg: dockColors[idx], color: '#2b2d42', border: '#7f5539', pos: [bx, 0.16, -1.28] });\n});\n\nconst laneDefs = [\n  { x: -1.58, bg: '#eef7ee', border: '#74c69d', title: '示例（三八二十四）', mul: '3 × 8 = 24', div: '24 ÷ 8 = 3' },\n  { x: 0.0, bg: '#fff3e6', border: '#f4a261', title: '第一组（八九七十二）', mul: '8 × 9 = 72', div: '72 ÷ 9 = 8' },\n  { x: 1.58, bg: '#e8f4fd', border: '#4ea8de', title: '第二组（三九二十七）', mul: '3 × 9 = 27', div: '27 ÷ 9 = 3' }\n];\n\nconst laneCards = laneDefs.map((ln) => {\n  kit.box(1.42, 0.07, 2.02, { color: ln.bg, edgeColor: ln.border, bottomAtZero: true, pos: [ln.x, 0, 0.56] });\n  const head = kit.card(ln.title, { width: 1.28, depth: 0.36, height: 0.06, bg: '#ffffff', color: '#2b2d42', border: ln.border, pos: [ln.x, 0.09, -0.22] });\n  const mulCard = kit.card(ln.mul, { width: 1.24, depth: 0.42, height: 0.07, bg: '#ffffff', color: '#1d3557', border: ln.border, pos: [ln.x, 0.10, 0.78] });\n  const divCard = kit.card(ln.div, { width: 1.24, depth: 0.42, height: 0.07, bg: '#ffffff', color: '#9b2226', border: ln.border, pos: [ln.x, 0.10, 1.28] });\n  return { head, mulCard, divCard, ln };\n});\n\nkit.setOpacity(laneCards[1].mulCard, 0);\nkit.setOpacity(laneCards[1].divCard, 0);\nkit.setOpacity(laneCards[2].mulCard, 0);\nkit.setOpacity(laneCards[2].divCard, 0);\n\nfunction makeFlyingTokens(nums, targetX, chipColor) {\n  return nums.map((num, i) => {\n    const start = dockPosByVal[num];\n    const end = [targetX + (i - 1) * 0.42, 0.16, 0.25];\n    const chip = kit.card(String(num), { width: 0.36, depth: 0.36, height: 0.09, bg: chipColor, color: '#2b2d42', border: '#5c3d00', pos: start });\n    kit.setOpacity(chip, 0);\n    return { chip, start, end };\n  });\n}\n\nconst exTokens = makeFlyingTokens([3, 8, 24], -1.58, '#b7e4c7');\nconst g1Tokens = makeFlyingTokens([8, 9, 72], 0.0, '#ffd166');\nconst g2Tokens = makeFlyingTokens([3, 9, 27], 1.58, '#a8dadc');\n\nconst topBanner = kit.label('从 72、24、27、3、8、9 中按口诀选数配对', [0, 0.56, -1.68], { bg: '#fffdf7', color: '#2b2d42', border: '#b08968', scale: 0.88 });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const t0 = stepIndex > 0 ? 1 : (stepIndex === 0 ? stepProgress : 0);\n    const t1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const t2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const t3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    exTokens.forEach((tk, i) => {\n      const f = kit.ease(kit.window(t0, 0.06 + i * 0.10, 0.58 + i * 0.10));\n      kit.lerpVec(tk.chip, tk.start, tk.end, f);\n      tk.chip.position.y += Math.sin(f * Math.PI) * 0.38;\n      kit.setOpacity(tk.chip, kit.clamp(f * 3, 0, 1));\n    });\n\n    g1Tokens.forEach((tk, i) => {\n      const f = kit.ease(kit.window(t1, 0.05 + i * 0.10, 0.58 + i * 0.10));\n      kit.lerpVec(tk.chip, tk.start, tk.end, f);\n      tk.chip.position.y += Math.sin(f * Math.PI) * 0.42;\n      kit.setOpacity(tk.chip, kit.clamp(f * 3, 0, 1));\n    });\n\n    g2Tokens.forEach((tk, i) => {\n      const f = kit.ease(kit.window(t2, 0.05 + i * 0.10, 0.58 + i * 0.10));\n      kit.lerpVec(tk.chip, tk.start, tk.end, f);\n      tk.chip.position.y += Math.sin(f * Math.PI) * 0.42;\n      kit.setOpacity(tk.chip, kit.clamp(f * 3, 0, 1));\n    });\n\n    const g1EqShow = kit.ease(kit.window(t1, 0.58, 0.94));\n    const g2EqShow = kit.ease(kit.window(t2, 0.58, 0.94));\n    const finalLift = kit.ease(kit.window(t3, 0.10, 0.80)) * 0.10;\n\n    kit.setOpacity(laneCards[1].mulCard, g1EqShow);\n    kit.setOpacity(laneCards[1].divCard, g1EqShow);\n    laneCards[1].mulCard.position.y = kit.lerp(0.02, 0.12, g1EqShow) + finalLift;\n    laneCards[1].divCard.position.y = kit.lerp(0.02, 0.12, g1EqShow) + finalLift;\n\n    kit.setOpacity(laneCards[2].mulCard, g2EqShow);\n    kit.setOpacity(laneCards[2].divCard, g2EqShow);\n    laneCards[2].mulCard.position.y = kit.lerp(0.02, 0.12, g2EqShow) + finalLift;\n    laneCards[2].divCard.position.y = kit.lerp(0.02, 0.12, g2EqShow) + finalLift;\n\n    laneCards[0].mulCard.setHighlight(stepIndex === 0 || stepIndex === 3);\n    laneCards[0].divCard.setHighlight(stepIndex === 0 || stepIndex === 3);\n    laneCards[1].mulCard.setHighlight(stepIndex === 1 || stepIndex === 3);\n    laneCards[1].divCard.setHighlight(stepIndex === 1 || stepIndex === 3);\n    laneCards[2].mulCard.setHighlight(stepIndex === 2 || stepIndex === 3);\n    laneCards[2].divCard.setHighlight(stepIndex === 2 || stepIndex === 3);\n\n    shelfBlocks[4].setHighlight(stepIndex === 1);\n    shelfBlocks[5].setHighlight(stepIndex === 1 || stepIndex === 2);\n    shelfBlocks[0].setHighlight(stepIndex === 1);\n    shelfBlocks[3].setHighlight(stepIndex === 0 || stepIndex === 2);\n    shelfBlocks[2].setHighlight(stepIndex === 2);\n    shelfBlocks[1].setHighlight(stepIndex === 0);\n    topBanner.setVisible(true);\n  }\n};",
+      "sceneDesignNote": "数字车站与配对轨道：上方站台陈列72、24、27、3、8、9六块积木，示例轨道先演示3×8=24与24÷8=3，随后8、9、72与3、9、27的数字令牌分批带弧线飞入中右两条配对轨道，组成两组乘除算式。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "示例：3 × 8 = 24，24 ÷ 8 = 3",
+          "narration": "上方站台摆出 72、24、27、3、8、9 六块数字积木，左侧示例轨道亮起 3 × 8 = 24 与 24 ÷ 8 = 3，提示按口诀找三个数配对。",
+          "title": "看数字卡片并读示例"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "8 × 9 = 72，72 ÷ 9 = 8",
+          "narration": "代表 8、9、72 的数字令牌从站台缓缓飞起，划出柔和弧线落入中间配对轨道，由口诀“八九七十二”组成 8 × 9 = 72 和 72 ÷ 9 = 8。",
+          "title": "选出8、9、72配对算式"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3 × 9 = 27，27 ÷ 9 = 3",
+          "narration": "代表 3、9、27 的数字令牌接着从站台飞起，滑入右侧配对轨道，由口诀“三九二十七”组成 3 × 9 = 27 和 27 ÷ 9 = 3。",
+          "title": "选出3、9、27配对算式"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "8×9=72 / 72÷9=8；3×9=27 / 27÷9=3",
+          "narration": "俯视整个数字车站，核对两组算式所选数字全部来自给定六个数，乘除法一一对应。",
+          "title": "核对两组乘除关系"
+        }
+      ],
+      "summaryText": "第一组：8×9=72、72÷9=8；第二组：3×9=27、27÷9=3"
+    },
+    {
+      "equationLines": [
+        "内圈指针指向：2，外圈指针指向：8",
+        "列式：2 × 8 = 16",
+        "口诀：二八十六"
+      ],
+      "fullAnswerText": "观察乘法转盘，外圈和内圈上都依次标有 1 到 9 这九个数字。转动内外两个转盘，当红色指针停下时，同时指向内圈数字 2 和外圈数字 8。将指针指向的两个数字相乘，列式为 2 × 8，利用乘法口诀“二八十六”，算出结果是 16（也可以写成 8 × 2 = 16）。",
+      "id": "bsdb_2a_p081_04",
+      "sceneCode": "const wheelX = -0.58;\nconst wheelZ = -0.18;\n\nconst outerRing = kit.ring(0.86, 1.38, 0.08, { color: '#ffd166', edgeColor: '#e09f3e', plane: 'xz', pos: [wheelX, 0.05, wheelZ] });\nconst innerRing = kit.ring(0.28, 0.82, 0.11, { color: '#a8dadc', edgeColor: '#457b9d', plane: 'xz', pos: [wheelX, 0.07, wheelZ] });\nkit.cylinder(0.26, 0.28, 0.16, { color: '#f4a261', edgeColor: '#bc6c25', bottomAtZero: true, pos: [wheelX, 0, wheelZ] });\n\nconst pointerBody = new THREE.Group();\npointerBody.position.set(wheelX, 0.22, wheelZ + 1.46);\nroot.add(pointerBody);\nkit.box(0.14, 0.12, 0.34, { color: '#e63946', edgeColor: '#9b2226', pos: [0, 0, 0.12], parent: pointerBody });\nkit.cone(0.14, 0.32, { color: '#e63946', edgeColor: '#9b2226', pos: [0, 0, -0.18], rotation: [-Math.PI / 2, 0, 0], parent: pointerBody });\n\nconst outerTiles = [];\nconst innerTiles = [];\nfor (let n = 1; n <= 9; n++) {\n  const baseTheta = (n - 1) * (Math.PI * 2 / 9);\n  const outTile = kit.card(String(n), { width: 0.30, depth: 0.30, height: 0.05, bg: '#fff8e7', color: '#2b2d42', border: '#e09f3e', pos: [wheelX + 1.12 * Math.sin(baseTheta), 0.12, wheelZ + 1.12 * Math.cos(baseTheta)] });\n  const inTile = kit.card(String(n), { width: 0.26, depth: 0.26, height: 0.05, bg: '#f1faee', color: '#1d3557', border: '#457b9d', pos: [wheelX + 0.56 * Math.sin(baseTheta), 0.16, wheelZ + 0.56 * Math.cos(baseTheta)] });\n  outerTiles.push({ num: n, tile: outTile, baseTheta });\n  innerTiles.push({ num: n, tile: inTile, baseTheta });\n}\n\nconst calcSlate = kit.card('内圈 □ × 外圈 □ = □', { width: 2.05, depth: 0.46, height: 0.08, bg: '#fff3b0', color: '#2b2d42', border: '#e09f3e', pos: [-0.58, 0.08, 1.56] });\nconst koujueTag = kit.label('转动双圈转盘，把指针对准的数相乘', [-0.58, 0.58, -1.72], { bg: '#fffdf7', color: '#1d3557', border: '#457b9d', scale: 0.88 });\n\nconst berryTray = kit.box(1.56, 0.08, 0.72, { color: '#f8edeb', edgeColor: '#f28482', bottomAtZero: true, pos: [1.62, 0, -0.18] });\nkit.setOpacity(berryTray, 0.35);\n\nconst berries = [];\nfor (let r = 0; r < 2; r++) {\n  for (let c = 0; c < 8; c++) {\n    const bx = 0.98 + c * 0.18;\n    const bz = -0.32 + r * 0.28;\n    const st = kit.prop('strawberry', { scale: 0.52, pos: [bx, 0.48, bz] });\n    kit.setOpacity(st, 0);\n    berries.push({ mesh: st, bx, bz, idx: r * 8 + c });\n  }\n}\n\nconst berryCountLabel = kit.label('2 行 × 8 颗 = 16 颗', [1.62, 0.48, 0.42], { bg: '#ffe5ec', color: '#9b2226', border: '#f28482', scale: 0.86 });\nberryCountLabel.setVisible(false);\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const s0 = stepIndex > 0 ? 1 : (stepIndex === 0 ? stepProgress : 0);\n    const s1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const s2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const s3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    const spinT = kit.ease(kit.window(s1, 0.06, 0.92));\n    const outerSpinAngle = spinT * (-kit.deg(280));\n    const innerSpinAngle = spinT * kit.deg(320);\n\n    outerRing.rotation.y = outerSpinAngle;\n    innerRing.rotation.y = innerSpinAngle;\n\n    outerTiles.forEach((item) => {\n      const ang = item.baseTheta + outerSpinAngle;\n      item.tile.position.set(wheelX + 1.12 * Math.sin(ang), 0.12, wheelZ + 1.12 * Math.cos(ang));\n      item.tile.setHighlight(item.num === 8 && (stepIndex >= 2 || (stepIndex === 1 && spinT > 0.85)));\n    });\n\n    innerTiles.forEach((item) => {\n      const ang = item.baseTheta + innerSpinAngle;\n      item.tile.position.set(wheelX + 0.56 * Math.sin(ang), 0.16, wheelZ + 0.56 * Math.cos(ang));\n      item.tile.setHighlight(item.num === 2 && (stepIndex >= 2 || (stepIndex === 1 && spinT > 0.85)));\n    });\n\n    const ptrIntro = kit.ease(kit.window(s0, 0.15, 0.75));\n    const ptrTap = Math.sin(kit.ease(kit.window(s2, 0.08, 0.55)) * Math.PI) * 0.10;\n    pointerBody.position.set(wheelX, kit.lerp(0.38, 0.22, ptrIntro) - ptrTap, wheelZ + 1.46);\n\n    const eqStep = kit.ease(kit.window(s2, 0.30, 0.88));\n    const ansStep = kit.ease(kit.window(s3, 0.55, 0.92));\n    if (ansStep > 0.4) {\n      calcSlate.setText('2 × 8 = 16（二八十六）');\n    } else if (eqStep > 0.4) {\n      calcSlate.setText('2 × 8 = ？');\n    } else if (spinT > 0.85) {\n      calcSlate.setText('内圈 2 × 外圈 8 = ？');\n    } else {\n      calcSlate.setText('内圈 □ × 外圈 □ = □');\n    }\n    calcSlate.position.y = 0.08 + 0.06 * eqStep + 0.06 * ansStep;\n    calcSlate.setHighlight(stepIndex === 2 || stepIndex === 3);\n\n    const trayShow = kit.ease(kit.window(s3, 0.04, 0.35));\n    kit.setOpacity(berryTray, 0.35 + 0.65 * trayShow);\n\n    berries.forEach((b) => {\n      const bt = kit.ease(kit.window(s3, 0.06 + b.idx * 0.025, 0.50 + b.idx * 0.025));\n      const arcY = kit.lerp(0.46, 0.10, bt) + Math.sin(bt * Math.PI) * 0.20;\n      b.mesh.position.set(b.bx, arcY, b.bz);\n      kit.setOpacity(b.mesh, kit.clamp(bt * 2.5, 0, 1));\n    });\n\n    berryCountLabel.setVisible(stepIndex === 3 && ansStep > 0.2);\n    koujueTag.setText(stepIndex >= 2 ? '口诀：二八十六 → 2 × 8 = 16' : '转动双圈转盘，把指针对准的数相乘');\n    koujueTag.setVisible(true);\n  }\n};",
+      "sceneDesignNote": "嘉年华双圈乘法转盘：外圈1~9与内圈1~9绕心顺滑反向旋转，数字牌保持直立绕圈平稳滑行，最终同时在红色指针处停在内圈2与外圈8，右侧果盘跳出2行8列共16颗草莓验证2×8=16。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "外圈1~9，内圈1~9",
+          "narration": "嘉年华木制转盘分为外圈和内圈，各均匀排着 1 到 9 九个数字，红色指针稳稳对准转盘正前方。",
+          "title": "认识内外双圈转盘"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "内圈对准 2，外圈对准 8",
+          "narration": "外圈和内圈缓缓朝相反方向转动起来，最终指针稳稳停在内圈数字 2 和外圈数字 8 的位置。",
+          "title": "转动转盘对准2和8"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 × 8 = 16（二八十六）",
+          "narration": "指针轻轻点亮 2 和 8 两块数字牌，下方算式盘列出 2 × 8，利用口诀“二八十六”准备计算结果。",
+          "title": "用口诀列出乘法算式"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2 × 8 = 16",
+          "narration": "右侧果盘中顺次跳出 2 行、每行 8 颗小草莓，数一数一共 16 颗，直观验证 2 × 8 = 16。",
+          "title": "草莓方阵验证2×8=16"
+        }
+      ],
+      "summaryText": "2 × 8 = 16（口诀：二八十六）"
+    }
+  ]
+}

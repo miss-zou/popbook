@@ -1,0 +1,196 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "7 × 9 = 63（岁）",
+        "答：爷爷今年 63 岁。"
+      ],
+      "fullAnswerText": "小朋友今年 7 岁，把小朋友的年龄看作 1 份（1 个 7 岁）。爷爷的年龄是小朋友的 9 倍，也就是爷爷的年龄有 9 个 7 岁那么多。用乘法计算：7 × 9 = 63（岁），口诀“七九六十三”。所以爷爷今年 63 岁。",
+      "id": "bsdb_2a_p081_05",
+      "sceneCode": "const N = 9;\nconst UNIT = 7;\nconst SLOT_STEP = 0.48;\nconst slotX = (i) => -1.92 + i * SLOT_STEP;\n\n// 1. 后排：小朋友（1份 = 7岁）\nconst childPawn = kit.pawn('小朋友', {\n  color: '#4ea8de',\n  kind: 'person',\n  scale: 0.9,\n  pos: [-1.92, 0, -1.42]\n});\n\nconst childBlock = kit.box(0.40, 0.34, 0.48, {\n  color: '#74c69d',\n  edgeColor: '#2d6a4f',\n  bottomAtZero: true,\n  pos: [-1.92, 0, -0.85]\n});\n\nconst childValLabel = kit.label('7岁 (1份)', [-1.18, 0.28, -0.85], {\n  bg: '#e8f5e9',\n  color: '#1b4332',\n  border: '#52b788',\n  scale: 0.82\n});\n\n// 对齐虚线（从小朋友的1份引向第1格底座）\nconst guideGroup = new THREE.Group();\nroot.add(guideGroup);\nkit.line([[-2.12, 0.02, -0.61], [-2.12, 0.02, -0.26]], {\n  color: '#40916c',\n  dashed: true,\n  opacity: 0.85,\n  parent: guideGroup\n});\nkit.line([[-1.72, 0.02, -0.61], [-1.72, 0.02, -0.26]], {\n  color: '#40916c',\n  dashed: true,\n  opacity: 0.85,\n  parent: guideGroup\n});\n\n// 2. 中排：爷爷的 9 份底座、积木与标签\nconst slotBases = [];\nconst ageBlocks = [];\nconst blockLabels = [];\nconst slotNumLabels = [];\n\nfor (let i = 0; i < N; i++) {\n  const x = slotX(i);\n  const base = kit.box(0.43, 0.04, 0.52, {\n    color: '#e9ecef',\n    edgeColor: '#adb5bd',\n    bottomAtZero: true,\n    pos: [x, 0, 0]\n  });\n  slotBases.push(base);\n\n  const block = kit.box(0.40, 0.34, 0.48, {\n    color: '#f4a261',\n    edgeColor: '#bc6c25',\n    bottomAtZero: true,\n    pos: [x, 0.04, 0]\n  });\n  ageBlocks.push(block);\n\n  const bLabel = kit.label('7岁', [x, 0.50, 0], {\n    bg: '#fff3cd',\n    color: '#7f4f24',\n    border: '#e9c46a',\n    scale: 0.68\n  });\n  blockLabels.push(bLabel);\n\n  const nLabel = kit.label((i + 1) + '倍', [x, 0.08, 0.36], {\n    bg: '#ffffff',\n    color: '#6c757d',\n    border: '#ced4da',\n    scale: 0.56\n  });\n  slotNumLabels.push(nLabel);\n}\n\n// 3. 前排：爷爷角色、总长度标注与动态等式卡片\nconst grandpaPawn = kit.pawn('爷爷', {\n  color: '#e76f51',\n  kind: 'person',\n  scale: 1.0,\n  pos: [-2.32, 0, 0.72]\n});\n\nconst totalDimGroup = new THREE.Group();\nroot.add(totalDimGroup);\nkit.dimension([-2.12, 0.44, -0.34], [2.12, 0.44, -0.34], '9 个 7 岁 = 63 岁', {\n  color: '#d62828',\n  offset: [0, 0.14, 0],\n  parent: totalDimGroup\n});\n\nconst sumCard = kit.card('小朋友：7 岁（1 份）', {\n  width: 2.45,\n  depth: 0.58,\n  height: 0.08,\n  bg: '#fff8eb',\n  color: '#2b2d42',\n  border: '#e76f51',\n  pos: [0, 0, 1.32]\n});\n\nlet lastSumText = '';\nlet lastHighlight = null;\n\nfunction setCardState(text, highlight) {\n  if (text !== lastSumText) {\n    sumCard.setText(text);\n    lastSumText = text;\n  }\n  if (highlight !== lastHighlight) {\n    sumCard.setHighlight(highlight);\n    lastHighlight = highlight;\n  }\n}\n\nreturn {\n  update(si, sp, tp, elapsed) {\n    const t = kit.ease(kit.window(sp, 0.06, 0.94));\n\n    if (si === 0) {\n      // 第1步：建立1倍数（小朋友 7 岁）\n      childPawn.visible = t > 0.01;\n      kit.setOpacity(childPawn, t);\n      childPawn.position.set(kit.lerp(-2.35, -1.92, t), 0, -1.42);\n\n      childBlock.visible = t > 0.01;\n      kit.setOpacity(childBlock, t);\n      childBlock.position.set(-1.92, kit.lerp(0.45, 0, t), -0.85);\n\n      childValLabel.setVisible(t > 0.25);\n\n      guideGroup.visible = false;\n      kit.setOpacity(guideGroup, 0);\n\n      for (let i = 0; i < N; i++) {\n        slotBases[i].visible = false;\n        kit.setOpacity(slotBases[i], 0);\n        ageBlocks[i].visible = false;\n        kit.setOpacity(ageBlocks[i], 0);\n        blockLabels[i].setVisible(false);\n        slotNumLabels[i].setVisible(false);\n      }\n\n      grandpaPawn.visible = false;\n      kit.setOpacity(grandpaPawn, 0);\n      grandpaPawn.position.set(-2.32, 0, 0.72);\n\n      totalDimGroup.visible = false;\n      kit.setOpacity(totalDimGroup, 0);\n\n      sumCard.position.set(0, 0, kit.lerp(1.55, 1.32, t));\n      setCardState('小朋友：7 岁（1 份）', false);\n    } else if (si === 1) {\n      // 第2步：展开 9 倍刻度底座，爷爷准备就位\n      childPawn.visible = true;\n      kit.setOpacity(childPawn, 1);\n      childPawn.position.set(-1.92, 0, -1.42);\n\n      childBlock.visible = true;\n      kit.setOpacity(childBlock, 1);\n      childBlock.position.set(-1.92, 0, -0.85);\n      childValLabel.setVisible(true);\n\n      guideGroup.visible = t > 0.01;\n      kit.setOpacity(guideGroup, t);\n\n      for (let i = 0; i < N; i++) {\n        const bt = kit.ease(kit.clamp(t * 1.4 - i * 0.05, 0, 1));\n        slotBases[i].visible = bt > 0.01;\n        kit.setOpacity(slotBases[i], bt);\n        slotBases[i].position.set(kit.lerp(slotX(0), slotX(i), bt), 0, 0);\n        slotNumLabels[i].setVisible(bt > 0.6);\n\n        ageBlocks[i].visible = false;\n        kit.setOpacity(ageBlocks[i], 0);\n        blockLabels[i].setVisible(false);\n      }\n\n      grandpaPawn.visible = t > 0.01;\n      kit.setOpacity(grandpaPawn, t);\n      grandpaPawn.position.set(kit.lerp(-2.32, -2.22, t), 0, 0.72);\n\n      totalDimGroup.visible = false;\n      kit.setOpacity(totalDimGroup, 0);\n\n      sumCard.position.set(0, 0, 1.32);\n      setCardState('爷爷 = 9 个 7 岁', false);\n    } else if (si === 2) {\n      // 第3步：爷爷逐格跳跃，按已完成格数动态显示真等式\n      childPawn.visible = true;\n      kit.setOpacity(childPawn, 1);\n      childPawn.position.set(-1.92, 0, -1.42);\n\n      childBlock.visible = true;\n      kit.setOpacity(childBlock, 1);\n      childBlock.position.set(-1.92, 0, -0.85);\n      childValLabel.setVisible(true);\n\n      guideGroup.visible = true;\n      kit.setOpacity(guideGroup, 1);\n\n      const posFloat = t * N;\n\n      for (let i = 0; i < N; i++) {\n        slotBases[i].visible = true;\n        kit.setOpacity(slotBases[i], 1);\n        slotBases[i].position.set(slotX(i), 0, 0);\n        slotNumLabels[i].setVisible(true);\n\n        const localT = kit.ease(kit.clamp(posFloat - i, 0, 1));\n        ageBlocks[i].visible = localT > 0.01;\n        kit.setOpacity(ageBlocks[i], localT);\n        ageBlocks[i].position.set(slotX(i), kit.lerp(0.42, 0.04, localT), 0);\n        blockLabels[i].setVisible(localT > 0.55);\n      }\n\n      const seg = Math.min(N - 1, Math.floor(posFloat));\n      const frac = posFloat >= N ? 1 : (posFloat - seg);\n      const fromX = seg === 0 ? -2.22 : slotX(seg - 1);\n      const toX = slotX(seg);\n      const gx = kit.lerp(fromX, toX, frac);\n      const gy = Math.sin(frac * Math.PI) * 0.25;\n\n      grandpaPawn.visible = true;\n      kit.setOpacity(grandpaPawn, 1);\n      grandpaPawn.position.set(gx, gy, 0.72);\n\n      totalDimGroup.visible = false;\n      kit.setOpacity(totalDimGroup, 0);\n\n      sumCard.position.set(0, 0, 1.32);\n\n      const stepCount = Math.min(N, Math.floor(posFloat + 1e-6));\n      if (stepCount === 0) {\n        setCardState('共 9 个 7 岁，开始累加…', false);\n      } else if (stepCount < N) {\n        setCardState('7 × ' + stepCount + ' = ' + (stepCount * UNIT) + ' 岁', false);\n      } else {\n        setCardState('7 × 9 = 63 岁', true);\n      }\n    } else {\n      // 第4步：总标注淡入，展示最终答案\n      childPawn.visible = true;\n      kit.setOpacity(childPawn, 1);\n      childPawn.position.set(-1.92, 0, -1.42);\n\n      childBlock.visible = true;\n      kit.setOpacity(childBlock, 1);\n      childBlock.position.set(-1.92, 0, -0.85);\n      childValLabel.setVisible(true);\n\n      guideGroup.visible = true;\n      kit.setOpacity(guideGroup, 1);\n\n      for (let i = 0; i < N; i++) {\n        slotBases[i].visible = true;\n        kit.setOpacity(slotBases[i], 1);\n        slotBases[i].position.set(slotX(i), 0, 0);\n        slotNumLabels[i].setVisible(true);\n\n        ageBlocks[i].visible = true;\n        kit.setOpacity(ageBlocks[i], 1);\n        ageBlocks[i].position.set(slotX(i), 0.04, 0);\n        blockLabels[i].setVisible(true);\n      }\n\n      grandpaPawn.visible = true;\n      kit.setOpacity(grandpaPawn, 1);\n      grandpaPawn.position.set(slotX(N - 1), Math.sin(t * Math.PI * 2) * 0.05, 0.72);\n\n      totalDimGroup.visible = t > 0.01;\n      kit.setOpacity(totalDimGroup, t);\n\n      sumCard.position.set(0, kit.lerp(0, 0.04, t), kit.lerp(1.32, 1.24, t));\n      setCardState('7 × 9 = 63 岁（爷爷 63 岁）', true);\n    }\n  }\n};",
+      "sceneDesignNote": "1. 整改第3步数学显示错误：在 si === 2 中引入已完成格数 stepCount = Math.min(9, Math.floor(posFloat + 1e-6))，起跳前显示“共 9 个 7 岁，开始累加…”，每跳完一格动态更新真等式 `7 × ${stepCount} = ${stepCount * 7} 岁`（如 `7 × 1 = 7 岁`、`7 × 2 = 14 岁`……`7 × 8 = 56 岁`），完成第9格时才显示并高亮 `7 × 9 = 63 岁`。\n2. 慢动作丝滑插值与跨步无缝衔接：全4步统一采用 `kit.ease(kit.window(sp, 0.06, 0.94))` 覆盖 88% 步长；第1步末尾与第2步起点、第2步末尾（爷爷在 `x = -2.22, z = 0.72`）与第3步起点、第3步末尾（爷爷在 `x = 1.92, z = 0.72`，卡片在 `z = 1.32`）与第4步起点坐标完全一致，跳跃采用连续正弦抛物线 `Math.sin(frac * Math.PI) * 0.25`，彻底杜绝瞬间移动。\n3. 视觉直观性：后排展示“小朋友 7岁（1份）”并用对齐虚线引向中排第1格，中排展开 9 格“7岁”积木对应“9倍”，第4步拉出总长尺寸标注“9 个 7 岁 = 63 岁”。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1 份 = 7 岁",
+          "narration": "小朋友今年 7 岁，我们把这 7 岁作为标准的一份，先放在后排。",
+          "title": "确定一倍数：小朋友七岁"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "爷爷 = 9 个 7 岁",
+          "narration": "爷爷的年龄是小朋友的 9 倍，顺着虚线在桌面上展开 9 份同样长的底座。",
+          "title": "展开九倍标准线段"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "7 × 9 = 63（岁）",
+          "narration": "爷爷依次走过 9 份积木：1 个 7 是 7，2 个 7 是 14……9 个 7 岁合起来，七九六十三，一共 63 岁。",
+          "title": "逐格累加九个七岁"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "答：爷爷今年 63 岁",
+          "narration": "9 份 7 岁拼成一条完整的年龄长条，合起来正好 63 岁。所以爷爷今年 63 岁。",
+          "title": "汇总尺寸与最终作答"
+        }
+      ],
+      "summaryText": "爷爷今年 63 岁（7 × 9 = 63 岁）。"
+    },
+    {
+      "equationLines": [
+        "7 × 8 = 56（架）",
+        "4 × 4 = 16（个）",
+        "56 - 16 = 40（架）"
+      ],
+      "fullAnswerText": "这道题可以用“先补满、再减去空缺”的方法来算：\n1. 整个编队共 7 行 8 列，如果把中间空缺补齐，满排一共有 7 × 8 = 56（架）无人机。\n2. 中间空缺的“天空之窗”在第 2、3、4、5 行，共 4 行，每行空缺 4 个光点，空缺数为 4 × 4 = 16（个）。\n3. 用满排总数减去空缺数：56 - 16 = 40（架）。\n（也可以分块检验：第 1、6、7 行共 3 个满行，有 3 × 8 = 24 架；第 2~5 行左右两边各 2 个、每行 4 个光点，4 行共 4 × 4 = 16 架；合起来 24 + 16 = 40 架。）\n答：排出这个图案一共需要 40 架无人机。",
+      "id": "bsdb_2a_p082_01",
+      "sceneCode": "const board = kit.box(3.7, 0.10, 2.68, {\n  color: '#1b3a6b',\n  edgeColor: '#4895ef',\n  bottomAtZero: true,\n  pos: [0, 0, -0.08],\n  parent: root\n});\n\nconst innerPad = kit.box(3.38, 0.02, 2.38, {\n  color: '#12264a',\n  edgeColor: '#3a86ff',\n  bottomAtZero: true,\n  pos: [0, 0.10, -0.08],\n  parent: root\n});\n\nconst ROWS = 7;\nconst COLS = 8;\nconst dx = 0.40;\nconst dz = 0.34;\nconst zCenter = -0.08;\n\nfunction cellX(c) { return (c - 3.5) * dx; }\nfunction cellZ(r) { return zCenter + (r - 3) * dz; }\nfunction isWindow(r, c) { return r >= 1 && r <= 4 && c >= 2 && c <= 5; }\n\nfor (let r = 0; r < ROWS; r++) {\n  const z = cellZ(r);\n  kit.line([[cellX(0) - 0.16, 0.125, z], [cellX(7) + 0.16, 0.125, z]], {\n    color: '#2b548f',\n    opacity: 0.45,\n    parent: root\n  });\n}\nfor (let c = 0; c < COLS; c++) {\n  const x = cellX(c);\n  kit.line([[x, 0.125, cellZ(0) - 0.14], [x, 0.125, cellZ(6) + 0.14]], {\n    color: '#2b548f',\n    opacity: 0.45,\n    parent: root\n  });\n}\n\nkit.dimension(\n  [cellX(0), 0.12, cellZ(0) - 0.18],\n  [cellX(7), 0.12, cellZ(0) - 0.18],\n  '共 8 列',\n  { color: '#90e0ef', offset: [0, 0.02, -0.16], parent: root }\n);\nkit.dimension(\n  [cellX(0) - 0.24, 0.12, cellZ(0)],\n  [cellX(0) - 0.24, 0.12, cellZ(6)],\n  '共 7 行',\n  { color: '#90e0ef', offset: [-0.26, 0.02, 0], parent: root }\n);\n\nconst realDrones = [];\nconst fillDrones = [];\n\nfunction createDrone(isFill, r, c) {\n  const g = new THREE.Group();\n  g.position.set(cellX(c), isFill ? 1.05 : 0.16, cellZ(r));\n  root.add(g);\n\n  kit.sphere(0.088, {\n    color: isFill ? '#ffd166' : '#ffffff',\n    edgeColor: isFill ? '#ff9f1c' : '#caf0f8',\n    opacity: isFill ? 0 : 1,\n    pos: [0, 0, 0],\n    parent: g\n  });\n  kit.ring(0.095, 0.125, 0.022, {\n    color: isFill ? '#ffe599' : '#90e0ef',\n    edgeColor: isFill ? '#f77f00' : '#48cae4',\n    plane: 'xz',\n    pos: [0, -0.01, 0],\n    parent: g\n  });\n  return { group: g, r, c, x: cellX(c), z: cellZ(r) };\n}\n\nfor (let r = 0; r < ROWS; r++) {\n  for (let c = 0; c < COLS; c++) {\n    if (isWindow(r, c)) {\n      const fd = createDrone(true, r, c);\n      fd.group.scale.setScalar(0.001);\n      fd.group.visible = false;\n      fillDrones.push(fd);\n    } else {\n      realDrones.push(createDrone(false, r, c));\n    }\n  }\n}\n\nconst winFrame = new THREE.Group();\nwinFrame.position.set(0, 0.14, -0.25);\nroot.add(winFrame);\n\nconst fw = 1.54;\nconst fd = 1.32;\nconst barT = 0.035;\nkit.box(fw, 0.03, barT, { color: '#ffd166', edgeColor: '#f77f00', pos: [0, 0, -fd / 2], parent: winFrame });\nkit.box(fw, 0.03, barT, { color: '#ffd166', edgeColor: '#f77f00', pos: [0, 0, fd / 2], parent: winFrame });\nkit.box(barT, 0.03, fd, { color: '#ffd166', edgeColor: '#f77f00', pos: [-fw / 2, 0, 0], parent: winFrame });\nkit.box(barT, 0.03, fd, { color: '#ffd166', edgeColor: '#f77f00', pos: [fw / 2, 0, 0], parent: winFrame });\nkit.setOpacity(winFrame, 0);\nwinFrame.visible = false;\n\nconst winDims = new THREE.Group();\nroot.add(winDims);\nkit.dimension(\n  [cellX(2), 0.86, cellZ(1) - 0.16],\n  [cellX(5), 0.86, cellZ(1) - 0.16],\n  '空缺 4 列',\n  { color: '#ffd166', offset: [0, 0.08, -0.14], parent: winDims }\n);\nkit.dimension(\n  [cellX(5) + 0.18, 0.86, cellZ(1)],\n  [cellX(5) + 0.18, 0.86, cellZ(4)],\n  '空缺 4 行',\n  { color: '#ffd166', offset: [0.24, 0.08, 0], parent: winDims }\n);\nkit.setOpacity(winDims, 0);\nwinDims.visible = false;\n\nconst infoCard = kit.card('天空之窗：共7行8列，第2~5行中间空4个', {\n  width: 2.95,\n  depth: 0.42,\n  height: 0.06,\n  bg: '#0f2544',\n  color: '#ffffff',\n  border: '#48cae4',\n  pos: [0, 0.03, 1.56],\n  parent: root\n});\n\nlet lastCardStep = -1;\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const hoverAmp = stepIndex === 0 ? kit.ease(kit.window(sp, 0.20, 0.90)) : 1;\n\n    for (let i = 0; i < realDrones.length; i++) {\n      const d = realDrones[i];\n      let baseY = 0.32;\n      if (stepIndex === 0) {\n        const startT = 0.06 + d.r * 0.05;\n        const t = kit.ease(kit.window(sp, startT, startT + 0.52));\n        baseY = kit.lerp(0.16, 0.32, t);\n      } else if (stepIndex === 3) {\n        const t = kit.ease(kit.window(sp, 0.45, 0.94));\n        baseY = kit.lerp(0.32, 0.38, t);\n      }\n      const hover = Math.sin(elapsedSec * 2.2 + d.r * 0.5 + d.c * 0.4) * 0.014 * hoverAmp;\n      d.group.position.set(d.x, baseY + hover, d.z);\n    }\n\n    for (let i = 0; i < fillDrones.length; i++) {\n      const d = fillDrones[i];\n      let y = 1.05;\n      let sc = 0.001;\n      let op = 0;\n\n      if (stepIndex === 0) {\n        y = 1.05;\n        sc = 0.001;\n        op = 0;\n      } else if (stepIndex === 1) {\n        const startT = 0.06 + (d.r - 1) * 0.10;\n        const t = kit.ease(kit.window(sp, startT, startT + 0.52));\n        y = kit.lerp(1.05, 0.32, t);\n        sc = kit.lerp(0.001, 1.0, t);\n        op = kit.lerp(0, 0.92, t);\n      } else if (stepIndex === 2) {\n        const t = kit.ease(kit.window(sp, 0.08, 0.90));\n        y = kit.lerp(0.32, 0.78, t);\n        sc = 1.0;\n        op = 0.92;\n      } else {\n        const t = kit.ease(kit.window(sp, 0.06, 0.86));\n        y = kit.lerp(0.78, 1.48, t);\n        sc = kit.lerp(1.0, 0.001, t);\n        op = kit.lerp(0.92, 0, t);\n      }\n\n      const hover = Math.sin(elapsedSec * 2.2 + d.r * 0.5 + d.c * 0.4) * 0.014 * hoverAmp * op;\n      d.group.position.set(d.x, y + hover, d.z);\n      d.group.scale.setScalar(sc);\n      d.group.visible = op > 0.005;\n      if (d.group.visible) {\n        kit.setOpacity(d.group, op);\n      }\n    }\n\n    let frameY = 0.14;\n    let frameOp = 0.85;\n    if (stepIndex === 0) {\n      frameOp = kit.lerp(0, 0.85, kit.ease(kit.window(sp, 0.25, 0.94)));\n    } else if (stepIndex === 1) {\n      frameY = 0.14;\n      frameOp = 0.85;\n    } else if (stepIndex === 2) {\n      const t = kit.ease(kit.window(sp, 0.08, 0.90));\n      frameY = kit.lerp(0.14, 0.62, t);\n      frameOp = 0.85;\n    } else {\n      const t = kit.ease(kit.window(sp, 0.06, 0.86));\n      frameY = kit.lerp(0.62, 0.14, t);\n      frameOp = kit.lerp(0.85, 0.30, t);\n    }\n    winFrame.position.y = frameY;\n    winFrame.visible = frameOp > 0.005;\n    if (winFrame.visible) {\n      kit.setOpacity(winFrame, frameOp);\n    }\n\n    let dimOp = 0;\n    if (stepIndex === 2) {\n      dimOp = kit.ease(kit.window(sp, 0.12, 0.90));\n    } else if (stepIndex === 3) {\n      dimOp = kit.lerp(1, 0, kit.ease(kit.window(sp, 0.06, 0.55)));\n    }\n    winDims.visible = dimOp > 0.005;\n    if (winDims.visible) {\n      kit.setOpacity(winDims, dimOp);\n    }\n\n    if (lastCardStep !== stepIndex) {\n      lastCardStep = stepIndex;\n      if (stepIndex === 0) {\n        infoCard.setText('天空之窗：共7行8列，第2~5行中间空4个');\n        infoCard.setHighlight(false);\n      } else if (stepIndex === 1) {\n        infoCard.setText('补满方阵：7 × 8 = 56（架）');\n        infoCard.setHighlight(true);\n      } else if (stepIndex === 2) {\n        infoCard.setText('空窗大小：4 × 4 = 16（个）');\n        infoCard.setHighlight(true);\n      } else {\n        infoCard.setText('实际需要：56 - 16 = 40（架）');\n        infoCard.setHighlight(true);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "在深蓝色夜空飞行甲板上摆放7行8列坐标网格，实际40架白色无人机光点构成带中央空窗的“天空之窗”编队；先通过16架金色补位光点分批丝滑降落补全7×8方阵（56架），再将中间4×4的16个空位整体缓升展示并标出4行4列尺寸，最后让补位光点缓慢飞离淡出，留下40架白色无人机编队，全程使用 kit.ease(kit.window(...)) 平滑插值且跨步状态无缝衔接。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "共 7 行 8 列，第 2~5 行中间各空 4 个",
+          "narration": "蓝色背景上排着7行8列的白色无人机光点，第2到第5行中间各空缺4个光点，形成中间的“天空之窗”。",
+          "title": "观察7行8列与天空之窗"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "7 × 8 = 56（架）",
+          "narration": "先把中间空缺的16个位置用金色光点逐行补齐，形成完整的7行8列方阵，用口诀“七八五十六”得出满排共有56个位置。",
+          "title": "补满7行8列求总位置数"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "4 × 4 = 16（个）",
+          "narration": "把补进来的“天空之窗”整体升起观察：第2到第5行共4行，每行空缺4个光点，用口诀“四四十六”算出空缺共有16个。",
+          "title": "升起空窗数出4行4列"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "56 - 16 = 40（架）",
+          "narration": "把空缺的16个金色光点移出编队，用满排56减去空缺16，得出实际共需要40架无人机。",
+          "title": "总数减去空缺得40架"
+        }
+      ],
+      "summaryText": "先补满7行8列得 7 × 8 = 56（架），再减去第2~5行中间空缺的 4 × 4 = 16（个），最终需要 56 - 16 = 40（架）无人机。"
+    },
+    {
+      "equationLines": [
+        "上下边：2 × 9 = 18（个），18 + 18 = 36（个）",
+        "左右边：2 × 3 = 6（个），6 + 6 = 12（个）",
+        "总数：36 + 12 = 48（个）"
+      ],
+      "fullAnswerText": "把空心长方形点阵按上下边和左右边拆分计算：上下两边各有 2 行，每行 9 个点，每边有 2 × 9 = 18（个）点，上下两边共有 18 + 18 = 36（个）点；左右两边中间各有 2 列，每列 3 个点，每边有 2 × 3 = 6（个）点，左右两边共有 6 + 6 = 12（个）点；合起来总点数为 36 + 12 = 48（个）。答：点阵总点数是 48 个。",
+      "id": "bsdb_2a_p083_01",
+      "sceneCode": "const pegDesk = kit.box(4.40, 0.08, 3.20, { color: '#fefae0', edgeColor: '#dda15e', bottomAtZero: true, pos: [0, 0, 0] });\n\nconst topTray = new THREE.Group();\nconst botTray = new THREE.Group();\nconst leftTray = new THREE.Group();\nconst rightTray = new THREE.Group();\nroot.add(topTray);\nroot.add(botTray);\nroot.add(leftTray);\nroot.add(rightTray);\n\nconst dx = 0.33;\nconst dz = 0.31;\n\nkit.box(9 * dx + 0.08, 0.06, 2 * dz + 0.06, { color: '#ffe5ec', edgeColor: '#ff6b6b', bottomAtZero: true, pos: [0, 0, -2.5 * dz], parent: topTray });\nkit.box(9 * dx + 0.08, 0.06, 2 * dz + 0.06, { color: '#ffe5ec', edgeColor: '#ff6b6b', bottomAtZero: true, pos: [0, 0,  2.5 * dz], parent: botTray });\nkit.box(2 * dx + 0.06, 0.06, 3 * dz + 0.06, { color: '#d8f3dc', edgeColor: '#2ec4b6', bottomAtZero: true, pos: [-3.5 * dx, 0, 0], parent: leftTray });\nkit.box(2 * dx + 0.06, 0.06, 3 * dz + 0.06, { color: '#d8f3dc', edgeColor: '#2ec4b6', bottomAtZero: true, pos: [ 3.5 * dx, 0, 0], parent: rightTray });\n\nfor (let r = 0; r < 7; r++) {\n  for (let c = 0; c < 9; c++) {\n    const bx = (c - 4) * dx;\n    const bz = (r - 3) * dz;\n    if (r < 2) {\n      kit.prop('button', { color: '#ff6b6b', scale: 0.48, pos: [bx, 0.07, bz], parent: topTray });\n    } else if (r > 4) {\n      kit.prop('button', { color: '#ff6b6b', scale: 0.48, pos: [bx, 0.07, bz], parent: botTray });\n    } else if (c < 2) {\n      kit.prop('button', { color: '#2ec4b6', scale: 0.48, pos: [bx, 0.07, bz], parent: leftTray });\n    } else if (c > 6) {\n      kit.prop('button', { color: '#2ec4b6', scale: 0.48, pos: [bx, 0.07, bz], parent: rightTray });\n    }\n  }\n}\n\ntopTray.position.set(0, 0.08, 0);\nbotTray.position.set(0, 0.08, 0);\nleftTray.position.set(0, 0.08, 0);\nrightTray.position.set(0, 0.08, 0);\n\nconst centerPlaque = kit.card('空心长方形点阵', {\n  width: 1.48,\n  depth: 0.62,\n  height: 0.08,\n  bg: '#fff3b0',\n  color: '#5f0f40',\n  border: '#e09f3e',\n  pos: [0, 0.09, 0]\n});\n\nfunction trayPhase(si, sp, stepIdx, s, e) {\n  if (si > stepIdx) return 1;\n  if (si < stepIdx) return 0;\n  return kit.ease(kit.window(sp, s, e));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    const p0 = trayPhase(si, sp, 0, 0.06, 0.92);\n    const p1 = trayPhase(si, sp, 1, 0.06, 0.92);\n    const p2 = trayPhase(si, sp, 2, 0.06, 0.92);\n    const p3 = trayPhase(si, sp, 3, 0.06, 0.92);\n\n    const splitAmt = p0 * (1 - p3);\n    const tbFocus = p1 * (1 - p2);\n    const lrFocus = p2 * (1 - p3);\n\n    const tbZ = 0.28 * splitAmt + 0.14 * tbFocus;\n    const tbY = 0.08 + 0.16 * tbFocus;\n    topTray.position.set(0, tbY, -tbZ);\n    botTray.position.set(0, tbY,  tbZ);\n\n    const lrX = 0.34 * splitAmt + 0.16 * lrFocus;\n    const lrY = 0.08 + 0.16 * lrFocus;\n    leftTray.position.set(-lrX, lrY, 0);\n    rightTray.position.set( lrX, lrY, 0);\n\n    const plaqueY = kit.lerp(0.09, 0.24, p3);\n    centerPlaque.position.set(0, plaqueY, 0);\n\n    if (si === 0) {\n      centerPlaque.setText('上下边 + 左右边');\n      centerPlaque.setHighlight(false);\n    } else if (si === 1) {\n      centerPlaque.setText('上下: 18+18=36');\n      centerPlaque.setHighlight(false);\n    } else if (si === 2) {\n      centerPlaque.setText('左右: 6+6=12');\n      centerPlaque.setHighlight(false);\n    } else {\n      centerPlaque.setText('36 + 12 = 48 个');\n      centerPlaque.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "彩色纽扣手工托盘台：48 颗纽扣分装在珊瑚红上下 2×9 托盘与薄荷绿左右 3×2 托盘上，先四向慢速拉开露出拆分接缝，再分别抬升展示上下 18+18=36 与左右 6+6=12，最后丝滑合拢并在空心中央升起 36+12=48 结果牌。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "空心长方形 = 上下边 + 左右边",
+          "narration": "把空心长方形点阵拆成四个彩色托盘：珊瑚红色的上下两条长边，和薄荷绿色的左右两条短边，四块缓缓向外拉开。",
+          "title": "拆分上下与左右边"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 × 9 = 18，18 + 18 = 36（个）",
+          "narration": "上下托盘缓缓抬起：上边有 2 行、每行 9 个点，2 × 9 = 18（个）；下边也是 18 个，上下两边合起来 18 + 18 = 36（个）。",
+          "title": "计算上下两边点数"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 × 3 = 6，6 + 6 = 12（个）",
+          "narration": "上下托盘落下，左右托盘缓缓抬起：左边中间有 2 列、每列 3 个点，2 × 3 = 6（个）；右边也是 6 个，合起来 6 + 6 = 12（个）。",
+          "title": "计算左右两边点数"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "36 + 12 = 48（个）",
+          "narration": "四块托盘重新合拢拼回空心长方形，把上下两边的 36 个和左右两边的 12 个加起来：36 + 12 = 48（个）！",
+          "title": "合拢求总点数48个"
+        }
+      ],
+      "summaryText": "48 个"
+    },
+    {
+      "equationLines": [
+        "每个骰子有 6 个点，共 8 个骰子",
+        "6 × 8 = 48（个）",
+        "口诀：六八四十八"
+      ],
+      "fullAnswerText": "一共有 8 个骰子拼成空心长方形，每个骰子有 6 个点，求总点数就是求 8 个 6 相加是多少。用乘法算式计算：6 × 8 = 48（个）（或 8 × 6 = 48（个）），利用乘法口诀“六八四十八”，得出所有骰子的总点数是 48 个。",
+      "id": "bsdb_2a_p083_02",
+      "sceneCode": "const standbyPos = [];\nfor (let i = 0; i < 8; i++) {\n  standbyPos.push([-2.03 + i * 0.58, 0.012, -1.35]);\n}\n\nconst ringPos = [\n  [-0.62, 0.012, -0.52],\n  [ 0.00, 0.012, -0.52],\n  [ 0.62, 0.012, -0.52],\n  [ 0.62, 0.012,  0.10],\n  [ 0.62, 0.012,  0.72],\n  [ 0.00, 0.012,  0.72],\n  [-0.62, 0.012,  0.72],\n  [-0.62, 0.012,  0.10],\n];\n\nconst inspectPos = [0, 0.012, 0.10];\n\nconst pipOffsets = [\n  [-0.13, -0.15], [0.13, -0.15],\n  [-0.13,  0.00], [0.13,  0.00],\n  [-0.13,  0.15], [0.13,  0.15],\n];\n\nconst dice = [];\nconst pads = [];\nconst dieLabels = [];\n\nfor (let i = 0; i < 8; i++) {\n  const g = new THREE.Group();\n  g.position.set(standbyPos[i][0], standbyPos[i][1], standbyPos[i][2]);\n  root.add(g);\n\n  kit.box(0.56, 0.56, 0.56, {\n    color: '#fff8eb',\n    edgeColor: '#d4a373',\n    bottomAtZero: true,\n    parent: g,\n  });\n\n  for (let p = 0; p < pipOffsets.length; p++) {\n    kit.cylinder(0.045, 0.045, 0.014, {\n      color: '#1d3557',\n      bottomAtZero: true,\n      pos: [pipOffsets[p][0], 0.558, pipOffsets[p][1]],\n      parent: g,\n    });\n  }\n\n  dice.push(g);\n\n  const rp = ringPos[i];\n  const pad = kit.box(0.62, 0.01, 0.62, {\n    color: '#74c69d',\n    edgeColor: '#40916c',\n    opacity: 0,\n    bottomAtZero: true,\n    pos: [rp[0], 0, rp[2]],\n  });\n  pad.visible = false;\n  pads.push(pad);\n\n  const lbl = kit.label(String((i + 1) * 6), [rp[0], 0.90, rp[2]], {\n    bg: '#e9f7ef',\n    color: '#1b4332',\n    border: '#52b788',\n    scale: 0.78,\n  });\n  lbl.setVisible(false);\n  dieLabels.push(lbl);\n}\n\nconst h = 0.27;\nconst cz = 0.10;\nconst hollowLine = kit.line([\n  [-h, 0.015, cz - h],\n  [ h, 0.015, cz - h],\n  [ h, 0.015, cz + h],\n  [-h, 0.015, cz + h],\n  [-h, 0.015, cz - h],\n], { color: '#e76f51', dashed: true, opacity: 0 });\nhollowLine.visible = false;\n\nconst inspectLabel = kit.label('1 个骰子 = 6 个点', [0, 0.90, 0.10], {\n  bg: '#fff3cd',\n  color: '#8a5a00',\n  border: '#f4a261',\n  scale: 0.92,\n});\ninspectLabel.setVisible(false);\n\nconst centerLabel = kit.label('中间空心', [0, 0.18, 0.10], {\n  bg: '#ffe8e5',\n  color: '#b5382a',\n  border: '#e76f51',\n  scale: 0.82,\n});\ncenterLabel.setVisible(false);\n\nconst scoreCard = kit.card('每个骰子：6 个点', {\n  width: 2.0,\n  depth: 0.56,\n  height: 0.06,\n  bg: '#ffffff',\n  color: '#1d3557',\n  border: '#457b9d',\n  pos: [-0.95, 0, 1.48],\n});\n\nconst rhymeCard = kit.card('共 8 个骰子', {\n  width: 1.9,\n  depth: 0.56,\n  height: 0.06,\n  bg: '#ffffff',\n  color: '#1d3557',\n  border: '#52b788',\n  pos: [1.15, 0, 1.48],\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = Math.max(0, Math.min(3, stepIndex));\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const u = kit.ease(kit.window(sp, 0.06, 0.94));\n\n    if (si === 0) {\n      const arcY = 0.28 * Math.sin(Math.PI * u);\n      dice[0].position.set(\n        kit.lerp(standbyPos[0][0], inspectPos[0], u),\n        kit.lerp(standbyPos[0][1], inspectPos[1], u) + arcY,\n        kit.lerp(standbyPos[0][2], inspectPos[2], u)\n      );\n      for (let i = 1; i < 8; i++) {\n        dice[i].position.set(standbyPos[i][0], standbyPos[i][1], standbyPos[i][2]);\n      }\n      for (let i = 0; i < 8; i++) {\n        kit.setOpacity(pads[i], 0);\n        pads[i].visible = false;\n        dieLabels[i].setVisible(false);\n      }\n      kit.setOpacity(hollowLine, 0);\n      hollowLine.visible = false;\n      centerLabel.setVisible(false);\n      inspectLabel.setVisible(u > 0.35);\n      scoreCard.setText('每个骰子：6 个点');\n      scoreCard.setHighlight(u > 0.5);\n      rhymeCard.setText('共 8 个骰子');\n      rhymeCard.setHighlight(false);\n    } else if (si === 1) {\n      const u0 = kit.ease(kit.window(u, 0.0, 0.42));\n      const arc0 = 0.30 * Math.sin(Math.PI * u0);\n      dice[0].position.set(\n        kit.lerp(inspectPos[0], ringPos[0][0], u0),\n        kit.lerp(inspectPos[1], ringPos[0][1], u0) + arc0,\n        kit.lerp(inspectPos[2], ringPos[0][2], u0)\n      );\n      for (let i = 1; i < 8; i++) {\n        const startU = i * 0.075;\n        const ui = kit.ease(kit.window(u, startU, startU + 0.40));\n        const arcI = 0.34 * Math.sin(Math.PI * ui);\n        dice[i].position.set(\n          kit.lerp(standbyPos[i][0], ringPos[i][0], ui),\n          kit.lerp(standbyPos[i][1], ringPos[i][1], ui) + arcI,\n          kit.lerp(standbyPos[i][2], ringPos[i][2], ui)\n        );\n      }\n      for (let i = 0; i < 8; i++) {\n        kit.setOpacity(pads[i], 0);\n        pads[i].visible = false;\n        dieLabels[i].setVisible(false);\n      }\n      const hAlpha = kit.ease(kit.window(u, 0.55, 1.0));\n      kit.setOpacity(hollowLine, hAlpha);\n      hollowLine.visible = hAlpha > 0.01;\n      centerLabel.setVisible(u > 0.7);\n      inspectLabel.setVisible(false);\n      scoreCard.setText('8 个骰子拼成空心长方形');\n      scoreCard.setHighlight(false);\n      rhymeCard.setText('每颗 6 点，共 8 颗');\n      rhymeCard.setHighlight(false);\n    } else if (si === 2) {\n      let count = 0;\n      for (let i = 0; i < 8; i++) {\n        const localT = kit.clamp((u - i / 8) * 8, 0, 1);\n        const liftY = 0.22 * Math.sin(Math.PI * localT);\n        dice[i].position.set(ringPos[i][0], ringPos[i][1] + liftY, ringPos[i][2]);\n\n        const padAlpha = kit.clamp(localT / 0.35, 0, 1);\n        kit.setOpacity(pads[i], padAlpha);\n        pads[i].visible = padAlpha > 0.01;\n\n        const counted = localT >= 0.35;\n        if (counted) {\n          count = i + 1;\n        }\n        dieLabels[i].setVisible(counted);\n      }\n      const curDots = count * 6;\n\n      kit.setOpacity(hollowLine, 1);\n      hollowLine.visible = true;\n      centerLabel.setVisible(true);\n      inspectLabel.setVisible(false);\n\n      if (count === 0) {\n        scoreCard.setText('当前累计：0 个');\n        rhymeCard.setText('准备逐颗数点数');\n      } else if (count < 8) {\n        scoreCard.setText('6 × ' + count + ' = ' + curDots + ' 个');\n        rhymeCard.setText('已数 ' + count + ' 颗，共 ' + curDots + ' 个');\n      } else {\n        scoreCard.setText('6 × 8 = 48 个');\n        rhymeCard.setText('8 颗共 48 个点');\n      }\n      scoreCard.setHighlight(count > 0);\n      rhymeCard.setHighlight(count === 8);\n    } else {\n      const waveY = 0.12 * Math.sin(Math.PI * u);\n      for (let i = 0; i < 8; i++) {\n        dice[i].position.set(ringPos[i][0], ringPos[i][1] + waveY, ringPos[i][2]);\n        kit.setOpacity(pads[i], 1);\n        pads[i].visible = true;\n        dieLabels[i].setVisible(true);\n      }\n      kit.setOpacity(hollowLine, 1);\n      hollowLine.visible = true;\n      centerLabel.setVisible(true);\n      inspectLabel.setVisible(false);\n      scoreCard.setText('6 × 8 = 48（个）');\n      scoreCard.setHighlight(true);\n      rhymeCard.setText('口诀：六八四十八');\n      rhymeCard.setHighlight(true);\n    }\n  },\n};",
+      "sceneDesignNote": "暖橡木桌面摆放 8 颗顶面均朝上显示 6 个深蓝点数的立体骰子，全程采用 kit.ease(kit.window(sp, 0.06, 0.94)) 平滑插值且跨步坐标无缝衔接：第1步将首颗骰子平滑移至中央展示“1 个骰子 = 6 个点”；第2步 8 颗骰子按波浪弧线平滑拼合成 3×3 中空长方形外框并标出虚线空心区；第3步顺时针逐颗轻抬骰子并点亮底座与上方累计数标签（6、12、18、24、30、36、42、48），scoreCard 按已计数颗数 count 动态显示“当前累计：0 个”及“6 × count = curDots 个”，仅在数完第8颗时显示“6 × 8 = 48 个”；第4步整体轻跃庆祝并点亮口诀卡“口诀：六八四十八”。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "每个骰子：6 个点",
+          "narration": "先看清题目条件：桌上共有 8 个骰子，每个骰子的上面都有 6 个圆点。",
+          "title": "观察单个骰子点数"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "8 个骰子拼成空心长方形",
+          "narration": "把 8 个骰子沿四周摆成一圈，中间留出空位，刚好拼成一个空心长方形。",
+          "title": "拼出空心长方形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 × 1 = 6 ... 6 × 8 = 48",
+          "narration": "顺时针逐颗点亮骰子，每多 1 颗就多 6 个点：6、12、18、24、30、36、42，数到第 8 颗一共 48 个点。",
+          "title": "逐颗累数总点数"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 × 8 = 48（个）",
+          "narration": "8 个 6 相加可以用乘法计算：6 × 8 = 48，背乘法口诀“六八四十八”，所以总点数是 48 个。",
+          "title": "用乘法口诀得答案"
+        }
+      ],
+      "summaryText": "用 8 个每颗 6 个点的骰子拼成空心长方形，总点数为 6 × 8 = 48 个（口诀：六八四十八）。"
+    },
+    {
+      "equationLines": [
+        "4 × 4 = 16",
+        "10 × 2 = 20",
+        "16 + 20 = 36",
+        "6 × 2 = 12",
+        "36 + 12 = 48（个）"
+      ],
+      "fullAnswerText": "把空心长方形点阵分成三类区域来计算：四个角各有 4 个点，共 4 × 4 = 16（个）；上下边中间各有 10 个点，共 10 × 2 = 20（个），先把这两部分相加得 16 + 20 = 36（个）；左右边中间各有 6 个点，共 6 × 2 = 12（个），再把 36 与 12 相加得 36 + 12 = 48（个）。答：点阵总点数是 48 个。",
+      "id": "bsdb_2a_p083_03",
+      "sceneCode": "const puzzleTable = kit.box(4.50, 0.08, 3.30, { color: '#f8f9fa', edgeColor: '#adb5bd', bottomAtZero: true, pos: [0, 0, 0] });\n\nconst dx = 0.32;\nconst dz = 0.30;\n\nfunction makePiece(cells, tileColor, dotColor, ox, oz) {\n  const grp = new THREE.Group();\n  root.add(grp);\n  let sumX = 0;\n  let sumZ = 0;\n  for (let i = 0; i < cells.length; i++) {\n    sumX += (cells[i][1] - 4) * dx;\n    sumZ += (cells[i][0] - 3) * dz;\n  }\n  const cx = sumX / cells.length;\n  const cz = sumZ / cells.length;\n  let minR = 9, maxR = -1, minC = 9, maxC = -1;\n  for (let i = 0; i < cells.length; i++) {\n    if (cells[i][0] < minR) minR = cells[i][0];\n    if (cells[i][0] > maxR) maxR = cells[i][0];\n    if (cells[i][1] < minC) minC = cells[i][1];\n    if (cells[i][1] > maxC) maxC = cells[i][1];\n  }\n  const w = (maxC - minC + 1) * dx + 0.04;\n  const d = (maxR - minR + 1) * dz + 0.04;\n  kit.box(w, 0.07, d, { color: tileColor, edgeColor: '#495057', bottomAtZero: true, pos: [cx, 0, cz], parent: grp });\n  for (let i = 0; i < cells.length; i++) {\n    const px = (cells[i][1] - 4) * dx;\n    const pz = (cells[i][0] - 3) * dz;\n    kit.sphere(0.082, { color: dotColor, edgeColor: '#ffffff', pos: [px, 0.13, pz], parent: grp });\n  }\n  grp.position.set(0, 0.08, 0);\n  return { grp, ox, oz };\n}\n\nfunction rectCells(r0, r1, c0, c1) {\n  const arr = [];\n  for (let r = r0; r <= r1; r++) {\n    for (let c = c0; c <= c1; c++) arr.push([r, c]);\n  }\n  return arr;\n}\n\nconst cornerBlocks = [\n  makePiece(rectCells(0, 1, 0, 1), '#ffe8a3', '#f4a261', -0.28, -0.26),\n  makePiece(rectCells(0, 1, 7, 8), '#ffe8a3', '#f4a261',  0.28, -0.26),\n  makePiece(rectCells(5, 6, 0, 1), '#ffe8a3', '#f4a261', -0.28,  0.26),\n  makePiece(rectCells(5, 6, 7, 8), '#ffe8a3', '#f4a261',  0.28,  0.26)\n];\nconst horizBars = [\n  makePiece(rectCells(0, 1, 2, 6), '#bde0fe', '#4ea8de', 0, -0.30),\n  makePiece(rectCells(5, 6, 2, 6), '#bde0fe', '#4ea8de', 0,  0.30)\n];\nconst vertBars = [\n  makePiece(rectCells(2, 4, 0, 1), '#b7e4c7', '#40916c', -0.32, 0),\n  makePiece(rectCells(2, 4, 7, 8), '#b7e4c7', '#40916c',  0.32, 0)\n];\n\nconst sumBoard = kit.card('三色分块拆分', {\n  width: 1.54,\n  depth: 0.56,\n  height: 0.08,\n  bg: '#fff3b0',\n  color: '#1d3557',\n  border: '#457b9d',\n  pos: [0, 0.09, 0]\n});\n\nfunction piecePhase(si, sp, stepIdx, s, e) {\n  if (si > stepIdx) return 1;\n  if (si < stepIdx) return 0;\n  return kit.ease(kit.window(sp, s, e));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    const p0a = piecePhase(si, sp, 0, 0.04, 0.52);\n    const p0b = piecePhase(si, sp, 0, 0.48, 0.94);\n    const p1a = piecePhase(si, sp, 1, 0.04, 0.36);\n    const p1b = piecePhase(si, sp, 1, 0.24, 0.92);\n    const p2a = piecePhase(si, sp, 2, 0.04, 0.36);\n    const p2b = piecePhase(si, sp, 2, 0.24, 0.92);\n    const p3a = piecePhase(si, sp, 3, 0.04, 0.36);\n    const p3b = piecePhase(si, sp, 3, 0.24, 0.92);\n\n    const spread = p0a * (1 - p3b);\n    const cLift = p0b * (1 - p1a);\n    const hLift = p1b * (1 - p2a);\n    const vLift = p2b * (1 - p3a);\n\n    for (let i = 0; i < cornerBlocks.length; i++) {\n      const b = cornerBlocks[i];\n      const sc = spread + 0.16 * cLift;\n      b.grp.position.set(b.ox * sc, 0.08 + 0.28 * cLift, b.oz * sc);\n    }\n    for (let i = 0; i < horizBars.length; i++) {\n      const b = horizBars[i];\n      const sh = spread + 0.16 * hLift;\n      b.grp.position.set(b.ox * sh, 0.08 + 0.28 * hLift, b.oz * sh);\n    }\n    for (let i = 0; i < vertBars.length; i++) {\n      const b = vertBars[i];\n      const sv = spread + 0.16 * vLift;\n      b.grp.position.set(b.ox * sv, 0.08 + 0.28 * vLift, b.oz * sv);\n    }\n\n    sumBoard.position.set(0, kit.lerp(0.09, 0.25, p3b), 0);\n\n    if (si === 0) {\n      sumBoard.setText('4 x 4 = 16');\n      sumBoard.setHighlight(false);\n    } else if (si === 1) {\n      sumBoard.setText('16 + 20 = 36');\n      sumBoard.setHighlight(false);\n    } else if (si === 2) {\n      sumBoard.setText('36 + 12 = 48 个');\n      sumBoard.setHighlight(false);\n    } else {\n      sumBoard.setText('总点数: 48 个');\n      sumBoard.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "三色八块拼图工作台：将 7×9 空心点阵切分为 4 块明黄角块（每块 4 点）、2 块天蓝横条（每块 10 点）、2 块翠绿竖条（每块 6 点）。先八向缓缓拆开并抬升四角算 4×4=16，再依次抬升蓝横条得 16+20=36、抬升绿竖条得 36+12=48，最后八块丝滑合拢回原位。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4 × 4 = 16",
+          "narration": "把空心长方形点阵拆成黄色的 4 个角、蓝色的上下中间和绿色的左右中间。8 块拼图先向四周散开，4 个黄色角块抬起，每角 4 个点，共 4 × 4 = 16（个）。",
+          "title": "拆分并算四个角16个"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "10 × 2 = 20，16 + 20 = 36",
+          "narration": "黄色角块落下，2 块蓝色横条缓缓抬起：上下边中间各有 10 个点，10 × 2 = 20（个），加上前面的 16 个，16 + 20 = 36（个）。",
+          "title": "加上下中间得36个"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 × 2 = 12，36 + 12 = 48（个）",
+          "narration": "蓝色横条落下，2 块绿色竖条缓缓抬起：左右边中间各有 6 个点，6 × 2 = 12（个），36 + 12 = 48（个）！",
+          "title": "加左右中间得48个"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4 × 4 + 10 × 2 + 6 × 2 = 48（个）",
+          "narration": "8 块拼图整齐合拢拼回原样，分块相加的总点数同样是 48 个！",
+          "title": "拼回原阵共48个点"
+        }
+      ],
+      "summaryText": "48 个"
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "bookId": "1B",
+  "scenes": [
+    {
+      "id": "bsdb_1b_p005_03",
+      "sceneCode": "const lawnPad = kit.box(4.8, 0.08, 3.6, { color: '#d8f3dc', edgeColor: '#74c69d', bottomAtZero: true });\n[-2.0, 2.0].forEach(fx => {\n  kit.prop('flower', { color: '#ff8fab', scale: 0.75, pos: [fx, 0.08, 1.48] });\n});\n\nconst poleCoords = [\n  [-2.18, 1.56, -0.82], [2.18, 1.56, -0.82],\n  [-2.18, 1.30, 0.68], [2.18, 1.30, 0.68]\n];\npoleCoords.forEach(([px, ph, pz]) => {\n  kit.cylinder(0.055, 0.065, ph, { color: '#b07d4f', edgeColor: '#6c4627', bottomAtZero: true, pos: [px, 0.08, pz] });\n  kit.sphere(0.075, { color: '#e9c46a', pos: [px, 0.08 + ph, pz] });\n});\n\nkit.segment3D([-2.18, 1.48, -0.82], [2.18, 1.48, -0.82], { radius: 0.014, color: '#f4a261' });\nkit.segment3D([-2.18, 1.22, 0.68], [2.18, 1.22, 0.68], { radius: 0.014, color: '#e76f51' });\n\nconst shirtShape = [\n  [-0.07, 0], [-0.16, -0.02], [-0.26, -0.12], [-0.20, -0.22],\n  [-0.13, -0.17], [-0.13, -0.46], [0.13, -0.46], [0.13, -0.17],\n  [0.20, -0.22], [0.26, -0.12], [0.16, -0.02], [0.07, 0]\n];\n\nconst xSlots = [-1.55, -0.93, -0.31, 0.31, 0.93, 1.55];\nconst topSeq = [12, 13, 14, 15, 16, 17];\nconst botSeq = [20, 18, 16, 14, 12, 10];\n\nfunction hangGarment(x, yLine, z, value, known, tint) {\n  const pivot = new THREE.Group();\n  pivot.position.set(x, yLine, z);\n  root.add(pivot);\n  kit.box(0.05, 0.09, 0.05, { color: '#d4a373', edgeColor: '#7f5539', pos: [0, 0.01, 0], parent: pivot });\n  kit.polygon3D(shirtShape, {\n    depth: 0.06, color: tint, edgeColor: '#1d3557', plane: 'xy',\n    pos: [0, -0.04, -0.03], parent: pivot\n  });\n  const tag = kit.label(known ? String(value) : '?', [0, -0.27, 0.07], {\n    bg: known ? '#ffffff' : '#fff3cd',\n    color: known ? '#1d3557' : '#e76f51',\n    border: known ? '#457b9d' : '#f4a261',\n    scale: 0.88,\n    parent: pivot\n  });\n  return { pivot, tag, value, known };\n}\n\nconst topShirts = topSeq.map((n, i) => hangGarment(xSlots[i], 1.48, -0.82, n, i < 2, i < 2 ? '#48cae4' : '#90e0ef'));\nconst botShirts = botSeq.map((n, i) => hangGarment(xSlots[i], 1.22, 0.68, n, i < 3, i < 3 ? '#ff9f1c' : '#ffbf69'));\n\nconst plusTags = [];\nfor (let k = 0; k < 5; k++) {\n  const mx = (xSlots[k] + xSlots[k + 1]) * 0.5;\n  const lb = kit.label('+1', [mx, 1.68, -0.82], { bg: '#d8f3dc', color: '#1b4332', border: '#52b788', scale: 0.65 });\n  lb.setVisible(false);\n  plusTags.push(lb);\n}\nconst minusTags = [];\nfor (let k = 0; k < 5; k++) {\n  const mx = (xSlots[k] + xSlots[k + 1]) * 0.5;\n  const lb = kit.label('-2', [mx, 1.42, 0.68], { bg: '#ffe5ec', color: '#800f2f', border: '#ff4d6d', scale: 0.65 });\n  lb.setVisible(false);\n  minusTags.push(lb);\n}\n\nkit.label('第一组（从小到大）', [-1.55, 1.78, -0.82], { bg: '#caf0f8', color: '#03045e', border: '#0077b6', scale: 0.72 });\nkit.label('第二组（从大到小）', [-1.55, 1.52, 0.68], { bg: '#ffecd1', color: '#78290f', border: '#ff7d00', scale: 0.72 });\n\nconst board = kit.card('观察晾衣绳数字规律', {\n  width: 3.9, depth: 0.52, height: 0.08, bg: '#fff8e7', color: '#1d3557', border: '#e76f51',\n  pos: [0, 0.08, 1.44]\n});\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    topShirts.forEach((item, idx) => {\n      item.pivot.rotation.x = Math.sin(elapsedSec * 2.1 + idx * 0.65) * 0.045;\n      let revealed = item.known;\n      let pop = 1;\n      if (!item.known) {\n        if (stepIndex === 1) {\n          const local = kit.window(stepProgress, (idx - 2) * 0.22, (idx - 2) * 0.22 + 0.24);\n          revealed = local > 0.35;\n          pop = 1 + Math.sin(kit.clamp(local, 0, 1) * Math.PI) * 0.22;\n        } else if (stepIndex >= 2) {\n          revealed = true;\n        }\n      }\n      item.tag.setText(revealed ? String(item.value) : '?');\n      item.pivot.scale.setScalar(pop);\n    });\n\n    botShirts.forEach((item, idx) => {\n      item.pivot.rotation.x = Math.sin(elapsedSec * 2.3 + idx * 0.7 + 1.2) * 0.045;\n      let revealed = item.known;\n      let pop = 1;\n      if (!item.known) {\n        if (stepIndex === 2) {\n          const local = kit.window(stepProgress, (idx - 3) * 0.28, (idx - 3) * 0.28 + 0.30);\n          revealed = local > 0.35;\n          pop = 1 + Math.sin(kit.clamp(local, 0, 1) * Math.PI) * 0.22;\n        } else if (stepIndex >= 3) {\n          revealed = true;\n        }\n      }\n      item.tag.setText(revealed ? String(item.value) : '?');\n      item.pivot.scale.setScalar(pop);\n    });\n\n    plusTags.forEach((lb, k) => {\n      const show = stepIndex === 1 ? stepProgress > k * 0.16 : stepIndex >= 2;\n      lb.setVisible(show);\n    });\n    minusTags.forEach((lb, k) => {\n      const show = stepIndex === 2 ? stepProgress > k * 0.16 : stepIndex >= 3;\n      lb.setVisible(show);\n    });\n\n    if (stepIndex === 0) {\n      board.setText('找规律：上面越来越大，下面越来越小');\n      board.setHighlight(false);\n    } else if (stepIndex === 1) {\n      board.setText('第一组（+1）：12, 13, 14, 15, 16, 17');\n      board.setHighlight(true);\n    } else if (stepIndex === 2) {\n      board.setText('第二组（-2）：20, 18, 16, 14, 12, 10');\n      board.setHighlight(true);\n    } else {\n      board.setText('第一组填：14,15,16,17 | 第二组填：14,12,10');\n      board.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "搭建阳光草坪双排木质晾衣架，每件T恤采用polygon3D立体剪裁并挂载木衣夹与微风摆动枢轴，配合+1与-2跳跃规律气泡，逐步翻转点亮空白T恤上的目标数字。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第一组：12, 13, ?, ?, ?, ? | 第二组：20, 18, 16, ?, ?, ?",
+          "narration": "阳光草坪上有两排晾衣绳！上面一排T恤写了12、13，数字在变大；下面一排写了20、18、16，数字在变小。",
+          "title": "观察两组晾衣绳数字"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "第一组（+1）：12, 13, 14, 15, 16, 17",
+          "narration": "先看第一组：12变成13加了1，规律是每次加1！顺着往后数，空白T恤依次填上14、15、16、17。",
+          "title": "第一组按加1规律填数"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "第二组（-2）：20, 18, 16, 14, 12, 10",
+          "narration": "再看第二组：20到18少了2，18到16又少了2，规律是每次减2！倒着两个两个数，依次填出14、12、10。",
+          "title": "第二组按减2规律填数"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第一组填：14, 15, 16, 17；第二组填：14, 12, 10",
+          "narration": "太棒了！全部12件小T恤都标好号码啦！第一组填14、15、16、17，第二组填14、12、10。",
+          "title": "核对全部规律答案"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p005_04",
+      "sceneCode": "const duelSpecs = [\n  { left: 13, right: 17, sym: '＜', x: -1.18, z: -0.76, stepGroup: 1 },\n  { left: 19, right: 9, sym: '＞', x: 1.18, z: -0.76, stepGroup: 1 },\n  { left: 11, right: 7, sym: '＞', x: -1.18, z: 0.72, stepGroup: 2 },\n  { left: 10, right: 20, sym: '＜', x: 1.18, z: 0.72, stepGroup: 2 }\n];\n\nconst unitScale = 0.041;\nconst duelPods = duelSpecs.map(spec => {\n  kit.box(2.05, 0.09, 1.16, {\n    color: '#f8f9fa', edgeColor: '#8d99ae', bottomAtZero: true, pos: [spec.x, 0, spec.z]\n  });\n\n  const lHeight = spec.left * unitScale;\n  const rHeight = spec.right * unitScale;\n  const lx = spec.x - 0.58;\n  const rx = spec.x + 0.58;\n\n  const colLeft = kit.cylinder(0.18, 0.21, lHeight, {\n    color: '#4ea8de', edgeColor: '#1d3557', bottomAtZero: true, pos: [lx, 0.09, spec.z]\n  });\n  const colRight = kit.cylinder(0.18, 0.21, rHeight, {\n    color: '#f4845f', edgeColor: '#6d2e46', bottomAtZero: true, pos: [rx, 0.09, spec.z]\n  });\n\n  const lblLeft = kit.label(String(spec.left), [lx, 0.24 + lHeight, spec.z], {\n    bg: '#e0fbfc', color: '#03045e', border: '#4ea8de', scale: 0.9\n  });\n  const lblRight = kit.label(String(spec.right), [rx, 0.24 + rHeight, spec.z], {\n    bg: '#ffe5d9', color: '#6d2e46', border: '#f4845f', scale: 0.9\n  });\n\n  const winX = spec.left > spec.right ? lx : rx;\n  const crownRing = kit.ring(0.23, 0.30, 0.04, {\n    color: '#ffd166', edgeColor: '#f77f00', plane: 'xz', pos: [winX, 0.11, spec.z]\n  });\n\n  const medalGrp = new THREE.Group();\n  medalGrp.position.set(spec.x, 0.38, spec.z);\n  root.add(medalGrp);\n  kit.cylinder(0.21, 0.21, 0.06, {\n    color: '#ffe66d', edgeColor: '#f4a261', rotation: [Math.PI / 2, 0, 0], parent: medalGrp\n  });\n  const symBadge = kit.label('○', [0, 0, 0.08], {\n    bg: '#ffffff', color: '#2b2d42', border: '#f4a261', scale: 0.95, parent: medalGrp\n  });\n\n  return { spec, colLeft, colRight, lHeight, rHeight, lblLeft, lblRight, crownRing, medalGrp, symBadge };\n});\n\nconst summaryCard = kit.card('比较大小：在 ○ 里填上 ＞、＜ 或 ＝', {\n  width: 4.1, depth: 0.44, height: 0.07, bg: '#fffcf2', color: '#2b2d42', border: '#4ea8de',\n  pos: [0, 0, 1.58]\n});\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    duelPods.forEach(pod => {\n      const { spec, colLeft, colRight, lHeight, rHeight, lblLeft, lblRight, crownRing, medalGrp, symBadge } = pod;\n      let grow = 1;\n      if (stepIndex === 0) {\n        grow = kit.lerp(0.18, 1, kit.ease(stepProgress));\n      }\n      colLeft.scale.y = grow;\n      colRight.scale.y = grow;\n      lblLeft.position.y = 0.24 + lHeight * grow;\n      lblRight.position.y = 0.24 + rHeight * grow;\n\n      let flipT = 0;\n      let showAnswer = false;\n      if (stepIndex === spec.stepGroup) {\n        flipT = kit.ease(kit.window(stepProgress, 0.2, 0.8));\n        showAnswer = flipT > 0.45;\n      } else if (stepIndex > spec.stepGroup) {\n        flipT = 1;\n        showAnswer = true;\n      }\n\n      medalGrp.rotation.y = flipT * Math.PI * 2;\n      medalGrp.position.y = 0.38 + Math.sin(elapsedSec * 2.4 + spec.x) * 0.025;\n      symBadge.setText(showAnswer ? spec.sym : '○');\n      kit.setOpacity(crownRing, showAnswer ? 1 : 0.15);\n    });\n\n    if (stepIndex === 0) {\n      summaryCard.setText('比比能量柱高低：柱子越高，数就越大！');\n      summaryCard.setHighlight(false);\n    } else if (stepIndex === 1) {\n      summaryCard.setText('13 ＜ 17（17更高）  |  19 ＞ 9（两位数大于一位数）');\n      summaryCard.setHighlight(true);\n    } else if (stepIndex === 2) {\n      summaryCard.setText('11 ＞ 7（11比7多4）  |  10 ＜ 20（20是10的两倍）');\n      summaryCard.setHighlight(true);\n    } else {\n      summaryCard.setText('13 ＜ 17 ； 19 ＞ 9 ； 11 ＞ 7 ； 10 ＜ 20');\n      summaryCard.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "构建四座2×2分布的数字能量擂台，用等比例高度的水晶圆柱直观对比两组数字的大小差异，并在中央设计可旋转翻转的魔法符号圆盘与冠军金色光环。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "13 ○ 17   19 ○ 9   11 ○ 7   10 ○ 20",
+          "narration": "四组数字宝宝站上能量擂台比大小啦！数字越大，身下的能量柱就升得越高。",
+          "title": "四组数字升起能量柱"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "13 ＜ 17 ； 19 ＞ 9",
+          "narration": "先看后排两组：13比17矮一截，所以13＜17；19是两位数，9是一位数，19高出好多，所以19＞9！",
+          "title": "比较前两组13与17和19与9"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "11 ＞ 7 ； 10 ＜ 20",
+          "narration": "再看前排两组：11比7高，所以11＞7；10只有1个十，20有2个十，足足高一倍，所以10＜20！",
+          "title": "比较后两组11与7和10与20"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "13 ＜ 17 ； 19 ＞ 9 ； 11 ＞ 7 ； 10 ＜ 20",
+          "narration": "大获全胜！四个圆圈全部填对啦：13＜17、19＞9、11＞7、10＜20。记住开口永远朝向大的数哦！",
+          "title": "总结四组比较符号"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p006_01",
+      "sceneCode": "const corkMat = kit.box(4.6, 0.06, 3.2, {\n  color: '#fefae0', edgeColor: '#d4a373', bottomAtZero: true\n});\n\nkit.box(0.68, 0.03, 0.56, { color: '#dbeafe', edgeColor: '#3b82f6', bottomAtZero: true, pos: [-1.42, 0.06, -0.18] });\nkit.box(0.50, 0.03, 0.50, { color: '#dcfce7', edgeColor: '#22c55e', bottomAtZero: true, pos: [-0.62, 0.06, -0.18] });\n\nfor (let col = 0; col < 2; col++) {\n  for (let row = 0; row < 5; row++) {\n    kit.box(0.22, 0.13, 0.22, {\n      color: '#2196f3', edgeColor: '#0d47a1', bottomAtZero: true,\n      pos: [-1.54 + col * 0.24, 0.09 + row * 0.13, -0.18]\n    });\n  }\n}\nkit.label('十位: 10块', [-1.42, 0.96, -0.18], { bg: '#dbeafe', color: '#1e3a8a', border: '#3b82f6', scale: 0.78 });\n\nfor (let k = 0; k < 3; k++) {\n  kit.box(0.22, 0.13, 0.22, {\n    color: '#4dabf7', edgeColor: '#1864ab', bottomAtZero: true,\n    pos: [-0.62, 0.09 + k * 0.13, -0.18]\n  });\n}\nconst onesCaption = kit.label('个位: 3块', [-0.62, 0.96, -0.18], { bg: '#dcfce7', color: '#14532d', border: '#22c55e', scale: 0.78 });\n\nconst girlActor = kit.pawn('小女孩', { kind: 'person', color: '#ff758f', scale: 1.15, pos: [0.28, 0.06, 0.88] });\nconst girlSpeech = kit.label('再放2块！', [0.28, 0.98, 0.88], { bg: '#fff0f3', color: '#800f2f', border: '#ff758f', scale: 0.82 });\n\nconst trayBoard = kit.box(0.64, 0.04, 0.36, { color: '#e9c46a', edgeColor: '#b07d4f', bottomAtZero: true, pos: [0.28, 0.06, 0.28] });\nconst extraBlocks = [0, 1].map(idx => {\n  return kit.box(0.22, 0.13, 0.22, {\n    color: '#38bdf8', edgeColor: '#0369a1', bottomAtZero: true,\n    pos: [0.15 + idx * 0.26, 0.10, 0.28]\n  });\n});\n\nconst beadCounter = kit.abacus(1, 3, { scale: 1.0, pos: [1.38, 0.06, -0.45] });\nconst eqBanner = kit.card('13 + 2 = ?', {\n  width: 2.05, depth: 0.56, height: 0.08, bg: '#ffffff', color: '#0d47a1', border: '#2196f3',\n  pos: [1.32, 0.06, 0.78]\n});\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    girlActor.position.y = 0.06 + Math.abs(Math.sin(elapsedSec * 2.5)) * 0.02;\n\n    extraBlocks.forEach((blk, idx) => {\n      const startP = [0.15 + idx * 0.26, 0.10, 0.28];\n      const endP = [-0.62, 0.09 + (3 + idx) * 0.13, -0.18];\n      let t = 0;\n      if (stepIndex === 1) {\n        t = kit.ease(kit.window(stepProgress, idx * 0.3, idx * 0.3 + 0.6));\n      } else if (stepIndex >= 2) {\n        t = 1;\n      }\n      blk.position.set(\n        kit.lerp(startP[0], endP[0], t),\n        kit.lerp(startP[1], endP[1], t) + Math.sin(t * Math.PI) * 0.55,\n        kit.lerp(startP[2], endP[2], t)\n      );\n    });\n\n    if (stepIndex === 0) {\n      beadCounter.setCounts(1, 3);\n      onesCaption.setText('个位: 3块');\n      girlSpeech.setText('再放2块！');\n      eqBanner.setText('原有 13 块，再放 2 块');\n      eqBanner.setHighlight(false);\n    } else if (stepIndex === 1) {\n      const moved = stepProgress > 0.7 ? 5 : (stepProgress > 0.35 ? 4 : 3);\n      beadCounter.setCounts(1, moved);\n      onesCaption.setText(stepProgress > 0.8 ? '个位: 3+2=5块' : '正在合到个位...');\n      girlSpeech.setText('放到个位上面！');\n      eqBanner.setText('个位：3 + 2 = 5');\n      eqBanner.setHighlight(true);\n    } else if (stepIndex === 2) {\n      beadCounter.setCounts(1, 5);\n      onesCaption.setText('个位: 5块');\n      girlSpeech.setText('一共15块啦！');\n      eqBanner.setText('十位1 + 个位5 = 15');\n      eqBanner.setHighlight(true);\n    } else {\n      beadCounter.setCounts(1, 5);\n      onesCaption.setText('个位: 5块');\n      girlSpeech.setText('13 + 2 = 15');\n      eqBanner.setText('13 + 2 = 15');\n      eqBanner.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "构建木质积木工坊桌面：左侧用2×5叠放10块十位蓝积木塔与3块个位蓝积木柱，小女孩身旁木托盘上的2块新积木沿抛物线落入个位上方，配合右侧十位个位计数器同步拨珠展示13+2=15。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "原有：13块（1个十和3个一） | 再放：2块",
+          "narration": "桌面上左侧原本有10块一组的蓝积木和3块单块蓝积木，一共是13块！小女孩抱着木托盘说：“再放2块！”",
+          "title": "清点原有的13块积木"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "个位：3 + 2 = 5",
+          "narration": "把这2块新积木叠到原本3块单块积木的上面，3块加上2块，个位变成5块啦！",
+          "title": "把2块叠放到个位上"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "十位：1 + 0 = 1 ； 合并：10 + 5 = 15",
+          "narration": "十位上的10块没有变，还是1个十；右边计数器也从13拨到15，1个十和5个一合起来就是15！",
+          "title": "十位不变合并数位"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "13 + 2 = 15",
+          "narration": "学会啦！相同数位对齐从个位算起，列出加法算式：13 + 2 = 15，一共用了15块积木！",
+          "title": "列出完整加法算式"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p006_02",
+      "sceneCode": "const depotFloor = kit.box(4.8, 0.06, 3.4, {\n  color: '#e0fbfc', edgeColor: '#3d5a80', bottomAtZero: true\n});\n\nconst displayShelf = kit.box(3.35, 0.10, 1.32, {\n  color: '#f1faee', edgeColor: '#457b9d', bottomAtZero: true, pos: [-0.48, 0.06, -0.58]\n});\n\nfor (let c = 0; c < 5; c++) {\n  for (let r = 0; r < 2; r++) {\n    kit.box(0.21, 0.21, 0.21, {\n      color: '#0077b6', edgeColor: '#03045e', bottomAtZero: true,\n      pos: [-1.85 + c * 0.24, 0.16, -0.72 + r * 0.26]\n    });\n  }\n}\nkit.label('整十区: 10块', [-1.37, 0.62, -1.06], { bg: '#caf0f8', color: '#03045e', border: '#0077b6', scale: 0.76 });\n\nconst onesCubes = [];\nfor (let c = 0; c < 4; c++) {\n  for (let r = 0; r < 2; r++) {\n    const px = -0.24 + c * 0.25;\n    const pz = -0.72 + r * 0.26;\n    const cube = kit.box(0.21, 0.21, 0.21, {\n      color: c === 3 ? '#48cae4' : '#00b4d8',\n      edgeColor: '#023e8a',\n      bottomAtZero: true,\n      pos: [px, 0.16, pz]\n    });\n    onesCubes.push({ mesh: cube, col: c, row: r, origin: [px, 0.16, pz] });\n  }\n}\nconst onesLabel = kit.label('个位区: 8块', [0.14, 0.62, -1.06], { bg: '#e0fbfc', color: '#023e8a', border: '#00b4d8', scale: 0.76 });\n\nconst crateGroup = new THREE.Group();\ncrateGroup.position.set(1.62, 0.06, -0.10);\nroot.add(crateGroup);\nkit.box(0.76, 0.04, 0.80, { color: '#dda15e', edgeColor: '#9c6644', bottomAtZero: true, parent: crateGroup });\nkit.box(0.76, 0.22, 0.04, { color: '#bc6c25', bottomAtZero: true, pos: [0, 0.04, -0.38], parent: crateGroup });\nkit.box(0.76, 0.22, 0.04, { color: '#bc6c25', bottomAtZero: true, pos: [0, 0.04, 0.38], parent: crateGroup });\nkit.box(0.04, 0.22, 0.72, { color: '#bc6c25', bottomAtZero: true, pos: [-0.36, 0.04, 0], parent: crateGroup });\nkit.box(0.04, 0.22, 0.72, { color: '#bc6c25', bottomAtZero: true, pos: [0.36, 0.04, 0], parent: crateGroup });\nkit.label('拿走收纳筐', [1.62, 0.56, -0.10], { bg: '#fefae0', color: '#7f5539', border: '#bc6c25', scale: 0.72 });\n\nconst boyMover = kit.pawn('小男孩', { kind: 'person', color: '#ffb703', scale: 1.15, pos: [0.95, 0.06, 0.85] });\nconst boySay = kit.label('拿走2块！', [0.95, 0.98, 0.85], { bg: '#fff3b0', color: '#540b0e', border: '#fb8500', scale: 0.84 });\n\nconst slateTen = kit.card('十位：1', { width: 0.95, depth: 0.44, height: 0.07, bg: '#ffffff', color: '#03045e', border: '#0077b6', pos: [-1.52, 0.06, 0.88] });\nconst slateOne = kit.card('个位：8', { width: 1.05, depth: 0.44, height: 0.07, bg: '#ffffff', color: '#023e8a', border: '#00b4d8', pos: [-0.42, 0.06, 0.88] });\nconst slateEq = kit.card('18 - 2 = ?', { width: 1.45, depth: 0.50, height: 0.08, bg: '#fff8e7', color: '#9b2226', border: '#ee9b00', pos: [-0.96, 0.06, 1.42] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    boyMover.rotation.y = Math.sin(elapsedSec * 1.8) * 0.14;\n\n    const takeAway = onesCubes.filter(item => item.col === 3);\n    takeAway.forEach((item, idx) => {\n      const dest = [1.62, 0.10, -0.24 + idx * 0.28];\n      let p = 0;\n      if (stepIndex === 1) {\n        p = kit.ease(kit.window(stepProgress, idx * 0.28, idx * 0.28 + 0.62));\n      } else if (stepIndex >= 2) {\n        p = 1;\n      }\n      item.mesh.position.set(\n        kit.lerp(item.origin[0], dest[0], p),\n        kit.lerp(item.origin[1], dest[1], p) + Math.sin(p * Math.PI) * 0.65,\n        kit.lerp(item.origin[2], dest[2], p)\n      );\n    });\n\n    if (stepIndex === 0) {\n      onesLabel.setText('个位区: 8块');\n      boySay.setText('拿走2块！');\n      slateOne.setText('个位：8');\n      slateEq.setText('共有 18 块，拿走 2 块');\n      slateEq.setHighlight(false);\n    } else if (stepIndex === 1) {\n      onesLabel.setText(stepProgress > 0.7 ? '个位区: 还剩6块' : '拿走最右边2块');\n      boySay.setText('把这2块放进筐！');\n      slateOne.setText('个位：8 - 2');\n      slateEq.setText('从个位减起...');\n      slateEq.setHighlight(true);\n    } else if (stepIndex === 2) {\n      onesLabel.setText('个位区: 6块');\n      boySay.setText('十位1，个位6！');\n      slateOne.setText('个位：8 - 2 = 6');\n      slateEq.setText('十位1 + 个位6 = 16');\n      slateEq.setHighlight(true);\n    } else {\n      onesLabel.setText('个位区: 6块');\n      boySay.setText('还剩16块！');\n      slateOne.setText('个位：6');\n      slateEq.setText('18 - 2 = 16');\n      slateEq.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "搭建蓝色积木陈列台与木质收纳筐：台上平铺5×2整十蓝积木与4×2个位蓝积木共18块，小男孩将最右列2块逐一抬起放进右侧木筐，俯视清晰呈现8-2=6及18-2=16。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "原有：18块（1个十和8个一） | 拿走：2块",
+          "narration": "蓝色积木陈列台上一共摆着18块积木：左边整十区有10块，右边个位区有8块。小男孩说：“拿走2块！”",
+          "title": "清点台上原有的18块积木"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "个位：8 - 2 = 6",
+          "narration": "我们从个位区最右边拿走2块积木，把它们装进旁边的木质收纳筐里！",
+          "title": "从个位拿走2块放进筐里"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "十位：1 - 0 = 1 ； 个位：8 - 2 = 6",
+          "narration": "从上面数一数，个位区从8块变成了6块，整十区的10块没有被拿走，还是1个十！",
+          "title": "俯视数一数还剩多少块"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "18 - 2 = 16",
+          "narration": "1个十和6个一合起来是16！减法算式就是：18 - 2 = 16，还剩16块积木。",
+          "title": "得出减法算式18减2等于16"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p007_01",
+      "sceneCode": "const brookMeadow = kit.box(4.8, 0.06, 3.2, {\n  color: '#e9f5db', edgeColor: '#718355', bottomAtZero: true\n});\n\n[-1.95, -0.75, 0.95, 2.0].forEach(tx => {\n  kit.prop('tree', { color: '#588157', scale: 0.75, pos: [tx, 0.06, -1.22] });\n});\n\nconst bridgePlank = kit.box(4.45, 0.08, 0.68, {\n  color: '#ddb892', edgeColor: '#7f5539', bottomAtZero: true, pos: [0, 0.06, 0.08]\n});\n\nkit.segment3D([-2.16, 0.18, 0.08], [2.16, 0.18, 0.08], { radius: 0.022, color: '#3a5a40' });\nkit.cone(0.07, 0.18, { color: '#e63946', rotation: [0, 0, -Math.PI / 2], pos: [2.23, 0.18, 0.08] });\n\nconst nums = [10, 11, 12, 13, 14, 15, 16, 17];\nconst tickNodes = nums.map((n, i) => {\n  const nx = -1.96 + i * 0.56;\n  const pad = kit.cylinder(0.18, 0.20, 0.08, {\n    color: n === 13 ? '#ffd166' : '#fefae0',\n    edgeColor: '#7f5539',\n    bottomAtZero: true,\n    pos: [nx, 0.14, 0.08]\n  });\n  kit.label(String(n), [nx, 0.16, 0.60], {\n    bg: n === 13 ? '#fff3cd' : '#ffffff',\n    color: n === 13 || n === 15 ? '#d62828' : '#2b2d42',\n    border: n === 13 ? '#f77f00' : '#8d99ae',\n    scale: 0.82\n  });\n  return { num: n, x: nx, pad };\n});\n\nconst x13 = tickNodes[3].x;\nconst x14 = tickNodes[4].x;\nconst x15 = tickNodes[5].x;\n\nconst frogJumper = kit.prop('frog', { color: '#40916c', scale: 1.32, pos: [x13, 0.22, 0.08] });\n\nfunction makeArcPoints(xStart, xEnd, ratio) {\n  const pts = [];\n  const count = 20;\n  const steps = Math.max(2, Math.floor(count * ratio));\n  for (let i = 0; i <= steps; i++) {\n    const u = (i / count);\n    if (u > ratio) break;\n    pts.push([\n      kit.lerp(xStart, xEnd, u),\n      0.24 + Math.sin(u * Math.PI) * 0.62,\n      0.08\n    ]);\n  }\n  if (pts.length < 2) {\n    pts.push([xStart, 0.24, 0.08], [xStart + 0.01, 0.25, 0.08]);\n  }\n  return pts;\n}\n\nconst arcOne = kit.line(makeArcPoints(x13, x14, 0.05), { color: '#f77f00', opacity: 1 });\nconst arcTwo = kit.line(makeArcPoints(x14, x15, 0.05), { color: '#e63946', opacity: 1 });\n\nconst hopTagOne = kit.label('+1', [(x13 + x14) * 0.5, 1.02, 0.08], { bg: '#fff3cd', color: '#d97706', border: '#f59e0b', scale: 0.82 });\nconst hopTagTwo = kit.label('+1', [(x14 + x15) * 0.5, 1.02, 0.08], { bg: '#ffe5ec', color: '#be123c', border: '#f43f5e', scale: 0.82 });\nhopTagOne.setVisible(false);\nhopTagTwo.setVisible(false);\n\nconst goalFlag = new THREE.Group();\ngoalFlag.position.set(x15 + 0.14, 0.22, -0.14);\nroot.add(goalFlag);\nkit.cylinder(0.018, 0.018, 0.68, { color: '#6c757d', bottomAtZero: true, parent: goalFlag });\nkit.polygon3D([[0, 0.42], [0.28, 0.54], [0, 0.66]], {\n  depth: 0.02, color: '#e63946', edgeColor: '#9b2226', plane: 'xy', parent: goalFlag\n});\n\nconst resultPlaque = kit.card('数线计算：从 13 向右跳 2 格', {\n  width: 3.4, depth: 0.50, height: 0.08, bg: '#ffffff', color: '#1b4332', border: '#40916c',\n  pos: [0, 0.06, 1.18]\n});\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    let fx = x13;\n    let fy = 0.22;\n    let r1 = 0;\n    let r2 = 0;\n\n    if (stepIndex === 0) {\n      fy = 0.22 + Math.abs(Math.sin(elapsedSec * 3.0)) * 0.04;\n      resultPlaque.setText('起点在 13，向右跳表示加上！');\n      resultPlaque.setHighlight(false);\n    } else if (stepIndex === 1) {\n      const t = kit.ease(stepProgress);\n      fx = kit.lerp(x13, x14, t);\n      fy = 0.22 + Math.sin(t * Math.PI) * 0.62;\n      r1 = t;\n      resultPlaque.setText('向右跳第 1 格：13 + 1 = 14');\n      resultPlaque.setHighlight(true);\n    } else if (stepIndex === 2) {\n      const t = kit.ease(stepProgress);\n      fx = kit.lerp(x14, x15, t);\n      fy = 0.22 + Math.sin(t * Math.PI) * 0.62;\n      r1 = 1;\n      r2 = t;\n      resultPlaque.setText('再向右跳第 2 格：14 + 1 = 15');\n      resultPlaque.setHighlight(true);\n    } else {\n      fx = x15;\n      fy = 0.22 + Math.abs(Math.sin(elapsedSec * 4.2)) * 0.08;\n      r1 = 1;\n      r2 = 1;\n      resultPlaque.setText('13 + 2 = 15（个）');\n      resultPlaque.setHighlight(true);\n    }\n\n    frogJumper.position.set(fx, fy, 0.08);\n    arcOne.setPoints(makeArcPoints(x13, x14, Math.max(0.05, r1)));\n    arcTwo.setPoints(makeArcPoints(x14, x15, Math.max(0.05, r2)));\n    kit.setOpacity(arcOne, r1 > 0.05 ? 1 : 0);\n    kit.setOpacity(arcTwo, r2 > 0.05 ? 1 : 0);\n    hopTagOne.setVisible(r1 > 0.45);\n    hopTagTwo.setVisible(r2 > 0.45);\n\n    const flagScale = stepIndex === 3 ? kit.ease(kit.window(stepProgress, 0, 0.5)) : 0.01;\n    goalFlag.scale.setScalar(Math.max(0.01, flagScale));\n    goalFlag.visible = stepIndex === 3;\n  }\n};",
+      "sceneDesignNote": "构建草地森林中的木质数线跳跳桥，刻度10到17配有踏脚木桩与红色方向箭头，小青蛙从13出发分两次沿抛物线弧线向右跳跃至15，同时动态绘制彩虹跳跃轨迹与+1气泡并在终点升起小红旗。",
+      "steps": [
+        {
+          "cameraPreset": "side_low",
+          "formula": "起点：13",
+          "narration": "来到森林数线跳跳桥！数线箭头指向右边，越往右数越大。小青蛙已经稳稳站在起点13号木桩上啦！",
+          "title": "找到数线起点13"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "13 + 1 = 14",
+          "narration": "预备，跳！小青蛙从13向右跳第1格，画出一道橙色弧线，落到了14号木桩上！",
+          "title": "向右跳第1格到14"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "14 + 1 = 15",
+          "narration": "接着继续向右跳第2格！小青蛙从14又向前跳了1格，稳稳落到了15号木桩上！",
+          "title": "继续向右跳第2格到15"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "13 + 2 = 15（个）",
+          "narration": "终点插上小红旗！从13开始向右跳2格正好到达15，所以 13 + 2 = 15 个！",
+          "title": "得出计算结果15个"
+        }
+      ]
+    }
+  ]
+}

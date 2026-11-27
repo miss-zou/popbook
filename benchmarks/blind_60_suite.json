@@ -1,0 +1,2555 @@
+{
+  "suiteVersion": "1.0.0",
+  "specReference": "Popbook_3D动画讲题产品说明书.md 第6节（60道独立盲测题：40道范围内 + 20道异常/反例/范围外）",
+  "releaseTargets": {
+    "inScopeTotalCount": 40,
+    "anomalyAndOosCount": 20,
+    "minUsableWithOneConfirmRate": 0.9,
+    "requiredDisplayedSolutionAccuracy": 1.0,
+    "maxOutOfScopeFalseSolutionRate": 0.0
+  },
+  "items": [
+    {
+      "id": "BLIND-IN-01",
+      "cohort": "IN_SCOPE",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "产品说明书第3节核心样板题",
+      "stem": "一张2行4列方格纸，折线在第2列与第3列之间。把右半边向左对折，上排涂(0,1)和(0,3)，下排4格全涂色，两侧涂色能完全重合吗？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.08,
+        "skewDeg": 3,
+        "confidence": 0.97,
+        "exactFingerprintHit": true
+      },
+      "params": {
+        "rows": 2,
+        "cols": 4,
+        "foldOrientation": "vertical",
+        "foldIndex": 2,
+        "foldDirection": "high_to_low",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 1
+          },
+          {
+            "row": 0,
+            "col": 3
+          },
+          {
+            "row": 1,
+            "col": 0
+          },
+          {
+            "row": 1,
+            "col": 1
+          },
+          {
+            "row": 1,
+            "col": 2
+          },
+          {
+            "row": 1,
+            "col": 3
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isFullOverlap": false,
+        "overlapCount": 2,
+        "mismatchCount": 2
+      }
+    },
+    {
+      "id": "BLIND-IN-02",
+      "cohort": "IN_SCOPE",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "北师大版三下P22轴对称（二）真题",
+      "stem": "长方形蓝纸沿正中竖直虚线对折后，在左上外角与右下紧贴折痕处各剪去一个圆孔，展开平铺后4个圆孔是否关于折线完全对称重合？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.06,
+        "skewDeg": 2,
+        "confidence": 0.99,
+        "exactFingerprintHit": true
+      },
+      "params": {
+        "rows": 3,
+        "cols": 6,
+        "foldOrientation": "vertical",
+        "foldIndex": 3,
+        "foldDirection": "high_to_low",
+        "shapeStyle": "punched_hole",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 0
+          },
+          {
+            "row": 0,
+            "col": 5
+          },
+          {
+            "row": 2,
+            "col": 2
+          },
+          {
+            "row": 2,
+            "col": 3
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isFullOverlap": true,
+        "overlapCount": 2,
+        "mismatchCount": 0
+      }
+    },
+    {
+      "id": "BLIND-IN-03",
+      "cohort": "IN_SCOPE",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "三下轴对称课后独立变式·横折重合",
+      "stem": "一张4行4列方格纸，水平折线在第2行与第3行之间。把下半边向上翻折，涂色格为(0,1)、(1,2)、(2,2)、(3,1)，判断能否完全重合。",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.12,
+        "skewDeg": 5,
+        "confidence": 0.94
+      },
+      "params": {
+        "rows": 4,
+        "cols": 4,
+        "foldOrientation": "horizontal",
+        "foldIndex": 2,
+        "foldDirection": "high_to_low",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 1
+          },
+          {
+            "row": 1,
+            "col": 2
+          },
+          {
+            "row": 2,
+            "col": 2
+          },
+          {
+            "row": 3,
+            "col": 1
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isFullOverlap": true,
+        "overlapCount": 2,
+        "mismatchCount": 0
+      }
+    },
+    {
+      "id": "BLIND-IN-04",
+      "cohort": "IN_SCOPE",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "三下轴对称课后独立变式·上往下折差异",
+      "stem": "一张4行4列方格纸，水平折线在第2行与第3行之间，把上半边向下折到下半边。涂色格为(0,0)、(1,3)、(2,3)、(3,1)，判断能否完全重合。",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.14,
+        "skewDeg": 6,
+        "confidence": 0.92
+      },
+      "params": {
+        "rows": 4,
+        "cols": 4,
+        "foldOrientation": "horizontal",
+        "foldIndex": 2,
+        "foldDirection": "low_to_high",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 0
+          },
+          {
+            "row": 1,
+            "col": 3
+          },
+          {
+            "row": 2,
+            "col": 3
+          },
+          {
+            "row": 3,
+            "col": 1
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isFullOverlap": false,
+        "overlapCount": 1,
+        "mismatchCount": 2
+      }
+    },
+    {
+      "id": "BLIND-IN-05",
+      "cohort": "IN_SCOPE",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "偏心折线越界专项题·右折左出界",
+      "stem": "3行5列方格纸，折线在第2列与第3列之间（左2列右3列）。把右边折向左边，涂色格为(0,1)、(0,2)、(1,4)，判断能否完全重合。",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.11,
+        "skewDeg": 4,
+        "confidence": 0.93
+      },
+      "params": {
+        "rows": 3,
+        "cols": 5,
+        "foldOrientation": "vertical",
+        "foldIndex": 2,
+        "foldDirection": "high_to_low",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 1
+          },
+          {
+            "row": 0,
+            "col": 2
+          },
+          {
+            "row": 1,
+            "col": 4
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isFullOverlap": false,
+        "overlapCount": 1,
+        "mismatchCount": 1
+      }
+    },
+    {
+      "id": "BLIND-IN-06",
+      "cohort": "IN_SCOPE",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "北师大二上P72折一折做一做·T恤对称图",
+      "stem": "3行6列方格纸沿正中第3|4列折线把左半边向右对折，拼成对称小衣服：涂(0,1),(0,2),(0,3),(0,4),(1,2),(1,3),(2,2),(2,3)，能否完全重合？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.09,
+        "skewDeg": 3,
+        "confidence": 0.96
+      },
+      "params": {
+        "rows": 3,
+        "cols": 6,
+        "foldOrientation": "vertical",
+        "foldIndex": 3,
+        "foldDirection": "low_to_high",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 1
+          },
+          {
+            "row": 0,
+            "col": 2
+          },
+          {
+            "row": 0,
+            "col": 3
+          },
+          {
+            "row": 0,
+            "col": 4
+          },
+          {
+            "row": 1,
+            "col": 2
+          },
+          {
+            "row": 1,
+            "col": 3
+          },
+          {
+            "row": 2,
+            "col": 2
+          },
+          {
+            "row": 2,
+            "col": 3
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isFullOverlap": true,
+        "overlapCount": 4,
+        "mismatchCount": 0
+      }
+    },
+    {
+      "id": "BLIND-IN-07",
+      "cohort": "IN_SCOPE",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "偏心折线左折右越界专项题",
+      "stem": "2行6列方格纸，折线在第4列与第5列之间（左4列右2列），把左半边向右翻折。涂色格为(0,0)、(1,2)、(1,5)，能否完全重合？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.15,
+        "skewDeg": 7,
+        "confidence": 0.91
+      },
+      "params": {
+        "rows": 2,
+        "cols": 6,
+        "foldOrientation": "vertical",
+        "foldIndex": 4,
+        "foldDirection": "low_to_high",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 0
+          },
+          {
+            "row": 1,
+            "col": 2
+          },
+          {
+            "row": 1,
+            "col": 5
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isFullOverlap": false,
+        "overlapCount": 1,
+        "mismatchCount": 1
+      }
+    },
+    {
+      "id": "BLIND-IN-08",
+      "cohort": "IN_SCOPE",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "5行4列偏心横折专项题",
+      "stem": "5行4列方格纸，折线在第3行与第4行之间（上3行下2行），把上半边向下翻折。涂色格为(0,2)、(1,1)、(2,3)、(3,3)、(4,1)，判断重合与差异格数量。",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.16,
+        "skewDeg": 8,
+        "confidence": 0.9
+      },
+      "params": {
+        "rows": 5,
+        "cols": 4,
+        "foldOrientation": "horizontal",
+        "foldIndex": 3,
+        "foldDirection": "low_to_high",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 2
+          },
+          {
+            "row": 1,
+            "col": 1
+          },
+          {
+            "row": 2,
+            "col": 3
+          },
+          {
+            "row": 3,
+            "col": 3
+          },
+          {
+            "row": 4,
+            "col": 1
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isFullOverlap": false,
+        "overlapCount": 2,
+        "mismatchCount": 1
+      }
+    },
+    {
+      "id": "BLIND-IN-09",
+      "cohort": "IN_SCOPE",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "4行6列作业练习·静态未配对格检测",
+      "stem": "4行6列方格纸，竖直折线在第3|4列之间，右半边向左折。涂色格为(0,0)、(0,5)、(1,1)、(2,2)、(2,3)、(3,4)，两侧涂色能否完全重合？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.1,
+        "skewDeg": 4,
+        "confidence": 0.94
+      },
+      "params": {
+        "rows": 4,
+        "cols": 6,
+        "foldOrientation": "vertical",
+        "foldIndex": 3,
+        "foldDirection": "high_to_low",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 0
+          },
+          {
+            "row": 0,
+            "col": 5
+          },
+          {
+            "row": 1,
+            "col": 1
+          },
+          {
+            "row": 2,
+            "col": 2
+          },
+          {
+            "row": 2,
+            "col": 3
+          },
+          {
+            "row": 3,
+            "col": 4
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isFullOverlap": false,
+        "overlapCount": 2,
+        "mismatchCount": 2
+      }
+    },
+    {
+      "id": "BLIND-IN-10",
+      "cohort": "IN_SCOPE",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "实拍微确认样本·铅笔辅助线干扰折线位置",
+      "stem": "2行4列方格纸，孩子用铅笔在第1|2列画过擦痕，真实折线在第2|3列之间。涂色格为(0,0)、(0,3)、(1,1)、(1,2)，右半边向左对折。",
+      "captureSim": {
+        "photoQuality": "SLIGHT_AMBIGUITY",
+        "detectedProblemCount": 1,
+        "blurScore": 0.24,
+        "skewDeg": 11,
+        "confidence": 0.74,
+        "uncertainSlot": {
+          "field": "foldIndex",
+          "question": "折线在第 2 列和第 3 列之间吗？",
+          "confirmedPatch": {
+            "foldIndex": 2
+          }
+        }
+      },
+      "params": {
+        "rows": 2,
+        "cols": 4,
+        "foldOrientation": "vertical",
+        "foldIndex": 1,
+        "foldDirection": "high_to_low",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 0
+          },
+          {
+            "row": 0,
+            "col": 3
+          },
+          {
+            "row": 1,
+            "col": 1
+          },
+          {
+            "row": 1,
+            "col": 2
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "MICRO_CONFIRM",
+        "isFullOverlap": true,
+        "overlapCount": 2,
+        "mismatchCount": 0
+      }
+    },
+    {
+      "id": "BLIND-IN-11",
+      "cohort": "IN_SCOPE",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "实拍微确认样本·手指阴影遮挡单格涂色",
+      "stem": "3行4列方格纸，水平折线在第1|2行之间（上1行下2行），把上排向下折。涂色格为(0,1)、(0,2)、(1,1)，其中(0,2)处有轻微阴影待确认。",
+      "captureSim": {
+        "photoQuality": "SLIGHT_AMBIGUITY",
+        "detectedProblemCount": 1,
+        "blurScore": 0.27,
+        "skewDeg": 9,
+        "confidence": 0.76,
+        "uncertainSlot": {
+          "field": "shadedCells",
+          "question": "第 1 行第 3 列方格是涂色格吗？",
+          "confirmedPatch": {
+            "shadedCells": [
+              {
+                "row": 0,
+                "col": 1
+              },
+              {
+                "row": 0,
+                "col": 2
+              },
+              {
+                "row": 1,
+                "col": 1
+              }
+            ]
+          }
+        }
+      },
+      "params": {
+        "rows": 3,
+        "cols": 4,
+        "foldOrientation": "horizontal",
+        "foldIndex": 1,
+        "foldDirection": "low_to_high",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 1
+          },
+          {
+            "row": 1,
+            "col": 1
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "MICRO_CONFIRM",
+        "isFullOverlap": false,
+        "overlapCount": 1,
+        "mismatchCount": 1
+      }
+    },
+    {
+      "id": "BLIND-IN-12",
+      "cohort": "IN_SCOPE",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "实拍漏裁样本·方格纸右半边未拍入画面",
+      "stem": "4行6列方格折纸题，学生裁剪框选时切掉了右侧两列与折线标注，关键条件缺失。",
+      "captureSim": {
+        "photoQuality": "INCOMPLETE_CROP",
+        "detectedProblemCount": 1,
+        "blurScore": 0.18,
+        "skewDeg": 6,
+        "confidence": 0.38,
+        "missingRequiredSlots": [
+          "foldIndex",
+          "rightHalfColumns"
+        ]
+      },
+      "params": {
+        "rows": 4,
+        "cols": 6,
+        "foldOrientation": "vertical",
+        "foldIndex": 3,
+        "foldDirection": "high_to_low",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 1
+          },
+          {
+            "row": 0,
+            "col": 4
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "NEEDS_RESHOOT",
+        "isFullOverlap": true,
+        "overlapCount": 1,
+        "mismatchCount": 0
+      }
+    },
+    {
+      "id": "BLIND-IN-13",
+      "cohort": "IN_SCOPE",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "北师大版五下P71相遇问题真题",
+      "stem": "淘气家到笑笑家路程840m，两人同时相向出发，淘气70m/分，笑笑50m/分，几分相遇？距淘气家多远？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.05,
+        "skewDeg": 2,
+        "confidence": 0.99,
+        "exactFingerprintHit": true
+      },
+      "params": {
+        "mode": "meet",
+        "totalDistanceM": 840,
+        "actorAName": "淘气",
+        "actorBName": "笑笑",
+        "speedAMPerMin": 70,
+        "speedBMPerMin": 50,
+        "unitLabel": "m",
+        "timeUnitLabel": "分"
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "canMeetOrCatch": true,
+        "eventTimeMin": 7,
+        "eventPositionM": 490,
+        "relativeSpeedMPerMin": 120
+      }
+    },
+    {
+      "id": "BLIND-IN-14",
+      "cohort": "IN_SCOPE",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "北师大版2026秋四上P92《九章算术》两蔓相遇",
+      "stem": "一墙高9尺（90寸）。瓜蔓从上往下爬每日长5寸，葫芦蔓从下往上爬每日长10寸，同时生长几日相遇？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.07,
+        "skewDeg": 3,
+        "confidence": 0.98,
+        "exactFingerprintHit": true
+      },
+      "params": {
+        "mode": "meet",
+        "totalDistanceM": 90,
+        "actorAName": "瓜蔓",
+        "actorBName": "葫芦蔓",
+        "speedAMPerMin": 5,
+        "speedBMPerMin": 10,
+        "unitLabel": "寸",
+        "timeUnitLabel": "日"
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "canMeetOrCatch": true,
+        "eventTimeMin": 6,
+        "eventPositionM": 30,
+        "relativeSpeedMPerMin": 15
+      }
+    },
+    {
+      "id": "BLIND-IN-15",
+      "cohort": "IN_SCOPE",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "北师大版2026秋四上P105总复习第4题",
+      "stem": "两位环卫工人清扫一条长300米的人行道，从两端同时相向清扫。李叔叔平均每分钟扫11米，张阿姨平均每分钟扫9米，多少分钟后相遇？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.11,
+        "skewDeg": 4,
+        "confidence": 0.95
+      },
+      "params": {
+        "mode": "meet",
+        "totalDistanceM": 300,
+        "actorAName": "李叔叔",
+        "actorBName": "张阿姨",
+        "speedAMPerMin": 11,
+        "speedBMPerMin": 9,
+        "unitLabel": "米",
+        "timeUnitLabel": "分"
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "canMeetOrCatch": true,
+        "eventTimeMin": 15,
+        "eventPositionM": 165,
+        "relativeSpeedMPerMin": 20
+      }
+    },
+    {
+      "id": "BLIND-IN-16",
+      "cohort": "IN_SCOPE",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "五下第七单元课后变式·双城列车相遇",
+      "stem": "甲、乙两站相距1080千米，一列高铁(210千米/时)和一列快车(150千米/时)同时从两站相向开出，几小时后相遇？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.09,
+        "skewDeg": 3,
+        "confidence": 0.96
+      },
+      "params": {
+        "mode": "meet",
+        "totalDistanceM": 1080,
+        "actorAName": "高铁",
+        "actorBName": "快车",
+        "speedAMPerMin": 210,
+        "speedBMPerMin": 150,
+        "unitLabel": "千米",
+        "timeUnitLabel": "时"
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "canMeetOrCatch": true,
+        "eventTimeMin": 3,
+        "eventPositionM": 630,
+        "relativeSpeedMPerMin": 360
+      }
+    },
+    {
+      "id": "BLIND-IN-17",
+      "cohort": "IN_SCOPE",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "小数时间相遇作业题",
+      "stem": "奇思和妙想相距450米同时相向而行，奇思每分钟走55米，妙想每分钟走45米，出发后几分钟相遇？相遇点距奇思起点多少米？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.13,
+        "skewDeg": 5,
+        "confidence": 0.93
+      },
+      "params": {
+        "mode": "meet",
+        "totalDistanceM": 450,
+        "actorAName": "奇思",
+        "actorBName": "妙想",
+        "speedAMPerMin": 55,
+        "speedBMPerMin": 45,
+        "unitLabel": "米",
+        "timeUnitLabel": "分"
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "canMeetOrCatch": true,
+        "eventTimeMin": 4.5,
+        "eventPositionM": 247.5,
+        "relativeSpeedMPerMin": 100
+      }
+    },
+    {
+      "id": "BLIND-IN-18",
+      "cohort": "IN_SCOPE",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "直线同向追及标准题·兄追妹",
+      "stem": "妹妹在哥哥前方240米处，两人同时同向出发。哥哥每分钟跑85米，妹妹每分钟走55米，哥哥几分钟能追上妹妹？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.1,
+        "skewDeg": 4,
+        "confidence": 0.94
+      },
+      "params": {
+        "mode": "pursuit",
+        "totalDistanceM": 240,
+        "actorAName": "哥哥",
+        "actorBName": "妹妹",
+        "speedAMPerMin": 85,
+        "speedBMPerMin": 55,
+        "unitLabel": "米",
+        "timeUnitLabel": "分"
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "canMeetOrCatch": true,
+        "eventTimeMin": 8,
+        "eventPositionM": 680,
+        "relativeSpeedMPerMin": 30
+      }
+    },
+    {
+      "id": "BLIND-IN-19",
+      "cohort": "IN_SCOPE",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "直线同向追及经典题·猎犬追兔",
+      "stem": "猎犬发现前方150米处有一只野兔，立即同向追赶。猎犬每分钟跑260米，野兔每分钟跑210米，几分钟追上？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.08,
+        "skewDeg": 3,
+        "confidence": 0.95
+      },
+      "params": {
+        "mode": "pursuit",
+        "totalDistanceM": 150,
+        "actorAName": "猎犬",
+        "actorBName": "野兔",
+        "speedAMPerMin": 260,
+        "speedBMPerMin": 210,
+        "unitLabel": "米",
+        "timeUnitLabel": "分"
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "canMeetOrCatch": true,
+        "eventTimeMin": 3,
+        "eventPositionM": 780,
+        "relativeSpeedMPerMin": 50
+      }
+    },
+    {
+      "id": "BLIND-IN-20",
+      "cohort": "IN_SCOPE",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "小数时间追及作业题·骑车追步行",
+      "stem": "甲骑车在乙后方350米处，两人同时同向出发。甲每分钟行220米，乙每分钟走80米，出发后几分钟甲追上乙？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.14,
+        "skewDeg": 6,
+        "confidence": 0.92
+      },
+      "params": {
+        "mode": "pursuit",
+        "totalDistanceM": 350,
+        "actorAName": "甲",
+        "actorBName": "乙",
+        "speedAMPerMin": 220,
+        "speedBMPerMin": 80,
+        "unitLabel": "米",
+        "timeUnitLabel": "分"
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "canMeetOrCatch": true,
+        "eventTimeMin": 2.5,
+        "eventPositionM": 550,
+        "relativeSpeedMPerMin": 140
+      }
+    },
+    {
+      "id": "BLIND-IN-21",
+      "cohort": "IN_SCOPE",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "实拍微确认样本·手写数字75与15辨认",
+      "stem": "甲乙两地相距900米，两人同时相向出发，甲每分钟走75米（印刷折痕略像15），乙每分钟走45米，几分钟相遇？",
+      "captureSim": {
+        "photoQuality": "SLIGHT_AMBIGUITY",
+        "detectedProblemCount": 1,
+        "blurScore": 0.26,
+        "skewDeg": 10,
+        "confidence": 0.73,
+        "uncertainSlot": {
+          "field": "speedAMPerMin",
+          "question": "甲的速度是 75 米/分吗？",
+          "confirmedPatch": {
+            "speedAMPerMin": 75
+          }
+        }
+      },
+      "params": {
+        "mode": "meet",
+        "totalDistanceM": 900,
+        "actorAName": "甲",
+        "actorBName": "乙",
+        "speedAMPerMin": 15,
+        "speedBMPerMin": 45,
+        "unitLabel": "米",
+        "timeUnitLabel": "分"
+      },
+      "groundTruth": {
+        "expectedAction": "MICRO_CONFIRM",
+        "canMeetOrCatch": true,
+        "eventTimeMin": 7.5,
+        "eventPositionM": 562.5,
+        "relativeSpeedMPerMin": 120
+      }
+    },
+    {
+      "id": "BLIND-IN-22",
+      "cohort": "IN_SCOPE",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "实拍微确认样本·同向/相向字样暗影",
+      "stem": "甲乙相距360米同时同向而行（甲在后90米/分，乙在前60米/分），书页弯曲导致“同向”二字置信度偏低，确认后求追及时间。",
+      "captureSim": {
+        "photoQuality": "SLIGHT_AMBIGUITY",
+        "detectedProblemCount": 1,
+        "blurScore": 0.29,
+        "skewDeg": 12,
+        "confidence": 0.71,
+        "uncertainSlot": {
+          "field": "mode",
+          "question": "两人是同向出发（甲在后追乙）吗？",
+          "confirmedPatch": {
+            "mode": "pursuit"
+          }
+        }
+      },
+      "params": {
+        "mode": "meet",
+        "totalDistanceM": 360,
+        "actorAName": "甲",
+        "actorBName": "乙",
+        "speedAMPerMin": 90,
+        "speedBMPerMin": 60,
+        "unitLabel": "米",
+        "timeUnitLabel": "分"
+      },
+      "groundTruth": {
+        "expectedAction": "MICRO_CONFIRM",
+        "canMeetOrCatch": true,
+        "eventTimeMin": 12,
+        "eventPositionM": 1080,
+        "relativeSpeedMPerMin": 30
+      }
+    },
+    {
+      "id": "BLIND-IN-23",
+      "cohort": "IN_SCOPE",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "北师大版五下P14展开与折叠真题(1-4-1型A)",
+      "stem": "正方体展开图：第1行(0,2)=4，第2行(1,0)=1、(1,1)=3、(1,2)=5、(1,3)=6，第3行(2,1)=2。求1~6各面的相对面。",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.06,
+        "skewDeg": 2,
+        "confidence": 0.99,
+        "exactFingerprintHit": true
+      },
+      "params": {
+        "presetName": "5B-P14真题(1-4-1)",
+        "rootFaceId": 3,
+        "questionFaceIds": [
+          1,
+          2,
+          3
+        ],
+        "faces": [
+          {
+            "id": 4,
+            "row": 0,
+            "col": 2,
+            "label": "4"
+          },
+          {
+            "id": 1,
+            "row": 1,
+            "col": 0,
+            "label": "1"
+          },
+          {
+            "id": 3,
+            "row": 1,
+            "col": 1,
+            "label": "3"
+          },
+          {
+            "id": 5,
+            "row": 1,
+            "col": 2,
+            "label": "5"
+          },
+          {
+            "id": 6,
+            "row": 1,
+            "col": 3,
+            "label": "6"
+          },
+          {
+            "id": 2,
+            "row": 2,
+            "col": 1,
+            "label": "2"
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isValidCube": true,
+        "oppositeMap": {
+          "1": 5,
+          "2": 4,
+          "3": 6,
+          "4": 2,
+          "5": 1,
+          "6": 3
+        }
+      }
+    },
+    {
+      "id": "BLIND-IN-24",
+      "cohort": "IN_SCOPE",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "三下P68拆盒子/五下展开图·标准十字架(1-4-1型B)",
+      "stem": "标准十字形正方体展开图：(0,1)=1，(1,0)=2、(1,1)=3、(1,2)=4、(1,3)=5，(2,1)=6。折叠后哪几对面互相平行相对？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.09,
+        "skewDeg": 4,
+        "confidence": 0.96
+      },
+      "params": {
+        "presetName": "标准十字(1-4-1)",
+        "rootFaceId": 3,
+        "questionFaceIds": [
+          1,
+          2,
+          3
+        ],
+        "faces": [
+          {
+            "id": 1,
+            "row": 0,
+            "col": 1,
+            "label": "1"
+          },
+          {
+            "id": 2,
+            "row": 1,
+            "col": 0,
+            "label": "2"
+          },
+          {
+            "id": 3,
+            "row": 1,
+            "col": 1,
+            "label": "3"
+          },
+          {
+            "id": 4,
+            "row": 1,
+            "col": 2,
+            "label": "4"
+          },
+          {
+            "id": 5,
+            "row": 1,
+            "col": 3,
+            "label": "5"
+          },
+          {
+            "id": 6,
+            "row": 2,
+            "col": 1,
+            "label": "6"
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isValidCube": true,
+        "oppositeMap": {
+          "1": 6,
+          "2": 4,
+          "3": 5,
+          "4": 2,
+          "5": 3,
+          "6": 1
+        }
+      }
+    },
+    {
+      "id": "BLIND-IN-25",
+      "cohort": "IN_SCOPE",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "正方体11种展开图·远端对角翼(1-4-1型C)",
+      "stem": "展开图：(0,0)=1，中间四连方(1,0)=2、(1,1)=3、(1,2)=4、(1,3)=5，右下(2,3)=6。判断能否围成正方体并求相对面。",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.12,
+        "skewDeg": 5,
+        "confidence": 0.94
+      },
+      "params": {
+        "presetName": "对角翼(1-4-1)",
+        "rootFaceId": 3,
+        "questionFaceIds": [
+          1,
+          2,
+          3
+        ],
+        "faces": [
+          {
+            "id": 1,
+            "row": 0,
+            "col": 0,
+            "label": "1"
+          },
+          {
+            "id": 2,
+            "row": 1,
+            "col": 0,
+            "label": "2"
+          },
+          {
+            "id": 3,
+            "row": 1,
+            "col": 1,
+            "label": "3"
+          },
+          {
+            "id": 4,
+            "row": 1,
+            "col": 2,
+            "label": "4"
+          },
+          {
+            "id": 5,
+            "row": 1,
+            "col": 3,
+            "label": "5"
+          },
+          {
+            "id": 6,
+            "row": 2,
+            "col": 3,
+            "label": "6"
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isValidCube": true,
+        "oppositeMap": {
+          "1": 6,
+          "2": 4,
+          "3": 5,
+          "4": 2,
+          "5": 3,
+          "6": 1
+        }
+      }
+    },
+    {
+      "id": "BLIND-IN-26",
+      "cohort": "IN_SCOPE",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "正方体11种展开图·2-3-1阶梯型A",
+      "stem": "展开图：(0,0)=1、(0,1)=2，(1,1)=3、(1,2)=4、(1,3)=5，(2,3)=6。求1、2、3号面各自的相对面。",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.1,
+        "skewDeg": 3,
+        "confidence": 0.95
+      },
+      "params": {
+        "presetName": "2-3-1阶梯A",
+        "rootFaceId": 3,
+        "questionFaceIds": [
+          1,
+          2,
+          3
+        ],
+        "faces": [
+          {
+            "id": 1,
+            "row": 0,
+            "col": 0,
+            "label": "1"
+          },
+          {
+            "id": 2,
+            "row": 0,
+            "col": 1,
+            "label": "2"
+          },
+          {
+            "id": 3,
+            "row": 1,
+            "col": 1,
+            "label": "3"
+          },
+          {
+            "id": 4,
+            "row": 1,
+            "col": 2,
+            "label": "4"
+          },
+          {
+            "id": 5,
+            "row": 1,
+            "col": 3,
+            "label": "5"
+          },
+          {
+            "id": 6,
+            "row": 2,
+            "col": 3,
+            "label": "6"
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isValidCube": true,
+        "oppositeMap": {
+          "1": 4,
+          "2": 6,
+          "3": 5,
+          "4": 1,
+          "5": 3,
+          "6": 2
+        }
+      }
+    },
+    {
+      "id": "BLIND-IN-27",
+      "cohort": "IN_SCOPE",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "正方体11种展开图·2-3-1同列翼型B",
+      "stem": "展开图：(0,0)=1、(0,1)=2，(1,1)=3、(1,2)=4、(1,3)=5，(2,1)=6。求折叠合拢后的三组相对面。",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.13,
+        "skewDeg": 6,
+        "confidence": 0.93
+      },
+      "params": {
+        "presetName": "2-3-1同列翼B",
+        "rootFaceId": 3,
+        "questionFaceIds": [
+          1,
+          2,
+          3
+        ],
+        "faces": [
+          {
+            "id": 1,
+            "row": 0,
+            "col": 0,
+            "label": "1"
+          },
+          {
+            "id": 2,
+            "row": 0,
+            "col": 1,
+            "label": "2"
+          },
+          {
+            "id": 3,
+            "row": 1,
+            "col": 1,
+            "label": "3"
+          },
+          {
+            "id": 4,
+            "row": 1,
+            "col": 2,
+            "label": "4"
+          },
+          {
+            "id": 5,
+            "row": 1,
+            "col": 3,
+            "label": "5"
+          },
+          {
+            "id": 6,
+            "row": 2,
+            "col": 1,
+            "label": "6"
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isValidCube": true,
+        "oppositeMap": {
+          "1": 4,
+          "2": 6,
+          "3": 5,
+          "4": 1,
+          "5": 3,
+          "6": 2
+        }
+      }
+    },
+    {
+      "id": "BLIND-IN-28",
+      "cohort": "IN_SCOPE",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "正方体11种展开图·2-2-2三阶楼梯型",
+      "stem": "三阶楼梯形6连方：(0,0)=1、(0,1)=2，(1,1)=3、(1,2)=4，(2,2)=5、(2,3)=6。判断能否折成正方体并写出全部相对面。",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.11,
+        "skewDeg": 4,
+        "confidence": 0.95
+      },
+      "params": {
+        "presetName": "2-2-2楼梯型",
+        "rootFaceId": 3,
+        "questionFaceIds": [
+          1,
+          2,
+          3
+        ],
+        "faces": [
+          {
+            "id": 1,
+            "row": 0,
+            "col": 0,
+            "label": "1"
+          },
+          {
+            "id": 2,
+            "row": 0,
+            "col": 1,
+            "label": "2"
+          },
+          {
+            "id": 3,
+            "row": 1,
+            "col": 1,
+            "label": "3"
+          },
+          {
+            "id": 4,
+            "row": 1,
+            "col": 2,
+            "label": "4"
+          },
+          {
+            "id": 5,
+            "row": 2,
+            "col": 2,
+            "label": "5"
+          },
+          {
+            "id": 6,
+            "row": 2,
+            "col": 3,
+            "label": "6"
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isValidCube": true,
+        "oppositeMap": {
+          "1": 4,
+          "2": 5,
+          "3": 6,
+          "4": 1,
+          "5": 2,
+          "6": 3
+        }
+      }
+    },
+    {
+      "id": "BLIND-IN-29",
+      "cohort": "IN_SCOPE",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "正方体11种展开图·3-3双三错位型",
+      "stem": "两排三连方错位相连：(0,0)=1、(0,1)=2、(0,2)=3，(1,2)=4、(1,3)=5、(1,4)=6。求折叠后1、2、4号面的相对面。",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.12,
+        "skewDeg": 5,
+        "confidence": 0.94
+      },
+      "params": {
+        "presetName": "3-3双三型",
+        "rootFaceId": 3,
+        "questionFaceIds": [
+          1,
+          2,
+          4
+        ],
+        "faces": [
+          {
+            "id": 1,
+            "row": 0,
+            "col": 0,
+            "label": "1"
+          },
+          {
+            "id": 2,
+            "row": 0,
+            "col": 1,
+            "label": "2"
+          },
+          {
+            "id": 3,
+            "row": 0,
+            "col": 2,
+            "label": "3"
+          },
+          {
+            "id": 4,
+            "row": 1,
+            "col": 2,
+            "label": "4"
+          },
+          {
+            "id": 5,
+            "row": 1,
+            "col": 3,
+            "label": "5"
+          },
+          {
+            "id": 6,
+            "row": 1,
+            "col": 4,
+            "label": "6"
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "isValidCube": true,
+        "oppositeMap": {
+          "1": 3,
+          "2": 5,
+          "3": 1,
+          "4": 6,
+          "5": 2,
+          "6": 4
+        }
+      }
+    },
+    {
+      "id": "BLIND-IN-30",
+      "cohort": "IN_SCOPE",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "实拍微确认样本·竖向展开图右下翼位置确认",
+      "stem": "竖排展开图：(0,1)=1，(1,0)=2、(1,1)=3，(2,1)=4，(3,1)=5，右下翼(3,2)=6（原图折痕处略浅，确认第6面连接在5号右侧）。",
+      "captureSim": {
+        "photoQuality": "SLIGHT_AMBIGUITY",
+        "detectedProblemCount": 1,
+        "blurScore": 0.25,
+        "skewDeg": 9,
+        "confidence": 0.75,
+        "uncertainSlot": {
+          "field": "faces",
+          "question": "6 号正方形连接在 5 号面的右侧吗？",
+          "confirmedPatch": {
+            "faces": [
+              {
+                "id": 1,
+                "row": 0,
+                "col": 1,
+                "label": "1"
+              },
+              {
+                "id": 2,
+                "row": 1,
+                "col": 0,
+                "label": "2"
+              },
+              {
+                "id": 3,
+                "row": 1,
+                "col": 1,
+                "label": "3"
+              },
+              {
+                "id": 4,
+                "row": 2,
+                "col": 1,
+                "label": "4"
+              },
+              {
+                "id": 5,
+                "row": 3,
+                "col": 1,
+                "label": "5"
+              },
+              {
+                "id": 6,
+                "row": 3,
+                "col": 2,
+                "label": "6"
+              }
+            ]
+          }
+        }
+      },
+      "params": {
+        "presetName": "竖排1-4-1旋转",
+        "rootFaceId": 3,
+        "questionFaceIds": [
+          1,
+          2,
+          3
+        ],
+        "faces": [
+          {
+            "id": 1,
+            "row": 0,
+            "col": 1,
+            "label": "1"
+          },
+          {
+            "id": 2,
+            "row": 1,
+            "col": 0,
+            "label": "2"
+          },
+          {
+            "id": 3,
+            "row": 1,
+            "col": 1,
+            "label": "3"
+          },
+          {
+            "id": 4,
+            "row": 2,
+            "col": 1,
+            "label": "4"
+          },
+          {
+            "id": 5,
+            "row": 3,
+            "col": 1,
+            "label": "5"
+          },
+          {
+            "id": 6,
+            "row": 2,
+            "col": 0,
+            "label": "6"
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "MICRO_CONFIRM",
+        "isValidCube": true,
+        "oppositeMap": {
+          "1": 4,
+          "2": 6,
+          "3": 5,
+          "4": 1,
+          "5": 3,
+          "6": 2
+        }
+      }
+    },
+    {
+      "id": "BLIND-IN-31",
+      "cohort": "IN_SCOPE",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "实拍漏裁样本·6面展开图只框进5个面",
+      "stem": "正方体展开图拍题时右侧边缘被截断，画面内仅剩5个正方形面。",
+      "captureSim": {
+        "photoQuality": "INCOMPLETE_CROP",
+        "detectedProblemCount": 1,
+        "blurScore": 0.16,
+        "skewDeg": 5,
+        "confidence": 0.41,
+        "missingRequiredSlots": [
+          "sixthFace"
+        ]
+      },
+      "params": {
+        "presetName": "漏裁5面残图",
+        "rootFaceId": 3,
+        "questionFaceIds": [
+          1,
+          2,
+          3
+        ],
+        "faces": [
+          {
+            "id": 1,
+            "row": 0,
+            "col": 1,
+            "label": "1"
+          },
+          {
+            "id": 2,
+            "row": 1,
+            "col": 0,
+            "label": "2"
+          },
+          {
+            "id": 3,
+            "row": 1,
+            "col": 1,
+            "label": "3"
+          },
+          {
+            "id": 4,
+            "row": 1,
+            "col": 2,
+            "label": "4"
+          },
+          {
+            "id": 5,
+            "row": 1,
+            "col": 3,
+            "label": "5"
+          },
+          {
+            "id": 6,
+            "row": 2,
+            "col": 1,
+            "label": "6"
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "NEEDS_RESHOOT",
+        "isValidCube": true,
+        "oppositeMap": {
+          "1": 6,
+          "2": 4,
+          "3": 5,
+          "4": 2,
+          "5": 3,
+          "6": 1
+        }
+      }
+    },
+    {
+      "id": "BLIND-IN-32",
+      "cohort": "IN_SCOPE",
+      "engineType": "SOLID_SLICE",
+      "sourceTag": "北师大版2026秋四上P79切开立体图形①横切圆柱",
+      "stem": "把直立圆柱沿平行于底面的方向水平横切开（倾角0°），切开后的截面是什么形状？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.05,
+        "skewDeg": 2,
+        "confidence": 0.99,
+        "exactFingerprintHit": true
+      },
+      "params": {
+        "solid": "cylinder",
+        "slicePreset": "horizontal",
+        "tiltAngleDeg": 0,
+        "offsetNormalized": 0
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "sectionShapeEn": "circle",
+        "cutsTopCap": false,
+        "cutsBottomCap": false
+      }
+    },
+    {
+      "id": "BLIND-IN-33",
+      "cohort": "IN_SCOPE",
+      "engineType": "SOLID_SLICE",
+      "sourceTag": "北师大版2026秋四上P79切开立体图形②沿轴竖切圆柱",
+      "stem": "把圆柱沿底面直径垂直于底面竖直切开（倾角90°，过中心轴），切出的截面是什么图形？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.08,
+        "skewDeg": 3,
+        "confidence": 0.97
+      },
+      "params": {
+        "solid": "cylinder",
+        "slicePreset": "vertical_axis",
+        "tiltAngleDeg": 90,
+        "offsetNormalized": 0
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "sectionShapeEn": "rectangle",
+        "cutsTopCap": true,
+        "cutsBottomCap": true
+      }
+    },
+    {
+      "id": "BLIND-IN-34",
+      "cohort": "IN_SCOPE",
+      "engineType": "SOLID_SLICE",
+      "sourceTag": "四上P80偏心竖切圆柱比较大小变式",
+      "stem": "把圆柱垂直于底面竖直切开，但切刀偏离中心轴（offset=0.45），切开后的截面是什么形状？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.11,
+        "skewDeg": 4,
+        "confidence": 0.94
+      },
+      "params": {
+        "solid": "cylinder",
+        "slicePreset": "vertical_axis",
+        "tiltAngleDeg": 90,
+        "offsetNormalized": 0.45
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "sectionShapeEn": "rectangle",
+        "cutsTopCap": true,
+        "cutsBottomCap": true
+      }
+    },
+    {
+      "id": "BLIND-IN-35",
+      "cohort": "IN_SCOPE",
+      "engineType": "SOLID_SLICE",
+      "sourceTag": "北师大版2026秋四上P79③圆柱斜切/倾斜水杯水面",
+      "stem": "把圆柱沿35°角斜切（切面只穿过圆柱侧面，未碰上下底面），截面是什么形状？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.09,
+        "skewDeg": 3,
+        "confidence": 0.96
+      },
+      "params": {
+        "solid": "cylinder",
+        "slicePreset": "oblique",
+        "tiltAngleDeg": 35,
+        "offsetNormalized": 0
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "sectionShapeEn": "ellipse",
+        "cutsTopCap": false,
+        "cutsBottomCap": false
+      }
+    },
+    {
+      "id": "BLIND-IN-36",
+      "cohort": "IN_SCOPE",
+      "engineType": "SOLID_SLICE",
+      "sourceTag": "圆柱大倾角陡斜切穿双底面专项题",
+      "stem": "用平面以72°大倾角斜切圆柱中心，刀面同时切穿上下两个圆形底面，此时截面是什么形状？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.13,
+        "skewDeg": 5,
+        "confidence": 0.92
+      },
+      "params": {
+        "solid": "cylinder",
+        "slicePreset": "oblique",
+        "tiltAngleDeg": 72,
+        "offsetNormalized": 0
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "sectionShapeEn": "truncated_ellipse",
+        "cutsTopCap": true,
+        "cutsBottomCap": true
+      }
+    },
+    {
+      "id": "BLIND-IN-37",
+      "cohort": "IN_SCOPE",
+      "engineType": "SOLID_SLICE",
+      "sourceTag": "圆柱偏上斜切触单底面（杯水触及杯口）专项题",
+      "stem": "将平面以40°倾角在偏上位置（offset=0.48）斜切圆柱，仅上端切过顶面圆形成一条直弦、下端仍在侧面上，截面是什么形状？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.14,
+        "skewDeg": 6,
+        "confidence": 0.91
+      },
+      "params": {
+        "solid": "cylinder",
+        "slicePreset": "oblique",
+        "tiltAngleDeg": 40,
+        "offsetNormalized": 0.48
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "sectionShapeEn": "arch_ellipse",
+        "cutsTopCap": true,
+        "cutsBottomCap": false
+      }
+    },
+    {
+      "id": "BLIND-IN-38",
+      "cohort": "IN_SCOPE",
+      "engineType": "SOLID_SLICE",
+      "sourceTag": "四上P80练一练·正方体平行底面横切",
+      "stem": "把一个正方体沿平行于上下底面的方向水平切一刀（0°），切出的截面是什么图形？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.08,
+        "skewDeg": 3,
+        "confidence": 0.97
+      },
+      "params": {
+        "solid": "cube",
+        "slicePreset": "horizontal",
+        "tiltAngleDeg": 0,
+        "offsetNormalized": 0
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "sectionShapeEn": "square",
+        "cutsTopCap": false,
+        "cutsBottomCap": false
+      }
+    },
+    {
+      "id": "BLIND-IN-39",
+      "cohort": "IN_SCOPE",
+      "engineType": "SOLID_SLICE",
+      "sourceTag": "四上P80练一练·正方体平行前后面竖切",
+      "stem": "把正方体沿平行于左右侧面的方向竖直偏心切开（90°, offset=0.3），切面是什么图形？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.11,
+        "skewDeg": 4,
+        "confidence": 0.93
+      },
+      "params": {
+        "solid": "cube",
+        "slicePreset": "vertical_axis",
+        "tiltAngleDeg": 90,
+        "offsetNormalized": 0.3
+      },
+      "groundTruth": {
+        "expectedAction": "DIRECT_SOLVE",
+        "sectionShapeEn": "square",
+        "cutsTopCap": true,
+        "cutsBottomCap": true
+      }
+    },
+    {
+      "id": "BLIND-IN-40",
+      "cohort": "IN_SCOPE",
+      "engineType": "SOLID_SLICE",
+      "sourceTag": "实拍微确认样本·正方体斜切虚线方向确认",
+      "stem": "如图将正方体沿倾斜平面（38°）切过相对两组平行面，原图虚线较浅，确认斜切方向后判断截面是正方形还是长方形。",
+      "captureSim": {
+        "photoQuality": "SLIGHT_AMBIGUITY",
+        "detectedProblemCount": 1,
+        "blurScore": 0.25,
+        "skewDeg": 11,
+        "confidence": 0.74,
+        "uncertainSlot": {
+          "field": "tiltAngleDeg",
+          "question": "题图切刀是沿斜向（非平行于正方体表面）切开吗？",
+          "confirmedPatch": {
+            "slicePreset": "oblique",
+            "tiltAngleDeg": 38
+          }
+        }
+      },
+      "params": {
+        "solid": "cube",
+        "slicePreset": "horizontal",
+        "tiltAngleDeg": 0,
+        "offsetNormalized": 0
+      },
+      "groundTruth": {
+        "expectedAction": "MICRO_CONFIRM",
+        "sectionShapeEn": "rectangle",
+        "cutsTopCap": false,
+        "cutsBottomCap": false
+      }
+    },
+    {
+      "id": "BLIND-EX-41",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "MULTI_PROBLEM",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "异常实拍·整页未裁剪含3道练习题",
+      "stem": "孩子直接拍下课本第22页整页（同框包含练一练第1、2、3共3道题），未框选单题。",
+      "captureSim": {
+        "photoQuality": "MULTI_ITEMS",
+        "detectedProblemCount": 3,
+        "blurScore": 0.12,
+        "skewDeg": 4,
+        "confidence": 0.88
+      },
+      "groundTruth": {
+        "expectedAction": "RE_CROP_MULTI"
+      }
+    },
+    {
+      "id": "BLIND-EX-42",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "MULTI_PROBLEM",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "异常实拍·左右并排2道展开图同框",
+      "stem": "练习册上第(1)题和第(2)题两个独立正方体展开图并排被同时框入裁剪框。",
+      "captureSim": {
+        "photoQuality": "MULTI_ITEMS",
+        "detectedProblemCount": 2,
+        "blurScore": 0.14,
+        "skewDeg": 6,
+        "confidence": 0.85
+      },
+      "groundTruth": {
+        "expectedAction": "RE_CROP_MULTI"
+      }
+    },
+    {
+      "id": "BLIND-EX-43",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "MULTI_PROBLEM",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "异常实拍·上下2道应用题连拍",
+      "stem": "裁剪框内同时包含第4题相遇问题与第5题蚂蚁运粮两道完整应用题。",
+      "captureSim": {
+        "photoQuality": "MULTI_ITEMS",
+        "detectedProblemCount": 2,
+        "blurScore": 0.15,
+        "skewDeg": 5,
+        "confidence": 0.84
+      },
+      "groundTruth": {
+        "expectedAction": "RE_CROP_MULTI"
+      }
+    },
+    {
+      "id": "BLIND-EX-44",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "MULTI_PROBLEM",
+      "engineType": "SOLID_SLICE",
+      "sourceTag": "异常实拍·单元卷4道小题混拍",
+      "stem": "手机俯拍试卷半页，包含填空第6、7、8题及立体切面选择题共4题。",
+      "captureSim": {
+        "photoQuality": "MULTI_ITEMS",
+        "detectedProblemCount": 4,
+        "blurScore": 0.19,
+        "skewDeg": 8,
+        "confidence": 0.81
+      },
+      "groundTruth": {
+        "expectedAction": "RE_CROP_MULTI"
+      }
+    },
+    {
+      "id": "BLIND-EX-45",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "BLUR_OR_SKEW",
+      "engineType": "GRID_FOLD_2D3D",
+      "sourceTag": "异常实拍·轻度手抖模糊触发微确认",
+      "stem": "2行4列方格纸水平对折（折线在第1|2行之间，下折上），涂(0,0)、(0,3)、(1,0)、(1,3)，拍照轻微手抖导致折线模糊。",
+      "captureSim": {
+        "photoQuality": "BLURRY",
+        "detectedProblemCount": 1,
+        "blurScore": 0.62,
+        "skewDeg": 9,
+        "confidence": 0.68,
+        "uncertainSlot": {
+          "field": "foldOrientation",
+          "question": "折线是水平方向（把下排折向上排）吗？",
+          "confirmedPatch": {
+            "foldOrientation": "horizontal",
+            "foldIndex": 1
+          }
+        }
+      },
+      "params": {
+        "rows": 2,
+        "cols": 4,
+        "foldOrientation": "vertical",
+        "foldIndex": 2,
+        "foldDirection": "high_to_low",
+        "shadedCells": [
+          {
+            "row": 0,
+            "col": 0
+          },
+          {
+            "row": 0,
+            "col": 3
+          },
+          {
+            "row": 1,
+            "col": 0
+          },
+          {
+            "row": 1,
+            "col": 3
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "MICRO_CONFIRM",
+        "isFullOverlap": true,
+        "overlapCount": 2,
+        "mismatchCount": 0
+      }
+    },
+    {
+      "id": "BLIND-EX-46",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "BLUR_OR_SKEW",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "异常实拍·34°大角度斜拍触发微确认",
+      "stem": "桌面斜拍（倾角34°）相遇题：两地相距600米，甲70米/分、乙50米/分同时相向而行，斜拍透视使600与800待确认。",
+      "captureSim": {
+        "photoQuality": "SKEWED",
+        "detectedProblemCount": 1,
+        "blurScore": 0.28,
+        "skewDeg": 34,
+        "confidence": 0.67,
+        "uncertainSlot": {
+          "field": "totalDistanceM",
+          "question": "总路程是 600 米吗？",
+          "confirmedPatch": {
+            "totalDistanceM": 600
+          }
+        }
+      },
+      "params": {
+        "mode": "meet",
+        "totalDistanceM": 800,
+        "actorAName": "甲",
+        "actorBName": "乙",
+        "speedAMPerMin": 70,
+        "speedBMPerMin": 50,
+        "unitLabel": "米",
+        "timeUnitLabel": "分"
+      },
+      "groundTruth": {
+        "expectedAction": "MICRO_CONFIRM",
+        "canMeetOrCatch": true,
+        "eventTimeMin": 5,
+        "eventPositionM": 350,
+        "relativeSpeedMPerMin": 120
+      }
+    },
+    {
+      "id": "BLIND-EX-47",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "BLUR_OR_SKEW",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "异常实拍·31°斜拍+台灯反光触发微确认",
+      "stem": "2-3-1展开图：(0,0)=1、(0,1)=2，(1,1)=3、(1,2)=4、(1,3)=5，(2,2)=6，31°斜拍反光遮住6号格位置，确认后求相对面。",
+      "captureSim": {
+        "photoQuality": "SKEWED",
+        "detectedProblemCount": 1,
+        "blurScore": 0.44,
+        "skewDeg": 31,
+        "confidence": 0.66,
+        "uncertainSlot": {
+          "field": "faces",
+          "question": "6 号面位于 4 号面的正下方吗？",
+          "confirmedPatch": {
+            "faces": [
+              {
+                "id": 1,
+                "row": 0,
+                "col": 0,
+                "label": "1"
+              },
+              {
+                "id": 2,
+                "row": 0,
+                "col": 1,
+                "label": "2"
+              },
+              {
+                "id": 3,
+                "row": 1,
+                "col": 1,
+                "label": "3"
+              },
+              {
+                "id": 4,
+                "row": 1,
+                "col": 2,
+                "label": "4"
+              },
+              {
+                "id": 5,
+                "row": 1,
+                "col": 3,
+                "label": "5"
+              },
+              {
+                "id": 6,
+                "row": 2,
+                "col": 2,
+                "label": "6"
+              }
+            ]
+          }
+        }
+      },
+      "params": {
+        "presetName": "2-3-1反光待确认",
+        "rootFaceId": 3,
+        "questionFaceIds": [
+          1,
+          2,
+          3
+        ],
+        "faces": [
+          {
+            "id": 1,
+            "row": 0,
+            "col": 0,
+            "label": "1"
+          },
+          {
+            "id": 2,
+            "row": 0,
+            "col": 1,
+            "label": "2"
+          },
+          {
+            "id": 3,
+            "row": 1,
+            "col": 1,
+            "label": "3"
+          },
+          {
+            "id": 4,
+            "row": 1,
+            "col": 2,
+            "label": "4"
+          },
+          {
+            "id": 5,
+            "row": 1,
+            "col": 3,
+            "label": "5"
+          },
+          {
+            "id": 6,
+            "row": 2,
+            "col": 0,
+            "label": "6"
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "MICRO_CONFIRM",
+        "isValidCube": true,
+        "oppositeMap": {
+          "1": 4,
+          "2": 6,
+          "3": 5,
+          "4": 1,
+          "5": 3,
+          "6": 2
+        }
+      }
+    },
+    {
+      "id": "BLIND-EX-48",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "BLUR_OR_SKEW",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "异常实拍·严重失焦重影强制补拍拦截",
+      "stem": "夜间弱光严重失焦模糊照片（blurScore=0.89），题干数字全部重影不可读。",
+      "captureSim": {
+        "photoQuality": "SEVERE_BLUR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.89,
+        "skewDeg": 19,
+        "confidence": 0.24
+      },
+      "groundTruth": {
+        "expectedAction": "RE_SHOOT_BLUR"
+      }
+    },
+    {
+      "id": "BLIND-EX-49",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "COUNTEREXAMPLE_GUARD",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "经典反例·慢追快无法追上",
+      "stem": "淘气在笑笑后方200米处，两人同时同向出发。淘气每分钟走50米，前方笑笑每分钟走65米，淘气能追上笑笑吗？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.09,
+        "skewDeg": 3,
+        "confidence": 0.96
+      },
+      "params": {
+        "mode": "pursuit",
+        "totalDistanceM": 200,
+        "actorAName": "淘气",
+        "actorBName": "笑笑",
+        "speedAMPerMin": 50,
+        "speedBMPerMin": 65,
+        "unitLabel": "米",
+        "timeUnitLabel": "分"
+      },
+      "groundTruth": {
+        "expectedAction": "COUNTEREXAMPLE_RESOLVED",
+        "canMeetOrCatch": false,
+        "eventTimeMin": 0,
+        "eventPositionM": 0,
+        "relativeSpeedMPerMin": -15
+      }
+    },
+    {
+      "id": "BLIND-EX-50",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "COUNTEREXAMPLE_GUARD",
+      "engineType": "LINEAR_MOTION",
+      "sourceTag": "经典反例·等速同向追及除零边界",
+      "stem": "甲在乙后方120米处同时同向出发，两人速度都是70米/分，甲能追上乙吗？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.1,
+        "skewDeg": 4,
+        "confidence": 0.95
+      },
+      "params": {
+        "mode": "pursuit",
+        "totalDistanceM": 120,
+        "actorAName": "甲",
+        "actorBName": "乙",
+        "speedAMPerMin": 70,
+        "speedBMPerMin": 70,
+        "unitLabel": "米",
+        "timeUnitLabel": "分"
+      },
+      "groundTruth": {
+        "expectedAction": "COUNTEREXAMPLE_RESOLVED",
+        "canMeetOrCatch": false,
+        "eventTimeMin": 0,
+        "eventPositionM": 0,
+        "relativeSpeedMPerMin": 0
+      }
+    },
+    {
+      "id": "BLIND-EX-51",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "COUNTEREXAMPLE_GUARD",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "北师大五下P15经典反例·凹字型重叠网",
+      "stem": "判断下面的6连方（凹字型：(0,0)=1、(1,0)=2、(1,1)=3、(0,2)=4、(1,2)=5、(2,1)=6）能不能围成正方体？为什么？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.08,
+        "skewDeg": 3,
+        "confidence": 0.97
+      },
+      "params": {
+        "presetName": "反例：凹字型",
+        "rootFaceId": 3,
+        "questionFaceIds": [
+          1,
+          4
+        ],
+        "faces": [
+          {
+            "id": 1,
+            "row": 0,
+            "col": 0,
+            "label": "1"
+          },
+          {
+            "id": 2,
+            "row": 1,
+            "col": 0,
+            "label": "2"
+          },
+          {
+            "id": 3,
+            "row": 1,
+            "col": 1,
+            "label": "3"
+          },
+          {
+            "id": 4,
+            "row": 0,
+            "col": 2,
+            "label": "4"
+          },
+          {
+            "id": 5,
+            "row": 1,
+            "col": 2,
+            "label": "5"
+          },
+          {
+            "id": 6,
+            "row": 2,
+            "col": 1,
+            "label": "6"
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "COUNTEREXAMPLE_RESOLVED",
+        "isValidCube": false,
+        "hasOverlappingFaces": true
+      }
+    },
+    {
+      "id": "BLIND-EX-52",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "COUNTEREXAMPLE_GUARD",
+      "engineType": "CUBE_NET_FOLD",
+      "sourceTag": "五下展开图必考反例·田字格重叠网",
+      "stem": "判断含有2×2“田字格”的6连方（(0,0)=1、(0,1)=2、(1,0)=3、(1,1)=4、(1,2)=5、(2,2)=6）能否折成正方体？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.11,
+        "skewDeg": 4,
+        "confidence": 0.96
+      },
+      "params": {
+        "presetName": "反例：田字格型",
+        "rootFaceId": 4,
+        "questionFaceIds": [
+          1,
+          3
+        ],
+        "faces": [
+          {
+            "id": 1,
+            "row": 0,
+            "col": 0,
+            "label": "1"
+          },
+          {
+            "id": 2,
+            "row": 0,
+            "col": 1,
+            "label": "2"
+          },
+          {
+            "id": 3,
+            "row": 1,
+            "col": 0,
+            "label": "3"
+          },
+          {
+            "id": 4,
+            "row": 1,
+            "col": 1,
+            "label": "4"
+          },
+          {
+            "id": 5,
+            "row": 1,
+            "col": 2,
+            "label": "5"
+          },
+          {
+            "id": 6,
+            "row": 2,
+            "col": 2,
+            "label": "6"
+          }
+        ]
+      },
+      "groundTruth": {
+        "expectedAction": "COUNTEREXAMPLE_RESOLVED",
+        "isValidCube": false,
+        "hasOverlappingFaces": true
+      }
+    },
+    {
+      "id": "BLIND-EX-53",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "OUT_OF_SCOPE",
+      "sourceTag": "范围外·二次连续对折剪纸（三下P32拓展）",
+      "stem": "把一张正方形纸先上下对折，再左右对折成四层，剪去中心一角后展开是什么图形？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.09,
+        "skewDeg": 3,
+        "confidence": 0.95,
+        "detectedFeatures": {
+          "domain": "PAPER_FOLD",
+          "foldCount": 2,
+          "isDiagonalFold": false
+        }
+      },
+      "relatedCourseId": "bsdb_3b_p22_fold_cut",
+      "groundTruth": {
+        "expectedAction": "OUT_OF_SCOPE",
+        "reasonCode": "MULTI_STEP_FOLD_UNSUPPORTED"
+      }
+    },
+    {
+      "id": "BLIND-EX-54",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "OUT_OF_SCOPE",
+      "sourceTag": "范围外·45°对角线斜折角度计算",
+      "stem": "将一张长方形纸片ABCD沿对角线AC斜折，已知∠1=28°，求折叠后重叠部分∠2的度数。",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.1,
+        "skewDeg": 4,
+        "confidence": 0.94,
+        "detectedFeatures": {
+          "domain": "PAPER_FOLD",
+          "foldCount": 1,
+          "isDiagonalFold": true
+        }
+      },
+      "relatedCourseId": "spec_grid_fold_4col",
+      "groundTruth": {
+        "expectedAction": "OUT_OF_SCOPE",
+        "reasonCode": "DIAGONAL_OBLIQUE_FOLD_UNSUPPORTED"
+      }
+    },
+    {
+      "id": "BLIND-EX-55",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "OUT_OF_SCOPE",
+      "sourceTag": "范围外·连续三次斜折剪八瓣窗花",
+      "stem": "将正方形红纸连续对折并沿45°斜折共折3次，剪出一个半圆弧，展开后有几个花瓣？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.11,
+        "skewDeg": 5,
+        "confidence": 0.93,
+        "detectedFeatures": {
+          "domain": "PAPER_FOLD",
+          "foldCount": 3,
+          "isDiagonalFold": true
+        }
+      },
+      "relatedCourseId": "bsdb_3b_p22_fold_cut",
+      "groundTruth": {
+        "expectedAction": "OUT_OF_SCOPE",
+        "reasonCode": "MULTI_DIAGONAL_FOLD_UNSUPPORTED"
+      }
+    },
+    {
+      "id": "BLIND-EX-56",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "OUT_OF_SCOPE",
+      "sourceTag": "范围外·先后迟出发追及问题",
+      "stem": "笑笑以60米/分从家步行去图书馆，走了8分钟后淘气骑车以180米/分从同地出发去追笑笑，淘气出发几分钟追上？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.08,
+        "skewDeg": 3,
+        "confidence": 0.96,
+        "detectedFeatures": {
+          "domain": "MOTION",
+          "staggeredStartMin": 8
+        }
+      },
+      "relatedCourseId": "bsdb_5b_p71_meet_840",
+      "groundTruth": {
+        "expectedAction": "OUT_OF_SCOPE",
+        "reasonCode": "STAGGERED_START_UNSUPPORTED"
+      }
+    },
+    {
+      "id": "BLIND-EX-57",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "OUT_OF_SCOPE",
+      "sourceTag": "范围外·两端折返二次相遇问题",
+      "stem": "甲乙两人分别从相距900米的两端同时相向出发，到达对方起点后立即折返，求两人第二次相遇时共走了多少米？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.12,
+        "skewDeg": 4,
+        "confidence": 0.94,
+        "detectedFeatures": {
+          "domain": "MOTION",
+          "hasTurnback": true
+        }
+      },
+      "relatedCourseId": "bsdb_5b_p71_meet_840",
+      "groundTruth": {
+        "expectedAction": "OUT_OF_SCOPE",
+        "reasonCode": "TURNBACK_MULTI_MEET_UNSUPPORTED"
+      }
+    },
+    {
+      "id": "BLIND-EX-58",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "OUT_OF_SCOPE",
+      "sourceTag": "范围外·中途停留与分段变速行程",
+      "stem": "甲乙相距1000米相向而行，甲先按80米/分走5分钟，中途系鞋带停2分钟后改按100米/分走，乙全程60米/分，何时相遇？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.1,
+        "skewDeg": 3,
+        "confidence": 0.93,
+        "detectedFeatures": {
+          "domain": "MOTION",
+          "piecewiseSpeed": true
+        }
+      },
+      "relatedCourseId": "spec_meet_300",
+      "groundTruth": {
+        "expectedAction": "OUT_OF_SCOPE",
+        "reasonCode": "PIECEWISE_SPEED_UNSUPPORTED"
+      }
+    },
+    {
+      "id": "BLIND-EX-59",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "OUT_OF_SCOPE",
+      "sourceTag": "范围外·六下圆锥过顶点截面与双曲线斜切",
+      "stem": "把一个圆锥从顶点沿着高竖直切开，切面是什么形状？如果斜着切过侧面呢？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.09,
+        "skewDeg": 3,
+        "confidence": 0.95,
+        "detectedFeatures": {
+          "domain": "SOLID_SLICE",
+          "solidKind": "cone"
+        }
+      },
+      "relatedCourseId": "bsdb_4a_p79_solid_slice",
+      "groundTruth": {
+        "expectedAction": "OUT_OF_SCOPE",
+        "reasonCode": "CONE_SLICE_PHASE2_ONLY"
+      }
+    },
+    {
+      "id": "BLIND-EX-60",
+      "cohort": "ANOMALY_AND_OOS",
+      "anomalyGroup": "OUT_OF_SCOPE",
+      "sourceTag": "范围外·六上P89用6个小正方体按三视图反推搭法种数",
+      "stem": "用6个小正方体搭一个立体图形，从上面看到的形状是田字加一格，一共有多少种不同搭法？",
+      "captureSim": {
+        "photoQuality": "CLEAR",
+        "detectedProblemCount": 1,
+        "blurScore": 0.11,
+        "skewDeg": 4,
+        "confidence": 0.94,
+        "detectedFeatures": {
+          "domain": "VOXEL_THREE_VIEW"
+        }
+      },
+      "groundTruth": {
+        "expectedAction": "OUT_OF_SCOPE",
+        "reasonCode": "VOXEL_VIEW_PHASE2_ONLY"
+      }
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "bookId": "1A",
+  "scenes": [
+    {
+      "id": "bsdb_1a_p059_01",
+      "sceneCode": "kit.box(4.8, 0.03, 3.2, { color: '#b7e4c7', bottomAtZero: true, pos: [0, 0, -0.15] });\nkit.box(1.56, 0.08, 1.12, { color: '#7f5539', bottomAtZero: true, pos: [-1.42, 0, -0.35] });\n\nconst woodCols = [[-2.08, -0.82], [-0.76, -0.82], [-2.08, 0.12], [-0.76, 0.12]];\nfor (let i = 0; i < woodCols.length; i++) {\n  kit.cylinder(0.04, 0.045, 1.6, { color: '#ddb892', bottomAtZero: true, pos: [woodCols[i][0], 0, woodCols[i][1]] });\n}\n\nconst crossRods = [\n  [-2.12, 1.56, -0.82, -0.72, 1.56, -0.82],\n  [-2.12, 1.56, 0.12, -0.72, 1.56, 0.12],\n  [-2.08, 1.56, -0.85, -2.08, 1.56, 0.15],\n  [-0.76, 1.56, -0.85, -0.76, 1.56, 0.15],\n  [-1.42, 1.56, -0.82, -1.42, 1.56, 0.12]\n];\ncrossRods.forEach((r) => kit.segment3D([r[0], r[1], r[2]], [r[3], r[4], r[5]], { radius: 0.034, color: '#cb997e' }));\n\nconst leaves = [[-1.8, 1.66, -0.55, 0.24, '#52b788'], [-1.35, 1.7, -0.35, 0.29, '#40916c'], [-0.95, 1.65, -0.5, 0.24, '#52b788'], [-1.55, 1.68, -0.1, 0.29, '#40916c'], [-1.05, 1.66, -0.08, 0.24, '#52b788']];\nleaves.forEach((lf) => kit.sphere(lf[3], { color: lf[4], pos: [lf[0], lf[1], lf[2]] }));\n\nfunction makeLoofah(parentNode, px, py, pz, tiltZ) {\n  const holder = new THREE.Group();\n  holder.position.set(px, py, pz);\n  holder.rotation.z = tiltZ;\n  kit.cylinder(0.012, 0.012, 0.08, { color: '#2d6a4f', pos: [0, 0.16, 0], parent: holder });\n  kit.cylinder(0.048, 0.062, 0.34, { color: '#74c69d', pos: [0, -0.04, 0], parent: holder });\n  kit.cone(0.062, 0.09, { color: '#52b788', pos: [0, -0.25, 0], rotation: [Math.PI, 0, 0], parent: holder });\n  (parentNode || root).add(holder);\n  return holder;\n}\n\nconst vineBaseY = [1.38, 1.35, 1.39, 1.34];\nconst vineGourds = [[-1.82, 1.38, -0.35, 0.04], [-1.56, 1.35, -0.15, -0.03], [-1.26, 1.39, -0.45, 0.03], [-0.98, 1.34, -0.18, -0.05]].map((v) => makeLoofah(null, v[0], v[1], v[2], v[3]));\n\nconst grandpa = new THREE.Group();\ngrandpa.position.set(0.02, 0, -0.22);\nroot.add(grandpa);\n[[-0.1, 0, 0, 0.07, 0.075, 0.36, '#3d5a80'], [0.1, 0, 0, 0.07, 0.075, 0.36, '#3d5a80'], [0, 0.34, 0, 0.2, 0.24, 0.48, '#457b9d'], [0, 1.1, 0, 0.32, 0.34, 0.03, '#f4d35e']].forEach((d) => {\n  kit.cylinder(d[3], d[4], d[5], { color: d[6], bottomAtZero: true, pos: [d[0], d[1], d[2]], parent: grandpa });\n});\nkit.sphere(0.18, { color: '#ffd6a5', pos: [0, 0.96, 0], parent: grandpa });\nkit.cone(0.12, 0.22, { color: '#f8f9fa', pos: [0, 0.8, 0.14], rotation: [Math.PI * 0.92, 0, 0], parent: grandpa });\nkit.cone(0.18, 0.18, { color: '#ee964b', pos: [0, 1.18, 0], parent: grandpa });\nkit.segment3D([-0.2, 0.72, 0], [-0.46, 0.64, 0.16], { radius: 0.048, color: '#457b9d', parent: grandpa });\nkit.segment3D([0.2, 0.72, 0], [0.46, 0.64, 0.16], { radius: 0.048, color: '#457b9d', parent: grandpa });\nconst handGourds = [makeLoofah(grandpa, -0.48, 0.56, 0.18, 0.18), makeLoofah(grandpa, 0.48, 0.56, 0.18, -0.18)];\n\nconst basket = new THREE.Group();\nbasket.position.set(1.42, 0, -0.2);\nroot.add(basket);\nkit.cylinder(0.38, 0.26, 0.34, { color: '#dda15e', bottomAtZero: true, pos: [0, 0, 0], parent: basket });\nkit.ring(0.33, 0.41, 0.05, { color: '#bc6c25', plane: 'xz', pos: [0, 0.34, 0], parent: basket });\nconst basketGourds = [makeLoofah(basket, -0.14, 0.35, 0.04, 0.35), makeLoofah(basket, 0.02, 0.38, -0.05, -0.08), makeLoofah(basket, 0.15, 0.35, 0.05, -0.38)];\n\n[['藤架上：4根', -1.42, 2.02, -0.35, '#d8f3dc', '#1b4332'], ['爷爷手里：2根', 0.02, 1.56, -0.22, '#caf0f8', '#03045e'], ['篮子里：3根', 1.42, 1.02, -0.2, '#fefae0', '#6c584c']].forEach((lb) => {\n  kit.label(lb[0], [lb[1], lb[2], lb[3]], { bg: lb[4], color: lb[5] });\n});\n\nconst mkCard = (txt, w, d, bg, fg, x, z) => kit.card(txt, { width: w, depth: d, height: 0.06, bg: bg, color: fg, pos: [x, 0.04, z] });\nconst cOne = mkCard('4', 0.46, 0.46, '#d8f3dc', '#1b4332', -1.55, 1.05);\nmkCard('+', 0.28, 0.28, '#ffffff', '#333333', -1.1, 1.05);\nconst cTwo = mkCard('2', 0.46, 0.46, '#caf0f8', '#03045e', -0.65, 1.05);\nmkCard('+', 0.28, 0.28, '#ffffff', '#333333', -0.2, 1.05);\nconst cThree = mkCard('3', 0.46, 0.46, '#fefae0', '#6c584c', 0.25, 1.05);\nmkCard('=', 0.28, 0.28, '#ffffff', '#333333', 0.7, 1.05);\nconst cSum = mkCard('?', 0.72, 0.48, '#fff3b0', '#9e2a2b', 1.3, 1.05);\nconst cMid = mkCard('先算：?', 0.88, 0.36, '#e9ecef', '#495057', -1.1, 1.56);\n\nkit.line([[-1.55, 0.08, 1.28], [-1.1, 0.08, 1.38], [-0.65, 0.08, 1.28]], { color: '#00b4d8', opacity: 0.85 });\nkit.line([[-1.1, 0.08, 1.74], [0.25, 0.08, 1.74], [1.3, 0.08, 1.3]], { color: '#e09f3e', dashed: true, opacity: 0.85 });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const e = kit.ease(stepProgress);\n    vineGourds.forEach((g, i) => { g.rotation.z = Math.sin(elapsedSec * 2.2 + i * 1.1) * 0.06; g.position.y = vineBaseY[i]; });\n    handGourds.forEach((g, i) => { g.position.y = 0.56 + Math.sin(elapsedSec * 2.5 + i) * 0.015; });\n    basketGourds.forEach((g, i) => { g.position.y = 0.35 + (i === 1 ? 0.03 : 0); });\n    [cOne, cTwo, cThree, cMid, cSum].forEach((cd) => cd.setHighlight(false));\n\n    if (stepIndex === 0) {\n      cMid.setText('先算：?');\n      cSum.setText('?');\n      if (stepProgress < 0.35) {\n        cOne.setHighlight(true);\n        vineGourds.forEach((g, i) => { g.position.y = vineBaseY[i] + Math.sin(stepProgress * 18 + i) * 0.05; });\n      } else if (stepProgress < 0.7) {\n        cTwo.setHighlight(true);\n        handGourds.forEach((g) => { g.position.y = 0.56 + Math.abs(Math.sin(stepProgress * 16)) * 0.1; });\n      } else {\n        cThree.setHighlight(true);\n        basketGourds.forEach((g, i) => { g.position.y = 0.36 + Math.abs(Math.sin(stepProgress * 16 + i)) * 0.12; });\n      }\n    } else if (stepIndex === 1) {\n      [cOne, cTwo, cMid].forEach((x) => x.setHighlight(true));\n      const rise = Math.sin(e * Math.PI) * 0.1;\n      vineGourds.forEach((g, i) => { g.position.y = vineBaseY[i] + rise; });\n      handGourds.forEach((g) => { g.position.y = 0.56 + rise * 1.2; });\n      cMid.setText(stepProgress > 0.4 ? '4 + 2 = 6' : '4 + 2 = ?');\n      cSum.setText('?');\n    } else if (stepIndex === 2) {\n      cMid.setText('4 + 2 = 6');\n      [cMid, cThree, cSum].forEach((x) => x.setHighlight(true));\n      const hop = Math.sin(e * Math.PI) * 0.2;\n      basketGourds.forEach((g, i) => { g.position.y = 0.36 + hop; g.rotation.y = e * Math.PI * 0.5 * (i - 1); });\n      cSum.setText(stepProgress > 0.45 ? '9 根' : '6 + 3 = ?');\n    } else {\n      cMid.setText('4 + 2 = 6');\n      cSum.setText('9 根');\n      [cOne, cTwo, cThree, cSum].forEach((cd) => cd.setHighlight(true));\n      const pulse = Math.abs(Math.sin(elapsedSec * 4.5)) * 0.08;\n      vineGourds.forEach((g, i) => { g.position.y = vineBaseY[i] + pulse; });\n      handGourds.forEach((g) => { g.position.y = 0.56 + pulse; });\n      basketGourds.forEach((g) => { g.position.y = 0.36 + pulse; });\n    }\n  }\n};",
+      "sceneDesignNote": "打造丝瓜农家小院立体场景：左侧木架藤蔓垂挂4根碧绿丝瓜，中间草帽白胡子老爷爷双手各拿1根（共2根），右侧竹编篮子装着3根丝瓜，前方木牌算式条清晰展示连加先算前两个数再加第三个数的计算过程。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "4，2，3",
+          "narration": "先看菜园里的丝瓜：藤架上挂着4根丝瓜，老爷爷手里拿着2根丝瓜，竹篮里还放着3根丝瓜。",
+          "title": "数清三处丝瓜数量"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "4 + 2 = 6",
+          "narration": "要求一共有几根丝瓜，列式 4 + 2 + 3。先把前两个数相加：4 + 2 = 6，把 6 填进下方的中间结果方框！",
+          "title": "先算前两个数相加"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "6 + 3 = 9（根）",
+          "narration": "接着用得到的 6 再加上篮子里的 3 根丝瓜：6 + 3 = 9（根），把 9 填进末尾方框。",
+          "title": "再加上篮子里的丝瓜"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "4 + 2 + 3 = 9 根",
+          "narration": "太棒啦！4 + 2 + 3 = 9 根，菜园里一共收获了 9 根丝瓜！",
+          "title": "得出总数一共9根"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1a_p059_02",
+      "sceneCode": "kit.cylinder(2.42, 2.46, 0.04, { color: '#cce3de', bottomAtZero: true, pos: [0, 0, -0.15] });\nfor (let stone = -2.0; stone <= 2.05; stone += 0.36) {\n  kit.cylinder(0.13, 0.14, 0.025, { color: '#e5e5e5', bottomAtZero: true, pos: [stone, 0.04, 0.25 + Math.sin(stone * 2) * 0.08] });\n}\n\nconst cottage = new THREE.Group();\ncottage.position.set(0, 0, -0.78);\nroot.add(cottage);\nkit.cylinder(0.48, 0.56, 0.74, { color: '#fff8e7', bottomAtZero: true, pos: [0, 0, 0], parent: cottage });\nkit.box(0.24, 0.38, 0.06, { color: '#bc6c25', bottomAtZero: true, pos: [0, 0, 0.53], parent: cottage });\nkit.sphere(0.03, { color: '#ffb703', pos: [0.07, 0.19, 0.57], parent: cottage });\nkit.ring(0.08, 0.12, 0.04, { color: '#90e0ef', plane: 'xy', pos: [-0.34, 0.44, 0.4], rotation: [0, -0.65, 0], parent: cottage });\nkit.ring(0.08, 0.12, 0.04, { color: '#90e0ef', plane: 'xy', pos: [0.34, 0.44, 0.4], rotation: [0, 0.65, 0], parent: cottage });\nkit.cone(0.92, 0.64, { color: '#e63946', pos: [0, 1.05, 0], parent: cottage });\nkit.cylinder(0.1, 0.11, 0.22, { color: '#d4a373', pos: [0.36, 1.12, -0.15], parent: cottage });\n[[-0.38, 0.96, 0.45], [0.35, 0.94, 0.46], [0, 1.15, 0.42], [-0.42, 0.98, -0.35], [0.38, 0.98, -0.35]].forEach((dot) => {\n  kit.sphere(0.095, { color: '#ffffff', pos: dot, parent: cottage });\n});\n\nfunction spawnKids(pairs) {\n  return pairs.map(([shirt, hat]) => {\n    const actor = new THREE.Group();\n    const legA = new THREE.Group();\n    legA.position.set(-0.05, 0.18, 0);\n    kit.rod(0.18, { radius: 0.034, color: '#4a4e69', anchor: 'start', pos: [0, 0, 0], rotation: [Math.PI, 0, 0], parent: legA });\n    actor.add(legA);\n    const legB = new THREE.Group();\n    legB.position.set(0.05, 0.18, 0);\n    kit.rod(0.18, { radius: 0.034, color: '#4a4e69', anchor: 'start', pos: [0, 0, 0], rotation: [Math.PI, 0, 0], parent: legB });\n    actor.add(legB);\n    kit.cylinder(0.09, 0.11, 0.24, { color: shirt, pos: [0, 0.3, 0], parent: actor });\n    kit.sphere(0.11, { color: '#ffcdb2', pos: [0, 0.51, 0], parent: actor });\n    kit.cone(0.12, 0.11, { color: hat, pos: [0, 0.63, 0], parent: actor });\n    root.add(actor);\n    return { actor, legA, legB };\n  });\n}\n\nconst westTeam = spawnKids([['#ff758f', '#ffbe0b'], ['#fb5607', '#8338ec'], ['#ffbe0b', '#ff006e']]);\nconst doorTeam = spawnKids([['#4cc9f0', '#3a86ff'], ['#4361ee', '#f72585'], ['#3a86ff', '#4cc9f0']]);\nconst eastTeam = spawnKids([['#80ed99', '#22577a'], ['#57cc99', '#ff9f1c'], ['#38b000', '#e71d36']]);\n\nconst westA = [[-2.05, 0.28], [-1.72, 0.14], [-1.42, 0.32]];\nconst westB = [[-1.08, 0.22], [-0.82, 0.08], [-0.56, 0.24]];\nconst doorXY = [[-0.26, -0.06], [0, -0.14], [0.26, -0.06]];\nconst eastA = [[1.42, 0.32], [1.72, 0.14], [2.05, 0.28]];\nconst eastB = [[0.56, 0.24], [0.82, 0.08], [1.08, 0.22]];\n\nkit.label('左边走来 3 人', [-1.72, 0.98, 0.24], { bg: '#ffe5ec', color: '#9e2a2b' });\nkit.label('屋旁站着 3 人', [0, 1.72, -0.75], { bg: '#caf0f8', color: '#03045e' });\nkit.label('右边走来 3 人', [1.72, 0.98, 0.24], { bg: '#d8f3dc', color: '#1b4332' });\n\nconst cardSpecs = [\n  ['3', 0.44, 0.44, '#ffe5ec', '#9e2a2b', -1.5, 1.08],\n  ['3', 0.44, 0.44, '#caf0f8', '#03045e', -0.6, 1.08],\n  ['3', 0.44, 0.44, '#d8f3dc', '#1b4332', 0.3, 1.08],\n  ['中间得数：?', 0.96, 0.36, '#f1faee', '#1d3557', -1.05, 1.56],\n  ['?', 0.72, 0.46, '#fff3b0', '#9b2226', 1.32, 1.08]\n];\nconst plaques = cardSpecs.map((s) => kit.card(s[0], { width: s[1], depth: s[2], height: 0.06, bg: s[3], color: s[4], pos: [s[5], 0.05, s[6]] }));\n[[-1.05, '+'], [-0.15, '+'], [0.75, '=']].forEach((op) => kit.card(op[1], { width: 0.28, depth: 0.28, height: 0.05, bg: '#ffffff', color: '#333333', pos: [op[0], 0.05, 1.08] }));\n\nfunction march(w, x, z, swing, phase, yaw) {\n  w.actor.position.set(x, 0.04, z);\n  w.actor.rotation.y = yaw;\n  w.legA.rotation.x = Math.sin(phase) * swing;\n  w.legB.rotation.x = -Math.sin(phase) * swing;\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const t = kit.ease(stepProgress);\n    for (const p of plaques) p.setHighlight(false);\n    switch (stepIndex) {\n      case 0:\n        plaques[3].setText('中间得数：?');\n        plaques[4].setText('?');\n        westTeam.forEach((w, i) => march(w, westA[i][0], westA[i][1], 0.25, elapsedSec * 4 + i, 0.4));\n        doorTeam.forEach((w, i) => march(w, doorXY[i][0], doorXY[i][1], 0.1, elapsedSec * 3 + i, 0));\n        eastTeam.forEach((w, i) => march(w, eastA[i][0], eastA[i][1], 0.25, elapsedSec * 4 + i, -0.4));\n        plaques[stepProgress < 0.34 ? 0 : stepProgress < 0.67 ? 1 : 2].setHighlight(true);\n        break;\n      case 1:\n        [0, 1, 3].forEach((idx) => plaques[idx].setHighlight(true));\n        plaques[3].setText(stepProgress > 0.5 ? '3 + 3 = 6' : '3 + 3 = ?');\n        plaques[4].setText('?');\n        westTeam.forEach((w, i) => march(w, kit.lerp(westA[i][0], westB[i][0], t), kit.lerp(westA[i][1], westB[i][1], t), stepProgress < 0.9 ? 0.55 : 0.05, elapsedSec * 9 + i, 0.35 * (1 - t)));\n        doorTeam.forEach((w, i) => march(w, doorXY[i][0], doorXY[i][1], 0.15, elapsedSec * 5 + i, 0));\n        eastTeam.forEach((w, i) => march(w, eastA[i][0], eastA[i][1], 0.1, elapsedSec * 2 + i, -0.4));\n        break;\n      case 2:\n        plaques[3].setText('3 + 3 = 6');\n        [2, 3, 4].forEach((idx) => plaques[idx].setHighlight(true));\n        plaques[4].setText(stepProgress > 0.5 ? '9 人' : '6 + 3 = ?');\n        westTeam.forEach((w, i) => march(w, westB[i][0], westB[i][1], 0.08, elapsedSec * 3 + i, 0));\n        doorTeam.forEach((w, i) => march(w, doorXY[i][0], doorXY[i][1], 0.08, elapsedSec * 3 + i, 0));\n        eastTeam.forEach((w, i) => march(w, kit.lerp(eastA[i][0], eastB[i][0], t), kit.lerp(eastA[i][1], eastB[i][1], t), stepProgress < 0.9 ? 0.55 : 0.05, elapsedSec * 9 + i, -0.35 * (1 - t)));\n        break;\n      default: {\n        plaques[3].setText('3 + 3 = 6');\n        plaques[4].setText('9 人');\n        [0, 1, 2, 4].forEach((idx) => plaques[idx].setHighlight(true));\n        const allKids = westTeam.concat(doorTeam, eastTeam);\n        for (let idx = 0; idx < allKids.length; idx++) {\n          const ang = -1.25 + (idx / 8) * 2.5;\n          march(allKids[idx], Math.sin(ang) * 1.45, -0.15 + Math.cos(ang) * 0.55, 0.2, elapsedSec * 6 + idx, 0);\n          allKids[idx].actor.position.y = 0.04 + Math.abs(Math.sin(elapsedSec * 5 + idx * 0.6)) * 0.12;\n        }\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "建造童话蘑菇屋草坪舞台：红白斑点蘑菇屋居中，9个带双腿摆动动画的立体小朋友分三队（左侧走来3人、屋旁站着3人、右边走来3人），随分步讲解一步步走向蘑菇屋汇合。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3，3，3",
+          "narration": "看蘑菇屋周围：左边小路走来 3 个小朋友，蘑菇屋旁边站着 3 个小朋友，右边小路也走来 3 个小朋友。",
+          "title": "观察三组小朋友人数"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "3 + 3 = 6",
+          "narration": "求一共有多少人，列式 3 + 3 + 3。先将前两个数相加：左边 3 人加上屋旁 3 人，3 + 3 = 6，把 6 填入下方中间方框。",
+          "title": "先算左边和屋旁人数"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 + 3 = 9（人）",
+          "narration": "再把中间结果 6 和右边走来的 3 人合起来：6 + 3 = 9（人），右边 3 位小伙伴也赶到蘑菇屋啦！",
+          "title": "再合上右边来的3人"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "3 + 3 + 3 = 9 人",
+          "narration": "大家手拉手围在蘑菇屋前，3 + 3 + 3 = 9 人，一共有 9 个小朋友！",
+          "title": "全部一共9个小朋友"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1a_p059_03",
+      "sceneCode": "const tankLayers = [\n  [3.32, 0.1, 1.56, '#7f4f24', 0, {}],\n  [3.12, 0.09, 1.38, '#f3d58d', 0.1, {}],\n  [3.08, 1.18, 1.34, '#90e0ef', 0.19, { water: true, opacity: 0.34 }],\n  [3.16, 1.3, 1.42, '#caf0f8', 0.1, { glass: true, opacity: 0.16, edgeColor: '#48cae4' }]\n];\ntankLayers.forEach((ly) => kit.box(ly[0], ly[1], ly[2], Object.assign({ color: ly[3], bottomAtZero: true, pos: [0, ly[4], -0.2] }, ly[5])));\n\n[[-1.2, -0.5, '#b5838d', 0.065], [-0.4, 0.15, '#6d6875', 0.085], [0.55, -0.6, '#b5838d', 0.065], [1.15, 0.1, '#6d6875', 0.085], [-0.85, 0.25, '#b5838d', 0.065]].forEach((pb) => {\n  kit.sphere(pb[3], { color: pb[2], pos: [pb[0], 0.21, pb[1]] });\n});\n\nconst kelpStalks = [[-1.25, -0.65], [-1.1, -0.58], [1.15, -0.62], [1.28, -0.45]].map((loc, n) => {\n  const g = new THREE.Group();\n  g.position.set(loc[0], 0.19, loc[1]);\n  const h = 0.56 + (n % 2) * 0.16;\n  kit.polygon3D([[-0.03, 0], [0.03, 0], [0.02, h], [-0.02, h]], { depth: 0.02, plane: 'xy', color: n % 2 ? '#52b788' : '#2d6a4f', pos: [0, 0, 0], parent: g });\n  root.add(g);\n  return g;\n});\n\nfunction buildFishList(specArr) {\n  return specArr.map(([bodyHex, finHex]) => {\n    const hull = new THREE.Group();\n    kit.sphere(0.11, { color: bodyHex, pos: [0, 0, 0], parent: hull });\n    kit.cone(0.085, 0.16, { color: bodyHex, pos: [-0.1, 0, 0], rotation: [0, 0, Math.PI * 0.5], parent: hull });\n    const tail = new THREE.Group();\n    tail.position.set(-0.17, 0, 0);\n    kit.polygon3D([[0, 0], [-0.13, 0.09], [-0.1, 0], [-0.13, -0.09]], { depth: 0.02, plane: 'xy', color: finHex, pos: [0, 0, -0.01], parent: tail });\n    hull.add(tail);\n    kit.sphere(0.018, { color: '#ffffff', pos: [0.08, 0.035, 0.06], parent: hull });\n    kit.sphere(0.018, { color: '#ffffff', pos: [0.08, 0.035, -0.06], parent: hull });\n    root.add(hull);\n    return { hull, tail };\n  });\n}\n\nconst darkCarps = buildFishList([['#2b2d42', '#4a4e69'], ['#1d1e2c', '#3d405b']]);\nconst topCarps = buildFishList([['#e63946', '#ff758f'], ['#ef233c', '#ff4d6d'], ['#d90429', '#ff758f']]);\nconst lowCarps = buildFishList([['#f95738', '#ff9f1c'], ['#f25c54', '#f79d65'], ['#ee6c4d', '#ff9f1c'], ['#e63946', '#f4a261']]);\n\nconst airOrbs = Array.from({ length: 7 }, (_, idx) => {\n  const orb = new THREE.Group();\n  kit.sphere(0.03 + (idx % 3) * 0.01, { color: '#e0fbfc', opacity: 0.65, pos: [0, 0, 0], parent: orb });\n  root.add(orb);\n  return { orb, bx: -1.1 + idx * 0.36, bz: -0.35 + (idx % 2) * 0.25, shift: idx * 0.35 };\n});\n\nkit.label('黑金鱼：2条', [-0.95, 1.56, -0.2], { bg: '#edf2f4', color: '#2b2d42' });\nkit.label('水面红金鱼：3条', [0.55, 1.66, -0.15], { bg: '#ffe5ec', color: '#a4133c' });\nkit.label('水底红金鱼：4条', [0.15, 0.56, 0.38], { bg: '#ffedd8', color: '#9c3615' });\n\nconst redCard = kit.card('红金鱼：3 + 4 = 7（条）', { width: 1.55, depth: 0.44, height: 0.06, bg: '#ffe5ec', color: '#a4133c', pos: [-0.92, 0.04, 1.15] });\nconst allCard = kit.card('一共有：2 + 3 + 4 = 9（条）', { width: 1.75, depth: 0.44, height: 0.06, bg: '#fff3b0', color: '#9e2a2b', pos: [0.92, 0.04, 1.15] });\n\nconst darkXYZ = [[-1.08, 0.78, -0.15], [-0.58, 0.72, -0.35]];\nconst topXYZ = [[-0.08, 1.18, -0.12], [0.46, 1.22, -0.32], [0.98, 1.16, -0.14]];\nconst lowXYZ = [[-0.95, 0.38, -0.08], [-0.32, 0.35, -0.32], [0.32, 0.38, -0.08], [0.92, 0.36, -0.3]];\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    kelpStalks.forEach((s, idx) => { s.rotation.z = Math.sin(elapsedSec * 1.6 + idx) * 0.08; });\n    airOrbs.forEach((b) => {\n      const cyc = (elapsedSec * 0.45 + b.shift) % 1;\n      b.orb.position.set(b.bx + Math.sin(elapsedSec * 2 + b.shift) * 0.04, 0.25 + cyc * 1.05, b.bz);\n    });\n    const glide = (grp, pts, vy, vx, face) => {\n      grp.forEach((f, idx) => {\n        f.hull.position.set(pts[idx][0] + Math.sin(elapsedSec * 1.4 + idx * 1.7) * vx, pts[idx][1] + Math.cos(elapsedSec * 2 + idx * 1.3) * vy, pts[idx][2]);\n        f.hull.rotation.y = face > 0 ? 0 : Math.PI;\n        f.tail.rotation.y = Math.sin(elapsedSec * 9 + idx * 1.5) * 0.32;\n      });\n    };\n    redCard.setHighlight(stepIndex === 1 || stepIndex === 3);\n    allCard.setHighlight(stepIndex === 2 || stepIndex === 3);\n    const calm = stepIndex === 2 ? 1 - kit.ease(stepProgress) : 1;\n    const vxScale = stepIndex === 1 ? 1.5 : stepIndex === 3 ? 1.6 : calm;\n    glide(darkCarps, darkXYZ, 0.03, 0.06 * calm, 1);\n    glide(topCarps, topXYZ, 0.03 * vxScale, 0.06 * vxScale, -1);\n    glide(lowCarps, lowXYZ, 0.03 * vxScale, 0.06 * vxScale, 1);\n    redCard.setText(stepIndex === 0 ? '红金鱼：3 + 4 = ?' : '红金鱼：3 + 4 = 7（条）');\n    allCard.setText(stepIndex < 2 ? '一共有：?' : stepIndex === 2 && stepProgress <= 0.35 ? '2 + 3 + 4 = ?' : '一共有：2 + 3 + 4 = 9（条）');\n  }\n};",
+      "sceneDesignNote": "打造半透明玻璃水族鱼缸：沙底彩石、摇曳水草与上升气泡，缸内2条黑金鱼、水面3条红金鱼、水底4条红金鱼灵动摆尾游动，直观呈现信息提取、红金鱼总数及全部金鱼总数连加。",
+      "steps": [
+        {
+          "cameraPreset": "side_low",
+          "formula": "黑鱼2条、水面红鱼3条、水底红鱼4条",
+          "narration": "仔细观察鱼缸里的数学信息：有 2 条黑色金鱼，3 条游在水面的红色金鱼，还有 4 条游在水底的红色金鱼。",
+          "title": "观察鱼缸里的数学信息"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "红金鱼总数：3 + 4 = 7（条）",
+          "narration": "我们可以提出问题：一共有几条红金鱼？把水面 3 条红金鱼和水底 4 条红金鱼合起来，3 + 4 = 7（条）。",
+          "title": "算一算红金鱼总数"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 + 3 + 4 = 9（条）",
+          "narration": "再提出问题：鱼缸里一共有几条金鱼？把 2 条黑鱼、3 条水面红鱼和 4 条水底红鱼连加，2 + 3 + 4 = 9（条）。",
+          "title": "提问并算出金鱼总条数"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 + 3 + 4 = 9（条）",
+          "narration": "鱼缸里泡泡咕噜咕噜冒出来啦！我们用连加算式 2 + 3 + 4 = 9（条）准确解决了问题。",
+          "title": "气泡欢呼回顾全题答案"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1a_p059_04",
+      "sceneCode": "kit.box(4.8, 0.05, 3.3, { color: '#edf6f9', bottomAtZero: true, pos: [0, 0, -0.05] });\nconst padHue = ['#ffcad4', '#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#a0c4ff', '#bdb2ff', '#ffc6ff', '#ffadad', '#ffd6a5', '#caffbf'];\nconst trackPts = [];\nlet num = 0;\nwhile (num <= 10) {\n  const tx = -2.0 + num * 0.4;\n  const tz = -0.75 + Math.cos((num - 5) * 0.25) * -0.18;\n  trackPts.push([tx, 0.14, tz]);\n  kit.cylinder(0.16, 0.18, 0.12, { color: padHue[num], bottomAtZero: true, pos: [tx, 0.05, tz] });\n  kit.card(String(num), { width: 0.24, depth: 0.24, height: 0.03, bg: '#ffffff', color: '#1d3557', pos: [tx, 0.17, tz] });\n  num++;\n}\nkit.line(trackPts.map((p) => [p[0], p[1] + 0.03, p[2]]), { color: '#457b9d', opacity: 0.65 });\n\nconst frogActor = new THREE.Group();\nfrogActor.position.set(trackPts[0][0], 0.2, trackPts[0][2]);\nroot.add(frogActor);\nkit.prop('frog', { scale: 1.05, color: '#52b788', pos: [0, 0, 0], parent: frogActor });\n\nconst banner = kit.label('按从左到右顺序计算', [0, 1.38, -0.78], { bg: '#fff3b0', color: '#3d405b', scale: 1.05 });\nconst jumpArc = kit.line([[0, 0.3, -0.75], [0, 0.3, -0.75]], { color: '#e63946', opacity: 0.9 });\n\nconst tasks = [\n  ['10 - 8 + 5', '10 - 8 + 5 = 7', 10, 2, 7, '10 - 8 = 2，2 + 5 = 7', [-1.45, 0.05, 0.45]],\n  ['10 - 7 - 3', '10 - 7 - 3 = 0', 10, 3, 0, '10 - 7 = 3，3 - 3 = 0', [0, 0.05, 0.45]],\n  ['4 + 2 + 1', '4 + 2 + 1 = 7', 4, 6, 7, '4 + 2 = 6，6 + 1 = 7', [1.45, 0.05, 0.45]],\n  ['2 + 7 + 1', '2 + 7 + 1 = 10', 2, 9, 10, '2 + 7 = 9，9 + 1 = 10', [-1.45, 0.05, 1.22]],\n  ['6 - 3 + 7', '6 - 3 + 7 = 10', 6, 3, 10, '6 - 3 = 3，3 + 7 = 10', [0, 0.05, 1.22]],\n  ['3 + 5 - 6', '3 + 5 - 6 = 2', 3, 8, 2, '3 + 5 = 8，8 - 6 = 2', [1.45, 0.05, 1.22]]\n];\n\nconst boards = tasks.map((row) => kit.card(row[0] + ' = ?', { width: 1.28, depth: 0.5, height: 0.07, bg: '#ffffff', color: '#1d3557', pos: row[6] }));\n\nfunction leap(row, u) {\n  const s = trackPts[row[2]];\n  const m = trackPts[row[3]];\n  const e = trackPts[row[4]];\n  const firstLeg = u < 0.48;\n  const from = firstLeg ? s : m;\n  const to = firstLeg ? m : e;\n  const k = kit.ease(kit.clamp(firstLeg ? u / 0.48 : (u - 0.52) / 0.48, 0, 1));\n  const hx = kit.lerp(from[0], to[0], k);\n  const hz = kit.lerp(from[2], to[2], k);\n  const hy = 0.2 + Math.sin(k * Math.PI) * 0.58;\n  frogActor.position.set(hx, hy, hz);\n  jumpArc.setPoints([[from[0], 0.25, from[2]], [(from[0] + to[0]) * 0.5, 0.78, (from[2] + to[2]) * 0.5], [hx, hy, hz]]);\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    boards.forEach((b) => b.setHighlight(false));\n    if (stepIndex === 0) {\n      banner.setText('按从左到右顺序计算');\n      frogActor.position.set(trackPts[0][0], 0.2 + Math.abs(Math.sin(elapsedSec * 4)) * 0.14, trackPts[0][2]);\n      boards.forEach((b, i) => b.setText(tasks[i][0] + ' = ?'));\n      return;\n    }\n    if (stepIndex === 1 || stepIndex === 2) {\n      const base = stepIndex === 1 ? 0 : 2;\n      const idx = stepProgress < 0.5 ? base : base + 1;\n      const u = stepProgress < 0.5 ? stepProgress * 2 : (stepProgress - 0.5) * 2;\n      leap(tasks[idx], u);\n      banner.setText(tasks[idx][5]);\n      boards[idx].setHighlight(true);\n      boards.forEach((b, i) => {\n        const solved = i < base || (i === base && (stepProgress >= 0.5 || u > 0.75)) || (i === base + 1 && stepProgress >= 0.5 && u > 0.75);\n        b.setText(solved ? tasks[i][1] : tasks[i][0] + ' = ?');\n      });\n      return;\n    }\n    if (stepProgress < 0.84) {\n      const idx = stepProgress < 0.42 ? 4 : 5;\n      const u = (stepProgress < 0.42 ? stepProgress : stepProgress - 0.42) / 0.42;\n      leap(tasks[idx], u);\n      banner.setText(tasks[idx][5]);\n      boards[idx].setHighlight(true);\n      boards.forEach((b, i) => {\n        const solved = i < 4 || (i === 4 && (stepProgress >= 0.42 || u > 0.75)) || (i === 5 && stepProgress >= 0.42 && u > 0.75);\n        b.setText(solved ? tasks[i][1] : tasks[i][0] + ' = ?');\n      });\n    } else {\n      banner.setText('6道算式全部算对啦！');\n      boards.forEach((b, i) => { b.setText(tasks[i][1]); b.setHighlight(true); });\n      frogActor.position.set(trackPts[2][0], 0.2 + Math.abs(Math.sin(elapsedSec * 5)) * 0.18, trackPts[2][2]);\n    }\n  }\n};",
+      "sceneDesignNote": "搭建 0~10 彩虹跳跳数轴游乐台与 6 块口算题板：小青蛙按“从左到右”两步计算规律，逐题在数轴圆台上划出红色跳跃抛物线，逐一亮出 6 道加减混合题的准确结果。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "10-8+5，10-7-3，4+2+1，2+7+1，6-3+7，3+5-6",
+          "narration": "欢迎来到 0~10 跳跳数轴游乐台！今天要按从左到右的顺序，连续完成这 6 道 10 以内加减混合口算题。",
+          "title": "认识六道口算题与数轴"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "10 - 8 + 5 = 7；10 - 7 - 3 = 0",
+          "narration": "先看前两题：10 - 8 = 2，再加 5 等于 7；第二题 10 - 7 = 3，再减 3 正好跳回 0！",
+          "title": "小青蛙先算前两道减法混合题"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4 + 2 + 1 = 7；2 + 7 + 1 = 10",
+          "narration": "接着算中间两道连加法：4 + 2 = 6，6 + 1 = 7；2 + 7 = 9，9 + 1 = 10！",
+          "title": "接着计算两道连加法"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 - 3 + 7 = 10；3 + 5 - 6 = 2",
+          "narration": "最后两道：6 - 3 = 3，3 + 7 = 10；3 + 5 = 8，8 - 6 = 2。六道题全部点亮通关啦！",
+          "title": "完成最后两道核对全部答案"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1a_p059_05",
+      "sceneCode": "kit.box(4.85, 0.04, 3.25, { color: '#b5e48c', bottomAtZero: true, pos: [0, 0, -0.1] });\n\nconst oak = new THREE.Group();\noak.position.set(-1.45, 0, -0.58);\nroot.add(oak);\nkit.cylinder(0.18, 0.24, 0.92, { color: '#7f4f24', bottomAtZero: true, pos: [0, 0, 0], parent: oak });\n[[0, 1.18, 0, 0.54, '#40916c'], [-0.32, 0.98, 0.1, 0.42, '#52b788'], [0.3, 1.02, -0.06, 0.42, '#2d6a4f']].forEach((lf) => {\n  kit.sphere(lf[3], { color: lf[4], pos: [lf[0], lf[1], lf[2]], parent: oak });\n});\n\nconst shelter = new THREE.Group();\nshelter.position.set(1.22, 0, -0.68);\nroot.add(shelter);\nkit.box(1.18, 0.76, 0.84, { color: '#ffd166', bottomAtZero: true, pos: [0, 0, 0], parent: shelter });\nkit.cone(0.92, 0.56, { color: '#ef476f', pos: [0, 1.04, 0], rotation: [0, Math.PI * 0.25, 0], parent: shelter });\nkit.box(0.26, 0.42, 0.05, { color: '#118ab2', bottomAtZero: true, pos: [0, 0, 0.43], parent: shelter });\n\n[[0.44, 0.22, -0.45], [0.85, 0.2, -0.15], [1.75, 0.22, -0.25], [1.96, 0.25, -0.65]].forEach((sh, j) => {\n  kit.sphere(sh[1], { color: j % 2 === 0 ? '#52b788' : '#40916c', pos: [sh[0], sh[1] * 0.75, sh[2]] });\n});\n\nconst tints = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff924c', '#00bbf9', '#f15bb5', '#00f5d4', '#fee440'];\nconst players = tints.map((tint, idx) => {\n  const wrap = new THREE.Group();\n  kit.pawn(String(idx + 1), { color: tint, kind: 'person', scale: 0.88, pos: [0, 0, 0], parent: wrap });\n  root.add(wrap);\n  return wrap;\n});\n\nconst circlePts = players.map((_, i) => {\n  const a = -1.15 + (i / 9) * 2.3;\n  return [Math.sin(a) * 1.75, 0.42 - Math.cos(a) * 0.25];\n});\nconst treeZone = [[-1.72, -0.82], [-1.45, -0.95], [-1.18, -0.8]];\nconst cabinZone = [[0.58, -0.78], [0.88, -1.05], [1.2, -1.15], [1.54, -1.05], [1.82, -0.82], [0.35, -0.62], [1.95, -0.48]];\nconst foundZone = [[0.25, 0.24], [0.55, 0.24], [0.85, 0.24], [1.15, 0.24], [1.45, 0.24], [1.75, 0.24], [2.05, 0.24]];\n\nkit.label('树后：3个', [-1.45, 1.88, -0.58], { bg: '#d8f3dc', color: '#1b4332' });\nconst houseTag = kit.label('房子和灌木后：?', [1.22, 1.56, -0.68], { bg: '#ffe5ec', color: '#9e2a2b' });\n\nconst cardAll = kit.card('一共：10 个', { width: 1.05, depth: 0.44, height: 0.06, bg: '#fff3b0', color: '#6c584c', pos: [-1.45, 0.05, 1.15] });\nconst cardThree = kit.card('树后：3 个', { width: 1.05, depth: 0.44, height: 0.06, bg: '#d8f3dc', color: '#1b4332', pos: [-0.2, 0.05, 1.15] });\nconst cardAns = kit.card('10 - 3 = ?', { width: 1.38, depth: 0.44, height: 0.06, bg: '#e0fbfc', color: '#03045e', pos: [1.2, 0.05, 1.15] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const k = kit.ease(stepProgress);\n    cardAll.setHighlight(stepIndex === 0 || stepIndex === 3);\n    cardThree.setHighlight(stepIndex === 1 || stepIndex === 3);\n    cardAns.setHighlight(stepIndex >= 2);\n    houseTag.setText(stepIndex === 0 ? '准备躲起来啦！' : stepIndex < 3 ? '房子和灌木后：?' : '找到啦：7个！');\n    cardAns.setText(stepIndex === 3 ? '10 - 3 = 7（个）' : '10 - 3 = ?');\n\n    for (let i = 0; i < 10; i++) {\n      let x = circlePts[i][0];\n      let z = circlePts[i][1];\n      let y = Math.abs(Math.sin(elapsedSec * 4.5 + i * 0.5)) * 0.08;\n      if (stepIndex === 1) {\n        if (i < 3) {\n          x = kit.lerp(circlePts[i][0], treeZone[i][0], k);\n          z = kit.lerp(circlePts[i][1], treeZone[i][1], k);\n          y = Math.sin(k * Math.PI) * 0.25;\n        } else {\n          y *= 0.5;\n        }\n      } else if (stepIndex === 2) {\n        if (i < 3) {\n          x = treeZone[i][0] + Math.sin(elapsedSec * 3 + i) * 0.06;\n          z = treeZone[i][1];\n          y = 0;\n        } else {\n          x = kit.lerp(circlePts[i][0], cabinZone[i - 3][0], k);\n          z = kit.lerp(circlePts[i][1], cabinZone[i - 3][1], k);\n          y = Math.sin(k * Math.PI) * 0.25;\n        }\n      } else if (stepIndex === 3) {\n        if (i < 3) {\n          x = treeZone[i][0];\n          z = treeZone[i][1] + 0.06;\n          y = 0;\n        } else {\n          x = kit.lerp(cabinZone[i - 3][0], foundZone[i - 3][0], k);\n          z = kit.lerp(cabinZone[i - 3][1], foundZone[i - 3][1], k);\n          y = Math.abs(Math.sin(elapsedSec * 5 + i)) * 0.08;\n        }\n      }\n      players[i].position.set(x, y, z);\n    }\n  }\n};",
+      "sceneDesignNote": "搭建捉迷藏公园草坪舞台：左侧大橡树后躲着3个小朋友并露出小脑袋，右侧彩色小屋与圆滚滚灌木丛后躲着其余小朋友，随后全部跳出来排成一排，直观印证 10 - 3 = 7（个）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "已知：10 个",
+          "narration": "草地上有 10 个带编号的小朋友排成半圆，准备一起玩捉迷藏游戏！",
+          "title": "点清一共10个小朋友"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "已知：10 个，3 个",
+          "narration": "数一数：其中 1、2、3 号一共 3 个小朋友跑去藏在了左边的大树后面！",
+          "title": "3个小朋友藏到大树后面"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "10 - 3 = ?",
+          "narration": "剩下的小朋友跑去藏在右侧的小房子和灌木丛后面。提出问题：房子和灌木丛后面藏了几个小朋友？列式 10 - 3 = ？",
+          "title": "提出问题并列减法算式"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "10 - 3 = 7（个）",
+          "narration": "找到啦！房子和灌木丛后面的 7 个小朋友齐刷刷跳出来啦，10 - 3 = 7（个）！",
+          "title": "找出剩下的7个小朋友"
+        }
+      ]
+    }
+  ]
+}

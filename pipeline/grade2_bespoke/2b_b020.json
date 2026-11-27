@@ -1,0 +1,192 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "45 + 40 = 85（元）",
+        "85 + 15 = 100（元）"
+      ],
+      "fullAnswerText": "答：买机器人（45元）、布娃娃（40元）和魔方（15元）这三种玩具，一共 45 + 40 + 15 = 100（元），正好花100元。（注：也可以买轮船85元和魔方15元，85 + 15 = 100元；或买机器人45元、直升机32元和小汽车23元，45 + 32 + 23 = 100元。）",
+      "id": "bsdb_2b_p008_01",
+      "sceneCode": "\nconst shelfLower = kit.box(4.4, 0.16, 0.72, { color: '#deb887', edgeColor: '#9c6644', bottomAtZero: true, pos: [0, 0, -0.75] });\nconst shelfUpper = kit.box(4.4, 0.36, 0.62, { color: '#cfa06b', edgeColor: '#8d5524', bottomAtZero: true, pos: [0, 0, -1.35] });\nconst shopBanner = kit.card('玩具屋 · 凑100元', { width: 2.2, depth: 0.42, bg: '#fff8e7', color: '#7c2d12', border: '#d97706', pos: [0, 0.85, -1.55], rotation: [kit.deg(70), 0, 0] });\n\nconst trayBase = kit.box(2.25, 0.08, 0.96, { color: '#fef3c7', edgeColor: '#d97706', bottomAtZero: true, pos: [-0.55, 0, 0.82] });\nkit.box(2.25, 0.14, 0.06, { color: '#f59e0b', edgeColor: '#b45309', bottomAtZero: true, pos: [-0.55, 0.04, 1.28] });\nkit.box(2.25, 0.14, 0.06, { color: '#f59e0b', edgeColor: '#b45309', bottomAtZero: true, pos: [-0.55, 0.04, 0.36] });\nkit.label('购物托盘', [-0.55, 0.25, 1.38], { bg: '#fffbeb', color: '#92400e', border: '#f59e0b', scale: 0.85 });\n\nconst robotGrp = new THREE.Group();\nrobotGrp.position.set(-1.35, 0.36, -1.32);\nroot.add(robotGrp);\nkit.box(0.32, 0.34, 0.24, { color: '#3b82f6', edgeColor: '#1d4ed8', pos: [0, 0.24, 0], parent: robotGrp });\nkit.box(0.24, 0.20, 0.20, { color: '#93c5fd', edgeColor: '#1d4ed8', pos: [0, 0.52, 0], parent: robotGrp });\nkit.cylinder(0.02, 0.02, 0.12, { color: '#f59e0b', pos: [0, 0.68, 0], parent: robotGrp });\nkit.label('机器人 45元', [-1.35, 1.15, -1.32], { bg: '#eff6ff', color: '#1e40af', border: '#3b82f6', scale: 0.78 });\n\nconst heliGrp = new THREE.Group();\nheliGrp.position.set(0, 0.36, -1.32);\nroot.add(heliGrp);\nkit.sphere(0.18, { color: '#10b981', edgeColor: '#047857', pos: [0, 0.20, 0], parent: heliGrp });\nkit.box(0.36, 0.05, 0.06, { color: '#34d399', pos: [0.22, 0.20, 0], parent: heliGrp });\nconst rotorBlade = kit.box(0.56, 0.02, 0.06, { color: '#fbbf24', edgeColor: '#b45309', pos: [0, 0.42, 0], parent: heliGrp });\nkit.label('直升机 32元', [0, 1.15, -1.32], { bg: '#ecfdf5', color: '#065f46', border: '#10b981', scale: 0.78 });\n\nconst carGrp = new THREE.Group();\ncarGrp.position.set(1.35, 0.36, -1.32);\nroot.add(carGrp);\nkit.pawn('小汽车', { kind: 'car', color: '#ef4444', scale: 0.85, pos: [0, 0.02, 0], parent: carGrp });\nkit.label('小汽车 23元', [1.35, 1.15, -1.32], { bg: '#fef2f2', color: '#991b1b', border: '#ef4444', scale: 0.78 });\n\nconst shipGrp = new THREE.Group();\nshipGrp.position.set(-1.35, 0.16, -0.75);\nroot.add(shipGrp);\nkit.pawn('轮船', { kind: 'boat', color: '#1e3a8a', scale: 0.85, pos: [0, 0.02, 0], parent: shipGrp });\nkit.label('轮船 85元', [-1.35, 0.78, -0.75], { bg: '#eef2ff', color: '#1e3a8a', border: '#4f46e5', scale: 0.78 });\n\nconst dollGrp = new THREE.Group();\ndollGrp.position.set(0, 0.16, -0.75);\nroot.add(dollGrp);\nkit.prop('bunny', { color: '#f472b6', scale: 0.95, pos: [0, 0.02, 0], parent: dollGrp });\nkit.label('布娃娃 40元', [0, 0.78, -0.75], { bg: '#fdf2f8', color: '#9d174d', border: '#ec4899', scale: 0.78 });\n\nconst cubeGrp = new THREE.Group();\ncubeGrp.position.set(1.35, 0.16, -0.75);\nroot.add(cubeGrp);\nconst cCols = ['#ef4444', '#f59e0b', '#3b82f6', '#22c55e'];\nfor (let i = 0; i < 4; i++) {\n  kit.box(0.14, 0.14, 0.14, { color: cCols[i], edgeColor: '#1f2937', pos: [(i % 2 - 0.5) * 0.16, 0.10 + Math.floor(i / 2) * 0.16, 0], parent: cubeGrp });\n}\nkit.label('魔方 15元', [1.35, 0.78, -0.75], { bg: '#fffbeb', color: '#92400e', border: '#f59e0b', scale: 0.78 });\n\nkit.box(0.85, 0.08, 0.85, { color: '#334155', edgeColor: '#0f172a', bottomAtZero: true, pos: [1.45, 0, 0.72] });\nkit.cylinder(0.24, 0.24, 1.15, { color: '#e2e8f0', opacity: 0.28, glass: true, bottomAtZero: true, pos: [1.45, 0.08, 0.72] });\nconst meterPivot = new THREE.Group();\nmeterPivot.position.set(1.45, 0.08, 0.72);\nroot.add(meterPivot);\nconst meterCore = kit.cylinder(0.18, 0.18, 1.12, { color: '#fbbf24', edgeColor: '#d97706', pos: [0, 0.56, 0], parent: meterPivot });\nmeterPivot.scale.y = 0.02;\n\nconst totalCard = kit.card('合计: 0元', { width: 1.25, depth: 0.52, bg: '#ffffff', color: '#0f172a', border: '#64748b', pos: [1.45, 0.04, 1.38] });\nconst crownRing = kit.ring(0.22, 0.30, 0.05, { color: '#f59e0b', edgeColor: '#b45309', plane: 'xz', pos: [1.45, 1.32, 0.72] });\ncrownRing.scale.setScalar(0.1);\n\nconst pRobotStart = [-1.35, 0.36, -1.32];\nconst pRobotEnd = [-1.20, 0.08, 0.82];\nconst pDollStart = [0, 0.16, -0.75];\nconst pDollEnd = [-0.52, 0.08, 0.82];\nconst pCubeStart = [1.35, 0.16, -0.75];\nconst pCubeEnd = [0.16, 0.08, 0.82];\nlet lastSumTxt = '';\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    rotorBlade.rotation.y = elapsedSec * 1.4;\n    let rT = 0;\n    let dT = 0;\n    let cT = 0;\n    if (stepIndex === 0) {\n      rT = 0;\n      dT = 0;\n      cT = 0;\n    } else if (stepIndex === 1) {\n      rT = kit.ease(kit.window(stepProgress, 0.08, 0.92));\n    } else if (stepIndex === 2) {\n      rT = 1;\n      dT = kit.ease(kit.window(stepProgress, 0.08, 0.92));\n    } else {\n      rT = 1;\n      dT = 1;\n      cT = kit.ease(kit.window(stepProgress, 0.08, 0.90));\n    }\n\n    kit.lerpVec(robotGrp, pRobotStart, pRobotEnd, rT);\n    robotGrp.position.y += Math.sin(rT * Math.PI) * 0.42;\n\n    kit.lerpVec(dollGrp, pDollStart, pDollEnd, dT);\n    dollGrp.position.y += Math.sin(dT * Math.PI) * 0.38;\n\n    kit.lerpVec(cubeGrp, pCubeStart, pCubeEnd, cT);\n    cubeGrp.position.y += Math.sin(cT * Math.PI) * 0.40;\n    cubeGrp.rotation.y = cT * Math.PI * 2;\n\n    const currentYuan = 45 * rT + 40 * dT + 15 * cT;\n    meterPivot.scale.y = Math.max(0.02, currentYuan / 100);\n    const ringScale = 0.1 + 0.9 * cT;\n    crownRing.scale.setScalar(ringScale);\n    crownRing.rotation.y = elapsedSec * 0.9;\n\n    const rounded = Math.round(currentYuan);\n    let txt = '目标: 100元';\n    if (stepIndex === 1) txt = '45元';\n    else if (stepIndex === 2) txt = dT > 0.5 ? '45+40=85元' : '45元';\n    else if (stepIndex >= 3) txt = cT > 0.85 ? '85+15=100元!' : '合计: ' + rounded + '元';\n    if (txt !== lastSumTxt) {\n      totalCard.setText(txt, { bg: rounded >= 100 ? '#dcfce7' : '#ffffff', border: rounded >= 100 ? '#16a34a' : '#64748b' });\n      totalCard.setHighlight(rounded >= 100);\n      lastSumTxt = txt;\n    }\n  },\n};\n",
+      "sceneDesignNote": "搭建玩具商店双层木质阶梯货架与前方购物托盘收银台：货架依次摆放机器人(45元)、直升机(32元)、小汽车(23元)、轮船(85元)、布娃娃(40元)、魔方(15元)；选中玩具沿柔和弧线依次慢速飞入购物托盘，百元能量柱与合计标牌同步从0元升至45元、85元、100元。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "目标总额 = 100 元",
+          "narration": "货架上有6种玩具：机器人45元、直升机32元、小汽车23元、轮船85元、布娃娃40元、魔方15元，挑几种正好花100元。",
+          "title": "观察货架六种玩具标价"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "0 + 45 = 45（元）",
+          "narration": "先把45元的机器人缓缓放入购物托盘，当前合计45元，还差55元就能凑到100元。",
+          "title": "先挑选45元机器人入篮"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "45 + 40 = 85（元）",
+          "narration": "再把40元的布娃娃放进购物托盘，45加40等于85元，现在离100元正好只差15元。",
+          "title": "再选40元布娃娃凑85元"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "85 + 15 = 100（元）",
+          "narration": "把15元的魔方放进托盘，85加15正好等于100元！三件玩具恰好花光100元。",
+          "title": "添入15元魔方凑满100元"
+        }
+      ],
+      "summaryText": "买机器人（45元）、布娃娃（40元）和魔方（15元），正好需要花100元。"
+    },
+    {
+      "equationLines": [
+        "淘气：24 + 30 = 54（次），90 - 54 = 36（次）",
+        "笑笑：29 + 29 = 58（次），94 - 58 = 36（次）"
+      ],
+      "fullAnswerText": "答：淘气前两轮共跳 24 + 30 = 54（次），第三轮跳了 90 - 54 = 36（次）；笑笑前两轮共跳 29 + 29 = 58（次），第三轮跳了 94 - 58 = 36（次）。两人第三轮都跳了36次。",
+      "id": "bsdb_2b_p008_02",
+      "sceneCode": "\nconst turfMat = kit.box(4.85, 0.06, 3.35, { color: '#a3c962', edgeColor: '#5c8d3e', bottomAtZero: true, pos: [0, 0, 0] });\nconst UNIT = 0.036;\nconst originX = -1.62;\nconst laneAZ = -0.56;\nconst laneBZ = 0.68;\n\nkit.box(3.55, 0.02, 0.56, { color: '#dbeafe', edgeColor: '#60a5fa', pos: [0.04, 0.07, laneAZ] });\nkit.box(3.68, 0.02, 0.56, { color: '#fce7f3', edgeColor: '#f472b6', pos: [0.10, 0.07, laneBZ] });\n\nconst lenA = 90 * UNIT;\nconst lenB = 94 * UNIT;\nkit.box(lenA, 0.28, 0.44, { color: '#93c5fd', edgeColor: '#1d4ed8', opacity: 0.22, glass: true, pos: [originX + lenA / 2, 0.22, laneAZ] });\nkit.box(lenB, 0.28, 0.44, { color: '#f9a8d4', edgeColor: '#be185d', opacity: 0.22, glass: true, pos: [originX + lenB / 2, 0.22, laneBZ] });\n\nconst runnerA = kit.pawn('淘气', { kind: 'person', color: '#2563eb', scale: 0.86, pos: [-2.05, 0.06, laneAZ] });\nconst runnerB = kit.pawn('笑笑', { kind: 'person', color: '#db2777', scale: 0.86, pos: [-2.05, 0.06, laneBZ] });\n\nkit.dimension([originX, 0.42, laneAZ - 0.25], [originX + lenA, 0.42, laneAZ - 0.25], '淘气总90次', { color: '#1e40af', offset: 0.14 });\nkit.dimension([originX, 0.42, laneBZ + 0.25], [originX + lenB, 0.42, laneBZ + 0.25], '笑笑总94次', { color: '#9d174d', offset: -0.14 });\n\nfunction makeSeg(val, fill, stroke, startPos) {\n  const w = val * UNIT - 0.02;\n  const g = new THREE.Group();\n  g.position.set(startPos[0], startPos[1], startPos[2]);\n  root.add(g);\n  kit.box(w, 0.22, 0.36, { color: fill, edgeColor: stroke, pos: [0, 0.12, 0], parent: g });\n  return g;\n}\n\nconst xA1 = originX + (24 * UNIT) / 2;\nconst xA2 = originX + 24 * UNIT + (30 * UNIT) / 2;\nconst xA3 = originX + 54 * UNIT + (36 * UNIT) / 2;\nconst blkA1 = makeSeg(24, '#3b82f6', '#1e3a8a', [xA1, 0.08, -1.32]);\nconst blkA2 = makeSeg(30, '#60a5fa', '#1d4ed8', [xA2, 0.08, -1.32]);\nconst blkA3 = makeSeg(36, '#facc15', '#b45309', [xA3, 0.08, -1.32]);\n\nconst xB1 = originX + (29 * UNIT) / 2;\nconst xB2 = originX + 29 * UNIT + (29 * UNIT) / 2;\nconst xB3 = originX + 58 * UNIT + (36 * UNIT) / 2;\nconst blkB1 = makeSeg(29, '#ec4899', '#831843', [xB1, 0.08, 1.40]);\nconst blkB2 = makeSeg(29, '#f472b6', '#9d174d', [xB2, 0.08, 1.40]);\nconst blkB3 = makeSeg(36, '#fb923c', '#c2410c', [xB3, 0.08, 1.40]);\n\nkit.label('24', [xA1, 0.38, -1.32], { bg: '#eff6ff', color: '#1e40af', border: '#3b82f6', scale: 0.72 });\nkit.label('30', [xA2, 0.38, -1.32], { bg: '#eff6ff', color: '#1e40af', border: '#60a5fa', scale: 0.72 });\nkit.label('36?', [xA3, 0.38, -1.32], { bg: '#fefce8', color: '#854d0e', border: '#eab308', scale: 0.72 });\n\nconst boardA = kit.card('淘气: 目标90次', { width: 1.55, depth: 0.38, bg: '#eff6ff', color: '#1e3a8a', border: '#3b82f6', pos: [-1.1, 0.08, 0.06] });\nconst boardB = kit.card('笑笑: 目标94次', { width: 1.55, depth: 0.38, bg: '#fdf2f8', color: '#831843', border: '#ec4899', pos: [1.1, 0.08, 0.06] });\nlet prevA = '';\nlet prevB = '';\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    runnerA.position.y = 0.06 + Math.abs(Math.sin(elapsedSec * 3.1)) * 0.08;\n    runnerB.position.y = 0.06 + Math.abs(Math.sin(elapsedSec * 3.1 + 1.2)) * 0.08;\n\n    let tA1 = 0, tA2 = 0, tA3 = 0;\n    let tB1 = 0, tB2 = 0, tB3 = 0;\n    if (stepIndex === 1) {\n      tA1 = kit.ease(kit.window(stepProgress, 0.06, 0.50));\n      tA2 = kit.ease(kit.window(stepProgress, 0.44, 0.90));\n    } else if (stepIndex === 2) {\n      tA1 = 1; tA2 = 1;\n      tA3 = kit.ease(kit.window(stepProgress, 0.10, 0.90));\n    } else if (stepIndex >= 3) {\n      tA1 = 1; tA2 = 1; tA3 = 1;\n      tB1 = kit.ease(kit.window(stepProgress, 0.04, 0.36));\n      tB2 = kit.ease(kit.window(stepProgress, 0.30, 0.64));\n      tB3 = kit.ease(kit.window(stepProgress, 0.58, 0.94));\n    }\n\n    kit.lerpVec(blkA1, [xA1, 0.08, -1.32], [xA1, 0.08, laneAZ], tA1);\n    blkA1.position.y += Math.sin(tA1 * Math.PI) * 0.22;\n    kit.lerpVec(blkA2, [xA2, 0.08, -1.32], [xA2, 0.08, laneAZ], tA2);\n    blkA2.position.y += Math.sin(tA2 * Math.PI) * 0.22;\n    kit.lerpVec(blkA3, [xA3, 0.08, -1.32], [xA3, 0.08, laneAZ], tA3);\n    blkA3.position.y += Math.sin(tA3 * Math.PI) * 0.26;\n\n    kit.lerpVec(blkB1, [xB1, 0.08, 1.40], [xB1, 0.08, laneBZ], tB1);\n    blkB1.position.y += Math.sin(tB1 * Math.PI) * 0.22;\n    kit.lerpVec(blkB2, [xB2, 0.08, 1.40], [xB2, 0.08, laneBZ], tB2);\n    blkB2.position.y += Math.sin(tB2 * Math.PI) * 0.22;\n    kit.lerpVec(blkB3, [xB3, 0.08, 1.40], [xB3, 0.08, laneBZ], tB3);\n    blkB3.position.y += Math.sin(tB3 * Math.PI) * 0.26;\n\n    const txtA = stepIndex === 0 ? '淘气: 总90次' : (stepIndex === 1 ? '24+30=54次' : '90-54=36次');\n    const txtB = stepIndex < 3 ? '笑笑: 总94次' : (tB3 > 0.35 ? '94-58=36次' : '29+29=58次');\n    if (txtA !== prevA) {\n      boardA.setText(txtA);\n      boardA.setHighlight(stepIndex === 2);\n      prevA = txtA;\n    }\n    if (txtB !== prevB) {\n      boardB.setText(txtB);\n      boardB.setHighlight(stepIndex === 3 && tB3 > 0.35);\n      prevB = txtB;\n    }\n  },\n};\n",
+      "sceneDesignNote": "构建操场双赛道跳绳成绩刻度沙盘：上方蓝色赛道对应淘气总成绩90次，下方粉色赛道对应笑笑总成绩94次，各轮跳绳次数按比例化作彩色积木块，依次从备料区滑入透明总成绩刻度框，直观露出空缺部分并滑入36次积木严丝合缝填满全程。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总成绩 = 第一轮 + 第二轮 + 第三轮",
+          "narration": "绿色操场上有两条赛道：淘气总成绩90次，笑笑总成绩94次，透明边框标出了各自的总成绩长度。",
+          "title": "认识两位同学总成绩目标"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "24 + 30 = 54（次）",
+          "narration": "把淘气第一轮24次和第二轮30次的蓝色积木块依次滑进90次刻度框，合起来是54次，右端还留着一段空位。",
+          "title": "淘气前两轮合跳54次"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "90 - 54 = 36（次）",
+          "narration": "用总成绩90次减去54次得到36次！金黄色的36次积木平稳滑入空缺，正好把90次刻度框填满。",
+          "title": "算出淘气第三轮跳36次"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "29 + 29 = 58，94 - 58 = 36（次）",
+          "narration": "再把笑笑29次和29次合起来得58次，用94减58算出第三轮跳了36次，橙色36次积木滑入后恰好填满94次边框。",
+          "title": "同理求出笑笑第三轮36次"
+        }
+      ],
+      "summaryText": "淘气第三轮跳了36次，笑笑第三轮也跳了36次。"
+    },
+    {
+      "equationLines": [
+        "26 + 30 = 56（次）",
+        "90 < 奇思总成绩 < 94，可能是 91、92、93 次",
+        "91 - 56 = 35（次）；92 - 56 = 36（次）；93 - 56 = 37（次）"
+      ],
+      "fullAnswerText": "答：笑笑94次是第一名，淘气90次是第三名，奇思获得了第二名，所以他的总成绩在90次和94次之间，可能是91次、92次或93次。奇思前两轮共跳 26 + 30 = 56（次）：当总成绩是91次时，第三轮跳 91 - 56 = 35（次）；当总成绩是92次时，第三轮跳 92 - 56 = 36（次）；当总成绩是93次时，第三轮跳 93 - 56 = 37（次）。",
+      "id": "bsdb_2b_p008_03",
+      "sceneCode": "\nkit.box(0.62, 0.70, 0.56, { color: '#fbbf24', edgeColor: '#b45309', bottomAtZero: true, pos: [-1.35, 0, -0.88] });\nkit.box(0.58, 0.50, 0.56, { color: '#cbd5e1', edgeColor: '#475569', bottomAtZero: true, pos: [-1.95, 0, -0.72] });\nkit.box(0.58, 0.32, 0.56, { color: '#d97706', edgeColor: '#78350f', bottomAtZero: true, pos: [-0.75, 0, -0.72] });\n\nkit.pawn('笑笑', { kind: 'person', color: '#ec4899', scale: 0.78, pos: [-1.35, 0.70, -0.88] });\nkit.pawn('奇思', { kind: 'person', color: '#0ea5e9', scale: 0.78, pos: [-1.95, 0.50, -0.72] });\nkit.pawn('淘气', { kind: 'person', color: '#3b82f6', scale: 0.78, pos: [-0.75, 0.32, -0.72] });\nkit.label('第1名 94', [-1.35, 1.32, -0.88], { bg: '#fef3c7', color: '#92400e', border: '#f59e0b', scale: 0.74 });\nkit.label('第2名 ?', [-1.95, 1.12, -0.72], { bg: '#f1f5f9', color: '#334155', border: '#64748b', scale: 0.74 });\nkit.label('第3名 90', [-0.75, 0.94, -0.72], { bg: '#ffedd5', color: '#7c2d12', border: '#d97706', scale: 0.74 });\n\nconst stairVals = [90, 91, 92, 93, 94];\nconst stairXs = [0.05, 0.52, 0.99, 1.46, 1.93];\nconst stairHs = [0.36, 0.54, 0.72, 0.90, 1.08];\nconst stairCols = ['#d97706', '#38bdf8', '#22d3ee', '#2dd4bf', '#fbbf24'];\nfor (let i = 0; i < 5; i++) {\n  kit.box(0.38, stairHs[i], 0.42, { color: stairCols[i], edgeColor: '#334155', bottomAtZero: true, pos: [stairXs[i], 0, -0.45] });\n  kit.label(String(stairVals[i]), [stairXs[i], stairHs[i] + 0.16, -0.45], { bg: '#ffffff', color: '#0f172a', border: stairCols[i], scale: 0.75 });\n}\n\nconst cursorGrp = new THREE.Group();\ncursorGrp.position.set(stairXs[1], 1.18, -0.45);\nroot.add(cursorGrp);\nkit.cone(0.12, 0.24, { color: '#0284c7', edgeColor: '#0c4a6e', rotation: [Math.PI, 0, 0], pos: [0, 0, 0], parent: cursorGrp });\nconst cursorRing = kit.ring(0.14, 0.20, 0.04, { color: '#38bdf8', plane: 'xz', pos: [0, 0.18, 0], parent: cursorGrp });\n\nkit.box(3.45, 0.05, 0.90, { color: '#f8fafc', edgeColor: '#94a3b8', bottomAtZero: true, pos: [0, 0, 1.05] });\nconst qR1 = kit.box(0.76, 0.26, 0.42, { color: '#38bdf8', edgeColor: '#0369a1', pos: [-1.18, 0.18, 1.05] });\nconst qR2 = kit.box(0.88, 0.26, 0.42, { color: '#818cf8', edgeColor: '#4338ca', pos: [0.30, 0.18, 1.05] });\nconst qR3Pivot = new THREE.Group();\nqR3Pivot.position.set(0.72, 0.05, 1.05);\nroot.add(qR3Pivot);\nconst qR3Box = kit.box(0.95, 0.42, 0.42, { color: '#34d399', edgeColor: '#047857', pos: [0, 0.21, 0], parent: qR3Pivot });\nqR3Pivot.scale.set(0.05, 0.05, 0.05);\n\nconst qCard = kit.card('奇思前两轮: 26+30', { width: 1.75, depth: 0.42, bg: '#f0f9ff', color: '#0c4a6e', border: '#0284c7', pos: [-0.95, 0.05, 1.62] });\nconst r3Card = kit.card('第三轮: ?', { width: 1.75, depth: 0.42, bg: '#ecfdf5', color: '#065f46', border: '#10b981', pos: [1.05, 0.05, 1.62] });\nlet lastQTxt = '';\nlet lastR3Txt = '';\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    cursorRing.rotation.z = elapsedSec * 1.5;\n    let mergeT = 0;\n    let slidePos = stairXs[1];\n    let r3Vis = 0;\n    let activeScore = 91;\n    let smoothSpan = 0;\n\n    if (stepIndex === 0) {\n      mergeT = 0;\n      slidePos = stairXs[1];\n      r3Vis = 0;\n    } else if (stepIndex === 1) {\n      mergeT = kit.ease(kit.window(stepProgress, 0.08, 0.88));\n      slidePos = stairXs[1];\n      r3Vis = 0;\n    } else if (stepIndex === 2) {\n      mergeT = 1;\n      const u = kit.ease(kit.window(stepProgress, 0.08, 0.92));\n      slidePos = kit.lerp(stairXs[1], stairXs[3], u);\n      r3Vis = kit.ease(kit.window(stepProgress, 0.10, 0.55));\n      smoothSpan = u;\n      activeScore = u < 0.34 ? 91 : (u < 0.67 ? 92 : 93);\n    } else {\n      mergeT = 1;\n      const uBack = kit.ease(kit.window(stepProgress, 0.08, 0.92));\n      slidePos = kit.lerp(stairXs[3], stairXs[1], uBack);\n      r3Vis = 1;\n      smoothSpan = 1 - uBack;\n      activeScore = uBack < 0.34 ? 93 : (uBack < 0.67 ? 92 : 91);\n    }\n\n    kit.lerpVec(qR2, [0.30, 0.18, 1.05], [-0.36, 0.18, 1.05], mergeT);\n    cursorGrp.position.x = slidePos;\n    cursorGrp.position.y = 1.18 + Math.sin(elapsedSec * 2.5) * 0.05;\n\n    const r3ScaleH = 0.05 + r3Vis * (0.65 + smoothSpan * 0.44);\n    const r3ScaleXZ = 0.05 + r3Vis * 0.95;\n    qR3Pivot.scale.set(r3ScaleXZ, r3ScaleH, r3ScaleXZ);\n\n    const qTxt = mergeT > 0.6 ? '前两轮合: 26+30=56' : '第一轮26  第二轮30';\n    const r3Val = activeScore - 56;\n    const r3Txt = stepIndex < 2 ? '总成绩在 91~93' : (stepIndex === 2 ? '可能总成绩: ' + activeScore + '次' : activeScore + '-56=' + r3Val + '次');\n    if (qTxt !== lastQTxt) {\n      qCard.setText(qTxt);\n      lastQTxt = qTxt;\n    }\n    if (r3Txt !== lastR3Txt) {\n      r3Card.setText(r3Txt);\n      r3Card.setHighlight(stepIndex >= 2);\n      lastR3Txt = r3Txt;\n    }\n  },\n};\n",
+      "sceneDesignNote": "打造金银铜三层领奖台与90~94数字阶梯尺：左侧冠亚季军台标出笑笑94次第一名与淘气90次第三名；前方展示奇思26次和30次积木合并为56次；右侧90~94五级阶梯上的银牌游标从91平稳滑过92、93，联动奇思第三轮柱长出35、36、37三种答案。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "90 < 奇思总成绩 < 94",
+          "narration": "笑笑总成绩94次排第一，淘气90次排第三。奇思获得第二名，总成绩一定在90次和94次之间。",
+          "title": "明确第二名总成绩范围"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "26 + 30 = 56（次）",
+          "narration": "先把奇思第一轮26次和第二轮30次拼在一起，算出前两轮一共跳了56次，再看右侧90到94的阶梯。",
+          "title": "合并奇思前两轮共56次"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "奇思总成绩可能是 91、92、93 次",
+          "narration": "银牌指针沿着90与94中间的阶梯缓慢滑过，总成绩一共有三个整数可能：91次、92次或93次。",
+          "title": "滑动演示三种可能总成绩"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "91-56=35，92-56=36，93-56=37（次）",
+          "narration": "用这三种可能的总成绩分别减去前两轮的56次，对应的第三轮可能跳了37次、36次或35次。",
+          "title": "分别算出第三轮可能次数"
+        }
+      ],
+      "summaryText": "奇思的总成绩可能是91次、92次或93次；对应的第三轮可能跳了35次、36次或37次。"
+    },
+    {
+      "equationLines": [
+        "75 - 35 = 40（个）",
+        "40 - 28 = 12（个）"
+      ],
+      "fullAnswerText": "答：一共75个易拉罐，做灯笼用了35个，还剩 75 - 35 = 40（个）；再做向日葵用去28个，还剩下 40 - 28 = 12（个）。（也可以先算共用 35 + 28 = 63 个，再算 75 - 63 = 12 个。）",
+      "id": "bsdb_2b_p009_01",
+      "sceneCode": "\nkit.box(2.45, 0.05, 2.35, { color: '#e0f2fe', edgeColor: '#38bdf8', bottomAtZero: true, pos: [-1.15, 0, 0.05] });\nkit.label('易拉罐原料区', [-1.15, 0.16, 1.32], { bg: '#f0f9ff', color: '#0369a1', border: '#38bdf8', scale: 0.78 });\n\nkit.box(1.45, 0.08, 1.25, { color: '#fee2e2', edgeColor: '#ef4444', bottomAtZero: true, pos: [1.35, 0, -0.82] });\nconst lanternGrp = new THREE.Group();\nlanternGrp.position.set(1.55, 0.08, -0.82);\nroot.add(lanternGrp);\nkit.cylinder(0.03, 0.03, 0.88, { color: '#78350f', pos: [-0.25, 0.44, 0], parent: lanternGrp });\nconst lanternBody = kit.sphere(0.24, { color: '#ef4444', edgeColor: '#b91c1c', pos: [0, 0.56, 0], parent: lanternGrp });\nlanternBody.scale.set(0.45, 0.45, 0.45);\nkit.label('灯笼台 (用35个)', [1.35, 1.08, -0.82], { bg: '#fef2f2', color: '#991b1b', border: '#ef4444', scale: 0.78 });\n\nkit.box(1.45, 0.08, 1.25, { color: '#fef9c3', edgeColor: '#eab308', bottomAtZero: true, pos: [1.35, 0, 0.82] });\nconst flowerGrp = new THREE.Group();\nflowerGrp.position.set(1.55, 0.08, 0.82);\nroot.add(flowerGrp);\nkit.cylinder(0.18, 0.13, 0.24, { color: '#c2410c', pos: [0, 0.12, 0], parent: flowerGrp });\nconst bloomHead = kit.prop('flower', { color: '#facc15', scale: 0.35, pos: [0, 0.28, 0], parent: flowerGrp });\nkit.label('向日葵台 (用28个)', [1.35, 1.08, 0.82], { bg: '#fefce8', color: '#854d0e', border: '#eab308', scale: 0.78 });\n\nfunction buildTenPack(x, z) {\n  const g = new THREE.Group();\n  g.position.set(x, 0.05, z);\n  root.add(g);\n  kit.box(0.42, 0.05, 0.36, { color: '#38bdf8', edgeColor: '#0284c7', pos: [0, 0.025, 0], parent: g });\n  for (let k = 0; k < 5; k++) {\n    kit.cylinder(0.032, 0.032, 0.14, { color: '#cbd5e1', edgeColor: '#64748b', pos: [-0.15 + k * 0.075, 0.11, -0.07], parent: g });\n    kit.cylinder(0.032, 0.032, 0.14, { color: '#cbd5e1', edgeColor: '#64748b', pos: [-0.15 + k * 0.075, 0.11, 0.07], parent: g });\n  }\n  return g;\n}\n\nconst packStarts = [\n  [-1.92, -0.78], [-1.38, -0.78], [-0.84, -0.78],\n  [-1.92, -0.22], [-1.38, -0.22], [-0.84, -0.22],\n  [-1.92, 0.38],\n];\nconst packs = packStarts.map((p) => buildTenPack(p[0], p[1]));\n\nconst initSingles = [];\nfor (let i = 0; i < 5; i++) {\n  const sg = new THREE.Group();\n  sg.position.set(-1.38 + i * 0.17, 0.05, 0.38);\n  root.add(sg);\n  kit.cylinder(0.045, 0.045, 0.16, { color: '#e2e8f0', edgeColor: '#475569', pos: [0, 0.08, 0], parent: sg });\n  initSingles.push(sg);\n}\n\nconst splitSingles = [];\nfor (let j = 0; j < 10; j++) {\n  const cg = new THREE.Group();\n  cg.position.set(-1.92, 0.05, 0.38);\n  cg.scale.setScalar(0.05);\n  root.add(cg);\n  kit.cylinder(0.045, 0.045, 0.16, { color: '#fde047', edgeColor: '#ca8a04', pos: [0, 0.08, 0], parent: cg });\n  splitSingles.push(cg);\n}\n\nconst remainCard = kit.card('当前数量: 75个', { width: 1.45, depth: 0.42, bg: '#ffffff', color: '#0f172a', border: '#0284c7', pos: [-1.15, 0.05, 1.56] });\nlet prevTxt = '';\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    let lanternT = 0;\n    let splitT = 0;\n    let flowerT = 0;\n    let gatherT = 0;\n\n    if (stepIndex === 1) {\n      lanternT = kit.ease(kit.window(stepProgress, 0.06, 0.90));\n    } else if (stepIndex === 2) {\n      lanternT = 1;\n      splitT = kit.ease(kit.window(stepProgress, 0.04, 0.34));\n      flowerT = kit.ease(kit.window(stepProgress, 0.38, 0.94));\n    } else if (stepIndex >= 3) {\n      lanternT = 1;\n      splitT = 1;\n      flowerT = 1;\n      gatherT = kit.ease(kit.window(stepProgress, 0.08, 0.88));\n    }\n\n    for (let i = 0; i < 3; i++) {\n      const ti = kit.clamp((lanternT - i * 0.08) / 0.76, 0, 1);\n      kit.lerpVec(packs[i], [packStarts[i][0], 0.05, packStarts[i][1]], [0.95 + (i % 2) * 0.36, 0.08, -1.08 + Math.floor(i / 2) * 0.42], ti);\n      packs[i].position.y += Math.sin(ti * Math.PI) * 0.38;\n    }\n    for (let i = 0; i < 5; i++) {\n      const ti = kit.clamp((lanternT - 0.15 - i * 0.05) / 0.65, 0, 1);\n      kit.lerpVec(initSingles[i], [-1.38 + i * 0.17, 0.05, 0.38], [0.92 + i * 0.13, 0.08, -0.42], ti);\n      initSingles[i].position.y += Math.sin(ti * Math.PI) * 0.36;\n    }\n    lanternBody.scale.setScalar(0.45 + lanternT * 0.65);\n\n    packs[6].scale.setScalar(Math.max(0.04, 1 - splitT * 0.96));\n    for (let j = 0; j < 10; j++) {\n      const spreadPos = [-1.42 + (j % 5) * 0.19, 0.05, 0.25 + Math.floor(j / 5) * 0.26];\n      const sc = 0.05 + splitT * 0.95;\n      splitSingles[j].scale.setScalar(sc);\n      if (j < 8) {\n        const fj = kit.clamp((flowerT - j * 0.04) / 0.68, 0, 1);\n        const startAt = [\n          kit.lerp(-1.92, spreadPos[0], splitT),\n          0.05,\n          kit.lerp(0.38, spreadPos[2], splitT),\n        ];\n        kit.lerpVec(splitSingles[j], startAt, [0.82 + (j % 4) * 0.14, 0.08, 1.02 + Math.floor(j / 4) * 0.18], fj);\n        splitSingles[j].position.y += Math.sin(fj * Math.PI) * 0.34;\n      } else {\n        const remStart = [\n          kit.lerp(-1.92, spreadPos[0], splitT),\n          0.05,\n          kit.lerp(0.38, spreadPos[2], splitT),\n        ];\n        const remEnd = [-0.72 + (j - 8) * 0.20, 0.05, 0.15];\n        kit.lerpVec(splitSingles[j], remStart, remEnd, gatherT);\n      }\n    }\n\n    for (let i = 3; i < 5; i++) {\n      const ti = kit.clamp((flowerT - (i - 3) * 0.12) / 0.78, 0, 1);\n      kit.lerpVec(packs[i], [packStarts[i][0], 0.05, packStarts[i][1]], [0.95 + (i - 3) * 0.42, 0.08, 0.56], ti);\n      packs[i].position.y += Math.sin(ti * Math.PI) * 0.38;\n    }\n    bloomHead.scale.setScalar(0.35 + flowerT * 0.85);\n    bloomHead.rotation.y = elapsedSec * 0.6;\n\n    kit.lerpVec(packs[5], [packStarts[5][0], 0.05, packStarts[5][1]], [-1.25, 0.05, 0.15], gatherT);\n\n    const txt = stepIndex === 0 ? '一共有: 75个' : (stepIndex === 1 ? '75 - 35 = 40个' : (stepIndex === 2 ? '40 - 28 = 12个' : '还剩 12个!'));\n    if (txt !== prevTxt) {\n      remainCard.setText(txt, { bg: stepIndex >= 3 ? '#dcfce7' : '#ffffff', border: stepIndex >= 3 ? '#16a34a' : '#0284c7' });\n      remainCard.setHighlight(stepIndex >= 3);\n      prevTxt = txt;\n    }\n  },\n};\n",
+      "sceneDesignNote": "布置美术课废旧利用工坊：左侧收纳垫整齐排列75个易拉罐（7组十罐装+5个单罐），右后方为红灯笼手工台，右前方为向日葵花盆台；先移走3组十罐与5个单罐做灯笼，再将第4组十罐缓慢拆成10个单罐演示“借1当10”，取2组十罐与8个单罐做向日葵，最后聚拢剩下1组十罐与2个单罐共12个。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "一共有 75 个（7个十和5个一）",
+          "narration": "同学们带来了75个易拉罐，10个打成一排共7组十罐装，旁边还有5个单独的易拉罐。",
+          "title": "盘点桌上的75个易拉罐"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "75 - 35 = 40（个）",
+          "narration": "做灯笼要用35个，把3组十罐装和5个单罐稳稳送到右后方灯笼台，桌上还剩4组十罐装，也就是40个。",
+          "title": "做灯笼用去35个易拉罐"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "40 - 28 = 12（个）",
+          "narration": "做向日葵需要28个。先把1组十罐装拆开变成10个单罐，再送走2组十罐装和8个单罐到向日葵台。",
+          "title": "拆一盒借十再减28个"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "75 - 35 - 28 = 12（个）",
+          "narration": "现在桌面上只剩1组十罐装和2个单罐，合起来正好还剩下12个易拉罐！",
+          "title": "清点剩下的12个易拉罐"
+        }
+      ],
+      "summaryText": "还剩下12个易拉罐。"
+    },
+    {
+      "equationLines": [
+        "56 + 21 + 18 = 95；48 + 32 - 16 = 64",
+        "39 - 13 + 47 = 73；96 - 34 - 35 = 27",
+        "57 + 22 - 45 = 34；100 - 69 + 25 = 56"
+      ],
+      "fullAnswerText": "答：按从左到右的顺序依次计算：① 56 + 21 = 77，77 + 18 = 95；② 48 + 32 = 80，80 - 16 = 64；③ 39 - 13 = 26，26 + 47 = 73；④ 96 - 34 = 62，62 - 35 = 27；⑤ 57 + 22 = 79，79 - 45 = 34；⑥ 100 - 69 = 31，31 + 25 = 56。",
+      "id": "bsdb_2b_p009_02",
+      "sceneCode": "\nconst problems = [\n  { s: 56, m: 77, e: 95, tx: -1.55, tz: -1.08, rx: -1.55, rz: -0.26, f0: '56+21+18', f1: '56+21=77', f2: '77+18=95' },\n  { s: 48, m: 80, e: 64, tx: 0.00, tz: -1.08, rx: 0.00, rz: -0.26, f0: '48+32-16', f1: '48+32=80', f2: '80-16=64' },\n  { s: 39, m: 26, e: 73, tx: 1.55, tz: -1.08, rx: 1.55, rz: -0.26, f0: '39-13+47', f1: '39-13=26', f2: '26+47=73' },\n  { s: 96, m: 62, e: 27, tx: 1.55, tz: 1.08, rx: 1.55, rz: 0.26, f0: '96-34-35', f1: '96-34=62', f2: '62-35=27' },\n  { s: 57, m: 79, e: 34, tx: 0.00, tz: 1.08, rx: 0.00, rz: 0.26, f0: '57+22-45', f1: '57+22=79', f2: '79-45=34' },\n  { s: 100, m: 31, e: 56, tx: -1.55, tz: 1.08, rx: -1.55, rz: 0.26, f0: '100-69+25', f1: '100-69=31', f2: '31+25=56' },\n];\n\nconst railPts = [[-2.15, 0.03, -0.26], [-1.55, 0.03, -0.26], [0, 0.03, -0.26], [1.55, 0.03, -0.26], [1.55, 0.03, 0.26], [0, 0.03, 0.26], [-1.55, 0.03, 0.26]];\nkit.line(railPts, { color: '#78350f', opacity: 0.85 });\nfor (let k = -4; k <= 4; k++) {\n  kit.box(0.06, 0.02, 0.24, { color: '#92400e', pos: [k * 0.42, 0.015, -0.26] });\n  kit.box(0.06, 0.02, 0.24, { color: '#92400e', pos: [k * 0.42, 0.015, 0.26] });\n}\n\nconst train = kit.pawn('算式号', { kind: 'car', color: '#f97316', scale: 0.85, pos: [-2.15, 0.04, -0.26] });\n\nconst towers = problems.map((p, idx) => {\n  kit.box(1.18, 0.06, 0.72, { color: '#f1f5f9', edgeColor: '#64748b', bottomAtZero: true, pos: [p.tx, 0, p.tz] });\n  kit.cylinder(0.14, 0.14, 0.96, { color: '#e2e8f0', opacity: 0.25, glass: true, bottomAtZero: true, pos: [p.tx - 0.36, 0.06, p.tz] });\n  const barPivot = new THREE.Group();\n  barPivot.position.set(p.tx - 0.36, 0.06, p.tz);\n  root.add(barPivot);\n  kit.cylinder(0.10, 0.10, 0.92, { color: '#38bdf8', edgeColor: '#0284c7', pos: [0, 0.46, 0], parent: barPivot });\n  barPivot.scale.y = p.s / 100;\n\n  const lamp = kit.sphere(0.08, { color: '#94a3b8', edgeColor: '#475569', pos: [p.tx - 0.36, 1.08, p.tz] });\n  const card = kit.card(p.f0, { width: 1.05, depth: 0.40, bg: '#ffffff', color: '#0f172a', border: '#94a3b8', pos: [p.tx + 0.16, 0.07, p.tz > 0 ? p.tz - 0.48 : p.tz + 0.48] });\n  return { barPivot, lamp, card, lastText: p.f0, done: false };\n});\n\nfunction stageVal(p, u1, u2) {\n  if (u1 <= 0) return p.s;\n  if (u2 <= 0) return kit.lerp(p.s, p.m, u1);\n  return kit.lerp(p.m, p.e, u2);\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    let trainPos = [-2.15, 0.04, -0.26];\n    const u1 = new Array(6).fill(0);\n    const u2 = new Array(6).fill(0);\n\n    if (stepIndex === 0) {\n      const t0 = kit.ease(kit.window(stepProgress, 0.10, 0.90));\n      trainPos = [kit.lerp(-2.15, problems[0].rx, t0), 0.04, problems[0].rz];\n    } else if (stepIndex === 1) {\n      u1[0] = kit.ease(kit.window(stepProgress, 0.04, 0.24));\n      u2[0] = kit.ease(kit.window(stepProgress, 0.26, 0.46));\n      const tr = kit.ease(kit.window(stepProgress, 0.38, 0.64));\n      trainPos = [kit.lerp(problems[0].rx, problems[1].rx, tr), 0.04, -0.26];\n      u1[1] = kit.ease(kit.window(stepProgress, 0.54, 0.74));\n      u2[1] = kit.ease(kit.window(stepProgress, 0.76, 0.96));\n    } else if (stepIndex === 2) {\n      u1[0] = u2[0] = u1[1] = u2[1] = 1;\n      const trA = kit.ease(kit.window(stepProgress, 0.04, 0.28));\n      u1[2] = kit.ease(kit.window(stepProgress, 0.16, 0.36));\n      u2[2] = kit.ease(kit.window(stepProgress, 0.38, 0.56));\n      const trB = kit.ease(kit.window(stepProgress, 0.46, 0.70));\n      u1[3] = kit.ease(kit.window(stepProgress, 0.58, 0.77));\n      u2[3] = kit.ease(kit.window(stepProgress, 0.79, 0.96));\n      if (trB > 0) {\n        trainPos = [1.55, 0.04, kit.lerp(-0.26, 0.26, trB)];\n      } else {\n        trainPos = [kit.lerp(problems[1].rx, problems[2].rx, trA), 0.04, -0.26];\n      }\n    } else {\n      u1[0] = u2[0] = u1[1] = u2[1] = u1[2] = u2[2] = u1[3] = u2[3] = 1;\n      const trC = kit.ease(kit.window(stepProgress, 0.04, 0.28));\n      u1[4] = kit.ease(kit.window(stepProgress, 0.16, 0.36));\n      u2[4] = kit.ease(kit.window(stepProgress, 0.38, 0.56));\n      const trD = kit.ease(kit.window(stepProgress, 0.46, 0.70));\n      u1[5] = kit.ease(kit.window(stepProgress, 0.58, 0.77));\n      u2[5] = kit.ease(kit.window(stepProgress, 0.79, 0.96));\n      if (trD > 0) {\n        trainPos = [kit.lerp(problems[4].rx, problems[5].rx, trD), 0.04, 0.26];\n      } else {\n        trainPos = [kit.lerp(problems[3].rx, problems[4].rx, trC), 0.04, 0.26];\n      }\n    }\n\n    train.position.set(trainPos[0], trainPos[1], trainPos[2]);\n\n    for (let i = 0; i < 6; i++) {\n      const p = problems[i];\n      const tw = towers[i];\n      const val = stageVal(p, u1[i], u2[i]);\n      tw.barPivot.scale.y = Math.max(0.05, val / 100);\n\n      let txt = p.f0;\n      if (u2[i] >= 0.85) txt = p.f2;\n      else if (u1[i] >= 0.5) txt = p.f1;\n      if (txt !== tw.lastText) {\n        const solved = u2[i] >= 0.85;\n        tw.card.setText(txt, { bg: solved ? '#dcfce7' : '#eff6ff', border: solved ? '#16a34a' : '#3b82f6' });\n        tw.card.setHighlight(solved);\n        tw.lastText = txt;\n      }\n      const lampS = u2[i] >= 0.85 ? 1.25 + Math.sin(elapsedSec * 3 + i) * 0.1 : 1.0;\n      tw.lamp.scale.setScalar(lampS);\n    }\n  },\n};\n",
+      "sceneDesignNote": "打造森林算式小火车与六座能量计算塔：蛇形木轨串联起六座算式站台，小火车沿轨道逐站平滑前行；每座站台内嵌随数值实时升降的能量柱与算式牌，分两段丝滑演示先算前两数、再算第三数的完整过程。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "先算前两个数 → 再算第三个数",
+          "narration": "蛇形轨道旁立着6座算式能量塔。连加、连减和加减混合都要按从左到右顺序分两步计算，小火车准备发车！",
+          "title": "明确从左到右两步算序"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "56+21+18=95；48+32-16=64",
+          "narration": "第一站56加21等于77，再加18等于95；小火车驶入第二站，48加32等于80，再减16等于64。",
+          "title": "依次算出前两题得95和64"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "39-13+47=73；96-34-35=27",
+          "narration": "第三站39减13得26，再加47等于73；接着转弯进入第四站，96减34得62，再减35等于27。",
+          "title": "继续算出中间两题73和27"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "57+22-45=34；100-69+25=56",
+          "narration": "第五站57加22得79，减45等于34；最后一站100减69得31，再加25等于56。六座能量塔全部点亮通关！",
+          "title": "完成最后两题得34和56"
+        }
+      ],
+      "summaryText": "六道题的得数依次是：95、64、73、27、34、56。"
+    }
+  ]
+}

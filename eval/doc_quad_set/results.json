@@ -1,0 +1,3091 @@
+{
+  "A_frontend_180x240": {
+    "label": "A. Frontend TS (180x240)",
+    "summary": {
+      "total": 11,
+      "detected_count": 7,
+      "pass_count": 0,
+      "mean_iou": 0.3747,
+      "median_iou": 0.3522,
+      "mean_cov": 0.598,
+      "median_err_pct": 32.55,
+      "median_ms": 2.82,
+      "mean_ms": 3.94
+    },
+    "per_image": {
+      "IMG_3788.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.4504,
+        "gt_cov": 1.0,
+        "max_err_pct": 20.18,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.0,
+            0.1595
+          ],
+          [
+            0.9654,
+            0.0645
+          ],
+          [
+            1.0,
+            0.8531
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "latency_ms": 12.98,
+        "note": "score=1.09"
+      },
+      "IMG_3789.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.3522,
+        "gt_cov": 0.9955,
+        "max_err_pct": 32.55,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.0,
+            0.055
+          ],
+          [
+            1.0,
+            0.1698
+          ],
+          [
+            1.0,
+            0.8728
+          ],
+          [
+            0.0,
+            0.8553
+          ]
+        ],
+        "latency_ms": 7.13,
+        "note": "score=1.15"
+      },
+      "IMG_3790.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.2216,
+        "gt_cov": 1.0,
+        "max_err_pct": 35.25,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.972
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "latency_ms": 2.81,
+        "note": "score=1.09"
+      },
+      "IMG_3791.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.5316,
+        "gt_cov": 0.7537,
+        "max_err_pct": 20.67,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.0,
+            0.264
+          ],
+          [
+            0.9111,
+            0.264
+          ],
+          [
+            0.9111,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "latency_ms": 3.19,
+        "note": "score=1.18"
+      },
+      "IMG_3792.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.9302,
+        "gt_cov": 0.9302,
+        "max_err_pct": 2.6,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2804,
+            0.1329
+          ],
+          [
+            0.8505,
+            0.1888
+          ],
+          [
+            0.7383,
+            0.8811
+          ],
+          [
+            0.1963,
+            0.8462
+          ]
+        ],
+        "latency_ms": 3.29,
+        "note": "score=1.31"
+      },
+      "IMG_3793.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.9066,
+        "gt_cov": 0.91,
+        "max_err_pct": 4.25,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3178,
+            0.1748
+          ],
+          [
+            0.8505,
+            0.1189
+          ],
+          [
+            0.785,
+            0.9021
+          ],
+          [
+            0.3178,
+            0.8182
+          ]
+        ],
+        "latency_ms": 2.82,
+        "note": "score=1.27"
+      },
+      "IMG_3794.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 2.19,
+        "note": "null"
+      },
+      "IMG_3795.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 1.8,
+        "note": "null"
+      },
+      "IMG_3796.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 1.89,
+        "note": "null"
+      },
+      "IMG_3797.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 2.03,
+        "note": "null"
+      },
+      "IMG_3798.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.7293,
+        "gt_cov": 0.9889,
+        "max_err_pct": 13.76,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.0154,
+            0.084
+          ],
+          [
+            0.865,
+            0.0851
+          ],
+          [
+            0.8462,
+            0.8505
+          ],
+          [
+            0.1538,
+            0.8411
+          ]
+        ],
+        "latency_ms": 3.23,
+        "note": "score=1.18"
+      }
+    }
+  },
+  "A_frontend_144x192": {
+    "label": "A_prod. Frontend TS (144x192)",
+    "summary": {
+      "total": 11,
+      "detected_count": 7,
+      "pass_count": 0,
+      "mean_iou": 0.3795,
+      "median_iou": 0.3522,
+      "mean_cov": 0.5983,
+      "median_err_pct": 32.55,
+      "median_ms": 2.9,
+      "mean_ms": 3.91
+    },
+    "per_image": {
+      "IMG_3788.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.4504,
+        "gt_cov": 1.0,
+        "max_err_pct": 20.18,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.0,
+            0.1595
+          ],
+          [
+            0.9654,
+            0.0645
+          ],
+          [
+            1.0,
+            0.8531
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "latency_ms": 11.57,
+        "note": "score=1.09"
+      },
+      "IMG_3789.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.3522,
+        "gt_cov": 0.9955,
+        "max_err_pct": 32.55,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.0,
+            0.055
+          ],
+          [
+            1.0,
+            0.1698
+          ],
+          [
+            1.0,
+            0.8728
+          ],
+          [
+            0.0,
+            0.8553
+          ]
+        ],
+        "latency_ms": 7.64,
+        "note": "score=1.14"
+      },
+      "IMG_3790.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.2216,
+        "gt_cov": 1.0,
+        "max_err_pct": 35.25,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.972
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "latency_ms": 2.9,
+        "note": "score=1.07"
+      },
+      "IMG_3791.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.5316,
+        "gt_cov": 0.7537,
+        "max_err_pct": 20.67,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.0,
+            0.264
+          ],
+          [
+            0.9111,
+            0.264
+          ],
+          [
+            0.9111,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "latency_ms": 3.42,
+        "note": "score=1.18"
+      },
+      "IMG_3792.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.9189,
+        "gt_cov": 0.9189,
+        "max_err_pct": 3.0,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2804,
+            0.1329
+          ],
+          [
+            0.8505,
+            0.1888
+          ],
+          [
+            0.7383,
+            0.8811
+          ],
+          [
+            0.1963,
+            0.8252
+          ]
+        ],
+        "latency_ms": 3.3,
+        "note": "score=1.30"
+      },
+      "IMG_3793.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.9273,
+        "gt_cov": 0.9273,
+        "max_err_pct": 2.15,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3178,
+            0.1748
+          ],
+          [
+            0.8505,
+            0.1189
+          ],
+          [
+            0.785,
+            0.9021
+          ],
+          [
+            0.2897,
+            0.7972
+          ]
+        ],
+        "latency_ms": 2.68,
+        "note": "score=1.26"
+      },
+      "IMG_3794.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 2.19,
+        "note": "null"
+      },
+      "IMG_3795.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 1.8,
+        "note": "null"
+      },
+      "IMG_3796.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 1.86,
+        "note": "null"
+      },
+      "IMG_3797.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 2.05,
+        "note": "null"
+      },
+      "IMG_3798.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.7722,
+        "gt_cov": 0.9858,
+        "max_err_pct": 9.43,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1096,
+            0.0809
+          ],
+          [
+            0.8588,
+            0.0819
+          ],
+          [
+            0.8462,
+            0.8505
+          ],
+          [
+            0.1538,
+            0.8411
+          ]
+        ],
+        "latency_ms": 3.56,
+        "note": "score=1.18"
+      }
+    }
+  },
+  "B_server_stage0": {
+    "label": "B. Server Stage 0 (lcnet100->cv)",
+    "summary": {
+      "total": 11,
+      "detected_count": 11,
+      "pass_count": 1,
+      "mean_iou": 0.6058,
+      "median_iou": 0.5577,
+      "mean_cov": 0.7224,
+      "median_err_pct": 19.08,
+      "median_ms": 53.02,
+      "mean_ms": 61.15
+    },
+    "per_image": {
+      "IMG_3788.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.4824,
+        "gt_cov": 0.4824,
+        "max_err_pct": 16.79,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.328,
+            0.3373
+          ],
+          [
+            0.8414,
+            0.2609
+          ],
+          [
+            0.7934,
+            0.661
+          ],
+          [
+            0.3106,
+            0.6398
+          ]
+        ],
+        "latency_ms": 89.46,
+        "note": "docaligner_onnx"
+      },
+      "IMG_3789.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.4611,
+        "gt_cov": 0.4611,
+        "max_err_pct": 18.8,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.5761,
+            0.303
+          ],
+          [
+            0.8815,
+            0.3956
+          ],
+          [
+            0.7155,
+            0.7196
+          ],
+          [
+            0.3418,
+            0.5376
+          ]
+        ],
+        "latency_ms": 53.02,
+        "note": "docaligner_onnx+inner_page"
+      },
+      "IMG_3790.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.3999,
+        "gt_cov": 0.9035,
+        "max_err_pct": 35.14,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1333,
+            0.4119
+          ],
+          [
+            0.8952,
+            0.2429
+          ],
+          [
+            0.9968,
+            0.7381
+          ],
+          [
+            0.0,
+            0.9976
+          ]
+        ],
+        "latency_ms": 114.39,
+        "note": "opencv_inner_page"
+      },
+      "IMG_3791.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.316,
+        "gt_cov": 0.3161,
+        "max_err_pct": 33.73,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2125,
+            0.4735
+          ],
+          [
+            0.8167,
+            0.4158
+          ],
+          [
+            0.793,
+            0.6172
+          ],
+          [
+            0.1698,
+            0.878
+          ]
+        ],
+        "latency_ms": 43.34,
+        "note": "docaligner_onnx"
+      },
+      "IMG_3792.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.5366,
+        "gt_cov": 0.5366,
+        "max_err_pct": 24.01,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2367,
+            0.4297
+          ],
+          [
+            0.781,
+            0.468
+          ],
+          [
+            0.7386,
+            0.8768
+          ],
+          [
+            0.1867,
+            0.8465
+          ]
+        ],
+        "latency_ms": 44.82,
+        "note": "docaligner_onnx"
+      },
+      "IMG_3793.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.7732,
+        "gt_cov": 0.7734,
+        "max_err_pct": 20.34,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.302,
+            0.4289
+          ],
+          [
+            0.8545,
+            0.1134
+          ],
+          [
+            0.782,
+            0.9019
+          ],
+          [
+            0.2773,
+            0.8008
+          ]
+        ],
+        "latency_ms": 61.27,
+        "note": "docaligner_onnx"
+      },
+      "IMG_3794.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9426,
+        "gt_cov": 0.9889,
+        "max_err_pct": 2.85,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1875,
+            0.061
+          ],
+          [
+            0.8438,
+            0.2188
+          ],
+          [
+            0.7617,
+            0.7773
+          ],
+          [
+            0.1045,
+            0.6036
+          ]
+        ],
+        "latency_ms": 46.14,
+        "note": "docaligner_onnx"
+      },
+      "IMG_3795.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.5577,
+        "gt_cov": 0.5581,
+        "max_err_pct": 19.08,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.4818,
+            0.3332
+          ],
+          [
+            0.8831,
+            0.2894
+          ],
+          [
+            0.7257,
+            0.8833
+          ],
+          [
+            0.5195,
+            0.8369
+          ]
+        ],
+        "latency_ms": 51.07,
+        "note": "docaligner_onnx+inner_page"
+      },
+      "IMG_3796.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.9435,
+        "gt_cov": 0.9558,
+        "max_err_pct": 1.65,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1231,
+            0.1482
+          ],
+          [
+            0.6146,
+            0.138
+          ],
+          [
+            0.7868,
+            0.6316
+          ],
+          [
+            0.3572,
+            0.7533
+          ]
+        ],
+        "latency_ms": 46.69,
+        "note": "docaligner_onnx"
+      },
+      "IMG_3797.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.5991,
+        "gt_cov": 0.9813,
+        "max_err_pct": 29.6,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3262,
+            0.0
+          ],
+          [
+            0.9976,
+            0.0
+          ],
+          [
+            0.7357,
+            0.9778
+          ],
+          [
+            0.1667,
+            0.7016
+          ]
+        ],
+        "latency_ms": 60.41,
+        "note": "opencv_quad"
+      },
+      "IMG_3798.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.6515,
+        "gt_cov": 0.9892,
+        "max_err_pct": 18.02,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.8619,
+            0.0
+          ],
+          [
+            0.8476,
+            0.8508
+          ],
+          [
+            0.1548,
+            0.8413
+          ]
+        ],
+        "latency_ms": 62.07,
+        "note": "opencv_quad"
+      }
+    }
+  },
+  "C_lcnet100": {
+    "label": "C. DocAligner lcnet100 (official)",
+    "summary": {
+      "total": 11,
+      "detected_count": 8,
+      "pass_count": 2,
+      "mean_iou": 0.5252,
+      "median_iou": 0.535,
+      "mean_cov": 0.5311,
+      "median_err_pct": 20.63,
+      "median_ms": 49.65,
+      "mean_ms": 50.17
+    },
+    "per_image": {
+      "IMG_3788.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.4821,
+        "gt_cov": 0.4821,
+        "max_err_pct": 16.46,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.331,
+            0.3417
+          ],
+          [
+            0.8451,
+            0.2639
+          ],
+          [
+            0.7963,
+            0.6649
+          ],
+          [
+            0.314,
+            0.6431
+          ]
+        ],
+        "latency_ms": 52.35,
+        "note": "peaks=[0.56, 0.73, 0.78, 0.87]"
+      },
+      "IMG_3789.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.6261,
+        "gt_cov": 0.6268,
+        "max_err_pct": 14.34,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.4893,
+            0.2249
+          ],
+          [
+            0.88,
+            0.4005
+          ],
+          [
+            0.7175,
+            0.7204
+          ],
+          [
+            0.2905,
+            0.5833
+          ]
+        ],
+        "latency_ms": 49.36,
+        "note": "peaks=[0.77, 0.78, 0.78, 0.83]"
+      },
+      "IMG_3790.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 47.68,
+        "note": "peaks=[0.33, 0.48, 0.21, 0.17]"
+      },
+      "IMG_3791.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.4764,
+        "gt_cov": 0.4799,
+        "max_err_pct": 34.03,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2149,
+            0.4771
+          ],
+          [
+            0.8202,
+            0.4191
+          ],
+          [
+            0.833,
+            0.8961
+          ],
+          [
+            0.174,
+            0.8819
+          ]
+        ],
+        "latency_ms": 47.43,
+        "note": "peaks=[0.83, 0.89, 0.86, 0.8]"
+      },
+      "IMG_3792.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.535,
+        "gt_cov": 0.5357,
+        "max_err_pct": 24.29,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.239,
+            0.4333
+          ],
+          [
+            0.783,
+            0.4716
+          ],
+          [
+            0.7432,
+            0.8801
+          ],
+          [
+            0.1901,
+            0.8497
+          ]
+        ],
+        "latency_ms": 56.09,
+        "note": "peaks=[0.8, 0.92, 0.94, 0.91]"
+      },
+      "IMG_3793.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.7678,
+        "gt_cov": 0.7695,
+        "max_err_pct": 20.63,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3064,
+            0.4324
+          ],
+          [
+            0.857,
+            0.1169
+          ],
+          [
+            0.7854,
+            0.9062
+          ],
+          [
+            0.2821,
+            0.8049
+          ]
+        ],
+        "latency_ms": 52.27,
+        "note": "peaks=[0.82, 0.9, 0.89, 0.84]"
+      },
+      "IMG_3794.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9523,
+        "gt_cov": 0.9933,
+        "max_err_pct": 2.48,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1919,
+            0.0645
+          ],
+          [
+            0.8471,
+            0.223
+          ],
+          [
+            0.766,
+            0.7798
+          ],
+          [
+            0.1087,
+            0.6068
+          ]
+        ],
+        "latency_ms": 50.75,
+        "note": "peaks=[0.95, 0.93, 0.83, 0.78]"
+      },
+      "IMG_3795.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9801,
+        "gt_cov": 0.9938,
+        "max_err_pct": 0.46,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3623,
+            0.2453
+          ],
+          [
+            0.883,
+            0.298
+          ],
+          [
+            0.7274,
+            0.8841
+          ],
+          [
+            0.2078,
+            0.7659
+          ]
+        ],
+        "latency_ms": 48.42,
+        "note": "peaks=[0.93, 0.9, 0.94, 0.89]"
+      },
+      "IMG_3796.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.9572,
+        "gt_cov": 0.9609,
+        "max_err_pct": 1.61,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1265,
+            0.1515
+          ],
+          [
+            0.6186,
+            0.1431
+          ],
+          [
+            0.7916,
+            0.635
+          ],
+          [
+            0.362,
+            0.7554
+          ]
+        ],
+        "latency_ms": 51.59,
+        "note": "peaks=[0.91, 0.85, 0.72, 0.67]"
+      },
+      "IMG_3797.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 49.65,
+        "note": "peaks=[0.27, 0.75, 0.93, 0.93]"
+      },
+      "IMG_3798.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 46.25,
+        "note": "peaks=[0.22, 0.86, 0.46, 0.02]"
+      }
+    }
+  },
+  "D_fastvit_t8": {
+    "label": "D. DocAligner fastvit_t8 (13MB)",
+    "summary": {
+      "total": 11,
+      "detected_count": 6,
+      "pass_count": 3,
+      "mean_iou": 0.4702,
+      "median_iou": 0.6549,
+      "mean_cov": 0.4783,
+      "median_err_pct": 17.61,
+      "median_ms": 46.62,
+      "mean_ms": 46.0
+    },
+    "per_image": {
+      "IMG_3788.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 42.77,
+        "note": "peaks=[0.0, 0.0, 0.79, 0.26]"
+      },
+      "IMG_3789.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.9445,
+        "gt_cov": 0.9556,
+        "max_err_pct": 2.97,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.483,
+            0.2373
+          ],
+          [
+            0.8848,
+            0.3975
+          ],
+          [
+            0.6452,
+            0.8916
+          ],
+          [
+            0.1862,
+            0.7473
+          ]
+        ],
+        "latency_ms": 50.06,
+        "note": "peaks=[0.49, 0.86, 0.88, 0.83]"
+      },
+      "IMG_3790.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 40.68,
+        "note": "peaks=[0.0, 0.0, 0.01, 0.0]"
+      },
+      "IMG_3791.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 44.29,
+        "note": "peaks=[0.01, 0.0, 0.35, 0.37]"
+      },
+      "IMG_3792.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.6662,
+        "gt_cov": 0.6665,
+        "max_err_pct": 17.61,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2543,
+            0.1293
+          ],
+          [
+            0.8542,
+            0.1904
+          ],
+          [
+            0.7769,
+            0.6641
+          ],
+          [
+            0.2273,
+            0.6312
+          ]
+        ],
+        "latency_ms": 46.62,
+        "note": "peaks=[0.68, 0.6, 0.44, 0.73]"
+      },
+      "IMG_3793.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 45.51,
+        "note": "peaks=[0.39, 0.01, 0.83, 0.7]"
+      },
+      "IMG_3794.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9507,
+        "gt_cov": 0.9994,
+        "max_err_pct": 2.1,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1949,
+            0.0614
+          ],
+          [
+            0.8523,
+            0.2215
+          ],
+          [
+            0.7661,
+            0.7873
+          ],
+          [
+            0.1126,
+            0.6111
+          ]
+        ],
+        "latency_ms": 46.92,
+        "note": "peaks=[0.84, 0.83, 0.81, 0.6]"
+      },
+      "IMG_3795.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9755,
+        "gt_cov": 0.9906,
+        "max_err_pct": 0.48,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3622,
+            0.2429
+          ],
+          [
+            0.8823,
+            0.296
+          ],
+          [
+            0.7281,
+            0.8835
+          ],
+          [
+            0.211,
+            0.7651
+          ]
+        ],
+        "latency_ms": 47.12,
+        "note": "peaks=[0.92, 0.91, 0.92, 0.85]"
+      },
+      "IMG_3796.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.6549,
+        "gt_cov": 0.6549,
+        "max_err_pct": 9.48,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1307,
+            0.1571
+          ],
+          [
+            0.4682,
+            0.1504
+          ],
+          [
+            0.6479,
+            0.6773
+          ],
+          [
+            0.3744,
+            0.7523
+          ]
+        ],
+        "latency_ms": 47.91,
+        "note": "peaks=[0.78, 0.68, 0.9, 0.58]"
+      },
+      "IMG_3797.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 45.99,
+        "note": "peaks=[0.07, 0.8, 0.87, 0.87]"
+      },
+      "IMG_3798.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9804,
+        "gt_cov": 0.9943,
+        "max_err_pct": 0.77,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1456,
+            0.2204
+          ],
+          [
+            0.8673,
+            0.239
+          ],
+          [
+            0.8516,
+            0.8526
+          ],
+          [
+            0.1541,
+            0.845
+          ]
+        ],
+        "latency_ms": 48.15,
+        "note": "peaks=[0.82, 0.77, 0.8, 0.59]"
+      }
+    }
+  },
+  "E_fastvit_sa24": {
+    "label": "E. DocAligner fastvit_sa24 (83MB)",
+    "summary": {
+      "total": 11,
+      "detected_count": 11,
+      "pass_count": 6,
+      "mean_iou": 0.7058,
+      "median_iou": 0.9426,
+      "mean_cov": 0.7776,
+      "median_err_pct": 3.7,
+      "median_ms": 111.24,
+      "mean_ms": 111.62
+    },
+    "per_image": {
+      "IMG_3788.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9598,
+        "gt_cov": 0.9998,
+        "max_err_pct": 2.45,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.313,
+            0.1807
+          ],
+          [
+            0.8498,
+            0.1823
+          ],
+          [
+            0.8326,
+            0.87
+          ],
+          [
+            0.2498,
+            0.8343
+          ]
+        ],
+        "latency_ms": 112.29,
+        "note": "peaks=[0.79, 0.61, 0.92, 0.9]"
+      },
+      "IMG_3789.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9648,
+        "gt_cov": 0.977,
+        "max_err_pct": 2.06,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.4884,
+            0.2206
+          ],
+          [
+            0.8906,
+            0.387
+          ],
+          [
+            0.6457,
+            0.89
+          ],
+          [
+            0.1885,
+            0.7421
+          ]
+        ],
+        "latency_ms": 108.25,
+        "note": "peaks=[0.63, 0.77, 0.88, 0.84]"
+      },
+      "IMG_3790.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.5054,
+        "gt_cov": 0.987,
+        "max_err_pct": 24.66,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.0984,
+            0.2289
+          ],
+          [
+            0.9011,
+            0.2349
+          ],
+          [
+            0.9205,
+            0.7484
+          ],
+          [
+            0.0792,
+            0.7457
+          ]
+        ],
+        "latency_ms": 110.29,
+        "note": "peaks=[0.7, 0.85, 0.87, 0.6]"
+      },
+      "IMG_3791.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.2339,
+        "gt_cov": 0.2339,
+        "max_err_pct": 27.27,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2184,
+            0.3826
+          ],
+          [
+            0.8292,
+            0.4146
+          ],
+          [
+            0.8019,
+            0.6287
+          ],
+          [
+            0.2034,
+            0.6082
+          ]
+        ],
+        "latency_ms": 116.26,
+        "note": "peaks=[0.79, 0.88, 0.85, 0.81]"
+      },
+      "IMG_3792.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9696,
+        "gt_cov": 0.9783,
+        "max_err_pct": 1.85,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2492,
+            0.1249
+          ],
+          [
+            0.8576,
+            0.1859
+          ],
+          [
+            0.7434,
+            0.8831
+          ],
+          [
+            0.1834,
+            0.848
+          ]
+        ],
+        "latency_ms": 114.25,
+        "note": "peaks=[0.55, 0.91, 0.9, 0.34]"
+      },
+      "IMG_3793.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.3774,
+        "gt_cov": 0.3774,
+        "max_err_pct": 27.59,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3196,
+            0.432
+          ],
+          [
+            0.7677,
+            0.4563
+          ],
+          [
+            0.7863,
+            0.909
+          ],
+          [
+            0.3048,
+            0.6128
+          ]
+        ],
+        "latency_ms": 110.14,
+        "note": "peaks=[0.79, 0.5, 0.68, 0.39]"
+      },
+      "IMG_3794.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9426,
+        "gt_cov": 0.9953,
+        "max_err_pct": 3.7,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1953,
+            0.0606
+          ],
+          [
+            0.8477,
+            0.2237
+          ],
+          [
+            0.7651,
+            0.7823
+          ],
+          [
+            0.0936,
+            0.6027
+          ]
+        ],
+        "latency_ms": 109.07,
+        "note": "peaks=[0.91, 0.92, 0.87, 0.87]"
+      },
+      "IMG_3795.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9825,
+        "gt_cov": 0.9972,
+        "max_err_pct": 0.37,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3677,
+            0.2414
+          ],
+          [
+            0.8841,
+            0.2945
+          ],
+          [
+            0.7309,
+            0.8852
+          ],
+          [
+            0.2115,
+            0.7662
+          ]
+        ],
+        "latency_ms": 110.42,
+        "note": "peaks=[0.93, 0.94, 0.94, 0.91]"
+      },
+      "IMG_3796.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9843,
+        "gt_cov": 0.9947,
+        "max_err_pct": 0.47,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1266,
+            0.1497
+          ],
+          [
+            0.6226,
+            0.1399
+          ],
+          [
+            0.7957,
+            0.6329
+          ],
+          [
+            0.3468,
+            0.768
+          ]
+        ],
+        "latency_ms": 112.52,
+        "note": "peaks=[0.93, 0.88, 0.81, 0.92]"
+      },
+      "IMG_3797.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.4014,
+        "gt_cov": 0.5039,
+        "max_err_pct": 33.45,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2939,
+            0.1854
+          ],
+          [
+            0.9194,
+            0.1983
+          ],
+          [
+            0.8922,
+            0.4679
+          ],
+          [
+            0.1611,
+            0.7008
+          ]
+        ],
+        "latency_ms": 113.09,
+        "note": "peaks=[0.67, 0.79, 0.91, 0.94]"
+      },
+      "IMG_3798.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.4425,
+        "gt_cov": 0.509,
+        "max_err_pct": 37.63,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1106,
+            0.0355
+          ],
+          [
+            0.8643,
+            0.2409
+          ],
+          [
+            0.8473,
+            0.8548
+          ],
+          [
+            0.145,
+            0.22
+          ]
+        ],
+        "latency_ms": 111.24,
+        "note": "peaks=[0.33, 0.67, 0.94, 0.93]"
+      }
+    }
+  },
+  "E2_fastvit_sa24_post": {
+    "label": "E2. fastvit_sa24 + multi-peak post",
+    "summary": {
+      "total": 11,
+      "detected_count": 10,
+      "pass_count": 8,
+      "mean_iou": 0.7749,
+      "median_iou": 0.9652,
+      "mean_cov": 0.8324,
+      "median_err_pct": 2.09,
+      "median_ms": 109.48,
+      "mean_ms": 113.24
+    },
+    "per_image": {
+      "IMG_3788.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9635,
+        "gt_cov": 0.9998,
+        "max_err_pct": 2.17,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3143,
+            0.181
+          ],
+          [
+            0.8503,
+            0.1859
+          ],
+          [
+            0.8328,
+            0.8704
+          ],
+          [
+            0.2505,
+            0.835
+          ]
+        ],
+        "latency_ms": 159.55,
+        "note": "s=0.809(c=0.78,r=0.90,a=0.38,ae=2.0)"
+      },
+      "IMG_3789.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9652,
+        "gt_cov": 0.9764,
+        "max_err_pct": 2.09,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.4877,
+            0.2205
+          ],
+          [
+            0.8912,
+            0.3876
+          ],
+          [
+            0.6459,
+            0.89
+          ],
+          [
+            0.1892,
+            0.7422
+          ]
+        ],
+        "latency_ms": 111.93,
+        "note": "s=0.713(c=0.76,r=0.79,a=0.26,ae=4.4)"
+      },
+      "IMG_3790.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.5063,
+        "gt_cov": 0.9886,
+        "max_err_pct": 24.68,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.099,
+            0.229
+          ],
+          [
+            0.9021,
+            0.2347
+          ],
+          [
+            0.9206,
+            0.7481
+          ],
+          [
+            0.079,
+            0.7457
+          ]
+        ],
+        "latency_ms": 100.15,
+        "note": "s=0.821(c=0.73,r=0.93,a=0.42,ae=1.6)"
+      },
+      "IMG_3791.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.2337,
+        "gt_cov": 0.2337,
+        "max_err_pct": 27.33,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2189,
+            0.3828
+          ],
+          [
+            0.8301,
+            0.4154
+          ],
+          [
+            0.8022,
+            0.6284
+          ],
+          [
+            0.2037,
+            0.6086
+          ]
+        ],
+        "latency_ms": 102.21,
+        "note": "s=0.748(c=0.82,r=0.92,a=0.13,ae=1.5)"
+      },
+      "IMG_3792.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9723,
+        "gt_cov": 0.9807,
+        "max_err_pct": 1.6,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2494,
+            0.1252
+          ],
+          [
+            0.8575,
+            0.1855
+          ],
+          [
+            0.7426,
+            0.883
+          ],
+          [
+            0.1793,
+            0.8475
+          ]
+        ],
+        "latency_ms": 97.9,
+        "note": "s=0.774(c=0.62,r=0.91,a=0.42,ae=1.7)"
+      },
+      "IMG_3793.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 97.07,
+        "note": "uncertain(s=0.477(c=0.49,r=0.52,a=0.19,ae=9.8))"
+      },
+      "IMG_3794.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9444,
+        "gt_cov": 0.9958,
+        "max_err_pct": 3.59,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1952,
+            0.0614
+          ],
+          [
+            0.8473,
+            0.2236
+          ],
+          [
+            0.7654,
+            0.7823
+          ],
+          [
+            0.0948,
+            0.604
+          ]
+        ],
+        "latency_ms": 97.63,
+        "note": "s=0.859(c=0.89,r=0.91,a=0.38,ae=1.7)"
+      },
+      "IMG_3795.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9838,
+        "gt_cov": 0.9988,
+        "max_err_pct": 0.4,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3675,
+            0.242
+          ],
+          [
+            0.8849,
+            0.294
+          ],
+          [
+            0.7312,
+            0.8858
+          ],
+          [
+            0.2112,
+            0.7659
+          ]
+        ],
+        "latency_ms": 116.78,
+        "note": "s=0.791(c=0.93,r=0.78,a=0.30,ae=4.7)"
+      },
+      "IMG_3796.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9865,
+        "gt_cov": 0.9955,
+        "max_err_pct": 0.39,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1279,
+            0.1504
+          ],
+          [
+            0.6234,
+            0.1405
+          ],
+          [
+            0.796,
+            0.6332
+          ],
+          [
+            0.3475,
+            0.7692
+          ]
+        ],
+        "latency_ms": 114.92,
+        "note": "s=0.654(c=0.87,r=0.53,a=0.28,ae=10.2)"
+      },
+      "IMG_3797.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.983,
+        "gt_cov": 0.9883,
+        "max_err_pct": 0.57,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2942,
+            0.1859
+          ],
+          [
+            0.8787,
+            0.4657
+          ],
+          [
+            0.7343,
+            0.9816
+          ],
+          [
+            0.1609,
+            0.701
+          ]
+        ],
+        "latency_ms": 138.02,
+        "note": "s=0.773(c=0.65,r=0.96,a=0.34,ae=0.7)"
+      },
+      "IMG_3798.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9848,
+        "gt_cov": 0.9987,
+        "max_err_pct": 1.08,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1416,
+            0.2164
+          ],
+          [
+            0.864,
+            0.2413
+          ],
+          [
+            0.8476,
+            0.8554
+          ],
+          [
+            0.1526,
+            0.8476
+          ]
+        ],
+        "latency_ms": 109.48,
+        "note": "s=0.796(c=0.66,r=0.92,a=0.44,ae=1.7)"
+      }
+    }
+  },
+  "F_lcnet050_point": {
+    "label": "F. DocAligner lcnet050 (point)",
+    "summary": {
+      "total": 11,
+      "detected_count": 9,
+      "pass_count": 1,
+      "mean_iou": 0.5125,
+      "median_iou": 0.533,
+      "mean_cov": 0.5738,
+      "median_err_pct": 16.01,
+      "median_ms": 3.83,
+      "mean_ms": 3.84
+    },
+    "per_image": {
+      "IMG_3788.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.5897,
+        "gt_cov": 0.5897,
+        "max_err_pct": 14.81,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3264,
+            0.2351
+          ],
+          [
+            0.8273,
+            0.2376
+          ],
+          [
+            0.7863,
+            0.687
+          ],
+          [
+            0.317,
+            0.6619
+          ]
+        ],
+        "latency_ms": 3.64,
+        "note": "obj=0.97"
+      },
+      "IMG_3789.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.533,
+        "gt_cov": 0.5339,
+        "max_err_pct": 16.01,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.5059,
+            0.2872
+          ],
+          [
+            0.8756,
+            0.3957
+          ],
+          [
+            0.6982,
+            0.7165
+          ],
+          [
+            0.2864,
+            0.5569
+          ]
+        ],
+        "latency_ms": 4.3,
+        "note": "obj=1.00"
+      },
+      "IMG_3790.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.4506,
+        "gt_cov": 0.7716,
+        "max_err_pct": 22.63,
+        "matched_target": "alt",
+        "pred_quad": [
+          [
+            0.0971,
+            0.3448
+          ],
+          [
+            0.8226,
+            0.3639
+          ],
+          [
+            0.8428,
+            0.7483
+          ],
+          [
+            0.0641,
+            0.7504
+          ]
+        ],
+        "latency_ms": 3.82,
+        "note": "obj=0.74"
+      },
+      "IMG_3791.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.2512,
+        "gt_cov": 0.2512,
+        "max_err_pct": 26.38,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1926,
+            0.3818
+          ],
+          [
+            0.7903,
+            0.3872
+          ],
+          [
+            0.7784,
+            0.6372
+          ],
+          [
+            0.203,
+            0.6214
+          ]
+        ],
+        "latency_ms": 3.89,
+        "note": "obj=0.91"
+      },
+      "IMG_3792.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.4244,
+        "gt_cov": 0.4244,
+        "max_err_pct": 21.25,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2775,
+            0.358
+          ],
+          [
+            0.7486,
+            0.4427
+          ],
+          [
+            0.7024,
+            0.774
+          ],
+          [
+            0.2194,
+            0.7713
+          ]
+        ],
+        "latency_ms": 3.65,
+        "note": "obj=0.60"
+      },
+      "IMG_3793.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 3.61,
+        "note": "obj=0.38"
+      },
+      "IMG_3794.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9327,
+        "gt_cov": 0.9738,
+        "max_err_pct": 2.11,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2158,
+            0.0619
+          ],
+          [
+            0.8408,
+            0.2063
+          ],
+          [
+            0.7535,
+            0.8126
+          ],
+          [
+            0.1381,
+            0.5917
+          ]
+        ],
+        "latency_ms": 3.83,
+        "note": "obj=0.99"
+      },
+      "IMG_3795.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.8755,
+        "gt_cov": 0.8953,
+        "max_err_pct": 8.36,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3661,
+            0.2353
+          ],
+          [
+            0.886,
+            0.4035
+          ],
+          [
+            0.7053,
+            0.8856
+          ],
+          [
+            0.2378,
+            0.7767
+          ]
+        ],
+        "latency_ms": 4.14,
+        "note": "obj=0.99"
+      },
+      "IMG_3796.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.9396,
+        "gt_cov": 0.9652,
+        "max_err_pct": 2.02,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1247,
+            0.1301
+          ],
+          [
+            0.634,
+            0.1487
+          ],
+          [
+            0.7963,
+            0.63
+          ],
+          [
+            0.3517,
+            0.753
+          ]
+        ],
+        "latency_ms": 3.94,
+        "note": "obj=1.00"
+      },
+      "IMG_3797.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.641,
+        "gt_cov": 0.9065,
+        "max_err_pct": 16.0,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.4144,
+            -0.0338
+          ],
+          [
+            0.9112,
+            0.2106
+          ],
+          [
+            0.7493,
+            1.001
+          ],
+          [
+            0.1968,
+            0.6836
+          ]
+        ],
+        "latency_ms": 3.84,
+        "note": "obj=0.96"
+      },
+      "IMG_3798.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 3.54,
+        "note": "obj=0.23"
+      }
+    }
+  },
+  "C_lcnet100_area": {
+    "label": "C_area. lcnet100 (INTER_AREA)",
+    "summary": {
+      "total": 11,
+      "detected_count": 5,
+      "pass_count": 1,
+      "mean_iou": 0.3928,
+      "median_iou": 0.0,
+      "mean_cov": 0.3961,
+      "median_err_pct": 100.0,
+      "median_ms": 60.1,
+      "mean_ms": 62.52
+    },
+    "per_image": {
+      "IMG_3788.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 59.65,
+        "note": "peaks=[0.11, 0.51, 0.73, 0.76]"
+      },
+      "IMG_3789.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 54.47,
+        "note": "peaks=[0.0, 0.0, 0.0, 0.01]"
+      },
+      "IMG_3790.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 56.83,
+        "note": "peaks=[0.05, 0.02, 0.23, 0.08]"
+      },
+      "IMG_3791.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.742,
+        "gt_cov": 0.7473,
+        "max_err_pct": 28.4,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2019,
+            0.407
+          ],
+          [
+            0.9081,
+            0.0786
+          ],
+          [
+            0.8316,
+            0.8956
+          ],
+          [
+            0.1776,
+            0.8822
+          ]
+        ],
+        "latency_ms": 60.1,
+        "note": "peaks=[0.69, 0.88, 0.9, 0.67]"
+      },
+      "IMG_3792.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.9582,
+        "gt_cov": 0.9634,
+        "max_err_pct": 2.34,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2567,
+            0.1266
+          ],
+          [
+            0.8554,
+            0.1869
+          ],
+          [
+            0.7429,
+            0.8805
+          ],
+          [
+            0.191,
+            0.8504
+          ]
+        ],
+        "latency_ms": 60.33,
+        "note": "peaks=[0.82, 0.91, 0.93, 0.88]"
+      },
+      "IMG_3793.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.7703,
+        "gt_cov": 0.772,
+        "max_err_pct": 20.5,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.304,
+            0.4308
+          ],
+          [
+            0.8571,
+            0.1168
+          ],
+          [
+            0.7854,
+            0.906
+          ],
+          [
+            0.2819,
+            0.8055
+          ]
+        ],
+        "latency_ms": 61.43,
+        "note": "peaks=[0.85, 0.9, 0.89, 0.85]"
+      },
+      "IMG_3794.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9605,
+        "gt_cov": 0.9802,
+        "max_err_pct": 2.03,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1932,
+            0.0627
+          ],
+          [
+            0.8476,
+            0.2242
+          ],
+          [
+            0.7691,
+            0.7826
+          ],
+          [
+            0.1633,
+            0.623
+          ]
+        ],
+        "latency_ms": 63.43,
+        "note": "peaks=[0.88, 0.91, 0.69, 0.74]"
+      },
+      "IMG_3795.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.8894,
+        "gt_cov": 0.8939,
+        "max_err_pct": 3.5,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.4215,
+            0.2485
+          ],
+          [
+            0.8841,
+            0.2958
+          ],
+          [
+            0.7292,
+            0.8823
+          ],
+          [
+            0.2713,
+            0.7792
+          ]
+        ],
+        "latency_ms": 63.07,
+        "note": "peaks=[0.86, 0.92, 0.93, 0.93]"
+      },
+      "IMG_3796.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 98.15,
+        "note": "peaks=[0.32, 0.11, 0.11, 0.02]"
+      },
+      "IMG_3797.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 55.06,
+        "note": "peaks=[0.01, 0.01, 0.0, 0.01]"
+      },
+      "IMG_3798.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 55.18,
+        "note": "peaks=[0.0, 0.04, 0.01, 0.0]"
+      }
+    }
+  },
+  "D_fastvit_t8_area": {
+    "label": "D_area. fastvit_t8 (INTER_AREA)",
+    "summary": {
+      "total": 11,
+      "detected_count": 1,
+      "pass_count": 1,
+      "mean_iou": 0.0892,
+      "median_iou": 0.0,
+      "mean_cov": 0.09,
+      "median_err_pct": 100.0,
+      "median_ms": 56.03,
+      "mean_ms": 56.37
+    },
+    "per_image": {
+      "IMG_3788.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 56.03,
+        "note": "peaks=[0.0, 0.0, 0.56, 0.0]"
+      },
+      "IMG_3789.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 55.97,
+        "note": "peaks=[0.02, 0.01, 0.69, 0.59]"
+      },
+      "IMG_3790.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 55.23,
+        "note": "peaks=[0.0, 0.0, 0.0, 0.0]"
+      },
+      "IMG_3791.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 53.8,
+        "note": "peaks=[0.0, 0.0, 0.03, 0.01]"
+      },
+      "IMG_3792.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 54.84,
+        "note": "peaks=[0.05, 0.07, 0.01, 0.41]"
+      },
+      "IMG_3793.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 53.06,
+        "note": "peaks=[0.0, 0.0, 0.12, 0.02]"
+      },
+      "IMG_3794.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 57.23,
+        "note": "peaks=[0.12, 0.01, 0.83, 0.59]"
+      },
+      "IMG_3795.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9811,
+        "gt_cov": 0.9903,
+        "max_err_pct": 0.43,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.363,
+            0.2431
+          ],
+          [
+            0.8835,
+            0.2948
+          ],
+          [
+            0.7284,
+            0.8827
+          ],
+          [
+            0.2192,
+            0.7669
+          ]
+        ],
+        "latency_ms": 61.29,
+        "note": "peaks=[0.91, 0.92, 0.91, 0.72]"
+      },
+      "IMG_3796.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 57.2,
+        "note": "peaks=[0.7, 0.01, 0.06, 0.4]"
+      },
+      "IMG_3797.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 58.34,
+        "note": "peaks=[0.02, 0.81, 0.75, 0.73]"
+      },
+      "IMG_3798.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 57.11,
+        "note": "peaks=[0.77, 0.76, 0.07, 0.05]"
+      }
+    }
+  },
+  "E_fastvit_sa24_area": {
+    "label": "E_area. fastvit_sa24 (INTER_AREA)",
+    "summary": {
+      "total": 11,
+      "detected_count": 9,
+      "pass_count": 6,
+      "mean_iou": 0.6655,
+      "median_iou": 0.9113,
+      "mean_cov": 0.7397,
+      "median_err_pct": 3.45,
+      "median_ms": 122.45,
+      "mean_ms": 121.49
+    },
+    "per_image": {
+      "IMG_3788.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.976,
+        "gt_cov": 0.9979,
+        "max_err_pct": 1.16,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.313,
+            0.1863
+          ],
+          [
+            0.8488,
+            0.1985
+          ],
+          [
+            0.8329,
+            0.8686
+          ],
+          [
+            0.2508,
+            0.8305
+          ]
+        ],
+        "latency_ms": 122.75,
+        "note": "peaks=[0.78, 0.57, 0.91, 0.91]"
+      },
+      "IMG_3789.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9711,
+        "gt_cov": 0.9841,
+        "max_err_pct": 1.74,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.4909,
+            0.2169
+          ],
+          [
+            0.8928,
+            0.3834
+          ],
+          [
+            0.6469,
+            0.8903
+          ],
+          [
+            0.1877,
+            0.7427
+          ]
+        ],
+        "latency_ms": 122.22,
+        "note": "peaks=[0.69, 0.74, 0.88, 0.83]"
+      },
+      "IMG_3790.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.507,
+        "gt_cov": 0.9816,
+        "max_err_pct": 24.49,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.0968,
+            0.232
+          ],
+          [
+            0.9009,
+            0.2372
+          ],
+          [
+            0.9185,
+            0.7467
+          ],
+          [
+            0.0824,
+            0.7416
+          ]
+        ],
+        "latency_ms": 123.39,
+        "note": "peaks=[0.66, 0.8, 0.79, 0.56]"
+      },
+      "IMG_3791.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.2255,
+        "gt_cov": 0.2255,
+        "max_err_pct": 27.72,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2138,
+            0.3869
+          ],
+          [
+            0.8275,
+            0.4201
+          ],
+          [
+            0.8031,
+            0.6252
+          ],
+          [
+            0.2019,
+            0.6042
+          ]
+        ],
+        "latency_ms": 123.1,
+        "note": "peaks=[0.89, 0.9, 0.88, 0.89]"
+      },
+      "IMG_3792.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 116.24,
+        "note": "peaks=[0.09, 0.27, 0.05, 0.01]"
+      },
+      "IMG_3793.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 115.96,
+        "note": "peaks=[0.02, 0.01, 0.0, 0.0]"
+      },
+      "IMG_3794.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9113,
+        "gt_cov": 0.9939,
+        "max_err_pct": 3.45,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2025,
+            0.041
+          ],
+          [
+            0.8534,
+            0.2072
+          ],
+          [
+            0.7676,
+            0.7814
+          ],
+          [
+            0.0966,
+            0.6038
+          ]
+        ],
+        "latency_ms": 122.78,
+        "note": "peaks=[0.79, 0.82, 0.87, 0.87]"
+      },
+      "IMG_3795.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9867,
+        "gt_cov": 0.9955,
+        "max_err_pct": 0.33,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3664,
+            0.2426
+          ],
+          [
+            0.8832,
+            0.2949
+          ],
+          [
+            0.7309,
+            0.8849
+          ],
+          [
+            0.2159,
+            0.7664
+          ]
+        ],
+        "latency_ms": 122.45,
+        "note": "peaks=[0.91, 0.93, 0.94, 0.91]"
+      },
+      "IMG_3796.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9793,
+        "gt_cov": 0.9936,
+        "max_err_pct": 0.5,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.127,
+            0.1503
+          ],
+          [
+            0.6195,
+            0.1394
+          ],
+          [
+            0.7977,
+            0.6326
+          ],
+          [
+            0.3449,
+            0.769
+          ]
+        ],
+        "latency_ms": 124.19,
+        "note": "peaks=[0.91, 0.87, 0.78, 0.91]"
+      },
+      "IMG_3797.jpg": {
+        "detected": true,
+        "passed": false,
+        "iou": 0.777,
+        "gt_cov": 0.9706,
+        "max_err_pct": 17.03,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.2903,
+            0.1872
+          ],
+          [
+            0.92,
+            0.1901
+          ],
+          [
+            0.7334,
+            0.9802
+          ],
+          [
+            0.1609,
+            0.7015
+          ]
+        ],
+        "latency_ms": 121.04,
+        "note": "peaks=[0.39, 0.53, 0.89, 0.85]"
+      },
+      "IMG_3798.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9864,
+        "gt_cov": 0.9939,
+        "max_err_pct": 0.52,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.1486,
+            0.2196
+          ],
+          [
+            0.8638,
+            0.2417
+          ],
+          [
+            0.847,
+            0.8549
+          ],
+          [
+            0.1529,
+            0.8459
+          ]
+        ],
+        "latency_ms": 122.25,
+        "note": "peaks=[0.87, 0.84, 0.94, 0.94]"
+      }
+    }
+  },
+  "D_fastvit_t8_pre640": {
+    "label": "D_640. fastvit_t8 (pre-640->256)",
+    "summary": {
+      "total": 11,
+      "detected_count": 1,
+      "pass_count": 1,
+      "mean_iou": 0.0889,
+      "median_iou": 0.0,
+      "mean_cov": 0.09,
+      "median_err_pct": 100.0,
+      "median_ms": 47.81,
+      "mean_ms": 47.38
+    },
+    "per_image": {
+      "IMG_3788.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 46.22,
+        "note": "peaks=[0.0, 0.0, 0.61, 0.01]"
+      },
+      "IMG_3789.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 47.82,
+        "note": "peaks=[0.02, 0.56, 0.76, 0.72]"
+      },
+      "IMG_3790.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 43.29,
+        "note": "peaks=[0.0, 0.0, 0.0, 0.0]"
+      },
+      "IMG_3791.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 43.77,
+        "note": "peaks=[0.0, 0.0, 0.03, 0.08]"
+      },
+      "IMG_3792.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 47.81,
+        "note": "peaks=[0.02, 0.01, 0.01, 0.53]"
+      },
+      "IMG_3793.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 47.17,
+        "note": "peaks=[0.02, 0.01, 0.18, 0.31]"
+      },
+      "IMG_3794.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 48.37,
+        "note": "peaks=[0.31, 0.03, 0.8, 0.51]"
+      },
+      "IMG_3795.jpg": {
+        "detected": true,
+        "passed": true,
+        "iou": 0.9778,
+        "gt_cov": 0.9904,
+        "max_err_pct": 0.44,
+        "matched_target": "primary",
+        "pred_quad": [
+          [
+            0.3626,
+            0.2434
+          ],
+          [
+            0.8828,
+            0.295
+          ],
+          [
+            0.7279,
+            0.8823
+          ],
+          [
+            0.2136,
+            0.7661
+          ]
+        ],
+        "latency_ms": 51.02,
+        "note": "peaks=[0.92, 0.92, 0.91, 0.8]"
+      },
+      "IMG_3796.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 48.79,
+        "note": "peaks=[0.62, 0.01, 0.81, 0.62]"
+      },
+      "IMG_3797.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 49.67,
+        "note": "peaks=[0.05, 0.82, 0.85, 0.73]"
+      },
+      "IMG_3798.jpg": {
+        "detected": false,
+        "passed": false,
+        "iou": 0.0,
+        "gt_cov": 0.0,
+        "max_err_pct": 100.0,
+        "matched_target": "none",
+        "pred_quad": null,
+        "latency_ms": 47.3,
+        "note": "peaks=[0.81, 0.75, 0.08, 0.09]"
+      }
+    }
+  }
+}

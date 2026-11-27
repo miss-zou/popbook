@@ -1,0 +1,199 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "307（三百零七）：7在个位，表示7个一 → 连第4个计数器（个位7颗珠子）",
+        "754（七百五十四）：7在百位，表示7个百 → 连第2个计数器（百位7颗珠子）",
+        "371（三百七十一）：7在十位，表示7个十 → 连第1个计数器（十位7颗珠子）",
+        "7593（七千五百九十三）：7在千位，表示7个千 → 连第3个计数器（千位7颗珠子）"
+      ],
+      "fullAnswerText": "1. 读出各数并说出“7”表示的意义：\n· 307 读作：三百零七，“7”在个位上，表示 7 个一（即 7）。\n· 754 读作：七百五十四，“7”在百位上，表示 7 个百（即 700）。\n· 371 读作：三百七十一，“7”在十位上，表示 7 个十（即 70）。\n· 7593 读作：七千五百九十三，“7”在千位上，表示 7 个千（即 7000）。\n\n2. 对应连线结果：\n· 307 → 第四个计数器（个位上有 7 个珠子）\n· 754 → 第二个计数器（百位上有 7 个珠子）\n· 371 → 第一个计数器（十位上有 7 个珠子）\n· 7593 → 第三个计数器（千位上有 7 个珠子）",
+      "id": "bsdb_2b_p050_01",
+      "sceneCode": "const postDesk = new THREE.Group();\nroot.add(postDesk);\n\nkit.box(4.8, 0.08, 3.4, { color: '#f3e9d2', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0], parent: postDesk });\nkit.box(4.4, 0.24, 0.14, { color: '#2d6a4f', edgeColor: '#1b4332', bottomAtZero: true, pos: [0, 0.08, -1.58], parent: postDesk });\nkit.label('森林邮局 · 数位信件分拣台', [0, 0.42, -1.58], { bg: '#2d6a4f', color: '#fefae0', border: '#e9c46a', scale: 1.05, parent: postDesk });\n\nconst mailItems = [\n  { num: '307', hint: '7在个位(7个一)', color: '#e76f51', animal: 'bird', targetIdx: 3 },\n  { num: '754', hint: '7在百位(7个百)', color: '#2a9d8f', animal: 'bunny', targetIdx: 1 },\n  { num: '371', hint: '7在十位(7个十)', color: '#e9c46a', animal: 'duck', targetIdx: 0 },\n  { num: '7593', hint: '7在千位(7个千)', color: '#457b9d', animal: 'chick', targetIdx: 2 }\n];\n\nconst slotXs = [-1.62, -0.54, 0.54, 1.62];\nconst counterConfig = [\n  { activeRod: 2, tag: '十位7珠' },\n  { activeRod: 1, tag: '百位7珠' },\n  { activeRod: 0, tag: '千位7珠' },\n  { activeRod: 3, tag: '个位7珠' }\n];\nconst rodTitles = ['千', '百', '十', '个'];\nconst rodOffsets = [-0.27, -0.09, 0.09, 0.27];\n\nconst puckHandles = [];\nconst ribbonSegs = [];\nconst counterBeadGroups = [];\nconst mailCards = [];\n\nfor (let i = 0; i < 4; i++) {\n  const m = mailItems[i];\n  const sx = slotXs[i];\n  kit.box(0.84, 0.12, 0.52, { color: '#d8f3dc', edgeColor: '#52b788', bottomAtZero: true, pos: [sx, 0.08, -1.06], parent: postDesk });\n  const mc = kit.card(m.num, { width: 0.72, depth: 0.38, height: 0.05, bg: '#fefae0', color: '#1b4332', border: m.color, pos: [sx, 0.22, -1.06], parent: postDesk });\n  mailCards.push(mc);\n  kit.prop(m.animal, { scale: 0.52, pos: [sx - 0.30, 0.20, -1.32], parent: postDesk });\n  kit.label(m.hint, [sx, 0.44, -1.06], { bg: '#ffffff', color: '#264653', border: m.color, scale: 0.68, parent: postDesk });\n\n  const puckGrp = new THREE.Group();\n  puckGrp.position.set(sx, 0.24, -0.68);\n  postDesk.add(puckGrp);\n  kit.cylinder(0.11, 0.13, 0.08, { color: m.color, edgeColor: '#ffffff', bottomAtZero: true, pos: [0, 0, 0], parent: puckGrp });\n  kit.sphere(0.055, { color: '#fefae0', bottomAtZero: true, pos: [0, 0.08, 0], parent: puckGrp });\n  puckHandles.push({ grp: puckGrp, startX: sx, endX: slotXs[m.targetIdx] });\n\n  const seg = kit.segment3D([sx, 0.22, -0.68], [sx, 0.22, -0.66], { radius: 0.024, color: m.color, parent: postDesk });\n  ribbonSegs.push({ seg, startPos: [sx, 0.22, -0.68], endPos: [slotXs[m.targetIdx], 0.22, 0.44] });\n}\n\nfor (let c = 0; c < 4; c++) {\n  const cx = slotXs[c];\n  const cfg = counterConfig[c];\n  kit.box(0.86, 0.10, 0.42, { color: '#dda15e', edgeColor: '#bc6c25', bottomAtZero: true, pos: [cx, 0.08, 0.90], parent: postDesk });\n  kit.label(cfg.tag, [cx, 0.16, 1.24], { bg: '#fefae0', color: '#6c584c', border: '#bc6c25', scale: 0.72, parent: postDesk });\n\n  const beadArr = [];\n  for (let r = 0; r < 4; r++) {\n    const rx = cx + rodOffsets[r];\n    kit.rod(0.72, { radius: 0.015, color: '#6c584c', anchor: 'start', pos: [rx, 0.18, 0.90], rotation: [kit.deg(-90), 0, 0], parent: postDesk });\n    kit.label(rodTitles[r], [rx, 0.19, 1.08], { bg: '#faedcd', color: '#344e41', border: '#d4a373', scale: 0.52, parent: postDesk });\n    if (r === cfg.activeRod) {\n      for (let b = 0; b < 7; b++) {\n        const bg = new THREE.Group();\n        const baseY = 0.21 + b * 0.062;\n        bg.position.set(rx, baseY, 0.90);\n        postDesk.add(bg);\n        kit.cylinder(0.052, 0.052, 0.044, { color: '#e76f51', edgeColor: '#9b2226', bottomAtZero: true, pos: [0, 0, 0], parent: bg });\n        beadArr.push({ grp: bg, x: rx, z: 0.90, baseY });\n      }\n    }\n  }\n  counterBeadGroups.push(beadArr);\n}\n\nfunction stepFraction(si, sp, target, s, e) {\n  if (si < target) return 0;\n  if (si > target) return 1;\n  return kit.ease(kit.window(sp, s, e));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    for (let i = 0; i < 4; i++) {\n      const p = puckHandles[i];\n      const routeU = stepFraction(stepIndex, stepProgress, i, 0.06, 0.92);\n      const px = kit.lerp(p.startX, p.endX, routeU);\n      const pz = kit.lerp(-0.68, 0.44, routeU);\n      const arcY = 0.24 + Math.sin(routeU * Math.PI) * 0.40;\n      p.grp.position.set(px, arcY, pz);\n\n      const rb = ribbonSegs[i];\n      const rU = Math.max(routeU, 0.015);\n      const curEnd = [\n        kit.lerp(rb.startPos[0], rb.endPos[0], rU),\n        kit.lerp(rb.startPos[1], rb.endPos[1], rU),\n        kit.lerp(rb.startPos[2], rb.endPos[2], rU)\n      ];\n      rb.seg.setEndpoints(rb.startPos, curEnd);\n      mailCards[i].setHighlight(stepIndex === i);\n\n      const targetCnt = mailItems[i].targetIdx;\n      const beads = counterBeadGroups[targetCnt];\n      for (let b = 0; b < beads.length; b++) {\n        const bWin = stepFraction(stepIndex, stepProgress, i, 0.14 + b * 0.06, 0.56 + b * 0.06);\n        const item = beads[b];\n        item.grp.position.set(item.x, item.baseY + bWin * 0.18, item.z);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "森林邮局数位分拣台：上方四座信箱卡片（307、754、371、7593）配小动物邮递员，下方四台千百十个计数器分别在十位、百位、千位、个位各有7颗木珠；每步由邮递信标沿柔和弧线慢速滑行至对应计数器，彩带同步平滑延伸并逐颗托起7颗数位珠。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "307：7在个位 = 7个一",
+          "narration": "307读作三百零七，7在最右边的个位上表示7个一，信标慢速连向个位有7颗珠子的第四个计数器。",
+          "title": "307 连第四个计数器"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "754：7在百位 = 7个百",
+          "narration": "754读作七百五十四，7在百位上表示7个百，信标平稳滑向百位有7颗珠子的第二个计数器。",
+          "title": "754 连第二个计数器"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "371：7在十位 = 7个十",
+          "narration": "371读作三百七十一，7在十位上表示7个十，信标穿过分拣台连向十位有7颗珠子的第一个计数器。",
+          "title": "371 连第一个计数器"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "7593：7在千位 = 7个千",
+          "narration": "7593读作七千五百九十三，7在千位上表示7个千，信标连向千位有7颗珠子的第三个计数器，全部配对完成！",
+          "title": "7593 连第三个计数器"
+        }
+      ],
+      "summaryText": "307连个位有7个珠子的第四个计数器（7表示7个一）；754连百位有7个珠子的第二个计数器（7表示7个百）；371连十位有7个珠子的第一个计数器（7表示7个十）；7593连千位有7个珠子的第三个计数器（7表示7个千）。"
+    },
+    {
+      "equationLines": [
+        "5□7 ＜ 523：百位相同比十位，□ 可填 0、1（如 517 ＜ 523）",
+        "706 ＞ □01：三位数首位不为0，□ 可填 1、2、3、4、5、6、7（如 706 ＞ 601）",
+        "32□ ＞ 325：百位和十位相同比个位，□ 可填 6、7、8、9（如 326 ＞ 325）"
+      ],
+      "fullAnswerText": "1. 5□7 ＜ 523：\n百位都是 5，比较十位。若十位填 2，则 527 ＞ 523 不成立；因此 □ 里可以填 0 或 1（最大填 1），例如：517 ＜ 523（或 507 ＜ 523）。\n\n2. 706 ＞ □01：\n比较百位，且三位数最高位 □ 不能为 0。当 □ 填 1~6 时，百位 7 ＞ □ 成立；当 □ 填 7 时，十位都是 0，个位 6 ＞ 1，706 ＞ 701 也成立。因此 □ 里可以填 1、2、3、4、5、6、7，例如：706 ＞ 601。\n\n3. 32□ ＞ 325：\n百位都是 3，十位都是 2，比较个位要求 □ ＞ 5。因此 □ 里可以填 6、7、8、9（最小填 6），例如：326 ＞ 325。",
+      "id": "bsdb_2b_p050_02",
+      "sceneCode": "const bridgeStage = new THREE.Group();\nroot.add(bridgeStage);\n\nkit.box(4.7, 0.07, 3.5, { color: '#edf6f9', edgeColor: '#8ecae6', bottomAtZero: true, pos: [0, 0, 0], parent: bridgeStage });\nkit.box(0.74, 0.14, 3.1, { color: '#fff3b0', edgeColor: '#ffbe0b', bottomAtZero: true, pos: [1.85, 0.07, 0], parent: bridgeStage });\nkit.label('候选数字码头', [1.85, 0.28, -1.42], { bg: '#ffbe0b', color: '#1d3557', border: '#fb5607', scale: 0.72, parent: bridgeStage });\n\nconst rowSpecs = [\n  { z: -0.96, left: ['5', '?', '7'], sign: '＜', right: ['5', '2', '3'], chosen: '1', tiltSign: -1, ansText: '517＜523 (可填0,1)', accent: '#3a86ff' },\n  { z: 0.02, left: ['7', '0', '6'], sign: '＞', right: ['?', '0', '1'], chosen: '6', tiltSign: 1, ansText: '706＞601 (可填1~7)', accent: '#fb5607' },\n  { z: 1.00, left: ['3', '2', '?'], sign: '＞', right: ['3', '2', '5'], chosen: '6', tiltSign: 1, ansText: '326＞325 (可填6~9)', accent: '#8338ec' }\n];\n\nconst tileLaunchers = [];\nconst balanceBeams = [];\nconst rowBanners = [];\nconst slotFrames = [];\n\nfunction createDigitTile(txt, bgHex, borderHex, parentGrp) {\n  return kit.card(txt, { width: 0.30, depth: 0.30, height: 0.09, bg: bgHex, color: '#0b132b', border: borderHex, pos: [0, 0, 0], parent: parentGrp });\n}\n\nfor (let r = 0; r < rowSpecs.length; r++) {\n  const spec = rowSpecs[r];\n  kit.box(3.0, 0.09, 0.56, { color: '#caf0f8', edgeColor: spec.accent, bottomAtZero: true, pos: [-0.36, 0.07, spec.z], parent: bridgeStage });\n\n  const leftXs = [-1.42, -1.06, -0.70];\n  const rightXs = [0.16, 0.52, 0.88];\n  let targetCoord = [0, 0.16, spec.z];\n\n  for (let d = 0; d < 3; d++) {\n    const lCh = spec.left[d];\n    if (lCh === '?') {\n      const fGrp = new THREE.Group();\n      fGrp.position.set(leftXs[d], 0.16, spec.z);\n      bridgeStage.add(fGrp);\n      kit.box(0.32, 0.06, 0.32, { color: '#ffe5ec', edgeColor: '#ff006e', bottomAtZero: true, pos: [0, 0, 0], parent: fGrp });\n      slotFrames.push({ grp: fGrp, x: leftXs[d], z: spec.z });\n      targetCoord = [leftXs[d], 0.18, spec.z];\n    } else {\n      const stGrp = new THREE.Group();\n      stGrp.position.set(leftXs[d], 0.16, spec.z);\n      bridgeStage.add(stGrp);\n      createDigitTile(lCh, '#ffffff', spec.accent, stGrp);\n    }\n\n    const rCh = spec.right[d];\n    if (rCh === '?') {\n      const fGrp = new THREE.Group();\n      fGrp.position.set(rightXs[d], 0.16, spec.z);\n      bridgeStage.add(fGrp);\n      kit.box(0.32, 0.06, 0.32, { color: '#ffe5ec', edgeColor: '#ff006e', bottomAtZero: true, pos: [0, 0, 0], parent: fGrp });\n      slotFrames.push({ grp: fGrp, x: rightXs[d], z: spec.z });\n      targetCoord = [rightXs[d], 0.18, spec.z];\n    } else {\n      const stGrp = new THREE.Group();\n      stGrp.position.set(rightXs[d], 0.16, spec.z);\n      bridgeStage.add(stGrp);\n      createDigitTile(rCh, '#ffffff', spec.accent, stGrp);\n    }\n  }\n\n  kit.cylinder(0.06, 0.09, 0.22, { color: '#ffbe0b', edgeColor: '#fb5607', bottomAtZero: true, pos: [-0.27, 0.16, spec.z], parent: bridgeStage });\n  const beamGrp = new THREE.Group();\n  beamGrp.position.set(-0.27, 0.38, spec.z);\n  bridgeStage.add(beamGrp);\n  kit.rod(0.56, { radius: 0.022, color: '#023047', anchor: 'center', pos: [0, 0, 0], parent: beamGrp });\n  kit.card(spec.sign, { width: 0.26, depth: 0.22, height: 0.05, bg: '#ffbe0b', color: '#023047', border: '#fb5607', pos: [0, 0.04, 0], parent: beamGrp });\n  balanceBeams.push({ grp: beamGrp, tiltSign: spec.tiltSign });\n\n  const ansLbl = kit.label('待填入 □', [-0.36, 0.24, spec.z + 0.39], { bg: '#ffffff', color: '#1d3557', border: spec.accent, scale: 0.68, parent: bridgeStage });\n  rowBanners.push({ lbl: ansLbl, doneText: spec.ansText });\n\n  const moverGrp = new THREE.Group();\n  moverGrp.position.set(1.85, 0.21, spec.z);\n  bridgeStage.add(moverGrp);\n  createDigitTile(spec.chosen, '#ffbe0b', '#fb5607', moverGrp);\n  tileLaunchers.push({ grp: moverGrp, from: [1.85, 0.21, spec.z], to: targetCoord });\n}\n\nkit.prop('frog', { scale: 0.56, pos: [-2.12, 0.07, -0.96], parent: bridgeStage });\nkit.prop('bunny', { scale: 0.54, pos: [-2.12, 0.07, 1.00], parent: bridgeStage });\n\nfunction trackInterp(si, sp, targetIdx, startW, endW) {\n  if (si < targetIdx) return 0;\n  if (si > targetIdx) return 1;\n  return kit.ease(kit.window(sp, startW, endW));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const readyRise = trackInterp(stepIndex, stepProgress, 0, 0.08, 0.90);\n    for (let i = 0; i < 3; i++) {\n      const sf = slotFrames[i];\n      sf.grp.position.set(sf.x, 0.16 + readyRise * 0.05, sf.z);\n\n      const moveU = trackInterp(stepIndex, stepProgress, i + 1, 0.06, 0.88);\n      const tl = tileLaunchers[i];\n      const baseStart = [tl.from[0], tl.from[1] + readyRise * 0.08, tl.from[2]];\n      const gx = kit.lerp(baseStart[0], tl.to[0], moveU);\n      const gz = kit.lerp(baseStart[2], tl.to[2], moveU);\n      const gy = kit.lerp(baseStart[1], tl.to[1], moveU) + Math.sin(moveU * Math.PI) * 0.44;\n      tl.grp.position.set(gx, gy, gz);\n\n      const tiltU = trackInterp(stepIndex, stepProgress, i + 1, 0.62, 0.94);\n      balanceBeams[i].grp.rotation.z = tiltU * balanceBeams[i].tiltSign * kit.deg(14);\n\n      if (stepIndex > i + 1 || (stepIndex === i + 1 && stepProgress >= 0.86)) {\n        rowBanners[i].lbl.setText(rowBanners[i].doneText);\n      } else {\n        rowBanners[i].lbl.setText('待填入 □');\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "游乐园数字天平对比桥：前中后三条彩色比较轨道分别展示 5□7＜523、706＞□01、32□＞325，中央设有随大小倾斜的木质天平指针，右侧候选码头的数字积木沿柔和抛物线慢速滑入对应空缺方框，并实时更新可填数字区间标牌。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "5□7＜523 | 706＞□01 | 32□＞325",
+          "narration": "游乐园天平桥上有三组三位数比较算式，右边数字码头准备了候选数字积木，先观察每组空缺的位置。",
+          "title": "观察三组大小比较"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "517 ＜ 523（□可填 0、1）",
+          "narration": "第一组百位都是5，比较十位必须小于2。积木1从码头慢速飞入十位空框，天平向右倾斜，填0或1都成立。",
+          "title": "比较十位填 5□7＜523"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "706 ＞ 601（□可填 1~7）",
+          "narration": "第二组比较百位且最高位不能为0，积木6平稳滑入百位空框，706大于601，填1到7任意数字都成立。",
+          "title": "比较百位填 706＞□01"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "326 ＞ 325（□可填 6~9）",
+          "narration": "第三组百位3和十位2都相同，比较个位必须大于5，积木6滑入个位空框，填6、7、8、9都成立。",
+          "title": "比较个位填 32□＞325"
+        }
+      ],
+      "summaryText": "5□7＜523里□可填0或1（例如517＜523）；706＞□01里□可填1到7任意数字（例如706＞601）；32□＞325里□可填6、7、8、9（例如326＞325）。"
+    },
+    {
+      "equationLines": [
+        "2436 = 2000 + 400 + 30 + 6",
+        "第一幅图（千位2）：已有 2 个 1000 块大正方体（2000），还缺 2 - 2 = 0 个",
+        "第二幅图（十位3）：已有 2000 + 400 = 2400，还缺 30 ÷ 10 = 3 袋 10 块方块（另6单块）",
+        "第三幅图（千位2）：百4十3个6（436），千位需拨 2 个珠子"
+      ],
+      "fullAnswerText": "根据 2436 = 2000 + 400 + 30 + 6：\n1. 第一幅图：2436 的千位是 2（表示 2000），已经有 2 个由 1000 个小方块组成的大正方体（共 2000 块），已经凑齐了 2 个千，所以还缺 0 个这样的大正方体（2 - 2 = 0，余下的 436 块不满 1000 块）。\n2. 第二幅图：已经有 2 袋 1000 块（2000）和 4 袋 100 块（400），合起来是 2400，距离 2436 还差 36；其中 30 块需要 3 袋 10 块的方块（30 ÷ 10 = 3），所以还缺 3 袋 10 块的方块（再加 6 个单块）。\n3. 第三幅图：计数器百位有 4 个珠子（400）、十位有 3 个珠子（30）、个位有 6 个珠子（6），千位上是 2，因此在千位上需要拨 2 个珠子。",
+      "id": "bsdb_2b_p050_03",
+      "sceneCode": "const craftBench = new THREE.Group();\nroot.add(craftBench);\n\nkit.box(4.8, 0.08, 3.4, { color: '#faedcd', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0], parent: craftBench });\nkit.label('2436 = 2000 + 400 + 30 + 6', [0, 0.24, -1.56], { bg: '#bc6c25', color: '#fefae0', border: '#dda15e', scale: 1.02, parent: craftBench });\n\nkit.box(1.36, 0.05, 2.55, { color: '#e9edc9', edgeColor: '#a3b18a', bottomAtZero: true, pos: [-1.58, 0.08, 0.08], parent: craftBench });\nkit.box(1.48, 0.05, 2.55, { color: '#e2ece9', edgeColor: '#588157', bottomAtZero: true, pos: [0.0, 0.08, 0.08], parent: craftBench });\nkit.box(1.36, 0.05, 2.55, { color: '#f3d5b5', edgeColor: '#9b5de5', bottomAtZero: true, pos: [1.58, 0.08, 0.08], parent: craftBench });\n\nkit.label('图① 大正方体(1000)', [-1.58, 0.22, -1.04], { bg: '#ffffff', color: '#344e41', border: '#a3b18a', scale: 0.68, parent: craftBench });\nkit.label('图② 装袋方块', [0.0, 0.22, -1.04], { bg: '#ffffff', color: '#344e41', border: '#588157', scale: 0.68, parent: craftBench });\nkit.label('图③ 计数器拨珠', [1.58, 0.22, -1.04], { bg: '#ffffff', color: '#3c096c', border: '#9b5de5', scale: 0.68, parent: craftBench });\n\nconst cubeCoords = [[-1.88, 0.13, -0.35], [-1.28, 0.13, -0.35]];\nfor (let c = 0; c < 2; c++) {\n  const cx = cubeCoords[c][0];\n  const cz = cubeCoords[c][2];\n  kit.box(0.46, 0.46, 0.46, { color: '#dda15e', edgeColor: '#bc6c25', bottomAtZero: true, pos: [cx, 0.13, cz], parent: craftBench });\n  kit.label('1000', [cx, 0.68, cz], { bg: '#fefae0', color: '#6c584c', border: '#bc6c25', scale: 0.62, parent: craftBench });\n}\nconst scanGrp = new THREE.Group();\nscanGrp.position.set(-1.88, 0.14, -0.35);\ncraftBench.add(scanGrp);\nkit.ring(0.28, 0.34, 0.04, { color: '#588157', edgeColor: '#344e41', plane: 'xz', pos: [0, 0, 0], parent: scanGrp });\n\nconst fig1BadgeGrp = new THREE.Group();\nfig1BadgeGrp.position.set(-1.58, 0.16, 0.35);\ncraftBench.add(fig1BadgeGrp);\nconst fig1Card = kit.card('核验千位中', { width: 1.05, depth: 0.42, height: 0.06, bg: '#ffffff', color: '#344e41', border: '#588157', pos: [0, 0, 0], parent: fig1BadgeGrp });\n\nfor (let k = 0; k < 2; k++) {\n  kit.cylinder(0.14, 0.16, 0.28, { color: '#bc6c25', edgeColor: '#6c584c', bottomAtZero: true, pos: [-0.28 + k * 0.56, 0.13, -0.58], parent: craftBench });\n  kit.label('1000', [-0.28 + k * 0.56, 0.48, -0.58], { bg: '#fefae0', color: '#6c584c', border: '#bc6c25', scale: 0.52, parent: craftBench });\n}\nfor (let h = 0; h < 4; h++) {\n  const hx = -0.45 + h * 0.30;\n  kit.cylinder(0.09, 0.11, 0.18, { color: '#588157', edgeColor: '#344e41', bottomAtZero: true, pos: [hx, 0.13, -0.18], parent: craftBench });\n  kit.label('100', [hx, 0.36, -0.18], { bg: '#e9edc9', color: '#344e41', border: '#588157', scale: 0.46, parent: craftBench });\n}\n\nconst tenPouches = [];\nfor (let t = 0; t < 3; t++) {\n  const tg = new THREE.Group();\n  const sx = -0.34 + t * 0.34;\n  tg.position.set(sx, 0.13, 1.05);\n  craftBench.add(tg);\n  kit.cylinder(0.065, 0.08, 0.14, { color: '#f4a261', edgeColor: '#e76f51', bottomAtZero: true, pos: [0, 0, 0], parent: tg });\n  kit.label('10', [0, 0.20, 0], { bg: '#fff1e6', color: '#9c6644', border: '#e76f51', scale: 0.45, parent: tg });\n  tenPouches.push({ grp: tg, x: sx, fromZ: 1.05, toZ: 0.25 });\n}\n\nconst unitChips = [];\nfor (let u = 0; u < 6; u++) {\n  const ug = new THREE.Group();\n  const ux = -0.35 + u * 0.14;\n  ug.position.set(ux, 0.13, 1.24);\n  craftBench.add(ug);\n  kit.box(0.08, 0.08, 0.08, { color: '#e9c46a', edgeColor: '#bc6c25', bottomAtZero: true, pos: [0, 0, 0], parent: ug });\n  unitChips.push({ grp: ug, x: ux, fromZ: 1.24, toZ: 0.56 });\n}\nconst fig2Card = kit.card('已有2400', { width: 1.12, depth: 0.34, height: 0.05, bg: '#ffffff', color: '#344e41', border: '#588157', pos: [0.0, 0.16, 0.84], parent: craftBench });\n\nkit.box(1.06, 0.10, 0.44, { color: '#cdb4db', edgeColor: '#9b5de5', bottomAtZero: true, pos: [1.58, 0.13, -0.32], parent: craftBench });\nconst cntRodXs = [1.22, 1.46, 1.70, 1.94];\nconst cntRodNames = ['千', '百', '十', '个'];\nconst presetCounts = [0, 4, 3, 6];\nconst cntColors = ['#ffbe0b', '#00bbf9', '#00f5d4', '#f15bb5'];\n\nfor (let r = 0; r < 4; r++) {\n  kit.rod(0.76, { radius: 0.015, color: '#5e548e', anchor: 'start', pos: [cntRodXs[r], 0.23, -0.32], rotation: [kit.deg(-90), 0, 0], parent: craftBench });\n  kit.label(cntRodNames[r], [cntRodXs[r], 0.23, -0.05], { bg: '#f8edeb', color: '#3c096c', border: '#9b5de5', scale: 0.50, parent: craftBench });\n  for (let b = 0; b < presetCounts[r]; b++) {\n    kit.cylinder(0.055, 0.055, 0.046, { color: cntColors[r], edgeColor: '#3c096c', bottomAtZero: true, pos: [cntRodXs[r], 0.26 + b * 0.056, -0.32], parent: craftBench });\n  }\n}\n\nkit.cylinder(0.24, 0.20, 0.06, { color: '#fde4cf', edgeColor: '#ffbe0b', bottomAtZero: true, pos: [1.58, 0.13, 0.62], parent: craftBench });\nconst movingBeads = [];\nfor (let k = 0; k < 2; k++) {\n  const bg = new THREE.Group();\n  const bx = 1.48 + k * 0.20;\n  bg.position.set(bx, 0.19, 0.62);\n  craftBench.add(bg);\n  kit.cylinder(0.058, 0.058, 0.048, { color: '#ffbe0b', edgeColor: '#fb5607', bottomAtZero: true, pos: [0, 0, 0], parent: bg });\n  movingBeads.push({ grp: bg, startPos: [bx, 0.19, 0.62], apexPos: [cntRodXs[0], 1.04, -0.32], endPos: [cntRodXs[0], 0.26 + k * 0.056, -0.32] });\n}\nconst fig3Card = kit.card('千位待拨珠', { width: 1.06, depth: 0.34, height: 0.05, bg: '#ffffff', color: '#3c096c', border: '#9b5de5', pos: [1.58, 0.16, 1.02], parent: craftBench });\n\nfunction stageFactor(si, sp, target, s, e) {\n  if (si < target) return 0;\n  if (si > target) return 1;\n  return kit.ease(kit.window(sp, s, e));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const prep = stageFactor(stepIndex, stepProgress, 0, 0.10, 0.90);\n\n    const scanU = stageFactor(stepIndex, stepProgress, 1, 0.08, 0.82);\n    scanGrp.position.set(kit.lerp(-1.88, -1.28, scanU), 0.14 + prep * 0.04, -0.35);\n    const badgeU = stageFactor(stepIndex, stepProgress, 1, 0.20, 0.90);\n    fig1BadgeGrp.position.set(-1.58, 0.16, kit.lerp(0.35, 0.84, badgeU));\n    fig1Card.setText(stepIndex > 1 || (stepIndex === 1 && stepProgress > 0.82) ? '还缺 0 个大正方体' : '已有2个1000=2000');\n\n    for (let t = 0; t < 3; t++) {\n      const pU = stageFactor(stepIndex, stepProgress, 2, 0.06 + t * 0.14, 0.56 + t * 0.14);\n      const tp = tenPouches[t];\n      tp.grp.position.set(tp.x, 0.13 + Math.sin(pU * Math.PI) * 0.32, kit.lerp(tp.fromZ, tp.toZ, pU));\n    }\n    for (let u = 0; u < 6; u++) {\n      const cU = stageFactor(stepIndex, stepProgress, 2, 0.32 + u * 0.06, 0.64 + u * 0.06);\n      const uc = unitChips[u];\n      uc.grp.position.set(uc.x, 0.13 + Math.sin(cU * Math.PI) * 0.18, kit.lerp(uc.fromZ, uc.toZ, cU));\n    }\n    fig2Card.setText(stepIndex > 2 || (stepIndex === 2 && stepProgress > 0.86) ? '缺 3 袋10块 (+6单块)' : '已有2400，补十位');\n\n    for (let k = 0; k < 2; k++) {\n      const mb = movingBeads[k];\n      const upU = stageFactor(stepIndex, stepProgress, 3, 0.06 + k * 0.24, 0.44 + k * 0.24);\n      const dnU = stageFactor(stepIndex, stepProgress, 3, 0.46 + k * 0.24, 0.70 + k * 0.24);\n      if (dnU <= 0) {\n        kit.lerpVec(mb.grp, mb.startPos, mb.apexPos, upU);\n      } else {\n        kit.lerpVec(mb.grp, mb.apexPos, mb.endPos, dnU);\n      }\n    }\n    fig3Card.setText(stepIndex > 3 || (stepIndex === 3 && stepProgress > 0.88) ? '千位拨 2 个珠子' : '千位待拨珠');\n  }\n};",
+      "sceneDesignNote": "积木工坊打包流水线：左区两座1000块大立方体由光环滑移核验缺0个；中区摆放2袋千块、4袋百块，3袋10块与6个单块从备料盘沿弧线飞上工作台；右区计数器从算珠碟托起2颗金珠升至杆顶并缓缓套入千位杆。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2436 = 2000 + 400 + 30 + 6",
+          "narration": "积木工坊分成三个展示区，一起对照 2436 的组成来补全大立方体、方块袋和计数器。",
+          "title": "认识 2436 的组成"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "2000 - 2000 = 0（缺 0 个）",
+          "narration": "第一幅图已有2个1000块大正方体，刚好够2000，光环滑过核验确认还缺0个大正方体。",
+          "title": "第一图：缺 0 个大立方体"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "30 ÷ 10 = 3（缺 3 袋）",
+          "narration": "第二幅图已有2袋千块和4袋百块共2400，3袋10块积木依次慢速飞上工作台凑出30，另配6个单块。",
+          "title": "第二图：缺 3 袋 10 块"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "千位 = 2 → 拨 2 个珠子",
+          "narration": "第三幅图计数器已有4个百、3个十、6个一，2颗金珠从珠碟缓缓升起套入千位杆，完整拨出2436。",
+          "title": "第三图：千位拨 2 个珠子"
+        }
+      ],
+      "summaryText": "第一幅图还缺0个1000块的大正方体；第二幅图还缺3袋10块的方块（另有6个单块）；第三幅图计数器千位上需要拨2个珠子。"
+    },
+    {
+      "equationLines": [
+        "第1个计数器（千位1、十位1）：写作 1010，读作 一千零一十",
+        "第2个计数器（千位1、百位1）：写作 1100，读作 一千一百",
+        "第3个计数器（千位3、十位4）：写作 3040，读作 三千零四十",
+        "第4个计数器（千位2、个位5）：写作 2005，读作 二千零五"
+      ],
+      "fullAnswerText": "从左到右四个计数器表示的数分别是：\n1. 第一个计数器：千位 1 个珠子、百位 0 个、十位 1 个珠子、个位 0 个 → 写作：1010，读作：一千零一十（百位和个位用 0 占位，中间的 0 读“零”，末尾的 0 不读）。\n2. 第二个计数器：千位 1 个珠子、百位 1 个珠子、十位 0 个、个位 0 个 → 写作：1100，读作：一千一百（末尾连续两个 0 都不读）。\n3. 第三个计数器：千位 3 个珠子、百位 0 个、十位 4 个珠子、个位 0 个 → 写作：3040，读作：三千零四十。\n4. 第四个计数器：千位 2 个珠子、百位 0 个、十位 0 个、个位 5 个珠子 → 写作：2005，读作：二千零五（中间连续两个 0 只读一个“零”）。",
+      "id": "bsdb_2b_p050_04",
+      "sceneCode": "const museumFloor = new THREE.Group();\nroot.add(museumFloor);\n\nkit.box(4.8, 0.07, 3.3, { color: '#3d405b', edgeColor: '#f2cc8f', bottomAtZero: true, pos: [0, 0, 0], parent: museumFloor });\nkit.label('算珠博物馆 · 千位读写展厅', [0, 0.25, -1.48], { bg: '#2b2d42', color: '#f4f1de', border: '#f2cc8f', scale: 1.0, parent: museumFloor });\n\nconst exhibits = [\n  { counts: [1, 0, 1, 0], write: '1010', read: '一千零一十', x: -1.62, hue: '#4361ee' },\n  { counts: [1, 1, 0, 0], write: '1100', read: '一千一百', x: -0.54, hue: '#3a86ff' },\n  { counts: [3, 0, 4, 0], write: '3040', read: '三千零四十', x: 0.54, hue: '#e07a5f' },\n  { counts: [2, 0, 0, 5], write: '2005', read: '二千零五', x: 1.62, hue: '#81b29a' }\n];\nconst placeShort = ['千', '百', '十', '个'];\nconst colOffsets = [-0.27, -0.09, 0.09, 0.27];\n\nconst tourRingGrp = new THREE.Group();\ntourRingGrp.position.set(-2.08, 0.08, 0.42);\nmuseumFloor.add(tourRingGrp);\nkit.ring(0.28, 0.36, 0.04, { color: '#f2cc8f', edgeColor: '#e07a5f', plane: 'xz', pos: [0, 0, 0], parent: tourRingGrp });\nkit.pawn('讲解', { color: '#f4f1de', kind: 'person', scale: 0.62, pos: [0, 0.04, 0.22], parent: tourRingGrp });\n\nconst exhibitRefs = [];\n\nfor (let i = 0; i < exhibits.length; i++) {\n  const ex = exhibits[i];\n  kit.box(0.90, 0.14, 0.62, { color: '#f4f1de', edgeColor: '#f2cc8f', bottomAtZero: true, pos: [ex.x, 0.07, -0.42], parent: museumFloor });\n  kit.box(0.80, 0.08, 0.38, { color: '#8d99ae', edgeColor: '#2b2d42', bottomAtZero: true, pos: [ex.x, 0.21, -0.42], parent: museumFloor });\n\n  const activeBeads = [];\n  const zeroRings = [];\n\n  for (let p = 0; p < 4; p++) {\n    const rx = ex.x + colOffsets[p];\n    kit.rod(0.74, { radius: 0.014, color: '#f2cc8f', anchor: 'start', pos: [rx, 0.29, -0.42], rotation: [kit.deg(-90), 0, 0], parent: museumFloor });\n    kit.label(placeShort[p], [rx, 0.28, -0.18], { bg: '#2b2d42', color: '#f4f1de', border: '#f2cc8f', scale: 0.48, parent: museumFloor });\n\n    const cnt = ex.counts[p];\n    if (cnt > 0) {\n      for (let b = 0; b < cnt; b++) {\n        const bg = new THREE.Group();\n        const baseY = 0.32 + b * 0.062;\n        bg.position.set(rx, baseY, -0.42);\n        museumFloor.add(bg);\n        kit.cylinder(0.052, 0.052, 0.046, { color: ex.hue, edgeColor: '#f4f1de', bottomAtZero: true, pos: [0, 0, 0], parent: bg });\n        activeBeads.push({ grp: bg, x: rx, baseY, z: -0.42 });\n      }\n    } else {\n      const zg = new THREE.Group();\n      zg.position.set(rx, 0.96, -0.42);\n      museumFloor.add(zg);\n      kit.ring(0.035, 0.058, 0.03, { color: '#f2cc8f', edgeColor: '#e07a5f', plane: 'xz', pos: [0, 0, 0], parent: zg });\n      zeroRings.push({ grp: zg, x: rx, topY: 0.96, restY: 0.34, z: -0.42 });\n    }\n  }\n\n  const plaqueGrp = new THREE.Group();\n  plaqueGrp.position.set(ex.x, 0.14, 0.62);\n  museumFloor.add(plaqueGrp);\n  const plaqueCard = kit.card('待读写', { width: 0.84, depth: 0.46, height: 0.06, bg: '#f4f1de', color: '#2b2d42', border: ex.hue, pos: [0, 0, 0], parent: plaqueGrp });\n  const readLbl = kit.label('?', [0, 0.16, 0.32], { bg: '#2b2d42', color: '#f2cc8f', border: ex.hue, scale: 0.68, parent: plaqueGrp });\n\n  exhibitRefs.push({ x: ex.x, write: ex.write, read: ex.read, activeBeads, zeroRings, plaqueGrp, plaqueCard, readLbl });\n}\n\nfunction tourWindow(si, sp, stepNum, a, b) {\n  if (si < stepNum) return 0;\n  if (si > stepNum) return 1;\n  return kit.ease(kit.window(sp, a, b));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const hop0 = tourWindow(stepIndex, stepProgress, 0, 0.06, 0.60);\n    const hop1 = tourWindow(stepIndex, stepProgress, 1, 0.06, 0.60);\n    const hop2 = tourWindow(stepIndex, stepProgress, 2, 0.06, 0.60);\n    const hop3 = tourWindow(stepIndex, stepProgress, 3, 0.06, 0.60);\n\n    const gx = -2.08 + hop0 * 0.46 + (hop1 + hop2 + hop3) * 1.08;\n    const gz = kit.lerp(0.42, 0.08, hop0);\n    tourRingGrp.position.set(gx, 0.08, gz);\n\n    for (let i = 0; i < exhibitRefs.length; i++) {\n      const ref = exhibitRefs[i];\n      const u = tourWindow(stepIndex, stepProgress, i, 0.16, 0.92);\n\n      for (let b = 0; b < ref.activeBeads.length; b++) {\n        const bd = ref.activeBeads[b];\n        bd.grp.position.set(bd.x, bd.baseY + u * 0.12, bd.z);\n      }\n      for (let z = 0; z < ref.zeroRings.length; z++) {\n        const zr = ref.zeroRings[z];\n        zr.grp.position.set(zr.x, kit.lerp(zr.topY, zr.restY, u), zr.z);\n      }\n\n      ref.plaqueGrp.position.set(ref.x, 0.14 + u * 0.04, kit.lerp(0.62, 1.02, u));\n      ref.plaqueCard.setHighlight(stepIndex === i);\n      if (stepIndex > i || (stepIndex === i && stepProgress > 0.72)) {\n        ref.plaqueCard.setText(ref.write);\n        ref.readLbl.setText(ref.read);\n      } else {\n        ref.plaqueCard.setText('待读写');\n        ref.readLbl.setText('?');\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "算珠博物馆四座展台：四座大理石底座陈列千百十个计数器，金色聚光环与小讲解员从左至右平稳巡展；巡至某台计数器时，有珠数位珠轻缓升起，空数位滑落金色0占位环，前方石碑铭牌同步前推并亮出写作与读作。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "千1 百0 十1 个0 → 1010",
+          "narration": "第一台计数器千位1颗珠、十位1颗珠，百位和个位滑落金色0环占位，写作1010，读作一千零一十。",
+          "title": "第一台：1010 一千零一十"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "千1 百1 十0 个0 → 1100",
+          "narration": "聚光环移向第二台，千位1颗珠、百位1颗珠，十位和个位用0占位且末尾0不读，写作1100，读作一千一百。",
+          "title": "第二台：1100 一千一百"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "千3 百0 十4 个0 → 3040",
+          "narration": "聚光环移向第三台，千位3颗珠、十位4颗珠，百位和个位用0占位，中间0读零，写作3040，读作三千零四十。",
+          "title": "第三台：3040 三千零四十"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "千2 百0 十0 个5 → 2005",
+          "narration": "聚光环来到第四台，千位2颗珠、个位5颗珠，百位和十位连续两个0只读一个零，写作2005，读作二千零五。",
+          "title": "第四台：2005 二千零五"
+        }
+      ],
+      "summaryText": "从左到右四个计数器表示的数依次是：1010（读作：一千零一十）、1100（读作：一千一百）、3040（读作：三千零四十）、2005（读作：二千零五）。"
+    },
+    {
+      "equationLines": [
+        "百位：1颗上珠靠梁 = 5个百 = 500",
+        "十位：2颗下珠靠梁 = 2个十 = 20",
+        "个位：3颗下珠靠梁 = 3个一 = 3",
+        "523 = 500 + 20 + 3"
+      ],
+      "fullAnswerText": "1. 算盘读数：\n· 百位上有 1 个上珠靠梁，表示 5 个百，即 500；\n· 十位上有 2 个下珠靠梁，表示 2 个十，即 20；\n· 个位上有 3 个下珠靠梁，表示 3 个一，即 3。\n因此，算盘上的数写作：523，读作：五百二十三。\n\n2. 写成三个数相加的形式：\n523 = 500 + 20 + 3。",
+      "id": "bsdb_2b_p050_05",
+      "sceneCode": "const abacusStage = new THREE.Group();\nroot.add(abacusStage);\n\nkit.box(4.8, 0.06, 3.4, { color: '#fff3e0', edgeColor: '#b08968', bottomAtZero: true, pos: [0, 0, 0], parent: abacusStage });\n\nconst abacusRig = new THREE.Group();\nabacusRig.position.set(-0.22, 0.34, -0.45);\nabacusRig.rotation.x = kit.deg(24);\nabacusStage.add(abacusRig);\n\nkit.box(2.36, 0.12, 0.14, { color: '#6f1d1b', edgeColor: '#432818', pos: [0, 0, -0.78], parent: abacusRig });\nkit.box(2.36, 0.12, 0.14, { color: '#6f1d1b', edgeColor: '#432818', pos: [0, 0, 0.78], parent: abacusRig });\nkit.box(0.14, 0.12, 1.70, { color: '#6f1d1b', edgeColor: '#432818', pos: [-1.11, 0, 0], parent: abacusRig });\nkit.box(0.14, 0.12, 1.70, { color: '#6f1d1b', edgeColor: '#432818', pos: [1.11, 0, 0], parent: abacusRig });\nkit.box(2.10, 0.10, 0.10, { color: '#99582a', edgeColor: '#ffe6a7', pos: [0, 0.01, -0.22], parent: abacusRig });\nkit.box(2.08, 0.03, 1.44, { color: '#ffe6a7', edgeColor: '#bb9457', pos: [0, -0.05, 0], parent: abacusRig });\n\nconst rodX = [-0.66, 0.0, 0.66];\nconst rodLabels = ['百位', '十位', '个位'];\nconst lowerActiveCounts = [0, 2, 3];\nconst upperSliders = [];\nconst lowerSliders = [];\nconst beamPointers = [];\n\nfor (let i = 0; i < 3; i++) {\n  const rx = rodX[i];\n  kit.rod(1.44, { radius: 0.020, color: '#bb9457', anchor: 'center', pos: [rx, 0.02, 0], rotation: [kit.deg(90), 0, 0], parent: abacusRig });\n  kit.label(rodLabels[i], [rx, 0.12, -0.92], { bg: '#6f1d1b', color: '#ffe6a7', border: '#bb9457', scale: 0.68, parent: abacusRig });\n\n  const ug = new THREE.Group();\n  ug.position.set(rx, 0.04, -0.58);\n  abacusRig.add(ug);\n  kit.cylinder(0.11, 0.11, 0.08, { color: '#d90429', edgeColor: '#8d0801', pos: [0, 0, 0], parent: ug });\n  upperSliders.push({ grp: ug, x: rx, restZ: -0.58, beamZ: -0.34, active: i === 0 });\n\n  for (let b = 0; b < 4; b++) {\n    const lg = new THREE.Group();\n    const restZ = 0.25 + b * 0.13;\n    const beamZ = -0.09 + b * 0.13;\n    lg.position.set(rx, 0.04, restZ);\n    abacusRig.add(lg);\n    kit.cylinder(0.11, 0.11, 0.08, { color: '#43aa8b', edgeColor: '#277da1', pos: [0, 0, 0], parent: lg });\n    lowerSliders.push({ grp: lg, x: rx, restZ, beamZ, active: b < lowerActiveCounts[i], idx: i * 4 + b });\n  }\n\n  const pg = new THREE.Group();\n  pg.position.set(rx, 0.15, -0.22);\n  abacusRig.add(pg);\n  kit.cone(0.055, 0.12, { color: '#ffbe0b', edgeColor: '#fb5607', bottomAtZero: true, pos: [0, 0, 0], parent: pg });\n  beamPointers.push({ grp: pg, x: rx });\n}\n\nkit.box(0.84, 0.10, 1.50, { color: '#ddb892', edgeColor: '#7f5539', bottomAtZero: true, pos: [1.78, 0.06, -0.35], parent: abacusStage });\nkit.label('积木备料盒', [1.78, 0.24, -1.04], { bg: '#7f5539', color: '#fff3e0', border: '#ddb892', scale: 0.64, parent: abacusStage });\n\nconst trayXs = [-1.25, -0.22, 0.81];\nconst traySpecs = [\n  { initText: '百位', valText: '500', accent: '#d90429' },\n  { initText: '十位', valText: '20', accent: '#43aa8b' },\n  { initText: '个位', valText: '3', accent: '#277da1' }\n];\nconst trayGroups = [];\nconst trayCards = [];\n\nfor (let t = 0; t < 3; t++) {\n  const tg = new THREE.Group();\n  tg.position.set(trayXs[t], 0.08, 0.88);\n  abacusStage.add(tg);\n  kit.box(0.84, 0.07, 0.64, { color: '#f8edeb', edgeColor: traySpecs[t].accent, bottomAtZero: true, pos: [0, 0, 0], parent: tg });\n  const tc = kit.card(traySpecs[t].initText, { width: 0.72, depth: 0.28, height: 0.05, bg: '#ffffff', color: '#3d405b', border: traySpecs[t].accent, pos: [0, 0.09, 0.20], parent: tg });\n  trayGroups.push(tg);\n  trayCards.push(tc);\n}\n\nconst blockBatch = [];\nfor (let h = 0; h < 5; h++) {\n  const hg = new THREE.Group();\n  hg.position.set(1.72, 0.18 + h * 0.04, -0.70);\n  abacusStage.add(hg);\n  kit.box(0.32, 0.032, 0.28, { color: '#ef233c', edgeColor: '#8d0801', bottomAtZero: true, pos: [0, 0, 0], parent: hg });\n  blockBatch.push({ grp: hg, from: [1.72, 0.18 + h * 0.04, -0.70], to: [-1.25, 0.15 + h * 0.038, 0.76], order: h });\n}\nfor (let ten = 0; ten < 2; ten++) {\n  const tg = new THREE.Group();\n  tg.position.set(1.66 + ten * 0.20, 0.18, -0.15);\n  abacusStage.add(tg);\n  kit.prop('ten_bundle', { color: '#43aa8b', scale: 0.56, pos: [0, 0, 0], parent: tg });\n  blockBatch.push({ grp: tg, from: [1.66 + ten * 0.20, 0.18, -0.15], to: [-0.34 + ten * 0.24, 0.15, 0.76], order: 5 + ten });\n}\nfor (let u = 0; u < 3; u++) {\n  const ug = new THREE.Group();\n  ug.position.set(1.58 + u * 0.18, 0.18, 0.22);\n  abacusStage.add(ug);\n  kit.box(0.11, 0.11, 0.11, { color: '#277da1', edgeColor: '#1d3557', bottomAtZero: true, pos: [0, 0, 0], parent: ug });\n  blockBatch.push({ grp: ug, from: [1.58 + u * 0.18, 0.18, 0.22], to: [0.63 + u * 0.18, 0.15, 0.76], order: 7 + u });\n}\n\nconst sumBannerGrp = new THREE.Group();\nsumBannerGrp.position.set(-0.22, 0.08, 1.48);\nabacusStage.add(sumBannerGrp);\nconst sumCard = kit.card('算盘拨珠中...', { width: 2.75, depth: 0.34, height: 0.06, bg: '#6f1d1b', color: '#ffe6a7', border: '#ffbe0b', pos: [0, 0, 0], parent: sumBannerGrp });\n\nfunction slideRatio(si, sp, target, a, b) {\n  if (si < target) return 0;\n  if (si > target) return 1;\n  return kit.ease(kit.window(sp, a, b));\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const setUpper = slideRatio(stepIndex, stepProgress, 0, 0.10, 0.55);\n    for (let i = 0; i < upperSliders.length; i++) {\n      const us = upperSliders[i];\n      us.grp.position.set(us.x, 0.04, us.active ? kit.lerp(us.restZ, us.beamZ, setUpper) : us.restZ);\n    }\n    for (let j = 0; j < lowerSliders.length; j++) {\n      const ls = lowerSliders[j];\n      const setLower = slideRatio(stepIndex, stepProgress, 0, 0.28 + ls.idx * 0.04, 0.60 + ls.idx * 0.04);\n      ls.grp.position.set(ls.x, 0.04, ls.active ? kit.lerp(ls.restZ, ls.beamZ, setLower) : ls.restZ);\n    }\n\n    for (let i = 0; i < 3; i++) {\n      const ptrU = slideRatio(stepIndex, stepProgress, 1, 0.08 + i * 0.16, 0.54 + i * 0.16);\n      beamPointers[i].grp.position.set(beamPointers[i].x, 0.15 + ptrU * 0.08, kit.lerp(-0.22, 0.14, ptrU));\n      if (stepIndex > 1 || (stepIndex === 1 && stepProgress > 0.45 + i * 0.16)) {\n        trayCards[i].setText(traySpecs[i].valText);\n      } else {\n        trayCards[i].setText(traySpecs[i].initText);\n      }\n    }\n\n    for (let k = 0; k < blockBatch.length; k++) {\n      const item = blockBatch[k];\n      const fU = slideRatio(stepIndex, stepProgress, 2, 0.05 + item.order * 0.05, 0.45 + item.order * 0.05);\n      const bx = kit.lerp(item.from[0], item.to[0], fU);\n      const bz = kit.lerp(item.from[2], item.to[2], fU);\n      const by = kit.lerp(item.from[1], item.to[1], fU) + Math.sin(fU * Math.PI) * 0.45;\n      item.grp.position.set(bx, by, bz);\n    }\n\n    const finalU = slideRatio(stepIndex, stepProgress, 3, 0.08, 0.88);\n    sumBannerGrp.position.set(-0.22, 0.08 + finalU * 0.08, kit.lerp(1.48, 1.40, finalU));\n    sumCard.setHighlight(stepIndex === 3);\n    if (stepIndex === 3 && stepProgress > 0.20) {\n      sumCard.setText('523 = 500 + 20 + 3');\n    } else if (stepIndex >= 1) {\n      sumCard.setText('算盘读数：523（五百二十三）');\n    } else {\n      sumCard.setText('算盘拨珠中...');\n    }\n  }\n};",
+      "sceneDesignNote": "古风木算盘工坊舞台：紫檀算盘上百位1颗上珠与十位2颗、个位3颗下珠依次慢速靠梁拨出523；指针前移逐档读出500、20、3；随后5片百块板、2捆十根小棒、3粒单块从侧盒沿柔和弧线飞入前方三座分拆盘，亮出 523 = 500 + 20 + 3。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "上珠=5 | 下珠=1 → 523",
+          "narration": "算盘横梁上方1颗上珠表示5，下方1颗下珠表示1。百位1颗上珠、十位2颗下珠、个位3颗下珠慢慢靠梁，拨出523。",
+          "title": "认识算盘并拨出 523"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "5个百 + 2个十 + 3个一 = 523",
+          "narration": "三支读数指针平稳前移，百位读500、十位读20、个位读3，合起来就是五百二十三。",
+          "title": "逐档读出五百二十三"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "500 | 20 | 3",
+          "narration": "5片百块板、2捆十根小棒和3块单位积木从右侧备料盒沿弧线依次飞入前方三座分拆盘。",
+          "title": "积木分拆展示组成"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "523 = 500 + 20 + 3",
+          "narration": "下方算式牌缓缓升起对齐，完整写出三个数相加的形式：523 = 500 + 20 + 3。",
+          "title": "写出连加算式"
+        }
+      ],
+      "summaryText": "算盘上表示的数是523（读作：五百二十三），写成三个数相加的形式为：523=500+20+3。"
+    }
+  ]
+}

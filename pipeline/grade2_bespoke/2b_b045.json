@@ -1,0 +1,201 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "13 ÷ 4 = 3（个）……1（根）",
+        "14 ÷ 4 = 3（个）……2（根）",
+        "15 ÷ 4 = 3（个）……3（根）",
+        "16 ÷ 4 = 4（个）",
+        "余数（1、2、3） < 除数（4）"
+      ],
+      "fullAnswerText": "搭1个正方形需要4根小棒，所以除法算式的除数是4。余数表示搭完正方形后剩下的小棒根数。如果剩下的小棒有4根或4根以上，就还能再拿出4根搭成1个新的正方形，直到剩下的小棒不够4根为止。因此：1. 剩下1根小棒时，只够拼出正方形的1条边，还缺3条边；2. 剩下2根小棒时，只够拼出2条边，还缺2条边；3. 剩下3根小棒时，只够拼出3条边，还缺1条边。这3种情况都不够4根，无法首尾相连围成一个完整的正方形，所以所有算式的余数都只能是1、2或3，一定比除数4小（余数 < 除数）。",
+      "id": "bsdb_2b_p018_02",
+      "sceneCode": "const pegMat = kit.box(4.8, 0.04, 3.4, {\n  color: '#d8f3dc',\n  edgeColor: '#74c69d',\n  bottomAtZero: true,\n  pos: [0, 0, 0]\n});\n\nconst timberDock = kit.box(2.1, 0.03, 0.65, {\n  color: '#e9c46a',\n  edgeColor: '#b08968',\n  bottomAtZero: true,\n  pos: [-1.1, 0.04, 1.1]\n});\n\nconst bunnyHelper = kit.prop('bunny', {\n  color: '#fff1e6',\n  scale: 0.72,\n  pos: [-2.05, 0.04, -1.18],\n  rotation: [0, kit.deg(28), 0]\n});\n\nconst plaqueBoard = kit.card('4根搭1个正方形', {\n  width: 2.35,\n  depth: 0.56,\n  height: 0.06,\n  bg: '#ffffff',\n  color: '#1b4332',\n  border: '#40916c',\n  pos: [1.05, 0.06, 1.12]\n});\n\nconst sqCenters = [\n  [-1.55, -0.35],\n  [-0.52, -0.35],\n  [0.52, -0.35],\n  [1.55, -0.35]\n];\nconst sqHalf = 0.28;\nconst sqColors = ['#e76f51', '#2a9d8f', '#457b9d', '#f4a261'];\n\nfor (let s = 0; s < 4; s++) {\n  const cx = sqCenters[s][0];\n  const cz = sqCenters[s][1];\n  kit.line([\n    [cx - sqHalf, 0.05, cz - sqHalf],\n    [cx + sqHalf, 0.05, cz - sqHalf],\n    [cx + sqHalf, 0.05, cz + sqHalf],\n    [cx - sqHalf, 0.05, cz + sqHalf],\n    [cx - sqHalf, 0.05, cz - sqHalf]\n  ], {\n    color: s === 3 ? '#e63946' : '#52b788',\n    dashed: true,\n    opacity: 0.75\n  });\n}\n\nconst gapBeacon = kit.box(0.065, 0.04, 0.54, {\n  color: '#e63946',\n  edgeColor: '#9b2226',\n  opacity: 0,\n  pos: [sqCenters[3][0] - sqHalf, 0.06, sqCenters[3][1]]\n});\n\nconst winRing = kit.ring(0.41, 0.48, 0.04, {\n  color: '#ffb703',\n  edgeColor: '#fb8500',\n  plane: 'xz',\n  pos: [sqCenters[3][0], 0.055, sqCenters[3][1]]\n});\nwinRing.scale.setScalar(0.001);\nkit.setOpacity(winRing, 0);\n\nconst craftSticks = [];\nfor (let idx = 0; idx < 16; idx++) {\n  const sqIdx = Math.floor(idx / 4);\n  const edgeIdx = idx % 4;\n  const cx = sqCenters[sqIdx][0];\n  const cz = sqCenters[sqIdx][1];\n\n  let targetPos = [cx, 0.075, cz - sqHalf];\n  let targetRotY = 0;\n  if (edgeIdx === 1) {\n    targetPos = [cx + sqHalf, 0.075, cz];\n    targetRotY = Math.PI / 2;\n  } else if (edgeIdx === 2) {\n    targetPos = [cx, 0.075, cz + sqHalf];\n    targetRotY = 0;\n  } else if (edgeIdx === 3) {\n    targetPos = [cx - sqHalf, 0.075, cz];\n    targetRotY = Math.PI / 2;\n  }\n\n  const homePos = [-2.0 + idx * 0.12, 0.08, 1.1];\n  const homeRotY = Math.PI / 2;\n  const mesh = kit.box(0.54, 0.05, 0.06, {\n    color: sqColors[sqIdx],\n    edgeColor: '#264653',\n    pos: homePos,\n    rotation: [0, homeRotY, 0]\n  });\n\n  craftSticks.push({\n    mesh: mesh,\n    homePos: homePos,\n    homeRotY: homeRotY,\n    slotPos: targetPos,\n    slotRotY: targetRotY\n  });\n}\n\nconst topTag = kit.label('每4根围成1个正方形', [0, 0.72, -1.08], {\n  bg: '#ffffff',\n  color: '#1b4332',\n  border: '#40916c',\n  scale: 0.95\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let i = 0; i < 16; i++) {\n      const item = craftSticks[i];\n      let t = 0;\n      if (i < 12) {\n        if (stepIndex === 0) {\n          t = kit.ease(kit.window(sp, 0.04 + i * 0.038, 0.48 + i * 0.038));\n        } else {\n          t = 1;\n        }\n      } else if (i === 12) {\n        if (stepIndex === 1) {\n          t = kit.ease(kit.window(sp, 0.06, 0.46));\n        } else if (stepIndex > 1) {\n          t = 1;\n        }\n      } else if (i === 13) {\n        if (stepIndex === 1) {\n          t = kit.ease(kit.window(sp, 0.52, 0.94));\n        } else if (stepIndex > 1) {\n          t = 1;\n        }\n      } else if (i === 14) {\n        if (stepIndex === 2) {\n          t = kit.ease(kit.window(sp, 0.08, 0.92));\n        } else if (stepIndex > 2) {\n          t = 1;\n        }\n      } else if (i === 15) {\n        if (stepIndex === 3) {\n          t = kit.ease(kit.window(sp, 0.08, 0.84));\n        }\n      }\n\n      kit.lerpVec(item.mesh, item.homePos, item.slotPos, t);\n      item.mesh.position.y += Math.sin(t * Math.PI) * 0.34;\n      item.mesh.rotation.y = kit.lerp(item.homeRotY, item.slotRotY, t);\n    }\n\n    let gapOp = 0;\n    if (stepIndex === 1) {\n      gapOp = 0.85 * kit.ease(kit.window(sp, 0.55, 0.95));\n    } else if (stepIndex === 2) {\n      gapOp = 0.85;\n    } else if (stepIndex === 3) {\n      gapOp = 0.85 * (1 - kit.ease(kit.window(sp, 0.35, 0.78)));\n    }\n    kit.setOpacity(gapBeacon, gapOp);\n\n    let ringT = 0;\n    if (stepIndex === 3) {\n      ringT = kit.ease(kit.window(sp, 0.65, 0.96));\n    }\n    winRing.scale.setScalar(0.001 + 0.999 * ringT);\n    kit.setOpacity(winRing, ringT);\n\n    if (stepIndex === 0) {\n      plaqueBoard.setText('12 ÷ 4 = 3（个）');\n      topTag.setText('先用12根搭出3个完整正方形');\n    } else if (stepIndex === 1) {\n      plaqueBoard.setText(sp < 0.5 ? '余1根：13÷4=3……1' : '余2根：14÷4=3……2');\n      topTag.setText(sp < 0.5 ? '剩1根只够1条边，缺3条边' : '剩2根只够2条边，缺2条边');\n    } else if (stepIndex === 2) {\n      plaqueBoard.setText('余3根：15÷4=3（个）……3（根）');\n      topTag.setText('剩3根还缺第4条边，围不成正方形');\n    } else {\n      plaqueBoard.setText('16÷4=4（个） | 余数(1,2,3)<4');\n      topTag.setText('满4根立刻成新正方形，余数一定小于4');\n    }\n  }\n};",
+      "sceneDesignNote": "微缩“小木匠拼正方形魔法台”：薄荷绿手作毡垫上并排放置4个虚线正方形引导槽位，左侧黄色原木小棒托盘整齐排列16根彩色木棒，小兔助手在左上角陪伴。前3步将12根木棒缓慢弧线飞入搭成3个正方形，再逐根演示余1、余2、余3根时在第4个槽位缺边合不拢、红框闪烁提示缺口；第4步第16根木棒滑入封口，金色圆环绽放，直观证明余数必小于4。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "12 ÷ 4 = 3（个）",
+          "narration": "搭1个正方形需要4根小棒。我们先从木棒盘里拿出12根小棒，每4根围成1个正方形，正好搭出3个完整的正方形。",
+          "title": "先搭3个完整正方形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "13 ÷ 4 = 3（个）……1（根） | 14 ÷ 4 = 3（个）……2（根）",
+          "narration": "接着看第4个虚线框：如果多出1根小棒，只能摆出1条边，缺3条边；多出2根，只能摆出2条边，还缺2条边，都搭不成正方形。",
+          "title": "剩1根与2根都缺边"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "15 ÷ 4 = 3（个）……3（根）",
+          "narration": "再放进1根变成剩3根小棒，虽然已经摆出3条边，但左边依然有一条红色缺口合不拢，还是不够4根，无法搭成第4个正方形。",
+          "title": "剩3根仍差1边封口"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "16 ÷ 4 = 4（个） | 余数（1、2、3） < 4",
+          "narration": "只要再添第4根凑够4根，缺口立刻封拢变成第4个正方形！所以搭完后剩下的小棒只可能是1、2或3根，余数一定比除数4小。",
+          "title": "凑足4根封口定规律"
+        }
+      ],
+      "summaryText": "搭1个正方形需要4根小棒，余下的小棒如果达到或超过4根就能再搭1个新正方形；剩余1根、2根、3根分别只够摆出1、2、3条边，均不够4根无法围成封闭正方形，因此余数只能是1、2、3，一定比除数4小。"
+    },
+    {
+      "equationLines": [
+        "13 ÷ 6 = 2（个）……1（根）",
+        "14 ÷ 6 = 2（个）……2（根）",
+        "15 ÷ 6 = 2（个）……3（根）",
+        "余数可能是 1、2、3、4、5，一定比除数 6 小（余数 < 6）"
+      ],
+      "fullAnswerText": "搭1个房子需要6根小棒，所以除数是6。1. 用13根小棒搭房子：13 ÷ 6 = 2（个）……1（根），可以搭2个房子，还剩1根；2. 用14根小棒搭房子：14 ÷ 6 = 2（个）……2（根），可以搭2个房子，还剩2根；3. 用15根小棒搭房子：15 ÷ 6 = 2（个）……3（根），可以搭2个房子，还剩3根。用小棒搭房子时，剩下的小棒只要有剩余，余数可能是1、2、3、4或5。因为搭1个房子需要6根小棒，如果剩下的小棒达到或超过6根，就还能再搭成1个房子；只有剩下的小棒少于6根、不够再搭1个房子时才算余数，所以余数一定比除数6小（余数 < 6）。",
+      "id": "bsdb_2b_p019_01",
+      "sceneCode": "const meadowBase = kit.box(4.8, 0.05, 3.4, {\n  color: '#fefae0',\n  edgeColor: '#dda15e',\n  bottomAtZero: true,\n  pos: [0, 0, 0]\n});\n\nconst plotCoords = [-1.05, 0.15, 1.35];\nfor (let p = 0; p < 3; p++) {\n  kit.box(1.02, 0.03, 1.15, {\n    color: p < 2 ? '#ccd5ae' : '#faedcd',\n    edgeColor: p < 2 ? '#8ab17d' : '#e76f51',\n    bottomAtZero: true,\n    pos: [plotCoords[p], 0.05, -0.32]\n  });\n}\n\nconst duckForeman = kit.prop('duck', {\n  color: '#ffd166',\n  scale: 0.72,\n  pos: [2.05, 0.05, -1.15],\n  rotation: [0, kit.deg(-35), 0]\n});\nkit.prop('tree', { scale: 0.55, pos: [-2.05, 0.05, -1.25] });\nkit.prop('flower', { color: '#ff8fab', scale: 0.65, pos: [-1.72, 0.05, -1.2] });\n\nconst lumberDock = kit.box(1.9, 0.03, 0.68, {\n  color: '#e6ccb2',\n  edgeColor: '#9c6644',\n  bottomAtZero: true,\n  pos: [-1.25, 0.05, 1.05]\n});\n\nconst villageSign = kit.card('1个房子需要6根小棒', {\n  width: 2.35,\n  depth: 0.56,\n  height: 0.06,\n  bg: '#ffffff',\n  color: '#3d405b',\n  border: '#e07a5f',\n  pos: [1.05, 0.08, 1.08]\n});\n\nfunction buildHouseTargets(cx, cz) {\n  return [\n    { pos: [cx, 0.095, cz + 0.34], rotY: 0 },\n    { pos: [cx - 0.24, 0.095, cz + 0.10], rotY: Math.PI / 2 },\n    { pos: [cx + 0.24, 0.095, cz + 0.10], rotY: Math.PI / 2 },\n    { pos: [cx, 0.095, cz - 0.14], rotY: 0 },\n    { pos: [cx - 0.14, 0.095, cz - 0.31], rotY: kit.deg(42) },\n    { pos: [cx + 0.14, 0.095, cz - 0.31], rotY: kit.deg(-42) }\n  ];\n}\n\nconst allHouseSlots = [];\nfor (let h = 0; h < 3; h++) {\n  const arr = buildHouseTargets(plotCoords[h], -0.32);\n  for (let k = 0; k < arr.length; k++) {\n    allHouseSlots.push(arr[k]);\n  }\n}\n\nconst houseParts = [];\nconst housePalette = ['#e07a5f', '#3d5a80', '#f4a261'];\nfor (let i = 0; i < 15; i++) {\n  const hIdx = Math.floor(i / 6);\n  const slot = allHouseSlots[i];\n  const home = [-2.05 + i * 0.115, 0.095, 1.05];\n  const mesh = kit.box(0.48, 0.045, 0.055, {\n    color: housePalette[hIdx],\n    edgeColor: '#2b2d42',\n    pos: home,\n    rotation: [0, Math.PI / 2, 0]\n  });\n  houseParts.push({\n    mesh: mesh,\n    home: home,\n    homeRotY: Math.PI / 2,\n    target: slot.pos,\n    targetRotY: slot.rotY\n  });\n}\n\nconst ghostSticks = [];\nfor (let g = 15; g < 18; g++) {\n  const gs = allHouseSlots[g];\n  const gm = kit.box(0.46, 0.035, 0.045, {\n    color: '#adb5bd',\n    edgeColor: '#6c757d',\n    opacity: 0,\n    pos: gs.pos,\n    rotation: [0, gs.rotY, 0]\n  });\n  ghostSticks.push(gm);\n}\n\nconst thresholdLine = kit.box(0.55, 0.035, 0.06, {\n  color: '#e63946',\n  edgeColor: '#9b2226',\n  opacity: 0,\n  pos: [2.1, 0.92, -0.32]\n});\n\nconst remBeads = [];\nfor (let b = 0; b < 5; b++) {\n  const bead = kit.sphere(0.065, {\n    color: '#ffb703',\n    edgeColor: '#fb8500',\n    opacity: 0,\n    pos: [2.1, 0.08, -0.32]\n  });\n  remBeads.push({\n    mesh: bead,\n    startY: 0.08,\n    endY: 0.18 + b * 0.15\n  });\n}\n\nconst headerNote = kit.label('每6根搭1座童话小屋', [0, 0.78, -1.08], {\n  bg: '#ffffff',\n  color: '#3d405b',\n  border: '#e07a5f',\n  scale: 0.95\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let i = 0; i < 15; i++) {\n      const part = houseParts[i];\n      let t = 0;\n      if (i < 12) {\n        t = stepIndex === 0 ? kit.ease(kit.window(sp, 0.04 + i * 0.038, 0.48 + i * 0.038)) : 1;\n      } else if (i === 12) {\n        if (stepIndex === 1) {\n          t = kit.ease(kit.window(sp, 0.08, 0.88));\n        } else if (stepIndex > 1) {\n          t = 1;\n        }\n      } else if (i === 13) {\n        if (stepIndex === 2) {\n          t = kit.ease(kit.window(sp, 0.06, 0.46));\n        } else if (stepIndex > 2) {\n          t = 1;\n        }\n      } else if (i === 14) {\n        if (stepIndex === 2) {\n          t = kit.ease(kit.window(sp, 0.52, 0.94));\n        } else if (stepIndex > 2) {\n          t = 1;\n        }\n      }\n\n      kit.lerpVec(part.mesh, part.home, part.target, t);\n      part.mesh.position.y += Math.sin(t * Math.PI) * 0.34;\n      part.mesh.rotation.y = kit.lerp(part.homeRotY, part.targetRotY, t);\n    }\n\n    const ghostOp = stepIndex === 3 ? 0.55 * kit.ease(kit.window(sp, 0.06, 0.48)) : 0;\n    for (let g = 0; g < ghostSticks.length; g++) {\n      kit.setOpacity(ghostSticks[g], ghostOp);\n    }\n\n    const barOp = stepIndex === 3 ? kit.ease(kit.window(sp, 0.12, 0.48)) : 0;\n    kit.setOpacity(thresholdLine, barOp);\n\n    for (let b = 0; b < 5; b++) {\n      const rb = remBeads[b];\n      const bt = stepIndex === 3 ? kit.ease(kit.window(sp, 0.18 + b * 0.08, 0.58 + b * 0.08)) : 0;\n      rb.mesh.position.y = kit.lerp(rb.startY, rb.endY, bt);\n      kit.setOpacity(rb.mesh, bt);\n    }\n\n    if (stepIndex === 0) {\n      villageSign.setText('12 ÷ 6 = 2（个）');\n      headerNote.setText('每6根搭1座房子，12根先搭出2座');\n    } else if (stepIndex === 1) {\n      villageSign.setText('13 ÷ 6 = 2（个）……1（根）');\n      headerNote.setText('用13根小棒：搭2座后还剩1根');\n    } else if (stepIndex === 2) {\n      villageSign.setText(sp < 0.5 ? '14÷6=2(个)……2(根)' : '15÷6=2(个)……3(根)');\n      headerNote.setText(sp < 0.5 ? '14根搭2座剩2根' : '15根搭2座剩3根，都还不够6根');\n    } else {\n      villageSign.setText('余数可能是1,2,3,4,5（均 < 6）');\n      headerNote.setText('不满6根搭不成新房子，余数一定比6小');\n    }\n  }\n};",
+      "sceneDesignNote": "微缩“小鸭童话木屋建筑工地”：暖黄草坪上设有3块木屋地基与树花装饰，小鸭工头在右上角督工。第1步12根小棒从左下木材堆弧线飞入前2块地基拼成2座6根小木屋（4根墙体+2根人字屋顶）；第2-3步第13、14、15根小棒依次缓慢滑入第3块余数草坪，对应13÷6、14÷6、15÷6；第4步第3块地基显现3根半透明缺件轮廓，右侧竖起红线6根门槛标尺与1~5号金色珠子，直观说明余数只能是1~5且小于6。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "12 ÷ 6 = 2（个）",
+          "narration": "搭1座童话小房子需要6根小棒。我们先用12根小棒，每6根搭1座，稳稳当当搭好2座小木屋。",
+          "title": "先用12根搭2座房子"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "13 ÷ 6 = 2（个）……1（根）",
+          "narration": "如果有13根小棒，搭完2座用去12根，还多出1根小棒放在第3块草坪上，算式是13÷6=2（个）……1（根）。",
+          "title": "13根搭2座余1根"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "14 ÷ 6 = 2（个）……2（根） | 15 ÷ 6 = 2（个）……3（根）",
+          "narration": "小棒增加到14根时余下2根，增加到15根时余下3根，都只能先摆在第3块草坪上，还不够再搭1座新房子。",
+          "title": "14根与15根依次余2、3根"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "余数可能是 1、2、3、4、5 < 6",
+          "narration": "只要剩下的小棒有1、2、3、4或5根，都达不到6根的门槛线，搭不成第3座房子；满6根就又搭成1座了，所以余数一定比除数6小。",
+          "title": "对照门槛线明余数规律"
+        }
+      ],
+      "summaryText": "13÷6=2（个）……1（根），14÷6=2（个）……2（根），15÷6=2（个）……3（根）；余数可能是1、2、3、4、5，因为搭1个房子需要6根小棒，剩下的小棒不够6根时不能再搭1个，所以余数一定比除数6小。"
+    },
+    {
+      "equationLines": [
+        "14 ÷ 7 = 2（棵） | 15 ÷ 7 = 2（棵）……1（根）",
+        "16 ÷ 7 = 2（棵）……2（根） | 17 ÷ 7 = 2（棵）……3（根）",
+        "18 ÷ 7 = 2（棵）……4（根） | 19 ÷ 7 = 2（棵）……5（根）",
+        "20 ÷ 7 = 2（棵）……6（根） | 21 ÷ 7 = 3（棵）",
+        "余数（1~6） < 除数（7）"
+      ],
+      "fullAnswerText": "搭1棵松树需要7根小棒，除数是7。按小棒总根数依次可得：14根搭成2棵，14÷7=2（棵）；15根搭成2棵还剩1根，15÷7=2（棵）……1（根）；16根搭成2棵还剩2根，16÷7=2（棵）……2（根）；17根搭成2棵还剩3根，17÷7=2（棵）……3（根）；18根搭成2棵还剩4根，18÷7=2（棵）……4（根）；19根搭成2棵还剩5根，19÷7=2（棵）……5（根）；20根搭成2棵还剩6根，20÷7=2（棵）……6（根）；21根搭成3棵，21÷7=3（棵）。为什么余数都比除数小？因为搭1棵松树需要7根小棒，从15根到20根，剩下的1、2、3、4、5、6根都少于7根，不够再搭1棵松树；一旦凑满7根（总数21根），这7根就正好又搭成第3棵松树，余数变为0，所以余数一定比除数7小。",
+      "id": "bsdb_2b_p019_02",
+      "sceneCode": "const hillStage = kit.box(4.8, 0.05, 3.4, {\n  color: '#edf6f9',\n  edgeColor: '#83c5be',\n  bottomAtZero: true,\n  pos: [0, 0, 0]\n});\n\nconst planterX = [-1.45, -0.35, 0.75];\nfor (let p = 0; p < 3; p++) {\n  kit.cylinder(0.48, 0.52, 0.06, {\n    color: '#bc6c25',\n    edgeColor: '#603808',\n    bottomAtZero: true,\n    pos: [planterX[p], 0.05, -0.32]\n  });\n}\n\nkit.box(0.88, 0.03, 1.35, {\n  color: '#ffddd2',\n  edgeColor: '#e29578',\n  bottomAtZero: true,\n  pos: [1.75, 0.05, -0.15]\n});\n\nkit.box(3.9, 0.03, 0.62, {\n  color: '#e9edc9',\n  edgeColor: '#a3b18a',\n  bottomAtZero: true,\n  pos: [-0.25, 0.05, 1.12]\n});\n\nkit.prop('sheep', {\n  color: '#ffffff',\n  scale: 0.72,\n  pos: [-2.08, 0.05, -1.18],\n  rotation: [0, kit.deg(32), 0]\n});\n\nconst nurseryBoard = kit.card('14 ÷ 7 = 2（棵）', {\n  width: 2.55,\n  depth: 0.52,\n  height: 0.06,\n  bg: '#ffffff',\n  color: '#006d77',\n  border: '#83c5be',\n  pos: [0.65, 0.08, 1.12]\n});\n\nfunction pineTreeParts(px, pz) {\n  return [\n    { pos: [px, 0.39, pz], rotZ: 0, isTrunk: true },\n    { pos: [px - 0.16, 0.30, pz], rotZ: kit.deg(-40), isTrunk: false },\n    { pos: [px + 0.16, 0.30, pz], rotZ: kit.deg(40), isTrunk: false },\n    { pos: [px - 0.14, 0.50, pz], rotZ: kit.deg(-40), isTrunk: false },\n    { pos: [px + 0.14, 0.50, pz], rotZ: kit.deg(40), isTrunk: false },\n    { pos: [px - 0.11, 0.70, pz], rotZ: kit.deg(-40), isTrunk: false },\n    { pos: [px + 0.11, 0.70, pz], rotZ: kit.deg(40), isTrunk: false }\n  ];\n}\n\nconst pineSticks = [];\nfor (let i = 0; i < 21; i++) {\n  const treeIdx = Math.floor(i / 7);\n  const partIdx = i % 7;\n  const spec = pineTreeParts(planterX[treeIdx], -0.32)[partIdx];\n  const home = [-2.05 + i * 0.17, 0.095, 1.12];\n  const homeRotZ = Math.PI / 2;\n\n  const mesh = kit.box(0.052, spec.isTrunk ? 0.62 : 0.42, 0.052, {\n    color: spec.isTrunk ? '#9c6644' : '#2d6a4f',\n    edgeColor: '#1b4332',\n    pos: home,\n    rotation: [0, 0, homeRotZ]\n  });\n\n  const waitIdx = i - 14;\n  const waitPos = waitIdx >= 0 ? [1.75, 0.095, -0.58 + waitIdx * 0.14] : home;\n\n  pineSticks.push({\n    mesh: mesh,\n    home: home,\n    homeRotZ: homeRotZ,\n    waitPos: waitPos,\n    treePos: spec.pos,\n    treeRotZ: spec.rotZ\n  });\n}\n\nconst tallyBadge = kit.label('每7根小棒搭1棵小青松', [0, 1.05, -1.08], {\n  bg: '#ffffff',\n  color: '#1b4332',\n  border: '#52b788',\n  scale: 0.95\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let i = 0; i < 21; i++) {\n      const st = pineSticks[i];\n      if (i < 14) {\n        const t = stepIndex === 0 ? kit.ease(kit.window(sp, 0.04 + i * 0.032, 0.50 + i * 0.032)) : 1;\n        kit.lerpVec(st.mesh, st.home, st.treePos, t);\n        st.mesh.position.y += Math.sin(t * Math.PI) * 0.28;\n        st.mesh.rotation.z = kit.lerp(st.homeRotZ, st.treeRotZ, t);\n      } else if (i < 17) {\n        const k = i - 14;\n        const t = stepIndex === 0 ? 0 : (stepIndex === 1 ? kit.ease(kit.window(sp, 0.05 + k * 0.30, 0.33 + k * 0.30)) : 1);\n        if (stepIndex <= 2) {\n          kit.lerpVec(st.mesh, st.home, st.waitPos, t);\n          st.mesh.position.y += Math.sin(t * Math.PI) * 0.25;\n          st.mesh.rotation.z = st.homeRotZ;\n        } else {\n          const t3 = kit.ease(kit.window(sp, 0.38 + k * 0.04, 0.72 + k * 0.04));\n          kit.lerpVec(st.mesh, st.waitPos, st.treePos, t3);\n          st.mesh.position.y += Math.sin(t3 * Math.PI) * 0.30;\n          st.mesh.rotation.z = kit.lerp(st.homeRotZ, st.treeRotZ, t3);\n        }\n      } else if (i < 20) {\n        const k = i - 17;\n        const t = stepIndex < 2 ? 0 : (stepIndex === 2 ? kit.ease(kit.window(sp, 0.05 + k * 0.30, 0.33 + k * 0.30)) : 1);\n        if (stepIndex <= 2) {\n          kit.lerpVec(st.mesh, st.home, st.waitPos, t);\n          st.mesh.position.y += Math.sin(t * Math.PI) * 0.25;\n          st.mesh.rotation.z = st.homeRotZ;\n        } else {\n          const t3 = kit.ease(kit.window(sp, 0.38 + (i - 14) * 0.04, 0.72 + (i - 14) * 0.04));\n          kit.lerpVec(st.mesh, st.waitPos, st.treePos, t3);\n          st.mesh.position.y += Math.sin(t3 * Math.PI) * 0.30;\n          st.mesh.rotation.z = kit.lerp(st.homeRotZ, st.treeRotZ, t3);\n        }\n      } else {\n        if (stepIndex < 3) {\n          kit.lerpVec(st.mesh, st.home, st.home, 0);\n          st.mesh.rotation.z = st.homeRotZ;\n        } else if (sp <= 0.36) {\n          const tw = kit.ease(kit.window(sp, 0.04, 0.34));\n          kit.lerpVec(st.mesh, st.home, st.waitPos, tw);\n          st.mesh.position.y += Math.sin(tw * Math.PI) * 0.25;\n          st.mesh.rotation.z = st.homeRotZ;\n        } else {\n          const t3 = kit.ease(kit.window(sp, 0.38 + 6 * 0.04, 0.72 + 6 * 0.04));\n          kit.lerpVec(st.mesh, st.waitPos, st.treePos, t3);\n          st.mesh.position.y += Math.sin(t3 * Math.PI) * 0.30;\n          st.mesh.rotation.z = kit.lerp(st.homeRotZ, st.treeRotZ, t3);\n        }\n      }\n    }\n\n    if (stepIndex === 0) {\n      nurseryBoard.setText('14 ÷ 7 = 2（棵）');\n      tallyBadge.setText('14根小棒正好搭成2棵松树');\n    } else if (stepIndex === 1) {\n      if (sp < 0.34) {\n        nurseryBoard.setText('15 ÷ 7 = 2（棵）……1（根）');\n      } else if (sp < 0.66) {\n        nurseryBoard.setText('16 ÷ 7 = 2（棵）……2（根）');\n      } else {\n        nurseryBoard.setText('17 ÷ 7 = 2（棵）……3（根）');\n      }\n      tallyBadge.setText('15~17根：余1、2、3根不够搭第3棵');\n    } else if (stepIndex === 2) {\n      if (sp < 0.34) {\n        nurseryBoard.setText('18 ÷ 7 = 2（棵）……4（根）');\n      } else if (sp < 0.66) {\n        nurseryBoard.setText('19 ÷ 7 = 2（棵）……5（根）');\n      } else {\n        nurseryBoard.setText('20 ÷ 7 = 2（棵）……6（根）');\n      }\n      tallyBadge.setText('18~20根：最多余6根，还是差1根');\n    } else {\n      nurseryBoard.setText('21 ÷ 7 = 3（棵） | 余数 < 7');\n      tallyBadge.setText('第21根凑满7根，立刻搭成第3棵松树！');\n    }\n  }\n};",
+      "sceneDesignNote": "微缩“小羊松树苗圃与算式木牌墙”：浅雪蓝山坡上立有3个陶土花盆，小羊园丁在左上角照看，右侧设有粉色余数等候盘。第1步14根小棒从前排木架缓缓立起拼成2棵立体7根小松树（1根树干+3层人字松枝）；第2-3步15~20根逐根滑入右侧余数等候盘，动态刷新15÷7到20÷7的商2余1~6算式；第4步第21根到位凑齐7根，7根小棒一齐缓慢优雅飞入3号花盆立起第3棵松树（21÷7=3）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "14 ÷ 7 = 2（棵）",
+          "narration": "搭1棵小松树需要1根树干和6根松枝，一共7根小棒。14根小棒正好搭成2棵松树，没有剩余。",
+          "title": "14根搭成2棵松树"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "15÷7=2(棵)…1(根) | 16÷7=2(棵)…2(根) | 17÷7=2(棵)…3(根)",
+          "narration": "小棒增加到15、16、17根时，多出来的1、2、3根依次走进右侧余数等候盘，都凑不够7根，搭不成第3棵松树。",
+          "title": "15至17根余数增至3根"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "18÷7=2(棵)…4(根) | 19÷7=2(棵)…5(根) | 20÷7=2(棵)…6(根)",
+          "narration": "继续加到18、19、20根，余数变成4、5、6根。20根时余下6根，离7根只差最后1根，依然搭不成第3棵。",
+          "title": "18至20根最多余6根"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "21 ÷ 7 = 3（棵） | 余数（1~6） < 7",
+          "narration": "第21根小棒一来，等候盘立刻凑满7根，一起飞进3号花盆变成第3棵松树！所以余数只能是1到6，一定比除数7小。",
+          "title": "第21根凑满7根成第3棵"
+        }
+      ],
+      "summaryText": "依次填写：14÷7=2（棵）；15÷7=2（棵）……1（根）；16÷7=2（棵）……2（根）；17÷7=2（棵）……3（根）；18÷7=2（棵）……4（根）；19÷7=2（棵）……5（根）；20÷7=2（棵）……6（根）；21÷7=3（棵）。因为搭1棵松树需要7根小棒，余数1~6都少于7根不够再搭1棵，凑够7根就变成第3棵，所以余数都比除数7小。"
+    },
+    {
+      "equationLines": [
+        "33 ÷ 4 = 8（个）……1（根）",
+        "4 × 8 + 1 = 33（根）",
+        "1 < 4（余数小于除数）"
+      ],
+      "fullAnswerText": "两个算式都是错误的，改正如下：\n\n1. 判断第一个算式（写商 7 个、余 5 根）：**错误**。\n   原因：在有余数的除法中，余数必须小于除数。这里余数 5 大于除数 4，说明剩下的 5 根小棒还可以再搭出 1 个正方形，因此商 7 偏小。\n\n2. 判断第二个算式（写商 8 根、余 1 根）：**错误**。\n   原因：33 根小棒每 4 根搭 1 个正方形，可以搭 8 个正方形，还剩 1 根小棒。商 8 和余数 1 的数值计算正确，但商的单位写成了“根”，应该改成“个”。\n\n3. 正确解答：\n   33 ÷ 4 = 8（个）……1（根）\n   验算：4 × 8 + 1 = 33（根），且余数 1 < 4。\n   答：用 33 根小棒可以搭 8 个正方形，还剩 1 根。",
+      "id": "bsdb_2b_p019_03",
+      "sceneCode": "const slotMats = [];\nconst slotLabels = [];\nconst sticks = [];\n\nconst cols = 4;\nconst startX = -1.35;\nconst stepX = 0.70;\nconst startZ = -0.22;\nconst stepZ = 0.70;\nconst halfSide = 0.205;\n\nfunction getSquareCenter(sq) {\n  const col = sq % cols;\n  const row = Math.floor(sq / cols);\n  return [startX + col * stepX, 0, startZ + row * stepZ];\n}\n\nfunction getSlotTarget(i) {\n  const sq = Math.floor(i / 4);\n  const edge = i % 4;\n  const [cx, , cz] = getSquareCenter(sq);\n  if (edge === 0) return { x: cx, y: 0.014, z: cz - halfSide, ry: kit.deg(90) };\n  if (edge === 1) return { x: cx + halfSide, y: 0.014, z: cz, ry: 0 };\n  if (edge === 2) return { x: cx, y: 0.014, z: cz + halfSide, ry: kit.deg(90) };\n  return { x: cx - halfSide, y: 0.014, z: cz, ry: 0 };\n}\n\nfunction getStartPos(i) {\n  return { x: -1.60 + i * 0.10, y: 0, z: 1.20, ry: 0 };\n}\n\nfunction getRem5Pos(k) {\n  return { x: 1.45 + k * 0.14, y: 0, z: 0.48, ry: 0 };\n}\n\nconst rem1Pos = { x: 1.68, y: 0, z: 0.13, ry: 0 };\n\n// 8 square base mats and labels\nfor (let sq = 0; sq < 8; sq++) {\n  const [cx, , cz] = getSquareCenter(sq);\n  const mat = kit.box(0.46, 0.012, 0.46, {\n    color: sq < 7 ? '#e6f4ea' : '#fff8e1',\n    edgeColor: sq < 7 ? '#74c69d' : '#f4a261',\n    opacity: 0.85,\n    bottomAtZero: true,\n    pos: [cx, 0, cz]\n  });\n  slotMats.push(mat);\n\n  const lbl = kit.label(`${sq + 1}个`, [cx, 0.18, cz], {\n    bg: '#ffffff',\n    color: '#1b4332',\n    border: '#52b788',\n    scale: 0.65\n  });\n  lbl.setVisible(false);\n  slotLabels.push(lbl);\n}\n\n// 33 wooden sticks\nconst squareColors = ['#52b788', '#40916c', '#74c69d', '#4ea8de', '#48bfe3', '#56cfe1', '#f4a261', '#e76f51'];\nfor (let i = 0; i < 33; i++) {\n  const p = getStartPos(i);\n  const sq = Math.floor(i / 4);\n  const color = i < 32 ? squareColors[sq] : '#e63946';\n  const stick = kit.box(0.032, 0.032, 0.38, {\n    color,\n    edgeColor: '#5c3d2e',\n    bottomAtZero: true,\n    pos: [p.x, p.y, p.z]\n  });\n  sticks.push(stick);\n}\n\n// Diagnosis cards & banner card\nconst card1 = kit.card('病例1：商7个 余5根', {\n  width: 1.45,\n  depth: 0.54,\n  height: 0.07,\n  bg: '#fff3e0',\n  color: '#7f2704',\n  border: '#e76f51',\n  pos: [-0.85, 0, -1.28]\n});\n\nconst card2 = kit.card('病例2：商8根 余1根', {\n  width: 1.45,\n  depth: 0.54,\n  height: 0.07,\n  bg: '#fff3e0',\n  color: '#7f2704',\n  border: '#e76f51',\n  pos: [0.85, 0, -1.28]\n});\n\nconst bannerCard = kit.card('33根小棒，4根搭1个正方形', {\n  width: 2.80,\n  depth: 0.34,\n  height: 0.06,\n  bg: '#edf6f9',\n  color: '#1d3557',\n  border: '#457b9d',\n  pos: [0, 0, 1.66]\n});\n\n// Forest Doctor character\nconst doctor = kit.prop('bird', {\n  color: '#2a9d8f',\n  scale: 0.95,\n  pos: [0, 0, -0.85]\n});\nconst doctorLabel = kit.label('森林医生', [0, 0.58, 0], {\n  bg: '#d8f3dc',\n  color: '#1b4332',\n  border: '#2d6a4f',\n  scale: 0.72,\n  parent: doctor\n});\n\n// Remainder labels\nconst rem5Label = kit.label('余5根 > 4 ✗', [1.73, 0.32, 0.48], {\n  bg: '#ffe5e5',\n  color: '#9b2226',\n  border: '#e63946',\n  scale: 0.78\n});\nrem5Label.setVisible(false);\n\nconst rem1Label = kit.label('余1根 < 4 ✓', [1.68, 0.32, 0.13], {\n  bg: '#d8f3dc',\n  color: '#1b4332',\n  border: '#2d6a4f',\n  scale: 0.78\n});\nrem1Label.setVisible(false);\n\nconst verifyLabel = kit.label('验算：4×8+1=33(根)', [0.20, 0.48, -0.25], {\n  bg: '#fff8e1',\n  color: '#5c3d2e',\n  border: '#f4a261',\n  scale: 0.85\n});\nverifyLabel.setVisible(false);\n\nfunction setStickPose(stick, p) {\n  stick.position.set(p.x, p.y, p.z);\n  stick.rotation.set(0, p.ry, 0);\n}\n\nfunction lerpPose(a, b, t, arcHeight) {\n  return {\n    x: kit.lerp(a.x, b.x, t),\n    y: kit.lerp(a.y, b.y, t) + arcHeight * Math.sin(Math.PI * t),\n    z: kit.lerp(a.z, b.z, t),\n    ry: kit.lerp(a.ry, b.ry, t)\n  };\n}\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    // Reset dynamic label visibilities deterministically\n    rem5Label.setVisible(false);\n    rem1Label.setVisible(false);\n    verifyLabel.setVisible(false);\n\n    if (stepIndex === 0) {\n      card1.setHighlight(true);\n      card2.setHighlight(false);\n      card1.setText(sp > 0.75 ? '病例1：余5>4 错！' : '病例1：商7个 余5根');\n      card2.setText('病例2：商8根 余1根');\n      bannerCard.setText('诊断1：先搭7个正方形，看看还剩几根？');\n      doctorLabel.setText('检查病例1');\n\n      // Doctor glides smoothly from [0,0,-0.85] to [-0.85,0,-0.82]\n      const dt = kit.ease(kit.window(sp, 0.06, 0.90));\n      doctor.position.set(kit.lerp(0, -0.85, dt), 0, kit.lerp(-0.85, -0.82, dt));\n\n      // First 28 sticks form squares 0..6\n      for (let i = 0; i < 28; i++) {\n        const sq = Math.floor(i / 4);\n        const t = kit.ease(kit.window(sp, 0.06 + sq * 0.03, 0.72 + sq * 0.03));\n        setStickPose(sticks[i], lerpPose(getStartPos(i), getSlotTarget(i), t, 0.18));\n      }\n      // Last 5 sticks move to remaining-5 area\n      for (let i = 28; i < 33; i++) {\n        const k = i - 28;\n        const t = kit.ease(kit.window(sp, 0.28 + k * 0.04, 0.78 + k * 0.04));\n        setStickPose(sticks[i], lerpPose(getStartPos(i), getRem5Pos(k), t, 0.15));\n      }\n\n      for (let sq = 0; sq < 8; sq++) {\n        slotLabels[sq].setVisible(sq < 7 && sp > 0.72 + sq * 0.03);\n      }\n      rem5Label.setVisible(sp > 0.80);\n    } else if (stepIndex === 1) {\n      card1.setHighlight(true);\n      card2.setHighlight(false);\n      card1.setText(sp > 0.75 ? '病例1改正：商8 余1 ✓' : '病例1：余5>4 错！');\n      card2.setText('病例2：商8根 余1根');\n      bannerCard.setText('改正1：从余下的5根拿4根再搭第8个正方形');\n      doctorLabel.setText('再搭第8个');\n\n      // Doctor glides smoothly from [-0.85,0,-0.82] to [0.45,0,-0.82]\n      const dt = kit.ease(kit.window(sp, 0.06, 0.94));\n      doctor.position.set(kit.lerp(-0.85, 0.45, dt), 0, -0.82);\n\n      for (let i = 0; i < 28; i++) {\n        setStickPose(sticks[i], getSlotTarget(i));\n      }\n      // Sticks 28..31 move from rem5Pos(0..3) into 8th square\n      for (let i = 28; i < 32; i++) {\n        const k = i - 28;\n        const t = kit.ease(kit.window(sp, 0.06 + k * 0.06, 0.76 + k * 0.045));\n        setStickPose(sticks[i], lerpPose(getRem5Pos(k), getSlotTarget(i), t, 0.20));\n      }\n      // Stick 32 moves from rem5Pos(4) to rem1Pos\n      const tRem = kit.ease(kit.window(sp, 0.18, 0.94));\n      setStickPose(sticks[32], lerpPose(getRem5Pos(4), rem1Pos, tRem, 0.14));\n\n      for (let sq = 0; sq < 8; sq++) {\n        slotLabels[sq].setVisible(sq < 7 || sp > 0.85);\n      }\n      rem5Label.setVisible(sp < 0.20);\n      rem1Label.setVisible(sp > 0.85);\n    } else if (stepIndex === 2) {\n      card1.setHighlight(false);\n      card2.setHighlight(true);\n      card1.setText('病例1改正：商8 余1 ✓');\n      card2.setText(sp > 0.72 ? '改正：8（个）……1（根）' : '病例2：商8根 余1根');\n      bannerCard.setText('诊断2：8表示8（个）正方形，1表示余1（根）');\n      doctorLabel.setText('检查单位');\n\n      // Doctor glides smoothly from [0.45,0,-0.82] to [0.85,0,-0.82]\n      const dt = kit.ease(kit.window(sp, 0.06, 0.94));\n      doctor.position.set(kit.lerp(0.45, 0.85, dt), 0, -0.82);\n\n      // Gentle highlight lift for all 8 squares (units = 个) and remainder stick (unit = 根)\n      const tGroup = kit.ease(kit.window(sp, 0.06, 0.94));\n      const liftSq = 0.08 * Math.sin(Math.PI * tGroup);\n      for (let i = 0; i < 32; i++) {\n        const p = getSlotTarget(i);\n        setStickPose(sticks[i], { x: p.x, y: p.y + liftSq, z: p.z, ry: p.ry });\n      }\n\n      const tRem = kit.ease(kit.window(sp, 0.30, 0.94));\n      const liftRem = 0.10 * Math.sin(Math.PI * tRem);\n      setStickPose(sticks[32], { x: rem1Pos.x, y: rem1Pos.y + liftRem, z: rem1Pos.z, ry: 0 });\n\n      for (let sq = 0; sq < 8; sq++) {\n        slotLabels[sq].setVisible(true);\n      }\n      rem1Label.setVisible(true);\n    } else {\n      card1.setHighlight(true);\n      card2.setHighlight(true);\n      card1.setText('病例1改正：商8 余1 ✓');\n      card2.setText('病例2改正：8（个）……1（根）');\n      bannerCard.setText('正解：33 ÷ 4 = 8（个）……1（根）');\n      doctorLabel.setText('诊断完成 ✓');\n\n      // Doctor glides smoothly from [0.85,0,-0.82] to [0,0,-0.82] with celebratory hop\n      const dt = kit.ease(kit.window(sp, 0.06, 0.94));\n      const hop = 0.10 * Math.abs(Math.sin(Math.PI * 2 * dt));\n      doctor.position.set(kit.lerp(0.85, 0, dt), hop, -0.82);\n\n      // Sequential wave across 8 squares, then remainder stick\n      for (let i = 0; i < 32; i++) {\n        const sq = Math.floor(i / 4);\n        const tSq = kit.ease(kit.window(sp, 0.06 + sq * 0.07, 0.28 + sq * 0.07));\n        const lift = 0.09 * Math.sin(Math.PI * tSq);\n        const p = getSlotTarget(i);\n        setStickPose(sticks[i], { x: p.x, y: p.y + lift, z: p.z, ry: p.ry });\n      }\n\n      const tRem = kit.ease(kit.window(sp, 0.72, 0.94));\n      const liftRem = 0.11 * Math.sin(Math.PI * tRem);\n      setStickPose(sticks[32], { x: rem1Pos.x, y: rem1Pos.y + liftRem, z: rem1Pos.z, ry: 0 });\n\n      for (let sq = 0; sq < 8; sq++) {\n        slotLabels[sq].setVisible(true);\n      }\n      rem1Label.setVisible(true);\n      verifyLabel.setVisible(sp > 0.25);\n    }\n  }\n};",
+      "sceneDesignNote": "暖橡木桌面上设置“森林医生”诊断台：后方摆放“病例1”“病例2”两张诊断卡与森林小鸟医生，中央放置8个正方形底垫（4列×2行）与右侧余数区，33根彩色小棒从前方整齐列队出发。通过四个平滑插值步骤（全部使用 kit.ease(kit.window(...)) 覆盖80%+步长、跨步坐标无缝衔接），直观演示先搭7个余5根（5>4错误）、再从余下5根取4根搭出第8个剩1根（1<4正确）、区分商的单位“个”与余数单位“根”，最后逐个波浪高亮8个正方形加1根余棒完成 4×8+1=33 验算。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "余数 5 > 除数 4（还能再搭 1 个正方形）",
+          "narration": "先诊断第一种写法：33 根小棒先搭出 7 个正方形，用去 28 根，还剩 5 根。因为余数 5 大于除数 4，剩下的 5 根里还能再搭 1 个正方形，所以商 7 太小了，这个算式是错误的。",
+          "title": "诊断病例1：余数5大于4"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "5 - 4 = 1（根），一共搭出 8 个正方形",
+          "narration": "把剩下的 5 根小棒拿出 4 根，正好可以再搭出第 8 个正方形，最后还剩 1 根小棒。余数 1 小于除数 4，不能再搭了，所以商是 8、余数是 1。",
+          "title": "用余下的5根再搭第8个"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "8 表示 8（个）正方形，1 表示余 1（根）小棒",
+          "narration": "再诊断第二种写法：商 8 和余数 1 数值正确，但商的单位写成了“根”。每 4 根搭 1 个正方形，搭出的是 8 个正方形，所以商的单位必须是“个”，余数单位才是“根”。",
+          "title": "诊断病例2：商的单位应为个"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "33 ÷ 4 = 8（个）……1（根），4 × 8 + 1 = 33（根）",
+          "narration": "因此正确算式是 33 ÷ 4 = 8（个）……1（根）。验算：8 个正方形需要 4 × 8 = 32 根，加上余下的 1 根正好是 33 根，且余数 1 小于 4。答：可以搭 8 个正方形，还剩 1 根。",
+          "title": "写出正确算式并验算"
+        }
+      ],
+      "summaryText": "两个错误算式改正后均为：33 ÷ 4 = 8（个）……1（根），可搭 8 个正方形，还剩 1 根小棒。"
+    },
+    {
+      "equationLines": [
+        "6 × 8 = 48（个）",
+        "55 - 48 = 7（个） < 8（个）",
+        "55 ÷ 8 = 6（盘）……7（个）",
+        "答：可以放 6 盘，还剩 7 个。"
+      ],
+      "fullAnswerText": "求55个松果每盘放8个，可以放几盘、还剩几个，就是求55里面最多有几个8，用除法计算：55 ÷ 8。想8的乘法口诀：六八四十八（6 × 8 = 48），放6盘用去48个，还剩 55 - 48 = 7（个）；七八五十六（7 × 8 = 56），要放7盘需要56个松果，55 < 56 还差1个，不够再放1盘。因为剩下的7个比每盘的8个少（7 < 8），所以可以放6盘，还剩7个，算式为：55 ÷ 8 = 6（盘）……7（个）。",
+      "id": "bsdb_2b_p020_01",
+      "sceneCode": "const bakeryCounter = kit.box(4.8, 0.05, 3.4, {\n  color: '#faedcd',\n  edgeColor: '#d4a373',\n  bottomAtZero: true,\n  pos: [0, 0, 0]\n});\n\nkit.box(0.95, 0.14, 1.35, {\n  color: '#bc6c25',\n  edgeColor: '#6c584c',\n  bottomAtZero: true,\n  pos: [-1.82, 0.05, -0.05]\n});\n\nconst plateCoords = [\n  [-0.65, -0.68],\n  [0.25, -0.68],\n  [1.15, -0.68],\n  [-0.65, 0.35],\n  [0.25, 0.35],\n  [1.15, 0.35]\n];\n\nfor (let p = 0; p < 6; p++) {\n  kit.cylinder(0.38, 0.33, 0.045, {\n    color: '#fefae0',\n    edgeColor: '#bc6c25',\n    bottomAtZero: true,\n    pos: [plateCoords[p][0], 0.05, plateCoords[p][1]]\n  });\n}\n\nconst plateSevenPos = [2.00, 0.05, -0.18];\nkit.cylinder(0.38, 0.33, 0.045, {\n  color: '#fde68a',\n  edgeColor: '#d97706',\n  bottomAtZero: true,\n  pos: plateSevenPos\n});\n\nconst sideSaucerPos = [2.00, 0.05, 0.85];\nkit.cylinder(0.36, 0.30, 0.04, {\n  color: '#e9edc9',\n  edgeColor: '#606c38',\n  bottomAtZero: true,\n  pos: sideSaucerPos\n});\n\nfunction spotOffsets(idx8) {\n  if (idx8 === 7) return [0, 0];\n  const ang = (idx8 / 7) * Math.PI * 2;\n  return [Math.cos(ang) * 0.21, Math.sin(ang) * 0.21];\n}\n\nconst missingRing = kit.ring(0.06, 0.10, 0.03, {\n  color: '#ef4444',\n  edgeColor: '#991b1b',\n  plane: 'xz',\n  pos: [plateSevenPos[0], 0.10, plateSevenPos[2]]\n});\nkit.setOpacity(missingRing, 0);\n\nconst victoryFrame = kit.line([\n  [-1.08, 0.08, -1.10],\n  [1.58, 0.08, -1.10],\n  [1.58, 0.08, 0.78],\n  [-1.08, 0.08, 0.78],\n  [-1.08, 0.08, -1.10]\n], {\n  color: '#2a9d8f',\n  dashed: false,\n  opacity: 0\n});\n\nconst pineconeList = [];\nfor (let i = 0; i < 55; i++) {\n  const layer = i < 30 ? 0 : 1;\n  const idxInLayer = i < 30 ? i : i - 30;\n  const col = idxInLayer % 5;\n  const row = Math.floor(idxInLayer / 5);\n  const home = [-2.10 + col * 0.14, 0.19 + layer * 0.15, -0.52 + row * 0.18];\n\n  let dishPos = [0, 0.10, 0];\n  let saucerPos = [0, 0.10, 0];\n  if (i < 48) {\n    const pIdx = Math.floor(i / 8);\n    const sIdx = i % 8;\n    const off = spotOffsets(sIdx);\n    dishPos = [plateCoords[pIdx][0] + off[0], 0.10, plateCoords[pIdx][1] + off[1]];\n    saucerPos = dishPos;\n  } else {\n    const k = i - 48;\n    const off7 = spotOffsets(k);\n    dishPos = [plateSevenPos[0] + off7[0], 0.10, plateSevenPos[2] + off7[1]];\n    const offS = spotOffsets(k);\n    saucerPos = [sideSaucerPos[0] + offS[0], 0.095, sideSaucerPos[2] + offS[1]];\n  }\n\n  const coneMesh = kit.cone(0.062, 0.14, {\n    color: i < 48 ? '#9c6644' : '#d97706',\n    edgeColor: '#582f0e',\n    bottomAtZero: true,\n    pos: home\n  });\n\n  pineconeList.push({\n    mesh: coneMesh,\n    home: home,\n    dishPos: dishPos,\n    saucerPos: saucerPos\n  });\n}\n\nconst pantryCard = kit.card('共55个松果 | 每盘放8个', {\n  width: 2.55,\n  depth: 0.52,\n  height: 0.06,\n  bg: '#ffffff',\n  color: '#582f0e',\n  border: '#bc6c25',\n  pos: [-0.25, 0.08, 1.15]\n});\n\nconst pantryLabel = kit.label('55个松果每盘装8个', [0, 0.85, -1.18], {\n  bg: '#ffffff',\n  color: '#582f0e',\n  border: '#bc6c25',\n  scale: 0.95\n});\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let i = 0; i < 55; i++) {\n      const pc = pineconeList[i];\n      if (i < 16) {\n        const t = stepIndex === 0 ? kit.ease(kit.window(sp, 0.08 + i * 0.032, 0.42 + i * 0.032)) : 1;\n        kit.lerpVec(pc.mesh, pc.home, pc.dishPos, t);\n        pc.mesh.position.y += Math.sin(t * Math.PI) * 0.30;\n      } else if (i < 48) {\n        const waveIdx = Math.floor((i - 16) / 8);\n        const subIdx = i % 8;\n        const startW = 0.04 + waveIdx * 0.14 + subIdx * 0.008;\n        const endW = startW + 0.42;\n        const t = stepIndex === 0 ? 0 : (stepIndex === 1 ? kit.ease(kit.window(sp, startW, endW)) : 1);\n        kit.lerpVec(pc.mesh, pc.home, pc.dishPos, t);\n        pc.mesh.position.y += Math.sin(t * Math.PI) * 0.30;\n      } else {\n        const k = i - 48;\n        if (stepIndex < 2) {\n          kit.lerpVec(pc.mesh, pc.home, pc.home, 0);\n        } else if (stepIndex === 2) {\n          const t = kit.ease(kit.window(sp, 0.08 + k * 0.055, 0.56 + k * 0.055));\n          kit.lerpVec(pc.mesh, pc.home, pc.dishPos, t);\n          pc.mesh.position.y += Math.sin(t * Math.PI) * 0.34;\n        } else {\n          const t = kit.ease(kit.window(sp, 0.10 + k * 0.05, 0.58 + k * 0.05));\n          kit.lerpVec(pc.mesh, pc.dishPos, pc.saucerPos, t);\n          pc.mesh.position.y += Math.sin(t * Math.PI) * 0.22;\n        }\n      }\n    }\n\n    let missOp = 0;\n    if (stepIndex === 2) {\n      missOp = 0.9 * kit.ease(kit.window(sp, 0.65, 0.96));\n    } else if (stepIndex === 3) {\n      missOp = 0.9 * (1 - kit.ease(kit.window(sp, 0.05, 0.35)));\n    }\n    kit.setOpacity(missingRing, missOp);\n\n    const frameOp = stepIndex === 3 ? kit.ease(kit.window(sp, 0.45, 0.90)) : 0;\n    kit.setOpacity(victoryFrame, frameOp);\n\n    if (stepIndex === 0) {\n      pantryCard.setText('每盘8个：先装满2盘(16个)');\n      pantryLabel.setText('55个松果从木箱出发，每盘放8个');\n    } else if (stepIndex === 1) {\n      pantryCard.setText('已装6盘：6 × 8 = 48（个）');\n      pantryLabel.setText('六八四十八，6个白盘共装48个松果');\n    } else if (stepIndex === 2) {\n      pantryCard.setText('剩7个 < 8个，第7盘差1个！');\n      pantryLabel.setText('剩下的7个放上第7盘，中间还空1个位置');\n    } else {\n      pantryCard.setText('55 ÷ 8 = 6（盘）……7（个）');\n      pantryLabel.setText('可以装满6盘，还剩7个松果在余数碟里');\n    }\n  }\n};",
+      "sceneDesignNote": "微缩“松果烘焙分装工坊”：左侧深棕木箱叠放55颗立体小松果，中间6个奶油白圆盘按2×3排开，右侧设有第7号琥珀试装盘与绿色余数小碟。第1步16颗松果先优雅飞入前2盘；第2步32颗松果分4波依次落满第3至第6盘（6×8=48）；第3步最后7颗飞上第7盘，中间空出第8个圆位并用红圈标注“差1个”；第4步这7颗余下松果缓缓移至绿色余数小碟，青绿框线框住6个满盘，清晰得出6盘余7个。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数 55 个，每盘放 8 个",
+          "narration": "木箱里一共装着55个松果，我们要每8个装满1盘。先从木箱里取出16个松果，7个围成圈、1个放中间，装满前2盘。",
+          "title": "55个松果开始装盘"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "6 × 8 = 48（个）",
+          "narration": "接着一批批装满第3、4、5、6盘。用乘法口诀“六八四十八”算一算，6个白盘一共装走了48个松果。",
+          "title": "装满6盘用掉48个"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "55 - 48 = 7（个） < 8（个）",
+          "narration": "木箱里只剩7个松果了，放进第7盘后，盘子正中间还空着1个红圈位置，7个比8个少，凑不够第7盘！",
+          "title": "剩7个不够装第7盘"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "55 ÷ 8 = 6（盘）……7（个）",
+          "narration": "把这7个松果放进旁边的绿色余数小碟里，答案清清楚楚：55÷8=6（盘）……7（个），可以放6盘，还剩7个。",
+          "title": "分出6盘余7个定案"
+        }
+      ],
+      "summaryText": "55÷8=6（盘）……7（个），可以放6盘，还剩7个（因为6×8=48，55-48=7，剩下的7个少于8个，不够再放1盘）。"
+    }
+  ]
+}

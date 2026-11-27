@@ -1,0 +1,200 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "选材：1 个空心长方体纸盒（炮塔）+ 1 个圆柱形卷纸筒（炮管）",
+        "开孔：在纸盒正面画 1 个与纸筒粗细相等的圆，沿线剪出圆洞",
+        "插接：把卷纸炮管斜向插入圆洞，盒内留一段卡稳并粘牢",
+        "合体：将“炮塔 + 炮管”上半部分放到坦克履带底座上方对齐"
+      ],
+      "fullAnswerText": "制作坦克上半部分分四步：①准备 1 个空心长方体纸盒（作炮塔）和 1 个圆柱形卷纸筒（作炮管）；②用卷纸筒底面在长方体纸盒正面的合适位置描一个圆，沿着圆线小心剪出圆洞；③把卷纸筒斜向上插进圆洞里，盒内留一小段卡稳并粘牢；④把做好的“炮塔 + 炮管”上半部分稳稳放在坦克履带底座上方，对齐固定就完成了。",
+      "id": "bsdb_2b_p013_03",
+      "sceneCode": "const mat = kit.box(4.6, 0.04, 3.2, { color: '#d8e2dc', edgeColor: '#9cadce', pos: [0, 0.02, 0] });\nconst leftTag = kit.label('备料区', [-1.58, 0.08, -1.28], { bg: '#fff8e7', color: '#5c4d3c', border: '#d4a373', scale: 0.72 });\nconst workTag = kit.label('组装工作台', [-0.55, 0.08, -1.28], { bg: '#e9f5db', color: '#2d6a4f', border: '#74c69d', scale: 0.72 });\nconst baseTag = kit.label('坦克履带底座', [1.25, 0.08, -1.28], { bg: '#edf2fb', color: '#1d3557', border: '#457b9d', scale: 0.72 });\n\nconst chassisGroup = new THREE.Group();\nchassisGroup.position.set(1.25, 0, 0);\nroot.add(chassisGroup);\nkit.box(1.56, 0.24, 0.96, { color: '#588157', edgeColor: '#344e41', pos: [0, 0.24, 0], parent: chassisGroup });\nkit.box(1.72, 0.14, 0.22, { color: '#3a5a40', edgeColor: '#1b4332', pos: [0, 0.13, 0.44], parent: chassisGroup });\nkit.box(1.72, 0.14, 0.22, { color: '#3a5a40', edgeColor: '#1b4332', pos: [0, 0.13, -0.44], parent: chassisGroup });\nfor (let w = -2; w <= 2; w++) {\n  kit.cylinder(0.11, 0.11, 0.14, { color: '#a3b18a', edgeColor: '#344e41', pos: [w * 0.34, 0.12, 0.50], rotation: [Math.PI / 2, 0, 0], parent: chassisGroup });\n  kit.cylinder(0.11, 0.11, 0.14, { color: '#a3b18a', edgeColor: '#344e41', pos: [w * 0.34, 0.12, -0.50], rotation: [Math.PI / 2, 0, 0], parent: chassisGroup });\n}\n\nconst turretGroup = new THREE.Group();\nturretGroup.position.set(-1.55, 0.35, -0.45);\nroot.add(turretGroup);\nconst boxColor = '#84a98c';\nconst boxEdge = '#2f3e46';\nkit.box(1.24, 0.04, 0.76, { color: boxColor, edgeColor: boxEdge, pos: [0, -0.30, 0], parent: turretGroup });\nkit.box(1.24, 0.04, 0.76, { color: boxColor, edgeColor: boxEdge, pos: [0, 0.30, 0], parent: turretGroup });\nkit.box(0.04, 0.60, 0.76, { color: boxColor, edgeColor: boxEdge, pos: [-0.60, 0, 0], parent: turretGroup });\nkit.box(0.04, 0.60, 0.76, { color: boxColor, edgeColor: boxEdge, pos: [0.60, 0, 0], parent: turretGroup });\nkit.box(1.24, 0.60, 0.04, { color: boxColor, edgeColor: boxEdge, pos: [0, 0, -0.36], parent: turretGroup });\n\nconst holePts = [];\nfor (let i = 0; i < 18; i++) {\n  const ang = -i * Math.PI * 2 / 18;\n  holePts.push([Math.cos(ang) * 0.145, Math.sin(ang) * 0.145]);\n}\nkit.polygon3D(\n  [[-0.62, -0.32], [0.62, -0.32], [0.62, 0.32], [-0.62, 0.32]],\n  { depth: 0.04, color: '#95d5b2', edgeColor: boxEdge, plane: 'xy', holes: [holePts], pos: [0, 0, 0.36], parent: turretGroup }\n);\n\nconst holeRing = kit.ring(0.14, 0.19, 0.02, { color: '#ffb703', edgeColor: '#fb8500', plane: 'xy', pos: [-0.55, 0.39, 0.39] });\nconst cutDisc = kit.cylinder(0.14, 0.14, 0.03, { color: '#b7e4c7', edgeColor: '#52b788', pos: [-0.55, 0.39, 0.38], rotation: [Math.PI / 2, 0, 0] });\n\nconst barrelGroup = new THREE.Group();\nbarrelGroup.position.set(-1.60, 0.14, 0.92);\nbarrelGroup.rotation.set(0, 0, Math.PI / 2);\nroot.add(barrelGroup);\nkit.cylinder(0.12, 0.12, 1.24, { color: '#e9c46a', edgeColor: '#8c5e35', pos: [0, 0, 0], parent: barrelGroup });\nkit.cylinder(0.15, 0.15, 0.12, { color: '#f4a261', edgeColor: '#8c5e35', pos: [0, 0.56, 0], parent: barrelGroup });\nkit.cylinder(0.08, 0.08, 0.14, { color: '#264653', pos: [0, 0.58, 0], parent: barrelGroup });\n\nconst stepBadge = kit.card('1. 准备纸盒与卷纸筒', { width: 2.3, depth: 0.44, height: 0.06, bg: '#fffef2', color: '#2b2d42', border: '#74c69d', pos: [0, 0.05, 1.42] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const tiltX = kit.deg(68);\n\n    if (stepIndex === 0) {\n      stepBadge.setText('1. 取空心长方体盒与卷纸筒', { bg: '#fffef2', border: '#74c69d' });\n      const t0 = kit.ease(kit.window(sp, 0.06, 0.94));\n      kit.lerpVec(turretGroup, [-1.55, 0.35, -0.45], [-0.55, 0.35, 0.0], t0);\n      turretGroup.position.y += Math.sin(t0 * Math.PI) * 0.22;\n      kit.lerpVec(barrelGroup, [-1.60, 0.14, 0.92], [-0.55, 0.14, 1.02], t0);\n      barrelGroup.position.y += Math.sin(t0 * Math.PI) * 0.18;\n      barrelGroup.rotation.set(0, 0, Math.PI / 2);\n      holeRing.position.set(-0.55, 0.39, 0.39);\n      holeRing.scale.setScalar(0.01);\n      kit.setOpacity(holeRing, 0);\n      cutDisc.position.set(-0.55, 0.39, 0.38);\n      cutDisc.rotation.set(Math.PI / 2, 0, 0);\n      cutDisc.scale.setScalar(0.01);\n      kit.setOpacity(cutDisc, 0);\n    } else if (stepIndex === 1) {\n      stepBadge.setText('2. 在正面描圆并剪出圆洞', { bg: '#fff9e6', border: '#ffb703' });\n      const tDraw = kit.ease(kit.window(sp, 0.06, 0.46));\n      const tCut = kit.ease(kit.window(sp, 0.48, 0.94));\n      turretGroup.position.set(-0.55, 0.35, 0.0);\n      barrelGroup.position.set(-0.55, 0.14, 1.02);\n      barrelGroup.rotation.set(0, 0, Math.PI / 2);\n      holeRing.position.set(-0.55, 0.39, 0.39);\n      holeRing.scale.setScalar(0.01 + 0.99 * tDraw);\n      kit.setOpacity(holeRing, tDraw);\n      kit.lerpVec(cutDisc, [-0.55, 0.39, 0.38], [-0.95, 0.04, 0.78], tCut);\n      cutDisc.position.y += Math.sin(tCut * Math.PI) * 0.24;\n      cutDisc.rotation.set(kit.lerp(Math.PI / 2, 0, tCut), 0, 0);\n      cutDisc.scale.setScalar(0.01 + 0.99 * tDraw);\n      kit.setOpacity(cutDisc, tDraw);\n    } else if (stepIndex === 2) {\n      stepBadge.setText('3. 把卷纸炮管斜向插进圆洞', { bg: '#e9f5db', border: '#52b788' });\n      const tRot = kit.ease(kit.window(sp, 0.05, 0.52));\n      const tIns = kit.ease(kit.window(sp, 0.34, 0.94));\n      turretGroup.position.set(-0.55, 0.35, 0.0);\n      kit.lerpVec(barrelGroup, [-0.55, 0.14, 1.02], [-0.55, 0.50, 0.65], tIns);\n      barrelGroup.position.y += Math.sin(tRot * Math.PI) * 0.26;\n      barrelGroup.rotation.set(kit.lerp(0, tiltX, tRot), 0, kit.lerp(Math.PI / 2, 0, tRot));\n      holeRing.position.set(-0.55, 0.39, 0.39);\n      holeRing.scale.setScalar(1);\n      kit.setOpacity(holeRing, 1);\n      cutDisc.position.set(-0.95, 0.04, 0.78);\n      cutDisc.rotation.set(0, 0, 0);\n      cutDisc.scale.setScalar(1);\n      kit.setOpacity(cutDisc, 1);\n    } else {\n      stepBadge.setText('4. 上半部分与履带底座对齐合体', { bg: '#e0fbfc', border: '#3d5a80' });\n      const tFly = kit.ease(kit.window(sp, 0.06, 0.94));\n      const dx = 1.80 * tFly;\n      const dy = 0.35 * tFly + Math.sin(tFly * Math.PI) * 0.42;\n      turretGroup.position.set(-0.55 + dx, 0.35 + dy, 0.0);\n      barrelGroup.position.set(-0.55 + dx, 0.50 + dy, 0.65);\n      barrelGroup.rotation.set(tiltX, 0, 0);\n      holeRing.position.set(-0.55 + dx, 0.39 + dy, 0.39);\n      holeRing.scale.setScalar(1);\n      kit.setOpacity(holeRing, 1);\n      cutDisc.position.set(-0.95, 0.04, 0.78);\n      cutDisc.rotation.set(0, 0, 0);\n      cutDisc.scale.setScalar(1);\n      kit.setOpacity(cutDisc, 1);\n    }\n  }\n};",
+      "sceneDesignNote": "手工切割垫工作台：左侧备料区与中央组装台展示空心长方体纸盒（带polygon3D圆孔面板）、黄色标孔圆环、剪出圆片及卷纸筒炮管，右侧停靠坦克履带底座。4步慢动作依次完成取盒、画圆剪洞、斜向穿插炮管、整体抬飞合体。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "长方体空盒 + 圆柱形卷纸筒",
+          "narration": "先把空心长方体纸盒（作炮塔）和卷纸筒（作炮管）移动到组装工作台，右侧是等待合体的坦克履带底座。",
+          "title": "准备炮塔纸盒与炮管"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "圆洞直径 ≈ 卷纸筒外径",
+          "narration": "在长方体纸盒正面画出与卷纸筒同样大小的圆，沿线小心剪出圆洞，方便后面插牢炮管。",
+          "title": "描圆剪出圆孔"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "斜向穿插，盒内留段固定",
+          "narration": "把卷纸炮管缓慢抬起并倾斜，斜向上穿进圆洞内部固定住，这样炮管既稳固又朝前方伸出。",
+          "title": "斜向穿插卷纸炮管"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "炮塔（含炮管）+ 履带底座 = 完整坦克",
+          "narration": "把做好的坦克上半部分平稳抬起，对齐落到右侧履带底座上方，坦克就拼装成功啦！",
+          "title": "上下部分对齐合体"
+        }
+      ],
+      "summaryText": "用空心长方体纸盒作炮塔，在侧面画并剪出与卷纸筒同样大小的圆洞，将卷纸筒斜向上插入固定作炮管，再与履带底座组合。"
+    },
+    {
+      "equationLines": [
+        "长方体面数：6 个面（前与后、左与右、上与下，共 3 组相对面）",
+        "1号扁长方体展开：6 个面都是长方形，3 组相对面大小各相等",
+        "2号方柱长方体展开：2 个正方形底面 + 4 个相同的长方形侧面",
+        "展开规律：沿不同棱剪开形状不同，但相对的两个面不相邻（隔 1 个面）"
+      ],
+      "fullAnswerText": "找两个不同形状的长方体纸盒拆开观察：①1号扁长方体纸盒拆开后有 6 个长方形面，其中前和后、左和右、上和下这 3 组相对的面大小完全相等；②2号方柱长方体纸盒拆开后，有 2 个完全相同的正方形底面和 4 个完全相同的长方形侧面。虽然两个盒子形状不同、剪法不同时展开图的排列也不同，但每个长方体展开后都一定有 6 个面，且相对的面在展开图里中间隔着 1 个面、不会紧挨在一起。",
+      "id": "bsdb_2b_p015_01",
+      "sceneCode": "const pad = kit.box(4.6, 0.03, 3.1, { color: '#fefae0', edgeColor: '#d4a373', pos: [0, 0.015, 0] });\n\nfunction createUnfoldingBox(cx, cz, w, h, d, palette) {\n  const grp = new THREE.Group();\n  grp.position.set(cx, 0.04, cz);\n  root.add(grp);\n  const thick = 0.026;\n  const base = kit.box(w, thick, d, { color: palette.tb, edgeColor: palette.edge, pos: [0, 0, 0], parent: grp });\n\n  const hFront = kit.hinge([0, 0, d / 2], 'x', { parent: grp });\n  const front = kit.box(w, thick, h, { color: palette.fb, edgeColor: palette.edge, pos: [0, 0, h / 2], parent: hFront });\n\n  const hBack = kit.hinge([0, 0, -d / 2], 'x', { parent: grp });\n  const back = kit.box(w, thick, h, { color: palette.fb, edgeColor: palette.edge, pos: [0, 0, -h / 2], parent: hBack });\n\n  const hTop = kit.hinge([0, 0, -h], 'x', { parent: hBack });\n  const top = kit.box(w, thick, d, { color: palette.tb, edgeColor: palette.edge, pos: [0, 0, -d / 2], parent: hTop });\n\n  const hLeft = kit.hinge([-w / 2, 0, 0], 'z', { parent: grp });\n  const left = kit.box(h, thick, d, { color: palette.lr, edgeColor: palette.edge, pos: [-h / 2, 0, 0], parent: hLeft });\n\n  const hRight = kit.hinge([w / 2, 0, 0], 'z', { parent: grp });\n  const right = kit.box(h, thick, d, { color: palette.lr, edgeColor: palette.edge, pos: [h / 2, 0, 0], parent: hRight });\n\n  return {\n    grp,\n    faces: { base, top, front, back, left, right },\n    setFold(f) {\n      const a = f * Math.PI / 2;\n      hFront.setAngle(-a);\n      hBack.setAngle(a);\n      hTop.setAngle(a);\n      hLeft.setAngle(-a);\n      hRight.setAngle(a);\n    }\n  };\n}\n\nconst flatBox = createUnfoldingBox(-1.18, 0.22, 0.72, 0.28, 0.46, {\n  tb: '#ffb4a2', fb: '#ffd6a5', lr: '#ffcdb2', edge: '#9d4edd'\n});\nconst tallBox = createUnfoldingBox(1.18, 0.22, 0.44, 0.60, 0.44, {\n  tb: '#a0c4ff', fb: '#9bf6ff', lr: '#caffbf', edge: '#1d3557'\n});\n\nconst titleL = kit.label('1号：扁长方体（6个长方形）', [-1.18, 0.08, -1.28], { bg: '#fff0f3', color: '#9d0208', border: '#ffb4a2', scale: 0.72 });\nconst titleR = kit.label('2号：方柱盒（2正+4长）', [1.18, 0.08, -1.28], { bg: '#edf6f9', color: '#006d77', border: '#83c5be', scale: 0.72 });\n\nconst pairArcL = kit.line([[-1.18, 0.06, 0.22], [-1.18, 0.36, -0.25], [-1.18, 0.06, -0.75]], { color: '#e63946' });\nconst pairArcR = kit.line([[1.18, 0.06, 0.22], [1.18, 0.42, -0.45], [1.18, 0.06, -1.04]], { color: '#1d3557' });\nconst footCard = kit.card('展开图都包含 6 个面', { width: 2.5, depth: 0.42, height: 0.05, bg: '#ffffff', color: '#2b2d42', border: '#457b9d', pos: [0, 0.04, 1.38] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      footCard.setText('1. 观察两个不同形状的长方体', { border: '#457b9d' });\n      const tSpin = kit.ease(kit.window(sp, 0.08, 0.92));\n      flatBox.setFold(1);\n      tallBox.setFold(1);\n      flatBox.grp.rotation.y = tSpin * Math.PI * 2;\n      tallBox.grp.rotation.y = -tSpin * Math.PI * 2;\n      flatBox.faces.base.position.y = 0;\n      flatBox.faces.top.position.y = 0;\n      tallBox.faces.base.position.y = 0;\n      tallBox.faces.top.position.y = 0;\n      kit.setOpacity(pairArcL, 0);\n      kit.setOpacity(pairArcR, 0);\n    } else if (stepIndex === 1) {\n      footCard.setText('2. 沿棱剪开 1号扁长方体（6长方形）', { border: '#e63946' });\n      const tOpenL = kit.ease(kit.window(sp, 0.06, 0.94));\n      flatBox.grp.rotation.y = 0;\n      tallBox.grp.rotation.y = 0;\n      flatBox.setFold(1 - tOpenL);\n      tallBox.setFold(1);\n      flatBox.faces.base.position.y = 0;\n      flatBox.faces.top.position.y = 0;\n      tallBox.faces.base.position.y = 0;\n      tallBox.faces.top.position.y = 0;\n      kit.setOpacity(pairArcL, 0);\n      kit.setOpacity(pairArcR, 0);\n    } else if (stepIndex === 2) {\n      footCard.setText('3. 沿棱剪开 2号方柱盒（2正方形+4长方形）', { border: '#006d77' });\n      const tOpenR = kit.ease(kit.window(sp, 0.06, 0.94));\n      flatBox.grp.rotation.y = 0;\n      tallBox.grp.rotation.y = 0;\n      flatBox.setFold(0);\n      tallBox.setFold(1 - tOpenR);\n      flatBox.faces.base.position.y = 0;\n      flatBox.faces.top.position.y = 0;\n      tallBox.faces.base.position.y = 0;\n      tallBox.faces.top.position.y = 0;\n      kit.setOpacity(pairArcL, 0);\n      kit.setOpacity(pairArcR, 0);\n    } else {\n      footCard.setText('4. 展开图共 6 个面，相对面中间隔 1 个面', { border: '#2a9d8f' });\n      const tPair = kit.ease(kit.window(sp, 0.08, 0.88));\n      flatBox.grp.rotation.y = 0;\n      tallBox.grp.rotation.y = 0;\n      flatBox.setFold(0);\n      tallBox.setFold(0);\n      const lift = tPair * 0.05;\n      flatBox.faces.base.position.y = lift;\n      flatBox.faces.top.position.y = lift;\n      tallBox.faces.base.position.y = lift;\n      tallBox.faces.top.position.y = lift;\n      kit.setOpacity(pairArcL, tPair);\n      kit.setOpacity(pairArcR, tPair);\n    }\n  }\n};",
+      "sceneDesignNote": "左右双纸盒实时铰链拆折台：左侧1号扁长方体（6个长方形面）与右侧2号方柱盒（2个正方形底面+4个相同长方形侧面）各自通过5个kit.hinge联动，从立体盒子丝滑摊平为6面平面展开图，并连线高亮对比相对面间隔规律。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "每个长方体都有 6 个面、3 组相对面",
+          "narration": "先转动观察两个不同形状的长方体纸盒：左边是扁扁的长方体，右边是上下为正方形的方柱形长方体。",
+          "title": "对比两个长方体纸盒"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1号展开图 = 6 个长方形（3组两两相等）",
+          "narration": "沿着1号扁长方体的棱剪开并慢慢摊平，可以看到展开图一共由 6 个长方形组成，相对的面形状大小完全相同。",
+          "title": "拆开1号扁长方体纸盒"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2号展开图 = 2 个正方形 + 4 个相同长方形",
+          "narration": "接着剪开2号方柱长方体纸盒，摊平后可以看到上下 2 个面是相同的正方形，四周 4 个侧面是相同的长方形。",
+          "title": "拆开2号方柱长方体"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "总面数 = 6，相对面不相邻（中间隔 1 个面）",
+          "narration": "从正上方对比两张展开图：不管盒子高矮胖瘦怎么变，展开后都有 6 个面，而且相对的面中间一定隔着 1 个面！",
+          "title": "俯视对比相对面规律"
+        }
+      ],
+      "summaryText": "长方体有 6 个面，沿棱剪开摊平后得到 6 个面相连的展开图；相对的面形状相同、大小相等，在展开图中间隔 1 个面。"
+    },
+    {
+      "equationLines": [
+        "盒子特征：上下 2 个面是正方形，四周 4 个侧面是相同的长方形",
+        "同向滚动：扁放印正方形 → 竖立印长方形（并排侧面）→ 再扁放印正方形",
+        "问号答案：第 3 个扁长方体状态下方应印出 1 个正方形",
+        "换向滚动：改绕长方形长边滚过 4 个侧面，会连续印出一排长方形"
+      ],
+      "fullAnswerText": "这个盒子上下两个面是正方形，四个侧面是相同的长方形。沿同一方向在纸上翻滚时，每翻滚 90° 就会换一个相邻的面着地：第 1 个扁长方体状态底面是正方形，印出单个正方形；翻成第 2 个竖高长方体状态后侧面着地，印出并排的长方形；继续同方向翻成第 3 个扁长方体状态时，又回到正方形面着地，所以问号处印出的是正方形。如果换一个垂直方向（沿着 4 个长方形侧面一直翻滚），那么着地的始终是长方形侧面，就会连续印出一排相同的长方形。",
+      "id": "bsdb_2b_p015_02",
+      "sceneCode": "const paper = kit.box(4.4, 0.024, 3.0, { color: '#fcfcfc', edgeColor: '#adb5bd', pos: [0, 0.012, 0] });\nkit.label('同方向翻滚印面区', [-1.42, 0.06, -1.20], { bg: '#fff3cd', color: '#664d03', border: '#ffda6a', scale: 0.7 });\nkit.label('换一个方向滚动区', [-1.42, 0.06, 0.28], { bg: '#cfe2ff', color: '#084298', border: '#9ec5fe', scale: 0.7 });\n\nconst S = 0.52;\nconst H = 0.24;\n\nfunction buildPrismBlock(sqCol, sideCol) {\n  const g = new THREE.Group();\n  kit.box(S, H - 0.02, S, { color: sideCol, edgeColor: '#343a40', pos: [0, 0, 0], parent: g });\n  kit.box(S - 0.02, 0.02, S - 0.02, { color: sqCol, edgeColor: '#343a40', pos: [0, H / 2 - 0.005, 0], parent: g });\n  kit.box(S - 0.02, 0.02, S - 0.02, { color: sqCol, edgeColor: '#343a40', pos: [0, -H / 2 + 0.005, 0], parent: g });\n  return g;\n}\n\nconst rollerMain = buildPrismBlock('#ff9f1c', '#2ec4b6');\nrollerMain.position.set(-1.35, H / 2 + 0.02, -0.45);\nroot.add(rollerMain);\n\nconst rollerCross = buildPrismBlock('#ff9f1c', '#4ea8de');\nrollerCross.position.set(-1.35, S / 2 + 0.02, 0.52);\nrollerCross.rotation.set(0, 0, -Math.PI / 2);\nroot.add(rollerCross);\n\nconst stamp1 = kit.box(S, 0.01, S, { color: '#ffbf69', edgeColor: '#e76f51', pos: [-1.35, 0.028, -0.45] });\nconst stamp2a = kit.box(H, 0.01, S, { color: '#80ed99', edgeColor: '#2ec4b6', pos: [-0.97, 0.028, -0.45] });\nconst stamp2b = kit.box(H, 0.01, S, { color: '#80ed99', edgeColor: '#2ec4b6', pos: [-0.71, 0.028, -0.45] });\nconst stamp3 = kit.box(S, 0.01, S, { color: '#ffbf69', edgeColor: '#e76f51', pos: [-0.59, 0.028, -0.45] });\n\nconst qCard = kit.card('？', { width: 0.56, depth: 0.56, height: 0.04, bg: '#fff3b0', color: '#d00000', border: '#e09f3e', pos: [0.45, 0.04, -0.45] });\nconst ansStamp = kit.box(S, 0.014, S, { color: '#ff9f1c', edgeColor: '#9d0208', pos: [0.45, 0.04, -0.45] });\n\nconst crossStamps = [\n  kit.box(H, 0.01, S, { color: '#90e0ef', edgeColor: '#0077b6', pos: [-1.35, 0.028, 0.52] }),\n  kit.box(H, 0.01, S, { color: '#90e0ef', edgeColor: '#0077b6', pos: [-1.35, 0.028, 1.04] }),\n  kit.box(H, 0.01, S, { color: '#90e0ef', edgeColor: '#0077b6', pos: [-1.35, 0.028, 1.56] })\n];\n\nconst infoCard = kit.card('扁放时着地是正方形', { width: 2.3, depth: 0.42, height: 0.05, bg: '#ffffff', color: '#1d3557', border: '#457b9d', pos: [0.95, 0.04, 1.15] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const p1 = -1.09;\n    const p2 = -0.85;\n\n    if (stepIndex === 0) {\n      infoCard.setText('1. 扁放着地，印出单个正方形', { border: '#e76f51' });\n      const tPress = kit.ease(kit.window(sp, 0.08, 0.90));\n      rollerMain.position.set(-1.35, H / 2 + 0.02 + Math.sin(tPress * Math.PI) * 0.16, -0.45);\n      rollerMain.rotation.set(0, 0, 0);\n      kit.setOpacity(stamp1, tPress);\n      kit.setOpacity(stamp2a, 0);\n      kit.setOpacity(stamp2b, 0);\n      kit.setOpacity(stamp3, 0);\n      kit.setOpacity(qCard, 0.9);\n      kit.setOpacity(ansStamp, 0);\n      crossStamps.forEach((s) => kit.setOpacity(s, 0));\n      rollerCross.position.set(-1.35, S / 2 + 0.02, 0.52);\n      rollerCross.rotation.set(0, 0, -Math.PI / 2);\n    } else if (stepIndex === 1) {\n      infoCard.setText('2. 滚成竖高，印出长方形侧面', { border: '#2ec4b6' });\n      const tRoll1 = kit.ease(kit.window(sp, 0.06, 0.78));\n      const tFade2 = kit.ease(kit.window(sp, 0.56, 0.94));\n      const th = tRoll1 * Math.PI / 2;\n      rollerMain.position.set(\n        p1 - (S / 2) * Math.cos(th) + (H / 2) * Math.sin(th),\n        0.02 + (S / 2) * Math.sin(th) + (H / 2) * Math.cos(th),\n        -0.45\n      );\n      rollerMain.rotation.set(0, 0, -th);\n      kit.setOpacity(stamp1, 1);\n      kit.setOpacity(stamp2a, tFade2);\n      kit.setOpacity(stamp2b, tFade2);\n      kit.setOpacity(stamp3, 0);\n      kit.setOpacity(qCard, 0.9);\n      kit.setOpacity(ansStamp, 0);\n      crossStamps.forEach((s) => kit.setOpacity(s, 0));\n      rollerCross.position.set(-1.35, S / 2 + 0.02, 0.52);\n      rollerCross.rotation.set(0, 0, -Math.PI / 2);\n    } else if (stepIndex === 2) {\n      infoCard.setText('3. 再翻回扁放，问号印面是正方形！', { border: '#e09f3e' });\n      const tRoll2 = kit.ease(kit.window(sp, 0.06, 0.74));\n      const tRev = kit.ease(kit.window(sp, 0.60, 0.94));\n      const ph = tRoll2 * Math.PI / 2;\n      rollerMain.position.set(\n        p2 - (H / 2) * Math.cos(ph) + (S / 2) * Math.sin(ph),\n        0.02 + (H / 2) * Math.sin(ph) + (S / 2) * Math.cos(ph),\n        -0.45\n      );\n      rollerMain.rotation.set(0, 0, -(Math.PI / 2 + ph));\n      kit.setOpacity(stamp1, 1);\n      kit.setOpacity(stamp2a, 1);\n      kit.setOpacity(stamp2b, 1);\n      kit.setOpacity(stamp3, tRev);\n      kit.setOpacity(qCard, 1 - tRev);\n      kit.setOpacity(ansStamp, tRev);\n      ansStamp.position.y = 0.04 + Math.sin(tRev * Math.PI) * 0.14;\n      crossStamps.forEach((s) => kit.setOpacity(s, 0));\n      rollerCross.position.set(-1.35, S / 2 + 0.02, 0.52);\n      rollerCross.rotation.set(0, 0, -Math.PI / 2);\n    } else {\n      infoCard.setText('4. 换垂直方向滚动，连续印出一排长方形', { border: '#0077b6' });\n      rollerMain.position.set(-0.59, H / 2 + 0.02, -0.45);\n      rollerMain.rotation.set(0, 0, -Math.PI);\n      kit.setOpacity(stamp1, 1);\n      kit.setOpacity(stamp2a, 1);\n      kit.setOpacity(stamp2b, 1);\n      kit.setOpacity(stamp3, 1);\n      kit.setOpacity(qCard, 0);\n      kit.setOpacity(ansStamp, 1);\n      ansStamp.position.y = 0.04;\n\n      const tC1 = kit.ease(kit.window(sp, 0.06, 0.48));\n      const tC2 = kit.ease(kit.window(sp, 0.50, 0.92));\n      kit.setOpacity(crossStamps[0], kit.ease(kit.window(sp, 0.02, 0.25)));\n      kit.setOpacity(crossStamps[1], kit.ease(kit.window(sp, 0.35, 0.58)));\n      kit.setOpacity(crossStamps[2], kit.ease(kit.window(sp, 0.78, 0.96)));\n\n      if (sp < 0.49) {\n        const a1 = tC1 * Math.PI / 2;\n        const czPivot = 0.78;\n        rollerCross.position.set(\n          -1.35,\n          0.02 + (S / 2) * Math.cos(a1) + (S / 2) * Math.sin(a1),\n          czPivot - (S / 2) * Math.cos(a1) + (S / 2) * Math.sin(a1)\n        );\n        rollerCross.rotation.set(a1, 0, -Math.PI / 2);\n      } else {\n        const a2 = tC2 * Math.PI / 2;\n        const czPivot2 = 1.30;\n        rollerCross.position.set(\n          -1.35,\n          0.02 + (S / 2) * Math.cos(a2) + (S / 2) * Math.sin(a2),\n          czPivot2 - (S / 2) * Math.cos(a2) + (S / 2) * Math.sin(a2)\n        );\n        rollerCross.rotation.set(Math.PI / 2 + a2, 0, -Math.PI / 2);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "白纸滚印实验台：上方轨道演示长方体盒子绕底棱90°纯滚动（扁放印正方形→竖立印长方形→扁放揭示问号为正方形），下方对比轨道演示换垂直方向绕长方形侧面连续滚动，印出一排相同长方形。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "状态1：扁放 → 底面是正方形",
+          "narration": "这是一个上下两面为正方形、四个侧面为长方形的盒子。第1个扁平状态贴纸按下，印出单个正方形。",
+          "title": "扁放印出单个正方形"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "状态2：翻滚90°变竖高 → 侧面着地印长方形",
+          "narration": "沿着前方棱向右侧翻滚90°，盒子变成竖高状态，长方形侧面着地，印出并排的长方形。",
+          "title": "同向翻滚印出长方形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "状态3：再滚90°回扁放 → 问号处印出正方形",
+          "narration": "继续同方向翻滚90°回到扁平状态，又是正方形面着地，所以第三个问号处印出的是 1 个正方形！",
+          "title": "揭示问号印面结果"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "换垂直方向滚动 → 连续印出一排长方形",
+          "narration": "如果在竖高状态换一个垂直方向（沿着 4 个长方形侧面一直滚），着地的始终是长方形，就会连续印出一排长方形。",
+          "title": "验证换方向滚动规律"
+        }
+      ],
+      "summaryText": "问号处印出 1 个正方形（按正方形与长方形交替规律）；若换一个方向沿 4 个侧面连续滚动，则会印出一排相同的长方形。"
+    },
+    {
+      "equationLines": [
+        "总数与每份：共 13 根小棒，每 4 根搭 1 个正方形",
+        "搭成数量：3 × 4 = 12（根），共搭成 3 个正方形",
+        "剩余检验：13 - 12 = 1（根），余数 1 < 除数 4（不够再搭 1 个）",
+        "除法算式：13 ÷ 4 = 3（个）…… 1（根）"
+      ],
+      "fullAnswerText": "每搭 1 个正方形需要 4 根小棒。把 13 根小棒每 4 根摆成 1 个正方形，摆到第 3 个正方形时一共用了 3 × 4 = 12 根小棒，还剩下 13 - 12 = 1 根小棒。因为剩下的 1 根小棒比 4 根少，不够再搭 1 个正方形，所以一共可以搭 3 个正方形，还剩 1 根小棒。写成有余数的除法算式是：13 ÷ 4 = 3（个）…… 1（根）。",
+      "id": "bsdb_2b_p016_01",
+      "sceneCode": "const desk = kit.box(4.6, 0.03, 3.2, { color: '#f1faee', edgeColor: '#a8dadc', pos: [0, 0.015, 0] });\nkit.label('一共有 13 根小棒（每 4 根搭 1 个正方形）', [0, 0.07, -1.35], { bg: '#ffffff', color: '#1d3557', border: '#457b9d', scale: 0.72 });\n\nconst slotCenters = [-1.45, -0.50, 0.45];\nfor (let s = 0; s < 3; s++) {\n  const cx = slotCenters[s];\n  kit.box(0.62, 0.015, 0.62, { color: '#e9f5db', edgeColor: '#74c69d', pos: [cx, 0.025, 0.28] });\n  kit.label('第' + (s + 1) + '个', [cx, 0.05, 0.72], { bg: '#e9f5db', color: '#2d6a4f', border: '#74c69d', scale: 0.62 });\n}\n\nconst tray = kit.box(0.76, 0.04, 0.76, { color: '#fff3b0', edgeColor: '#e09f3e', pos: [1.58, 0.035, 0.28] });\nconst remLabel = kit.label('剩余小棒区', [1.58, 0.06, 0.80], { bg: '#fff3b0', color: '#9c6644', border: '#e09f3e', scale: 0.64 });\n\nconst stickPalette = ['#e63946', '#457b9d', '#2a9d8f', '#f4a261'];\nconst sticks = [];\nconst rackPos = [];\nconst targetPos = [];\nconst targetRot = [];\nconst hs = 0.24;\n\nfor (let i = 0; i < 13; i++) {\n  const col = i < 12 ? stickPalette[Math.floor(i / 4)] : '#e76f51';\n  const rx = -1.68 + i * 0.28;\n  const rz = -0.78;\n  rackPos.push([rx, 0.05, rz]);\n\n  const stick = kit.box(0.42, 0.044, 0.044, { color: col, edgeColor: '#264653', pos: [rx, 0.05, rz], rotation: [0, Math.PI / 2, 0] });\n  sticks.push(stick);\n\n  if (i < 12) {\n    const sqIdx = Math.floor(i / 4);\n    const side = i % 4;\n    const cx = slotCenters[sqIdx];\n    const cz = 0.28;\n    if (side === 0) {\n      targetPos.push([cx, 0.055, cz - hs]);\n      targetRot.push(0);\n    } else if (side === 1) {\n      targetPos.push([cx + hs, 0.055, cz]);\n      targetRot.push(Math.PI / 2);\n    } else if (side === 2) {\n      targetPos.push([cx, 0.055, cz + hs]);\n      targetRot.push(0);\n    } else {\n      targetPos.push([cx - hs, 0.055, cz]);\n      targetRot.push(Math.PI / 2);\n    }\n  } else {\n    targetPos.push([1.58, 0.075, 0.28]);\n    targetRot.push(Math.PI / 4);\n  }\n}\n\nconst eqCard = kit.card('准备 13 根小棒开始拼搭', { width: 2.8, depth: 0.44, height: 0.05, bg: '#ffffff', color: '#1d3557', border: '#457b9d', pos: [0, 0.04, 1.28] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      eqCard.setText('1. 共有 13 根小棒，每 4 根搭 1 个正方形', { border: '#457b9d' });\n      const tIntro = kit.ease(kit.window(sp, 0.06, 0.90));\n      for (let i = 0; i < 13; i++) {\n        const wave = Math.sin(kit.clamp(tIntro * 1.4 - i * 0.03, 0, 1) * Math.PI) * 0.12;\n        sticks[i].position.set(rackPos[i][0], rackPos[i][1] + wave, rackPos[i][2]);\n        sticks[i].rotation.set(0, Math.PI / 2, 0);\n      }\n      remLabel.setText('剩余小棒区');\n    } else if (stepIndex === 1) {\n      eqCard.setText('2. 先搭 2 个正方形，用去 2 × 4 = 8 根', { border: '#457b9d' });\n      for (let i = 0; i < 8; i++) {\n        const ti = kit.ease(kit.window(sp, 0.04 + i * 0.07, 0.40 + i * 0.07));\n        kit.lerpVec(sticks[i], rackPos[i], targetPos[i], ti);\n        sticks[i].position.y += Math.sin(ti * Math.PI) * 0.34;\n        sticks[i].rotation.set(0, kit.lerp(Math.PI / 2, targetRot[i], ti), 0);\n      }\n      for (let i = 8; i < 13; i++) {\n        sticks[i].position.set(rackPos[i][0], rackPos[i][1], rackPos[i][2]);\n        sticks[i].rotation.set(0, Math.PI / 2, 0);\n      }\n      remLabel.setText('还剩 5 根未搭');\n    } else if (stepIndex === 2) {\n      eqCard.setText('3. 再搭第 3 个，用 12 根，剩 1 根不够搭', { border: '#e09f3e' });\n      for (let i = 0; i < 8; i++) {\n        sticks[i].position.set(targetPos[i][0], targetPos[i][1], targetPos[i][2]);\n        sticks[i].rotation.set(0, targetRot[i], 0);\n      }\n      for (let i = 8; i < 12; i++) {\n        const ti = kit.ease(kit.window(sp, 0.04 + (i - 8) * 0.12, 0.44 + (i - 8) * 0.12));\n        kit.lerpVec(sticks[i], rackPos[i], targetPos[i], ti);\n        sticks[i].position.y += Math.sin(ti * Math.PI) * 0.34;\n        sticks[i].rotation.set(0, kit.lerp(Math.PI / 2, targetRot[i], ti), 0);\n      }\n      const tRem = kit.ease(kit.window(sp, 0.56, 0.94));\n      kit.lerpVec(sticks[12], rackPos[12], targetPos[12], tRem);\n      sticks[12].position.y += Math.sin(tRem * Math.PI) * 0.38;\n      sticks[12].rotation.set(0, kit.lerp(Math.PI / 2, targetRot[12], tRem), 0);\n      remLabel.setText('剩 1 根 < 4 根');\n    } else {\n      eqCard.setText('13 ÷ 4 = 3（个）…… 1（根）', { border: '#2a9d8f' });\n      const tEnd = kit.ease(kit.window(sp, 0.08, 0.88));\n      for (let i = 0; i < 12; i++) {\n        sticks[i].position.set(targetPos[i][0], targetPos[i][1] + tEnd * 0.06, targetPos[i][2]);\n        sticks[i].rotation.set(0, targetRot[i], 0);\n      }\n      sticks[12].position.set(targetPos[12][0], targetPos[12][1] + Math.sin(tEnd * Math.PI) * 0.10, targetPos[12][2]);\n      sticks[12].rotation.set(0, targetRot[12], 0);\n      remLabel.setText('剩 1 根（余数）');\n    }\n  }\n};",
+      "sceneDesignNote": "小棒拼搭计数台：上方木架排开13根彩色小棒，下方设3个正方形拼搭槽和右侧金色余数盘。分步错峰弧线飞移小棒围成3个正方形（共12根），最后第13根弧线落入余数盘，直观得出13÷4=3（个）……1（根）。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "总数 = 13 根，每份 = 4 根",
+          "narration": "上方摆着 13 根小棒，下方有正方形拼搭区，每 4 根小棒可以搭成 1 个独立的正方形。",
+          "title": "清点13根小棒总数"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2 × 4 = 8（根），还剩 13 - 8 = 5（根）",
+          "narration": "小棒一根接一根飞向拼搭区，先把前 8 根小棒围成 2 个正方形，上方还剩 5 根。",
+          "title": "搭出前2个正方形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3 × 4 = 12（根），余 13 - 12 = 1（根） < 4 根",
+          "narration": "再用 4 根小棒搭好第 3 个正方形，一共用了 12 根。最后剩下的 1 根小棒不够 4 根，放进剩余盘里。",
+          "title": "搭第3个与余下1根"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "13 ÷ 4 = 3（个）…… 1（根）",
+          "narration": "把搭的结果写成除法算式：13 ÷ 4 = 3（个）…… 1（根），表示能搭 3 个正方形，还剩 1 根小棒。",
+          "title": "写出有余数除法算式"
+        }
+      ],
+      "summaryText": "13 ÷ 4 = 3（个）…… 1（根），用 13 根小棒可以搭成 3 个正方形，还剩 1 根小棒。"
+    },
+    {
+      "equationLines": [
+        "13（被除数）：表示一共有 13 根小棒",
+        "4（除数）：表示每搭 1 个正方形需要 4 根小棒",
+        "3（商）：表示可以搭成 3 个正方形（共用 3 × 4 = 12 根）",
+        "1（余数）：表示还剩 1 根小棒不够再搭，且余数 1 < 除数 4"
+      ],
+      "fullAnswerText": "在算式 13 ÷ 4 = 3（个）…… 1（根）中，每个数都对应着搭正方形的过程：13 是被除数，表示一共有 13 根小棒；4 是除数，表示搭 1 个正方形需要 4 根小棒；3 是商，表示能搭出 3 个正方形，用去 3 × 4 = 12 根；标注出的 1 是余数，表示分完后还剩下 1 根小棒。因为剩下的 1 根比每份需要的 4 根少（余数 1 < 除数 4），所以不能再搭 1 个正方形。",
+      "id": "bsdb_2b_p016_02",
+      "sceneCode": "const board = kit.box(4.6, 0.03, 3.2, { color: '#faf3dd', edgeColor: '#d4a373', pos: [0, 0.015, 0] });\n\nconst tileY = 0.24;\nconst tileZ = -0.92;\nconst card13 = kit.card('13', { width: 0.56, depth: 0.44, height: 0.09, bg: '#ffccd5', color: '#800f2f', border: '#c9184a', pos: [-1.72, tileY, tileZ] });\nconst opDiv = kit.label('÷', [-1.26, 0.26, tileZ], { bg: '#ffffff', color: '#333333', border: '#adb5bd', scale: 0.75 });\nconst card4 = kit.card('4', { width: 0.48, depth: 0.44, height: 0.09, bg: '#caf0f8', color: '#03045e', border: '#0077b6', pos: [-0.80, tileY, tileZ] });\nconst opEq = kit.label('=', [-0.36, 0.26, tileZ], { bg: '#ffffff', color: '#333333', border: '#adb5bd', scale: 0.75 });\nconst card3 = kit.card('3（个）', { width: 0.86, depth: 0.44, height: 0.09, bg: '#d8f3dc', color: '#1b4332', border: '#2d6a4f', pos: [0.28, tileY, tileZ] });\nconst opDots = kit.label('……', [0.96, 0.26, tileZ], { bg: '#ffffff', color: '#333333', border: '#adb5bd', scale: 0.72 });\nconst card1 = kit.card('1（根）', { width: 0.86, depth: 0.44, height: 0.09, bg: '#fff3b0', color: '#9c6644', border: '#f77f00', pos: [1.62, tileY, tileZ] });\n\nconst tag13 = kit.label('被除数：总13根', [-1.72, 0.54, -1.24], { bg: '#ffe5ec', color: '#800f2f', border: '#c9184a', scale: 0.56 });\nconst tag4 = kit.label('除数：每份4根', [-0.80, 0.54, -1.24], { bg: '#e0fbfc', color: '#03045e', border: '#0077b6', scale: 0.56 });\nconst tag3 = kit.label('商：搭成3个', [0.28, 0.54, -1.24], { bg: '#e9f5db', color: '#1b4332', border: '#2d6a4f', scale: 0.56 });\nconst tag1 = kit.label('余数：剩1根', [1.62, 0.54, -1.24], { bg: '#fff3b0', color: '#9c6644', border: '#f77f00', scale: 0.56 });\n\nconst sqBases = [-1.42, -0.52, 0.38];\nconst demoSquares = [];\nfor (let s = 0; s < 3; s++) {\n  const g = new THREE.Group();\n  g.position.set(sqBases[s], 0.05, 0.46);\n  root.add(g);\n  kit.box(0.56, 0.02, 0.56, { color: '#e9f5db', edgeColor: '#52b788', pos: [0, -0.02, 0], parent: g });\n  const rCol = s === 0 ? '#0077b6' : '#2d6a4f';\n  kit.box(0.40, 0.042, 0.042, { color: rCol, edgeColor: '#1b4332', pos: [0, 0.02, -0.22], parent: g });\n  kit.box(0.40, 0.042, 0.042, { color: rCol, edgeColor: '#1b4332', pos: [0, 0.02, 0.22], parent: g });\n  kit.box(0.042, 0.042, 0.40, { color: rCol, edgeColor: '#1b4332', pos: [-0.22, 0.02, 0], parent: g });\n  kit.box(0.042, 0.042, 0.40, { color: rCol, edgeColor: '#1b4332', pos: [0.22, 0.02, 0], parent: g });\n  demoSquares.push(g);\n}\n\nconst goldDish = kit.cylinder(0.36, 0.30, 0.05, { color: '#ffd166', edgeColor: '#f77f00', pos: [1.56, 0.045, 0.46] });\nconst remStick = kit.box(0.42, 0.046, 0.046, { color: '#f77f00', edgeColor: '#9c6644', pos: [1.56, 0.09, 0.46], rotation: [0, Math.PI / 5, 0] });\n\nconst ray4 = kit.segment3D([-0.80, 0.24, -0.70], [-0.80, 0.24, -0.70], { radius: 0.018, color: '#0077b6' });\nconst ray3 = kit.segment3D([0.28, 0.24, -0.70], [0.28, 0.24, -0.70], { radius: 0.018, color: '#2d6a4f' });\nconst ray1 = kit.segment3D([1.62, 0.24, -0.70], [1.62, 0.24, -0.70], { radius: 0.018, color: '#f77f00' });\n\nconst ruleCard = kit.card('对应算式各部分含义', { width: 3.1, depth: 0.42, height: 0.05, bg: '#ffffff', color: '#2b2d42', border: '#457b9d', pos: [0, 0.04, 1.24] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      ruleCard.setText('13 是总根数（被除数），4 是每个所需（除数）', { border: '#0077b6' });\n      const t0 = kit.ease(kit.window(sp, 0.08, 0.90));\n      card13.position.set(-1.72, tileY + t0 * 0.16, tileZ + t0 * 0.12);\n      card4.position.set(-0.80, tileY + t0 * 0.16, tileZ + t0 * 0.12);\n      card3.position.set(0.28, tileY, tileZ);\n      card1.position.set(1.62, tileY, tileZ);\n      demoSquares[0].position.y = 0.05 + t0 * 0.14;\n      demoSquares[1].position.y = 0.05 + t0 * 0.06;\n      demoSquares[2].position.y = 0.05 + t0 * 0.06;\n      remStick.position.y = 0.09 + t0 * 0.06;\n      ray4.setEndpoints([-0.80, 0.24 + t0 * 0.14, -0.68], [kit.lerp(-0.80, -1.42, t0), 0.20, kit.lerp(-0.68, 0.20, t0)]);\n      ray3.setEndpoints([0.28, 0.24, -0.70], [0.28, 0.24, -0.70]);\n      ray1.setEndpoints([1.62, 0.24, -0.70], [1.62, 0.24, -0.70]);\n    } else if (stepIndex === 1) {\n      ruleCard.setText('3（个）是商：共搭成 3 个正方形（3×4=12根）', { border: '#2d6a4f' });\n      const tDrop = kit.ease(kit.window(sp, 0.04, 0.36));\n      const tLift = kit.ease(kit.window(sp, 0.24, 0.92));\n      card13.position.set(-1.72, tileY + (1 - tDrop) * 0.16, tileZ + (1 - tDrop) * 0.12);\n      card4.position.set(-0.80, tileY + (1 - tDrop) * 0.16, tileZ + (1 - tDrop) * 0.12);\n      card3.position.set(0.28, tileY + tLift * 0.18, tileZ + tLift * 0.14);\n      card1.position.set(1.62, tileY, tileZ);\n      demoSquares[0].position.y = 0.05 + (1 - tDrop) * 0.14 + tLift * 0.14;\n      demoSquares[1].position.y = 0.05 + (1 - tDrop) * 0.06 + tLift * 0.14;\n      demoSquares[2].position.y = 0.05 + (1 - tDrop) * 0.06 + tLift * 0.14;\n      remStick.position.y = 0.09 + (1 - tDrop) * 0.06;\n      ray4.setEndpoints([-0.80, 0.24 + (1 - tDrop) * 0.14, -0.68], [kit.lerp(-1.42, -0.80, tDrop), 0.20, kit.lerp(0.20, -0.68, tDrop)]);\n      ray3.setEndpoints([0.28, 0.24 + tLift * 0.16, -0.68], [kit.lerp(0.28, -0.52, tLift), 0.20, kit.lerp(-0.68, 0.20, tLift)]);\n      ray1.setEndpoints([1.62, 0.24, -0.70], [1.62, 0.24, -0.70]);\n    } else if (stepIndex === 2) {\n      ruleCard.setText('1（根）是余数：剩 1 根 < 除数 4，不够搭！', { border: '#f77f00' });\n      const tDrop = kit.ease(kit.window(sp, 0.04, 0.36));\n      const tRem = kit.ease(kit.window(sp, 0.26, 0.94));\n      card13.position.set(-1.72, tileY, tileZ);\n      card4.position.set(-0.80, tileY, tileZ);\n      card3.position.set(0.28, tileY + (1 - tDrop) * 0.18, tileZ + (1 - tDrop) * 0.14);\n      card1.position.set(1.62, tileY + tRem * 0.18, tileZ + tRem * 0.16);\n      demoSquares[0].position.y = 0.05 + (1 - tDrop) * 0.14;\n      demoSquares[1].position.y = 0.05 + (1 - tDrop) * 0.14;\n      demoSquares[2].position.y = 0.05 + (1 - tDrop) * 0.14;\n      remStick.position.y = 0.09 + tRem * 0.16 + Math.sin(tRem * Math.PI) * 0.14;\n      ray4.setEndpoints([-0.80, 0.24, -0.68], [-0.80, 0.24, -0.68]);\n      ray3.setEndpoints([0.28, 0.24 + (1 - tDrop) * 0.16, -0.68], [kit.lerp(-0.52, 0.28, tDrop), 0.20, kit.lerp(0.20, -0.68, tDrop)]);\n      ray1.setEndpoints([1.62, 0.24 + tRem * 0.16, -0.68], [1.58, 0.22, kit.lerp(-0.68, 0.26, tRem)]);\n    } else {\n      ruleCard.setText('13 ÷ 4 = 3（个）…… 1（根），余数 1 < 除数 4', { border: '#2a9d8f' });\n      const tAll = kit.ease(kit.window(sp, 0.06, 0.88));\n      card13.position.set(-1.72, tileY + tAll * 0.08, tileZ);\n      card4.position.set(-0.80, tileY + tAll * 0.08, tileZ);\n      card3.position.set(0.28, tileY + tAll * 0.08, tileZ);\n      card1.position.set(1.62, tileY + (1 - tAll) * 0.18 + tAll * 0.08, tileZ + (1 - tAll) * 0.16);\n      demoSquares[0].position.y = 0.05;\n      demoSquares[1].position.y = 0.05;\n      demoSquares[2].position.y = 0.05;\n      remStick.position.y = 0.09 + (1 - tAll) * 0.16;\n      ray4.setEndpoints([-0.80, 0.24, -0.68], [-0.80, 0.24, -0.68]);\n      ray3.setEndpoints([0.28, 0.24, -0.68], [0.28, 0.24, -0.68]);\n      ray1.setEndpoints([1.62, 0.24 + (1 - tAll) * 0.16, -0.68], [1.58, 0.22, kit.lerp(0.26, -0.68, tAll)]);\n    }\n  }\n};",
+      "sceneDesignNote": "算式积木数形对应台：后排立体积木牌摆出13÷4=3（个）……1（根），前排实景摆出3个已搭好的正方形和1根金色盘中余数小棒，用伸展射线把被除数、除数、商、余数一一指向对应的实物分组。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "13（被除数）= 总数；4（除数）= 每正方形根数",
+          "narration": "算式里 13 是被除数，代表全部 13 根小棒；4 是除数，代表每搭 1 个正方形需要 4 根小棒。",
+          "title": "认识被除数13和除数4"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3（商）：3 × 4 = 12（根），搭成 3 个正方形",
+          "narration": "等号后面的 3（个）是商，对应桌面上搭出的 3 个完整正方形，一共用去 12 根小棒。",
+          "title": "认识商3的含义"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "1（余数）：13 - 12 = 1（根），余数 1 < 除数 4",
+          "narration": "省略号后面的 1（根）就是余数，对应金色盘里剩下的 1 根小棒。它比 4 根少，不够再搭 1 个正方形。",
+          "title": "重点认识余数1"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "读作：13 除以 4 等于 3 个余 1 根",
+          "narration": "把四个数字合起来，就能完整讲出搭正方形的整个过程：13 ÷ 4 = 3（个）…… 1（根），余数一定比除数小。",
+          "title": "完整复述算式含义"
+        }
+      ],
+      "summaryText": "13 ÷ 4 = 3（个）…… 1（根）：13 是总数，4 是每正方形所需根数，3 是搭成的个数，1 是余数（剩余根数，且 1 < 4）。"
+    }
+  ]
+}

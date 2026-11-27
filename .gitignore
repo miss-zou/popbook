@@ -1,0 +1,31 @@
+node_modules/
+dist/
+.tts_cache/
+logs/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+*.local
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+cv_venv/
+
+# Tooling & local agent traces
+.gstack/
+
+# Large model weights & runtime databases (place locally per README.md)
+eval/models/*.onnx
+eval/models/*.data
+data/*.sqlite
+data/*.sqlite-*
+data/cloud_migrations/*.sql
+
+# Pipeline build caches & backups
+pipeline/.bin/
+pipeline/backups/
+pipeline/cache/

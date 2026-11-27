@@ -1,0 +1,195 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "拔河（2组，每组5人）：5 × 2 = 10（人）",
+        "另提问（打乒乓球3组，每组2人）：2 × 3 = 6（人）",
+        "另提问（套圈3组，每组3人）：3 × 3 = 9（人）"
+      ],
+      "fullAnswerText": "5×2能解决“一共有多少人在拔河”的问题，因为拔河有2组，每组5人，求2个5是多少，列式为 5 × 2 = 10（人）（口诀：二五一十）。再提一个问题：一共有多少人在打乒乓球？打乒乓球有3组，每组2人，列式为 2 × 3 = 6（人）（口诀：二三得六）。（也可提问：一共有多少人在套圈？3 × 3 = 9 人。）",
+      "id": "bsdb_2a_p052_07",
+      "sceneCode": "const ground = kit.box(4.7, 0.04, 3.3, { color: '#edf6f9', edgeColor: '#a8dadc', bottomAtZero: true, pos: [0, 0, 0] });\n\n// 1. Ping-pong area (3 tables, 2 players each)\nconst pingX = [-1.85, -1.15, -0.45];\nconst ppPlayers = [];\nfor (let g = 0; g < 3; g++) {\n  const tx = pingX[g];\n  kit.box(0.48, 0.16, 0.32, { color: '#2d6a4f', edgeColor: '#1b4332', bottomAtZero: true, pos: [tx, 0.04, -0.96] });\n  kit.box(0.02, 0.06, 0.34, { color: '#ffffff', bottomAtZero: true, pos: [tx, 0.20, -0.96] });\n  const pA = kit.pawn('2人', { color: '#ff9f1c', kind: 'person', scale: 0.72, pos: [tx - 0.10, 0.04, -1.32] });\n  const pB = kit.pawn('球', { color: '#ffbf69', kind: 'person', scale: 0.72, pos: [tx + 0.10, 0.04, -0.60] });\n  ppPlayers.push({\n    pawn: pA,\n    start: [tx - 0.10, 0.04, -1.32],\n    count: [tx - 0.11, 0.04, -0.34],\n    group: g\n  });\n  ppPlayers.push({\n    pawn: pB,\n    start: [tx + 0.10, 0.04, -0.60],\n    count: [tx + 0.11, 0.04, -0.14],\n    group: g\n  });\n}\n\n// 2. Tug-of-war arena (2 teams, 5 players each)\nkit.box(2.7, 0.03, 0.88, { color: '#b7e4c7', edgeColor: '#52b788', bottomAtZero: true, pos: [0, 0.04, 0.68] });\nkit.box(0.04, 0.015, 0.88, { color: '#ffffff', bottomAtZero: true, pos: [0, 0.07, 0.68] });\nconst tugLeft = [];\nconst tugRight = [];\nfor (let i = 0; i < 5; i++) {\n  const lx = -0.34 - i * 0.21;\n  const rx = 0.34 + i * 0.21;\n  tugLeft.push({\n    pawn: kit.pawn(String(i + 1), { color: '#e63946', kind: 'person', scale: 0.76, pos: [lx, 0.07, 0.68] }),\n    base: [lx, 0.07, 0.68]\n  });\n  tugRight.push({\n    pawn: kit.pawn(String(i + 1), { color: '#457b9d', kind: 'person', scale: 0.76, pos: [rx, 0.07, 0.68] }),\n    base: [rx, 0.07, 0.68]\n  });\n}\nconst ropeSeg = kit.segment3D([-1.22, 0.24, 0.68], [1.22, 0.24, 0.68], { radius: 0.018, color: '#bc6c25' });\nconst centerFlag = kit.box(0.06, 0.14, 0.025, { color: '#d62828', pos: [0, 0.21, 0.68] });\nconst tugHalo = kit.box(2.78, 0.02, 0.96, { color: '#ffd166', opacity: 0.0, bottomAtZero: true, pos: [0, 0.045, 0.68] });\n\n// 3. Ring-toss booth (3 groups, 3 players each)\nconst pegXs = [0.62, 1.24, 1.86];\nconst tossRings = [];\nfor (let k = 0; k < 3; k++) {\n  const px = pegXs[k];\n  kit.cylinder(0.11, 0.13, 0.04, { color: '#8ecae6', bottomAtZero: true, pos: [px, 0.04, -1.04] });\n  kit.cone(0.05, 0.28, { color: '#fb8500', bottomAtZero: true, pos: [px, 0.08, -1.04] });\n  for (let m = 0; m < 3; m++) {\n    kit.pawn('圈', { color: '#9b5de5', kind: 'person', scale: 0.68, pos: [px + (m - 1) * 0.16, 0.04, -0.44] });\n  }\n  const rObj = kit.prop('ring', { color: '#f15bb5', scale: 0.72, pos: [px, 0.22, -0.52] });\n  tossRings.push({\n    obj: rObj,\n    start: [px, 0.22, -0.52],\n    target: [px, 0.12, -1.04],\n    idx: k\n  });\n}\n\n// Cards and labels\nconst ppCard = kit.card('乒乓球：3组×2人', { width: 1.45, depth: 0.44, height: 0.05, bg: '#fff8eb', color: '#1b4332', border: '#2d6a4f', pos: [-1.15, 0.04, -1.62] });\nconst ringCard = kit.card('套圈：3组×3人', { width: 1.45, depth: 0.44, height: 0.05, bg: '#f8f0ff', color: '#4a154b', border: '#9b5de5', pos: [1.24, 0.04, -1.62] });\nconst tugCard = kit.card('拔河：2组 每组5人', { width: 2.35, depth: 0.48, height: 0.05, bg: '#fff3b0', color: '#7f1d1d', border: '#e63946', pos: [0, 0.04, 1.46] });\nconst topTag = kit.label('运动会三大项目', [0, 1.05, -0.15], { bg: '#ffffff', color: '#1d3557', border: '#457b9d', scale: 0.95 });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      const t = kit.ease(kit.window(sp, 0.08, 0.90));\n      const sway = Math.sin(t * Math.PI * 2) * 0.05;\n      for (const p of ppPlayers) {\n        kit.lerpVec(p.pawn, p.start, p.start, 0);\n        p.pawn.position.y = p.start[1] + Math.abs(sway);\n      }\n      for (const p of tugLeft) kit.lerpVec(p.pawn, p.base, p.base, 0);\n      for (const p of tugRight) kit.lerpVec(p.pawn, p.base, p.base, 0);\n      ropeSeg.setEndpoints([-1.22, 0.24, 0.68], [1.22, 0.24, 0.68]);\n      centerFlag.position.set(0, 0.21, 0.68);\n      for (const tr of tossRings) kit.lerpVec(tr.obj, tr.start, tr.start, 0);\n      kit.setOpacity(tugHalo, 0);\n      tugCard.setHighlight(false);\n      ppCard.setHighlight(false);\n      ringCard.setHighlight(false);\n      topTag.setText('观察：乒乓球、拔河、套圈');\n    } else if (stepIndex === 1) {\n      const t = kit.ease(kit.window(sp, 0.08, 0.92));\n      const pull = Math.sin(t * Math.PI * 2) * 0.16;\n      for (const p of ppPlayers) kit.lerpVec(p.pawn, p.start, p.start, 0);\n      for (const p of tugLeft) {\n        p.pawn.position.set(p.base[0] + pull, p.base[1], p.base[2]);\n      }\n      for (const p of tugRight) {\n        p.pawn.position.set(p.base[0] + pull, p.base[1], p.base[2]);\n      }\n      ropeSeg.setEndpoints([-1.22 + pull, 0.24, 0.68], [1.22 + pull, 0.24, 0.68]);\n      centerFlag.position.set(pull, 0.21, 0.68);\n      for (const tr of tossRings) kit.lerpVec(tr.obj, tr.start, tr.start, 0);\n      kit.setOpacity(tugHalo, Math.sin(t * Math.PI) * 0.45);\n      tugCard.setHighlight(true);\n      tugCard.setText('拔河：5 × 2 = 10（人）');\n      ppCard.setHighlight(false);\n      ringCard.setHighlight(false);\n      topTag.setText('5×2解决：拔河共有10人');\n    } else if (stepIndex === 2) {\n      for (const p of ppPlayers) {\n        const ti = kit.ease(kit.window(sp, 0.06 + p.group * 0.10, 0.64 + p.group * 0.10));\n        kit.lerpVec(p.pawn, p.start, p.count, ti);\n        p.pawn.position.y += Math.sin(ti * Math.PI) * 0.18;\n      }\n      for (const p of tugLeft) kit.lerpVec(p.pawn, p.base, p.base, 0);\n      for (const p of tugRight) kit.lerpVec(p.pawn, p.base, p.base, 0);\n      ropeSeg.setEndpoints([-1.22, 0.24, 0.68], [1.22, 0.24, 0.68]);\n      centerFlag.position.set(0, 0.21, 0.68);\n      for (const tr of tossRings) kit.lerpVec(tr.obj, tr.start, tr.start, 0);\n      kit.setOpacity(tugHalo, 0);\n      tugCard.setHighlight(false);\n      ppCard.setHighlight(true);\n      ppCard.setText('乒乓球：2 × 3 = 6（人）');\n      ringCard.setHighlight(false);\n      topTag.setText('再提一问：打乒乓球共6人');\n    } else {\n      for (const p of ppPlayers) kit.lerpVec(p.pawn, p.count, p.count, 0);\n      for (const p of tugLeft) kit.lerpVec(p.pawn, p.base, p.base, 0);\n      for (const p of tugRight) kit.lerpVec(p.pawn, p.base, p.base, 0);\n      ropeSeg.setEndpoints([-1.22, 0.24, 0.68], [1.22, 0.24, 0.68]);\n      centerFlag.position.set(0, 0.21, 0.68);\n      for (const tr of tossRings) {\n        const ti = kit.ease(kit.window(sp, 0.08 + tr.idx * 0.12, 0.66 + tr.idx * 0.12));\n        kit.lerpVec(tr.obj, tr.start, tr.target, ti);\n        tr.obj.position.y += Math.sin(ti * Math.PI) * 0.42;\n      }\n      kit.setOpacity(tugHalo, 0);\n      tugCard.setHighlight(true);\n      ppCard.setHighlight(true);\n      ringCard.setHighlight(true);\n      ringCard.setText('套圈：3 × 3 = 9（人）');\n      topTag.setText('拔河10人 · 乒乓球6人 · 套圈9人');\n    }\n  }\n};",
+      "sceneDesignNote": "校园运动会三大项目微缩沙盘：左后方3张绿色乒乓球桌与6名球员，前方中央2组5人红蓝拔河赛场与绳索旗标，右后方3组3人套圈靶台与投掷飞环。步骤动画依次聚焦拔河拉锯（5×2=10）、乒乓球球员出列计数（2×3=6）与套圈抛物线落环（3×3=9）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "乒乓球：3组每组2人 | 拔河：2组每组5人 | 套圈：3组每组3人",
+          "narration": "运动会场上有三个项目：打乒乓球有3组每组2人，拔河有2组每组5人，套圈有3组每组3人。",
+          "title": "观察三个运动项目分组"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "5 × 2 = 10（人）",
+          "narration": "算式 5×2 表示2个5相加，正好对应拔河比赛：2组，每组5人，一共有10人在拔河。",
+          "title": "匹配 5×2 解决拔河问题"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 × 3 = 6（人）",
+          "narration": "再提一个问题：一共有多少人在打乒乓球？有3组，每组2人，列式 2×3 = 6（人）。",
+          "title": "另提一问算乒乓球人数"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "拔河 10 人 | 乒乓球 6 人 | 套圈 3×3=9 人",
+          "narration": "套圈有3组每组3人，共 3×3 = 9 人。三个项目的人数都算清啦！",
+          "title": "核对全部项目算式答案"
+        }
+      ],
+      "summaryText": "5×2解决拔河共有10人；另提问：打乒乓球共有2×3=6人（套圈共有3×3=9人）"
+    },
+    {
+      "equationLines": [
+        "总数：4 个桃子，平均分给 2 只猴子",
+        "分法：每只先分 1 个，再分 1 个，分 2 次正好分完",
+        "算式：4 ÷ 2 = 2（个），口诀：二二得四"
+      ],
+      "fullAnswerText": "一共有 4 个桃子，要平均分给 2 只猴子，使每只猴子分到的桃子一样多。可以 1 个 1 个地分，分 2 轮正好分完，每只猴子分到 2 个桃子（也可以每只直接分 2 个，2 × 2 = 4）。列式为 4 ÷ 2 = 2（个），所以每只猴子能分到 2 个桃子。",
+      "id": "bsdb_2a_p056_01",
+      "sceneCode": "// Meadow clearing and peach tree backdrop\nconst meadow = kit.cylinder(2.35, 2.40, 0.06, { color: '#b7e4c7', edgeColor: '#52b788', bottomAtZero: true, pos: [0, 0, 0] });\nkit.cylinder(0.14, 0.20, 0.85, { color: '#8d5524', bottomAtZero: true, pos: [0, 0.06, -1.35] });\nkit.sphere(0.58, { color: '#52b788', pos: [0, 1.18, -1.35] });\nkit.sphere(0.42, { color: '#74c69d', pos: [-0.42, 1.04, -1.28] });\nkit.sphere(0.42, { color: '#40916c', pos: [0.42, 1.04, -1.28] });\nkit.prop('flower', { color: '#ffb5a7', scale: 0.7, pos: [-1.85, 0.06, -0.75] });\nkit.prop('flower', { color: '#ffd6a5', scale: 0.7, pos: [1.85, 0.06, -0.75] });\n\n// Center harvest tray\nkit.box(1.52, 0.07, 0.72, { color: '#ddb892', edgeColor: '#7f5539', bottomAtZero: true, pos: [0, 0.06, -0.36] });\n\n// 2 woven baskets and 2 monkeys\nconst basketPos = [[-0.95, 0.06, 0.56], [0.95, 0.06, 0.56]];\nconst monkeyPos = [[-1.72, 0.06, 0.56], [1.72, 0.06, 0.56]];\nconst monkeys = [];\nconst basketBases = [];\nfor (let m = 0; m < 2; m++) {\n  const bp = basketPos[m];\n  const bBody = kit.cylinder(0.36, 0.28, 0.22, { color: '#e6ccb2', edgeColor: '#9c6644', bottomAtZero: true, pos: bp });\n  kit.ring(0.30, 0.37, 0.04, { color: '#b08968', plane: 'xz', pos: [bp[0], bp[1] + 0.22, bp[2]] });\n  basketBases.push(bBody);\n  const mk = kit.prop('monkey', { scale: 1.18, pos: monkeyPos[m] });\n  monkeys.push(mk);\n}\n\n// 4 peaches with smooth tray -> basket paths\nconst trayCoords = [\n  [-0.50, 0.14, -0.36],\n  [0.50, 0.14, -0.36],\n  [-0.17, 0.14, -0.36],\n  [0.17, 0.14, -0.36]\n];\nconst basketSlots = [\n  [-1.09, 0.24, 0.56],\n  [0.81, 0.24, 0.56],\n  [-0.81, 0.24, 0.56],\n  [1.09, 0.24, 0.56]\n];\nconst peachActors = [];\nfor (let i = 0; i < 4; i++) {\n  peachActors.push({\n    mesh: kit.prop('peach', { scale: 1.25, pos: trayCoords[i] }),\n    origin: trayCoords[i],\n    dest: basketSlots[i]\n  });\n}\n\n// Counter labels and bottom summary card\nconst leftBadge = kit.label('左边：0 个', [-0.95, 0.82, 0.56], { bg: '#fff1e6', color: '#7f5539', border: '#ddb892', scale: 0.85 });\nconst rightBadge = kit.label('右边：0 个', [0.95, 0.82, 0.56], { bg: '#fff1e6', color: '#7f5539', border: '#ddb892', scale: 0.85 });\nconst trayBadge = kit.label('盘里：4 个', [0, 0.68, -0.36], { bg: '#ffffff', color: '#2d6a4f', border: '#74c69d', scale: 0.85 });\nconst eqCard = kit.card('4个桃子 平均分给 2只猴子', { width: 2.45, depth: 0.52, height: 0.05, bg: '#fff8f0', color: '#582f0e', border: '#b08968', pos: [0, 0.06, 1.38] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      const t = kit.ease(kit.window(sp, 0.08, 0.90));\n      for (let i = 0; i < 4; i++) {\n        kit.lerpVec(peachActors[i].mesh, peachActors[i].origin, peachActors[i].origin, 0);\n        peachActors[i].mesh.position.y += Math.sin(t * Math.PI) * 0.12;\n      }\n      for (let m = 0; m < 2; m++) {\n        monkeys[m].rotation.y = Math.sin(t * Math.PI * 2) * 0.16;\n      }\n      trayBadge.setText('盘里：4 个');\n      leftBadge.setText('左边：0 个');\n      rightBadge.setText('右边：0 个');\n      eqCard.setHighlight(false);\n      eqCard.setText('4个桃子 平均分给 2只猴子');\n    } else if (stepIndex === 1) {\n      const tL = kit.ease(kit.window(sp, 0.06, 0.52));\n      const tR = kit.ease(kit.window(sp, 0.44, 0.92));\n      kit.lerpVec(peachActors[0].mesh, peachActors[0].origin, peachActors[0].dest, tL);\n      peachActors[0].mesh.position.y += Math.sin(tL * Math.PI) * 0.45;\n      kit.lerpVec(peachActors[1].mesh, peachActors[1].origin, peachActors[1].dest, tR);\n      peachActors[1].mesh.position.y += Math.sin(tR * Math.PI) * 0.45;\n      kit.lerpVec(peachActors[2].mesh, peachActors[2].origin, peachActors[2].origin, 0);\n      kit.lerpVec(peachActors[3].mesh, peachActors[3].origin, peachActors[3].origin, 0);\n\n      trayBadge.setText(sp > 0.7 ? '盘里：还剩 2 个' : '盘里：正在分第1轮');\n      leftBadge.setText(tL > 0.85 ? '左边：1 个' : '左边：0 个');\n      rightBadge.setText(tR > 0.85 ? '右边：1 个' : '右边：0 个');\n      eqCard.setHighlight(false);\n      eqCard.setText('第1轮：每只先分 1 个');\n    } else if (stepIndex === 2) {\n      const tL = kit.ease(kit.window(sp, 0.06, 0.52));\n      const tR = kit.ease(kit.window(sp, 0.44, 0.92));\n      kit.lerpVec(peachActors[0].mesh, peachActors[0].dest, peachActors[0].dest, 0);\n      kit.lerpVec(peachActors[1].mesh, peachActors[1].dest, peachActors[1].dest, 0);\n      kit.lerpVec(peachActors[2].mesh, peachActors[2].origin, peachActors[2].dest, tL);\n      peachActors[2].mesh.position.y += Math.sin(tL * Math.PI) * 0.45;\n      kit.lerpVec(peachActors[3].mesh, peachActors[3].origin, peachActors[3].dest, tR);\n      peachActors[3].mesh.position.y += Math.sin(tR * Math.PI) * 0.45;\n\n      trayBadge.setText(sp > 0.8 ? '盘里：0 个（分完）' : '盘里：正在分第2轮');\n      leftBadge.setText(tL > 0.85 ? '左边：2 个' : '左边：1 个');\n      rightBadge.setText(tR > 0.85 ? '右边：2 个' : '右边：1 个');\n      eqCard.setHighlight(false);\n      eqCard.setText('第2轮：每只再分 1 个');\n    } else {\n      const t = kit.ease(kit.window(sp, 0.08, 0.90));\n      const lift = Math.sin(t * Math.PI) * 0.14;\n      for (let i = 0; i < 4; i++) {\n        kit.lerpVec(peachActors[i].mesh, peachActors[i].dest, peachActors[i].dest, 0);\n        peachActors[i].mesh.position.y += lift;\n      }\n      for (let m = 0; m < 2; m++) {\n        basketBases[m].position.y = basketPos[m][1] + lift;\n        monkeys[m].rotation.y = Math.sin(t * Math.PI * 2) * 0.18;\n      }\n      trayBadge.setText('分完啦！一样多');\n      leftBadge.setText('左边：2 个');\n      rightBadge.setText('右边：2 个');\n      eqCard.setHighlight(true);\n      eqCard.setText('4 ÷ 2 = 2（个）每只2个');\n    }\n  }\n};",
+      "sceneDesignNote": "绿意桃园绘本舞台：背后一棵大桃树，中央木盘摆放4个粉嫩桃子，左右各有一只小猴和竹编果篮。两轮慢动作抛物线飞入果篮，直观展现“1个1个地分，每只分到2个，一样多”。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数 = 4 个桃子，猴子 = 2 只",
+          "narration": "草地上的木盘里一共有4个桃子，要平均分给左边和右边的2只小猴子，要求每只分得一样多。",
+          "title": "摆出4个桃子与2只猴子"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第1轮：4 - 2 = 2（个）",
+          "narration": "第1轮先1个1个地分：给左边小猴1个，右边小猴1个，盘里还剩2个桃子。",
+          "title": "第1轮每只先分1个桃子"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第2轮：2 - 2 = 0（个）",
+          "narration": "第2轮把剩下的2个继续分：左边再分1个，右边再分1个，盘里的桃子正好分完。",
+          "title": "第2轮每只再分1个正好分完"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "4 ÷ 2 = 2（个）",
+          "narration": "两个果篮里都有2个桃子，数量一样多！所以每只猴子能分到2个桃子。",
+          "title": "核对结果每只分到2个"
+        }
+      ],
+      "summaryText": "每只猴子能分到 2 个桃子（4 ÷ 2 = 2 个）"
+    },
+    {
+      "equationLines": [
+        "第1次每只分2根：15 - 6 = 9（根）",
+        "第2次每只再分2根：9 - 6 = 3（根）",
+        "第3次每只分1根：3 - 3 = 0（根）",
+        "每只小狗分到：2 + 2 + 1 = 5（根）",
+        "检验：5 + 5 + 5 = 15（根）"
+      ],
+      "fullAnswerText": "答：每只小狗分到 **5** 根骨头。\n\n【摆小棒分一分】\n用 15 根小棒代替 15 根骨头，平均分给 3 只小狗，要求每只小狗分到的同样多：\n1. **第 1 次分（2 根 2 根地分）**：每只小狗分 2 根，一共分掉 2 + 2 + 2 = 6（根），还剩 15 - 6 = 9（根）。\n2. **第 2 次分（2 根 2 根地分）**：每只小狗再分 2 根，又分掉 2 + 2 + 2 = 6（根），还剩 9 - 6 = 3（根）。\n3. **第 3 次分（1 根 1 根地分）**：剩下的 3 根刚好每只小狗分 1 根，分掉 1 + 1 + 1 = 3（根），还剩 3 - 3 = 0（根），正好分完。\n\n【算一算、说一说】\n- 每只小狗一共分到：2 + 2 + 1 = 5（根）。\n- 如果从头到尾 1 根 1 根地分，一共分 5 次，每只小狗同样分到 1 + 1 + 1 + 1 + 1 = 5（根）。\n- 检验：3 只小狗每只 5 根，5 + 5 + 5 = 15（根），与总数一致。",
+      "id": "bsdb_2a_p056_02",
+      "sceneCode": "// 暖橡木桌面舞台：上方托盘摆放15根小棒（代替骨头），下方3只小狗各配一块垫子与计数卡片\nkit.box(3.8, 0.04, 1.05, {\n  color: '#f8edeb',\n  edgeColor: '#d8c3b8',\n  bottomAtZero: true,\n  pos: [0, 0, -0.95]\n});\n\nconst topLabel = kit.label('一共 15 根骨头，平均分给 3 只小狗', [0, 1.15, -1.55], {\n  bg: '#ffffff',\n  color: '#2b2d42',\n  border: '#8ecae6',\n  scale: 1.05\n});\n\nconst remLabel = kit.label('原有 15 根小棒', [0, 0.56, -1.55], {\n  bg: '#fff8e7',\n  color: '#5c4033',\n  border: '#e6b87d',\n  scale: 0.98\n});\n\nconst puppyX = [-1.6, 0, 1.6];\nconst matColors = ['#e8f4f8', '#fef3e2', '#eef7e8'];\nconst matEdges = ['#90c2d8', '#e6b87d', '#95c98e'];\nconst puppyColors = ['#f4a261', '#e76f51', '#e9c46a'];\n\nconst puppies = [];\nconst cards = [];\n\nfor (let p = 0; p < 3; p++) {\n  kit.box(1.3, 0.03, 1.25, {\n    color: matColors[p],\n    edgeColor: matEdges[p],\n    bottomAtZero: true,\n    pos: [puppyX[p], 0, 0.65]\n  });\n\n  const pawn = kit.pawn('小狗' + (p + 1), {\n    color: puppyColors[p],\n    kind: 'animal',\n    scale: 0.92,\n    pos: [puppyX[p], 0.03, 0.22]\n  });\n  puppies.push(pawn);\n\n  const card = kit.card('0 根', {\n    width: 1.08,\n    depth: 0.44,\n    height: 0.03,\n    bg: '#ffffff',\n    color: '#2b2d42',\n    border: matEdges[p],\n    pos: [puppyX[p], 0.015, 1.52]\n  });\n  cards.push(card);\n}\n\n// 15 根小棒（圆柱沿 Z 轴平放，包在 Group 中便于精确平滑插值）\nconst sticks = [];\nconst homePos = [];\n\nfor (let i = 0; i < 15; i++) {\n  const g = new THREE.Group();\n  kit.cylinder(0.024, 0.024, 0.42, {\n    color: '#f4d58d',\n    edgeColor: '#b5833a',\n    pos: [0, 0, 0],\n    rotation: [Math.PI / 2, 0, 0],\n    parent: g\n  });\n  root.add(g);\n  sticks.push(g);\n  homePos.push([-1.54 + i * 0.22, 0.064, -0.95]);\n}\n\n// 分配映射：第1轮(0..5)每只2根，第2轮(6..11)每只2根，第3轮(12..14)每只1根\nconst targetPuppy = [0, 0, 1, 1, 2, 2, 0, 0, 1, 1, 2, 2, 0, 1, 2];\nconst targetSlot = [0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 4, 4, 4];\nconst roundOfStick = [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3];\n\n// 分组槽位：留出 2 + 2 + 1 的清晰视觉间距\nconst slotOffsetX = [-0.38, -0.22, -0.02, 0.14, 0.34];\n// 汇总整齐排列槽位\nconst tidyOffsetX = [-0.32, -0.16, 0.0, 0.16, 0.32];\n\nconst slotPos = [[], [], []];\nconst tidyPos = [[], [], []];\nfor (let p = 0; p < 3; p++) {\n  for (let s = 0; s < 5; s++) {\n    slotPos[p].push([puppyX[p] + slotOffsetX[s], 0.054, 0.74]);\n    tidyPos[p].push([puppyX[p] + tidyOffsetX[s], 0.054, 0.74]);\n  }\n}\n\nfunction setStickArc(stick, pA, pB, t, arcHeight) {\n  const x = kit.lerp(pA[0], pB[0], t);\n  const y = kit.lerp(pA[1], pB[1], t) + Math.sin(Math.PI * t) * arcHeight;\n  const z = kit.lerp(pA[2], pB[2], t);\n  stick.position.set(x, y, z);\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const t = kit.ease(kit.window(sp, 0.06, 0.94));\n\n    const pupHop = Math.sin(Math.PI * t) * 0.05;\n    for (let p = 0; p < 3; p++) {\n      puppies[p].position.set(puppyX[p], 0.03 + pupHop, 0.22);\n    }\n\n    for (let i = 0; i < 15; i++) {\n      const p = targetPuppy[i];\n      const s = targetSlot[i];\n      const rd = roundOfStick[i];\n\n      if (stepIndex === 0) {\n        if (rd === 1) {\n          setStickArc(sticks[i], homePos[i], slotPos[p][s], t, 0.42);\n        } else {\n          sticks[i].position.set(homePos[i][0], homePos[i][1], homePos[i][2]);\n        }\n      } else if (stepIndex === 1) {\n        if (rd === 1) {\n          sticks[i].position.set(slotPos[p][s][0], slotPos[p][s][1], slotPos[p][s][2]);\n        } else if (rd === 2) {\n          setStickArc(sticks[i], homePos[i], slotPos[p][s], t, 0.42);\n        } else {\n          sticks[i].position.set(homePos[i][0], homePos[i][1], homePos[i][2]);\n        }\n      } else if (stepIndex === 2) {\n        if (rd <= 2) {\n          sticks[i].position.set(slotPos[p][s][0], slotPos[p][s][1], slotPos[p][s][2]);\n        } else {\n          setStickArc(sticks[i], homePos[i], slotPos[p][s], t, 0.42);\n        }\n      } else {\n        setStickArc(sticks[i], slotPos[p][s], tidyPos[p][s], t, 0.14);\n      }\n    }\n\n    if (stepIndex === 0) {\n      topLabel.setText('第 1 次：每只分 2 根，共分掉 6 根');\n      remLabel.setText(t < 0.85 ? '原有 15 根，每只先分 2 根' : '还剩 9 根（15 - 6 = 9）');\n      for (let p = 0; p < 3; p++) {\n        cards[p].setText(t < 0.85 ? '先分 2 根...' : '已有 2 根');\n        cards[p].setHighlight(t > 0.08 && t < 0.96);\n      }\n    } else if (stepIndex === 1) {\n      topLabel.setText('第 2 次：每只再分 2 根，又分掉 6 根');\n      remLabel.setText(t < 0.85 ? '还剩 9 根，每只再分 2 根' : '还剩 3 根（9 - 6 = 3）');\n      for (let p = 0; p < 3; p++) {\n        cards[p].setText(t < 0.85 ? '2 + 2...' : '已有 4 根');\n        cards[p].setHighlight(t > 0.08 && t < 0.96);\n      }\n    } else if (stepIndex === 2) {\n      topLabel.setText('第 3 次：最后 3 根，每只分 1 根');\n      remLabel.setText(t < 0.85 ? '还剩 3 根，每只分 1 根' : '还剩 0 根（3 - 3 = 0）');\n      for (let p = 0; p < 3; p++) {\n        cards[p].setText(t < 0.85 ? '4 + 1...' : '共 5 根');\n        cards[p].setHighlight(t > 0.08 && t < 0.96);\n      }\n    } else {\n      topLabel.setText('每只小狗分到：2 + 2 + 1 = 5（根）');\n      remLabel.setText('15 根全部分完，每只一样多！');\n      for (let p = 0; p < 3; p++) {\n        cards[p].setText('5 根（一样多）');\n        cards[p].setHighlight(true);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "场景上方暖白托盘摆放 15 根黄色小棒（代替骨头），前方放置 3 只不同颜色的小狗动物棋子及对应垫子与计数卡片。4 个步骤均采用 kit.ease(kit.window(sp, 0.06, 0.94)) 进行 88% 步长平滑弧线插值，跨步坐标首尾完全衔接；第 1～3 步按“2 + 2 + 1”分 3 轮将小棒运送至各小狗垫子的对应分组槽位，第 4 步切换俯视正交镜头并平缓收拢小棒，直观展示每只 5 根、总数 15 根的平均分结果。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "15 - 6 = 9（根）",
+          "narration": "托盘里摆出 15 根小棒代替骨头。第 1 次 2 根 2 根地分，每只小狗先分 2 根，一共分掉 6 根，还剩 9 根。",
+          "title": "第1次：每只先分2根"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9 - 6 = 3（根）",
+          "narration": "第 2 次继续 2 根 2 根地分，每只小狗再分 2 根，又分掉 6 根，托盘里还剩 3 根。",
+          "title": "第2次：每只再分2根"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3 - 3 = 0（根）",
+          "narration": "剩下的 3 根不够每只再分 2 根了，改为 1 根 1 根地分，每只小狗分 1 根，正好分完！",
+          "title": "第3次：每只分1根"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2 + 2 + 1 = 5（根），5 + 5 + 5 = 15（根）",
+          "narration": "从上方数一数，每只小狗都分到了 2 + 2 + 1 = 5 根骨头，5 + 5 + 5 = 15 根，3 只小狗分得一样多！",
+          "title": "汇总检验：每只5根"
+        }
+      ],
+      "summaryText": "每只小狗分到 5 根骨头。把 15 根小棒平均分给 3 只小狗，可以分两次每只分 2 根，再分一次每只分 1 根，每只小狗分到 2 + 2 + 1 = 5（根），5 + 5 + 5 = 15（根）。"
+    },
+    {
+      "equationLines": [
+        "列式：15 ÷ 3",
+        "15 ÷ 3 = 5（根）"
+      ],
+      "fullAnswerText": "15根胡萝卜平均分给3只兔子，用3个○代表3只兔子，每次往每个○里画1个|代表1根胡萝卜：1轮分3根，分5轮正好把15根分完，每个○里有5个|。列式：15 ÷ 3 = 5（根），每只兔子分到5根胡萝卜。",
+      "id": "bsdb_2a_p057_01",
+      "sceneCode": "// White math drawing sheet on wooden desk\nkit.box(4.45, 0.04, 2.25, { color: '#fcfaf2', edgeColor: '#90be6d', bottomAtZero: true, pos: [0, 0, -0.18] });\n\n// 3 bunnies and 3 large ○ rings on the sketch pad\nconst laneX = [-1.42, 0, 1.42];\nconst bunnies = [];\nconst circleRings = [];\nconst tallyBars = []; // 3 lanes × 5 bars\n\nfor (let c = 0; c < 3; c++) {\n  const lx = laneX[c];\n  bunnies.push(kit.prop('bunny', { scale: 1.08, pos: [lx, 0.04, -0.96] }));\n  circleRings.push(kit.ring(0.42, 0.49, 0.04, { color: '#457b9d', plane: 'xz', pos: [lx, 0.06, -0.18] }));\n\n  const barsForLane = [];\n  for (let r = 0; r < 5; r++) {\n    const bx = lx + (r - 2) * 0.13;\n    const bar = kit.box(0.045, 0.04, 0.36, { color: '#e76f51', bottomAtZero: true, pos: [bx, 0.045, -0.18] });\n    bar.scale.set(1, 1, 0.001);\n    barsForLane.push(bar);\n  }\n  tallyBars.push(barsForLane);\n}\n\n// Front carrot basket holding 15 carrots in 3×5 grid\nkit.box(3.85, 0.06, 0.72, { color: '#f4a261', edgeColor: '#9c6644', bottomAtZero: true, pos: [0, 0, 1.28] });\nconst carrotActors = [];\nfor (let idx = 0; idx < 15; idx++) {\n  const round = Math.floor(idx / 3); // 0..4\n  const bunnyIdx = idx % 3;          // 0..2\n  const sx = -1.40 + round * 0.70 + (bunnyIdx - 1) * 0.14;\n  const sz = 1.28;\n  const sy = 0.12;\n\n  const tx = laneX[bunnyIdx] + (round - 2) * 0.13;\n  const tz = -0.18;\n  const ty = 0.16;\n\n  carrotActors.push({\n    mesh: kit.prop('carrot', { scale: 0.78, pos: [sx, sy, sz] }),\n    start: [sx, sy, sz],\n    target: [tx, ty, tz],\n    round: round,\n    bunny: bunnyIdx\n  });\n}\n\nconst laneLabels = [\n  kit.label('○1：0根', [laneX[0], 0.78, -0.96], { bg: '#ffffff', color: '#1d3557', border: '#457b9d', scale: 0.80 }),\n  kit.label('○2：0根', [laneX[1], 0.78, -0.96], { bg: '#ffffff', color: '#1d3557', border: '#457b9d', scale: 0.80 }),\n  kit.label('○3：0根', [laneX[2], 0.78, -0.96], { bg: '#ffffff', color: '#1d3557', border: '#457b9d', scale: 0.80 })\n];\nconst recordCard = kit.card('○代表兔子  |代表胡萝卜', { width: 2.75, depth: 0.42, height: 0.04, bg: '#fffdf7', color: '#1d3557', border: '#457b9d', pos: [0, 0.02, 1.78] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      const t = kit.ease(kit.window(sp, 0.08, 0.90));\n      for (let i = 0; i < 15; i++) {\n        kit.lerpVec(carrotActors[i].mesh, carrotActors[i].start, carrotActors[i].start, 0);\n      }\n      for (let c = 0; c < 3; c++) {\n        circleRings[c].scale.setScalar(0.35 + 0.65 * t);\n        for (let r = 0; r < 5; r++) tallyBars[c][r].scale.set(1, 1, 0.001);\n        laneLabels[c].setText('○' + (c + 1) + '：0个|');\n      }\n      recordCard.setHighlight(false);\n      recordCard.setText('3个○代表兔子，15根胡萝卜');\n    } else if (stepIndex === 1) {\n      // Rounds 0 & 1 (carrots 0..5)\n      for (let c = 0; c < 3; c++) circleRings[c].scale.setScalar(1);\n      for (let i = 0; i < 6; i++) {\n        const ti = kit.ease(kit.window(sp, 0.04 + i * 0.07, 0.54 + i * 0.07));\n        const act = carrotActors[i];\n        kit.lerpVec(act.mesh, act.start, act.target, ti);\n        act.mesh.position.y += Math.sin(ti * Math.PI) * 0.34;\n        tallyBars[act.bunny][act.round].scale.set(1, 1, Math.max(0.001, ti));\n      }\n      for (let i = 6; i < 15; i++) {\n        const act = carrotActors[i];\n        kit.lerpVec(act.mesh, act.start, act.start, 0);\n        tallyBars[act.bunny][act.round].scale.set(1, 1, 0.001);\n      }\n      for (let c = 0; c < 3; c++) {\n        const cnt = sp > 0.72 ? 2 : (sp > 0.30 ? 1 : 0);\n        laneLabels[c].setText('○' + (c + 1) + '：' + '|'.repeat(cnt) + ' (' + cnt + ')');\n      }\n      recordCard.setHighlight(false);\n      recordCard.setText('第1、2轮：每个○里画2个|');\n    } else if (stepIndex === 2) {\n      // Rounds 2 & 3 (carrots 6..11)\n      for (let c = 0; c < 3; c++) circleRings[c].scale.setScalar(1);\n      for (let i = 0; i < 6; i++) {\n        const act = carrotActors[i];\n        kit.lerpVec(act.mesh, act.target, act.target, 0);\n        tallyBars[act.bunny][act.round].scale.set(1, 1, 1);\n      }\n      for (let i = 6; i < 12; i++) {\n        const ti = kit.ease(kit.window(sp, 0.04 + (i - 6) * 0.07, 0.54 + (i - 6) * 0.07));\n        const act = carrotActors[i];\n        kit.lerpVec(act.mesh, act.start, act.target, ti);\n        act.mesh.position.y += Math.sin(ti * Math.PI) * 0.34;\n        tallyBars[act.bunny][act.round].scale.set(1, 1, Math.max(0.001, ti));\n      }\n      for (let i = 12; i < 15; i++) {\n        const act = carrotActors[i];\n        kit.lerpVec(act.mesh, act.start, act.start, 0);\n        tallyBars[act.bunny][act.round].scale.set(1, 1, 0.001);\n      }\n      for (let c = 0; c < 3; c++) {\n        const cnt = sp > 0.72 ? 4 : (sp > 0.30 ? 3 : 2);\n        laneLabels[c].setText('○' + (c + 1) + '：' + '|'.repeat(cnt) + ' (' + cnt + ')');\n      }\n      recordCard.setHighlight(false);\n      recordCard.setText('第3、4轮：每个○里已有4个|');\n    } else {\n      // Round 4 (carrots 12..14)\n      for (let c = 0; c < 3; c++) circleRings[c].scale.setScalar(1);\n      for (let i = 0; i < 12; i++) {\n        const act = carrotActors[i];\n        kit.lerpVec(act.mesh, act.target, act.target, 0);\n        tallyBars[act.bunny][act.round].scale.set(1, 1, 1);\n      }\n      for (let i = 12; i < 15; i++) {\n        const ti = kit.ease(kit.window(sp, 0.06 + (i - 12) * 0.14, 0.60 + (i - 12) * 0.14));\n        const act = carrotActors[i];\n        kit.lerpVec(act.mesh, act.start, act.target, ti);\n        act.mesh.position.y += Math.sin(ti * Math.PI) * 0.34;\n        tallyBars[act.bunny][act.round].scale.set(1, 1, Math.max(0.001, ti));\n      }\n      const hop = Math.sin(kit.ease(kit.window(sp, 0.64, 0.96)) * Math.PI) * 0.12;\n      for (let c = 0; c < 3; c++) {\n        bunnies[c].position.y = 0.04 + hop;\n        laneLabels[c].setText(sp > 0.45 + c * 0.12 ? '○' + (c + 1) + '：||||| (5根)' : '○' + (c + 1) + '：|||| (4根)');\n      }\n      recordCard.setHighlight(true);\n      recordCard.setText('15 ÷ 3 = 5（根）每只分5根');\n    }\n  }\n};",
+      "sceneDesignNote": "课堂方格画纸记录沙盘：白色画纸上绘出3个蓝色○圆环对应上方3只小兔，前方竹篮放置15根胡萝卜。5轮1根1根平均分入○环的同时，环内竖线“|”同步生长记录，直观呈现教材“用○代表兔子、用|代表胡萝卜”的记录法。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "3个○代表3只兔子，共15根胡萝卜",
+          "narration": "在白纸上先画3个○代表3只兔子，前面的竹篮里准备了15根胡萝卜。",
+          "title": "画3个○代表兔子并备15根胡萝卜"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "前2轮：每只分2根，共分 3 × 2 = 6（根）",
+          "narration": "第1轮和第2轮，每只兔子每次分1根，就在对应的○里画1个|，2轮后每个○里都有2个|。",
+          "title": "前2轮记录每○画2个|"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第3、4轮：再各分2根，已分 3 × 4 = 12（根）",
+          "narration": "继续第3轮和第4轮分法，每个○里再添2个|，现在每只兔子分到4根，还剩3根。",
+          "title": "第3与4轮记录每○共4个|"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "15 ÷ 3 = 5（根）",
+          "narration": "第5轮把最后3根平均分给3只兔子，每个○里共有5个|！15 ÷ 3 = 5（根），每只兔子分到5根。",
+          "title": "第5轮分完得每只5根"
+        }
+      ],
+      "summaryText": "15 ÷ 3 = 5 根"
+    },
+    {
+      "equationLines": [
+        "问题1（每袋装3根）：15 ÷ 3 = 5（个）",
+        "问题2（每袋装5根）：15 ÷ 5 = 3（个）"
+      ],
+      "fullAnswerText": "用 15 根小棒代替 15 根胡萝卜来装袋：1. 如果每个袋子装 3 根，每 3 根装 1 袋，15 里面有 5 个 3，列式：15 ÷ 3 = 5（个），需要 5 个袋子；2. 如果每个袋子装 5 根，每 5 根装 1 袋，15 里面有 3 个 5，列式：15 ÷ 5 = 3（个），需要 3 个袋子。",
+      "id": "bsdb_2a_p057_02",
+      "sceneCode": "// Farm produce packing counter\nkit.box(4.7, 0.05, 3.15, { color: '#faedcd', edgeColor: '#bc6c25', bottomAtZero: true, pos: [0, 0, 0] });\nkit.box(4.35, 0.05, 0.65, { color: '#e9edc9', edgeColor: '#606c38', bottomAtZero: true, pos: [0, 0.05, -1.04] });\n\n// 5 small pouches (3 per bag) & 3 large pouches (5 per bag)\nconst pouch3X = [-1.80, -0.90, 0, 0.90, 1.80];\nconst pouch5X = [-1.40, 0, 1.40];\nconst smallPouches = [];\nconst largePouches = [];\n\nfor (let b = 0; b < 5; b++) {\n  const bx = pouch3X[b];\n  const box = kit.box(0.64, 0.24, 0.54, { color: '#e6ccb2', edgeColor: '#9c6644', opacity: 0.92, bottomAtZero: true, pos: [bx, 0.05, 0.52] });\n  const rim = kit.ring(0.22, 0.28, 0.03, { color: '#b08968', plane: 'xz', pos: [bx, 0.29, 0.52] });\n  smallPouches.push({ box, rim, x: bx });\n}\n\nfor (let m = 0; m < 3; m++) {\n  const mx = pouch5X[m];\n  const box = kit.box(0.98, 0.28, 0.58, { color: '#b7e4c7', edgeColor: '#2d6a4f', opacity: 0.0, bottomAtZero: true, pos: [mx, 0.05, 0.52] });\n  const rim = kit.ring(0.32, 0.39, 0.03, { color: '#40916c', plane: 'xz', pos: [mx, 0.33, 0.52] });\n  box.scale.setScalar(0.001);\n  rim.scale.setScalar(0.001);\n  largePouches.push({ box, rim, x: mx });\n}\n\n// Helper to build a carrot-stick for packing\nfunction buildPackingStick(x, y, z) {\n  const g = new THREE.Group();\n  g.position.set(x, y, z);\n  root.add(g);\n  kit.cylinder(0.032, 0.022, 0.38, { color: '#f77f00', edgeColor: '#d62828', rotation: [Math.PI / 2, 0, 0], parent: g });\n  kit.cone(0.038, 0.10, { color: '#52b788', rotation: [-Math.PI / 2, 0, 0], pos: [0, 0, -0.22], parent: g });\n  return g;\n}\n\nconst stickActors = [];\nfor (let i = 0; i < 15; i++) {\n  const sx = -1.96 + i * 0.28;\n  const sy = 0.14;\n  const sz = -1.04;\n\n  const bag3Idx = Math.floor(i / 3);\n  const slot3 = i % 3;\n  const p3 = [pouch3X[bag3Idx] + (slot3 - 1) * 0.14, 0.20, 0.52];\n\n  const bag5Idx = Math.floor(i / 5);\n  const slot5 = i % 5;\n  const p5 = [pouch5X[bag5Idx] + (slot5 - 2) * 0.15, 0.22, 0.52];\n\n  stickActors.push({\n    mesh: buildPackingStick(sx, sy, sz),\n    shelf: [sx, sy, sz],\n    bag3: p3,\n    bag5: p5,\n    b3: bag3Idx,\n    b5: bag5Idx\n  });\n}\n\nconst modeTitle = kit.label('货架：15 根胡萝卜（小棒）', [0, 0.85, -1.04], { bg: '#ffffff', color: '#582f0e', border: '#bc6c25', scale: 0.90 });\nconst bagNote = kit.label('准备装袋', [0, 0.86, 0.52], { bg: '#fff8ee', color: '#7f5539', border: '#b08968', scale: 0.88 });\nconst packCard = kit.card('15根胡萝卜 两种装袋方法', { width: 2.85, depth: 0.46, height: 0.05, bg: '#fffdf7', color: '#2d6a4f', border: '#52b788', pos: [0, 0.05, 1.38] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      const t = kit.ease(kit.window(sp, 0.08, 0.90));\n      for (let i = 0; i < 15; i++) {\n        kit.lerpVec(stickActors[i].mesh, stickActors[i].shelf, stickActors[i].shelf, 0);\n        stickActors[i].mesh.position.y += Math.sin(t * Math.PI) * 0.08;\n      }\n      for (const p of smallPouches) {\n        p.box.scale.setScalar(1);\n        p.rim.scale.setScalar(1);\n        kit.setOpacity(p.box, 0.92);\n        kit.setOpacity(p.rim, 0.92);\n      }\n      for (const p of largePouches) {\n        p.box.scale.setScalar(0.001);\n        p.rim.scale.setScalar(0.001);\n        kit.setOpacity(p.box, 0);\n      }\n      modeTitle.setText('货架：15 根胡萝卜（小棒）');\n      bagNote.setText('准备按每袋数量装袋');\n      packCard.setHighlight(false);\n      packCard.setText('15根胡萝卜 两种装袋方法');\n    } else if (stepIndex === 1) {\n      for (const p of smallPouches) {\n        p.box.scale.setScalar(1);\n        p.rim.scale.setScalar(1);\n        kit.setOpacity(p.box, 0.92);\n        kit.setOpacity(p.rim, 0.92);\n      }\n      for (const p of largePouches) {\n        p.box.scale.setScalar(0.001);\n        p.rim.scale.setScalar(0.001);\n        kit.setOpacity(p.box, 0);\n      }\n      for (let i = 0; i < 15; i++) {\n        const act = stickActors[i];\n        const ti = kit.ease(kit.window(sp, 0.04 + act.b3 * 0.08, 0.56 + act.b3 * 0.08));\n        kit.lerpVec(act.mesh, act.shelf, act.bag3, ti);\n        act.mesh.position.y += Math.sin(ti * Math.PI) * 0.36;\n      }\n      modeTitle.setText(sp > 0.85 ? '货架：0 根（已装完）' : '每次取 3 根装一袋');\n      bagNote.setText(sp > 0.82 ? '每袋3根：需要 5 个袋子' : '每袋装 3 根...');\n      packCard.setHighlight(true);\n      packCard.setText('每袋3根：15 ÷ 3 = 5（个）');\n    } else if (stepIndex === 2) {\n      const tFadeOut = kit.ease(kit.window(sp, 0.04, 0.38));\n      const tGrowIn = kit.ease(kit.window(sp, 0.16, 0.50));\n      for (const p of smallPouches) {\n        const s = Math.max(0.001, 1 - tFadeOut);\n        p.box.scale.setScalar(s);\n        p.rim.scale.setScalar(s);\n        kit.setOpacity(p.box, 0.92 * (1 - tFadeOut));\n        kit.setOpacity(p.rim, 0.92 * (1 - tFadeOut));\n      }\n      for (const p of largePouches) {\n        const s = Math.max(0.001, tGrowIn);\n        p.box.scale.setScalar(s);\n        p.rim.scale.setScalar(s);\n        kit.setOpacity(p.box, 0.92 * tGrowIn);\n        kit.setOpacity(p.rim, 0.92 * tGrowIn);\n      }\n      for (let i = 0; i < 15; i++) {\n        const act = stickActors[i];\n        const ti = kit.ease(kit.window(sp, 0.24 + act.b5 * 0.10, 0.78 + act.b5 * 0.10));\n        kit.lerpVec(act.mesh, act.bag3, act.bag5, ti);\n        act.mesh.position.y += Math.sin(ti * Math.PI) * 0.32;\n      }\n      modeTitle.setText('改按每袋装 5 根重新装袋');\n      bagNote.setText(sp > 0.84 ? '每袋5根：需要 3 个袋子' : '每5根装进1个大袋...');\n      packCard.setHighlight(true);\n      packCard.setText('每袋5根：15 ÷ 5 = 3（个）');\n    } else {\n      for (const p of smallPouches) {\n        p.box.scale.setScalar(0.001);\n        p.rim.scale.setScalar(0.001);\n        kit.setOpacity(p.box, 0);\n      }\n      const lift = Math.sin(kit.ease(kit.window(sp, 0.08, 0.92)) * Math.PI) * 0.14;\n      for (const p of largePouches) {\n        p.box.scale.setScalar(1);\n        p.rim.scale.setScalar(1);\n        kit.setOpacity(p.box, 0.92);\n        kit.setOpacity(p.rim, 0.92);\n        p.box.position.y = 0.05 + lift;\n        p.rim.position.y = 0.33 + lift;\n      }\n      for (let i = 0; i < 15; i++) {\n        const act = stickActors[i];\n        kit.lerpVec(act.mesh, act.bag5, act.bag5, 0);\n        act.mesh.position.y += lift;\n      }\n      modeTitle.setText('两种装法对比');\n      bagNote.setText('每袋3根→5袋 | 每袋5根→3袋');\n      packCard.setHighlight(true);\n      packCard.setText('15÷3=5(个) | 15÷5=3(个)');\n    }\n  }\n};",
+      "sceneDesignNote": "农场胡萝卜装袋打包台：后排木架排列15根胡萝卜小棒，前方打包区先用5个浅棕小布袋演示每袋装3根（15÷3=5个），随后小布袋柔化收起、3个嫩绿大布袋渐显，15根小棒丝滑重排进入大布袋演示每袋装5根（15÷5=3个）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数 = 15 根胡萝卜（小棒）",
+          "narration": "打包台上整齐摆放了15根小棒来代替15根胡萝卜，我们要用两种方法来装袋。",
+          "title": "摆出15根小棒准备装袋"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "15 ÷ 3 = 5（个）",
+          "narration": "第一种装法：每个袋子装3根。每3根装进1个小布袋，15根正好装满5个袋子。",
+          "title": "每袋装3根需要5个袋子"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "15 ÷ 5 = 3（个）",
+          "narration": "第二种装法：改用大袋子，每个袋子装5根。把15根小棒重新按每5根一袋装好，需要3个袋子。",
+          "title": "每袋装5根需要3个袋子"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "每袋3根 → 5个袋子 | 每袋5根 → 3个袋子",
+          "narration": "对比一下：每袋装得越多，需要的袋子就越少！15 ÷ 3 = 5（个），15 ÷ 5 = 3（个）。",
+          "title": "对比两种装袋结果"
+        }
+      ],
+      "summaryText": "每袋装3根需要 5 个袋子（15 ÷ 3 = 5）；每袋装5根需要 3 个袋子（15 ÷ 5 = 3）"
+    }
+  ]
+}

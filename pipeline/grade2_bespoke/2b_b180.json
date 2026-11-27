@@ -1,0 +1,190 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "提出问题：从7月15日到8月6日，“祝融号”行驶了多少米？",
+        "808 - 450 = 358（米）"
+      ],
+      "fullAnswerText": "提出一个数学问题：从7月15日到8月6日，“祝融号”火星车行驶了多少米？\n解答：时间轴显示7月15日累计行驶450米，8月6日累计行驶808米。要求这两天之间新行驶的路程，就是求808比450多多少，用减法计算：808 - 450 = 358（米）。\n竖式核对：个位 8 - 0 = 8；十位 0 减 5 不够减，向百位借 1 当 10，10 - 5 = 5；百位 8 被借走 1 剩 7，7 - 4 = 3，合起来是 358 米。\n答：从7月15日到8月6日，“祝融号”行驶了358米。",
+      "id": "bsdb_2b_p073_04",
+      "sceneCode": "const marsBase = kit.box(4.8, 0.1, 3.3, { color: '#c45b3e', edgeColor: '#8d3b24', bottomAtZero: true, pos: [0, 0, 0] });\nkit.ring(0.28, 0.44, 0.05, { color: '#a8472e', edgeColor: '#7c2e1b', plane: 'xz', pos: [-1.75, 0.11, 1.05] });\nkit.ring(0.22, 0.35, 0.05, { color: '#b55237', edgeColor: '#7c2e1b', plane: 'xz', pos: [1.85, 0.11, -1.12] });\n\nconst landerPad = new THREE.Group();\nlanderPad.position.set(-2.0, 0.1, -0.35);\nroot.add(landerPad);\nkit.cylinder(0.24, 0.3, 0.08, { color: '#d4a373', edgeColor: '#9c6644', bottomAtZero: true, pos: [0, 0, 0], parent: landerPad });\nkit.cone(0.16, 0.14, { color: '#e9c46a', edgeColor: '#b08968', bottomAtZero: true, pos: [0, 0.08, 0], parent: landerPad });\n\nkit.line([[-2.0, 0.11, -0.35], [2.0, 0.11, -0.35]], { color: '#ffe8d6', opacity: 0.9 });\n\nconst marks = [\n  { m: 0, text: '5月15日 0米', x: -2.0, clr: '#ffd166' },\n  { m: 236, text: '6月27日 236米', x: -1.056, clr: '#ffd166' },\n  { m: 450, text: '7月15日 450米', x: -0.2, clr: '#4cc9f0' },\n  { m: 808, text: '8月6日 808米', x: 1.232, clr: '#f77f00' },\n  { m: 1000, text: '8月23日 1000米', x: 2.0, clr: '#ffd166' }\n];\n\nconst beaconNodes = marks.map((item, idx) => {\n  const pole = new THREE.Group();\n  pole.position.set(item.x, 0.1, -0.78);\n  root.add(pole);\n  kit.cylinder(0.025, 0.03, 0.38, { color: '#e5e7eb', bottomAtZero: true, pos: [0, 0, 0], parent: pole });\n  kit.sphere(0.075, { color: item.clr, edgeColor: '#1f2937', bottomAtZero: true, pos: [0, 0.36, 0], parent: pole });\n  const lbl = kit.label(item.text, [item.x, 0.66 + (idx % 2) * 0.22, -0.78], { bg: '#2b2d42', color: '#ffffff', border: item.clr, scale: 0.72 });\n  return { pole, lbl };\n});\n\nconst roverGroup = new THREE.Group();\nroverGroup.position.set(-2.0, 0.16, -0.35);\nroot.add(roverGroup);\nkit.box(0.28, 0.09, 0.2, { color: '#f8fafc', edgeColor: '#475569', pos: [0, 0.06, 0], parent: roverGroup });\nkit.box(0.14, 0.02, 0.34, { color: '#2563eb', edgeColor: '#1e3a8a', pos: [0, 0.11, 0], parent: roverGroup });\nkit.cylinder(0.02, 0.02, 0.14, { color: '#cbd5e1', bottomAtZero: true, pos: [0.09, 0.1, 0], parent: roverGroup });\nkit.box(0.07, 0.05, 0.09, { color: '#fbbf24', edgeColor: '#92400e', pos: [0.1, 0.25, 0], parent: roverGroup });\nconst wheels = [-0.1, 0, 0.1].flatMap((wx) => [-0.11, 0.11].map((wz) =>\n  kit.cylinder(0.045, 0.045, 0.03, { color: '#334155', rotation: [kit.deg(90), 0, 0], pos: [wx, 0.01, wz], parent: roverGroup })\n));\n\nconst seg450 = kit.segment3D([-2.0, 0.14, 0.36], [-1.97, 0.14, 0.36], { radius: 0.035, color: '#38bdf8' });\nconst seg808 = kit.segment3D([-2.0, 0.14, 0.72], [-1.97, 0.14, 0.72], { radius: 0.035, color: '#fb923c' });\nconst lbl450 = kit.label('450米', [-1.1, 0.34, 0.36], { bg: '#0c4a6e', color: '#e0f2fe', scale: 0.75 });\nconst lbl808 = kit.label('808米', [-0.38, 0.34, 0.72], { bg: '#7c2d12', color: '#ffedd5', scale: 0.75 });\n\nconst diffSlab = kit.box(1.432, 0.09, 0.24, { color: '#f43f5e', edgeColor: '#9f1239', bottomAtZero: true, pos: [0.516, 0.1, 0.72] });\nconst lblDiff = kit.label('相差 358 米', [0.516, 0.44, 1.15], { bg: '#881337', color: '#ffe4e6', border: '#fda4af', scale: 0.85 });\n\nconst statusCard = kit.card('火星探测里程：0m → 1000m', { width: 2.35, depth: 0.48, height: 0.05, bg: '#1e293b', color: '#f8fafc', border: '#f97316', pos: [-1.15, 0.11, 1.25] });\n\nreturn {\n  update(si, sp) {\n    for (let i = 0; i < beaconNodes.length; i++) {\n      const bt = si === 0 ? kit.ease(kit.window(sp, 0.06 + i * 0.11, 0.46 + i * 0.11)) : 1;\n      beaconNodes[i].pole.scale.set(1, 0.08 + 0.92 * bt, 1);\n      beaconNodes[i].lbl.setVisible(bt > 0.45);\n    }\n\n    let rx = -2.0;\n    let bounce = 0;\n    let spin = 0;\n    if (si === 1) {\n      const t1 = kit.ease(kit.window(sp, 0.06, 0.94));\n      rx = kit.lerp(-2.0, -0.2, t1);\n      bounce = Math.abs(Math.sin(t1 * Math.PI * 6)) * 0.018;\n      spin = t1 * 12;\n    } else if (si === 2) {\n      const t2 = kit.ease(kit.window(sp, 0.06, 0.94));\n      rx = kit.lerp(-0.2, 1.232, t2);\n      bounce = Math.abs(Math.sin(t2 * Math.PI * 5)) * 0.018;\n      spin = 12 + t2 * 10;\n    } else if (si >= 3) {\n      rx = 1.232;\n      spin = 22;\n    }\n    roverGroup.position.set(rx, 0.16 + bounce, -0.35);\n    for (let w = 0; w < wheels.length; w++) {\n      wheels[w].rotation.y = spin;\n    }\n\n    const p450 = si === 0 ? 0 : si === 1 ? kit.ease(kit.window(sp, 0.06, 0.94)) : 1;\n    seg450.setEndpoints([-2.0, 0.14, 0.36], [-2.0 + Math.max(0.03, 1.8 * p450), 0.14, 0.36]);\n    kit.setOpacity(seg450, p450 > 0.01 ? 1 : 0);\n    lbl450.setVisible(p450 > 0.75);\n\n    const p808 = si < 2 ? 0 : si === 2 ? kit.ease(kit.window(sp, 0.06, 0.94)) : 1;\n    seg808.setEndpoints([-2.0, 0.14, 0.72], [-2.0 + Math.max(0.03, 3.232 * p808), 0.14, 0.72]);\n    kit.setOpacity(seg808, p808 > 0.01 ? 1 : 0);\n    lbl808.setVisible(p808 > 0.75);\n\n    const pDiff = si < 3 ? 0 : kit.ease(kit.window(sp, 0.08, 0.9));\n    diffSlab.position.set(0.516, 0.1 + Math.sin(pDiff * Math.PI) * 0.24, kit.lerp(0.72, 1.15, pDiff));\n    kit.setOpacity(diffSlab, pDiff);\n    lblDiff.setVisible(pDiff > 0.68);\n\n    if (si === 0) {\n      statusCard.setText('问：7月15日到8月6日行驶多少米？');\n      statusCard.setHighlight(false);\n    } else if (si === 1) {\n      statusCard.setText('7月15日累计：450 米');\n      statusCard.setHighlight(false);\n    } else if (si === 2) {\n      statusCard.setText('8月6日累计：808 米');\n      statusCard.setHighlight(false);\n    } else {\n      statusCard.setText('808 - 450 = 358（米）');\n      statusCard.setHighlight(pDiff > 0.6);\n    }\n  }\n};",
+      "sceneDesignNote": "以火星红土沙盘为舞台，构建“天问一号”着陆台、5个里程信标桩与“祝融号”火星车模型。按时间轴慢速平稳驶过450米与808米位置，同步拉出双色里程条，最后将相差的358米红宝石色差值块平滑前移高亮，直观诠释求两段时刻之间路程差用减法 808 - 450 = 358（米）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "0米 → 236米 → 450米 → 808米 → 1000米",
+          "narration": "在火星里程时间轴上依次亮起五个日期与累计行驶米数，提出问题：从7月15日到8月6日，“祝融号”行驶了多少米？",
+          "title": "认识时间轴并提出数学问题"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "7月15日累计：450米",
+          "narration": "“祝融号”火星车从着陆点平稳出发，慢速驶向7月15日信标，铺出蓝色450米累计路程条。",
+          "title": "驶至七月十五日450米处"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "8月6日累计：808米",
+          "narration": "火星车继续向前匀速驶过，到达8月6日信标，展开橙色808米累计路程条。",
+          "title": "继续行驶至八月六日808米处"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "808 - 450 = 358（米）",
+          "narration": "把808米里前面已走过的450米对照剪去，多出的一段红宝石路程平滑移到前景，算出 808 - 450 = 358（米）。",
+          "title": "对比两条路程求差得358米"
+        }
+      ],
+      "summaryText": "提出问题：从7月15日到8月6日，“祝融号”行驶了多少米？用8月6日累计的808米减去7月15日累计的450米，808 - 450 = 358（米）。"
+    },
+    {
+      "equationLines": [
+        "学校 ←（360米）— 书店 —（264米）→ 乐乐家",
+        "264 + 360 = 624（米）"
+      ],
+      "fullAnswerText": "乐乐家在书店东侧，学校在书店西侧，两地分别位于书店的左右两侧，书店恰好在中间。\n从乐乐家向西到书店要走264米，从书店继续向西到学校要走360米。\n把这两段距离加起来，就是乐乐家离学校的距离：264 + 360 = 624（米）。\n竖式计算：个位 4 + 0 = 4；十位 6 + 6 = 12，向百位进 1，十位写 2；百位 2 + 3 + 1 = 6。\n答：乐乐家离学校有624米。",
+      "id": "bsdb_2b_p074_01",
+      "sceneCode": "const townMat = kit.box(4.7, 0.08, 3.2, { color: '#d8e2dc', edgeColor: '#9d8189', bottomAtZero: true, pos: [0, 0, 0] });\nkit.box(4.4, 0.04, 0.72, { color: '#4a5568', edgeColor: '#2d3748', bottomAtZero: true, pos: [0, 0.08, -0.2] });\nkit.box(4.4, 0.03, 0.2, { color: '#f8edeb', bottomAtZero: true, pos: [0, 0.08, 0.26] });\n\nconst buildHouse = (cx, roofClr, wallClr, w, h) => {\n  const grp = new THREE.Group();\n  grp.position.set(cx, 0.08, -0.78);\n  root.add(grp);\n  kit.box(w, h, 0.42, { color: wallClr, edgeColor: '#334155', bottomAtZero: true, pos: [0, 0, 0], parent: grp });\n  kit.box(w + 0.08, 0.14, 0.48, { color: roofClr, edgeColor: '#1e293b', bottomAtZero: true, pos: [0, h, 0], parent: grp });\n  return grp;\n};\n\nbuildHouse(-1.8, '#3b82f6', '#eff6ff', 0.52, 0.44);\nbuildHouse(0.0, '#f59e0b', '#fef3c7', 0.44, 0.38);\nbuildHouse(1.32, '#ef4444', '#fff1f2', 0.42, 0.34);\n\nkit.prop('tree', { scale: 0.75, pos: [-2.18, 0.08, -0.82] });\nkit.prop('tree', { scale: 0.7, pos: [-0.88, 0.08, -0.86] });\nkit.prop('tree', { scale: 0.72, pos: [0.68, 0.08, -0.86] });\nkit.prop('tree', { scale: 0.75, pos: [1.9, 0.08, -0.82] });\n\nkit.label('学校（西侧）', [-1.8, 0.88, -0.78], { bg: '#1d4ed8', color: '#ffffff', scale: 0.78 });\nkit.label('书店（中心）', [0.0, 0.8, -0.78], { bg: '#b45309', color: '#ffffff', scale: 0.78 });\nkit.label('乐乐家（东侧）', [1.32, 0.76, -0.78], { bg: '#be123c', color: '#ffffff', scale: 0.78 });\n\nconst compassDisk = kit.cylinder(0.28, 0.28, 0.04, { color: '#fefae0', edgeColor: '#bc6c25', bottomAtZero: true, pos: [-1.72, 0.08, 1.12] });\nkit.label('西 ←  方向  → 东', [-1.72, 0.36, 1.12], { bg: '#283618', color: '#fefae0', scale: 0.68 });\n\nconst leleWalker = kit.pawn('乐乐', { kind: 'person', color: '#f43f5e', scale: 0.9, pos: [1.32, 0.08, -0.18] });\n\nconst dirWest = kit.segment3D([-0.02, 0.14, -0.22], [-0.05, 0.14, -0.22], { radius: 0.024, color: '#60a5fa' });\nconst dirEast = kit.segment3D([0.02, 0.14, -0.22], [0.05, 0.14, -0.22], { radius: 0.024, color: '#f87171' });\n\nconst ribbonEast = kit.segment3D([1.32, 0.13, 0.56], [1.29, 0.13, 0.56], { radius: 0.036, color: '#14b8a6' });\nconst ribbonWest = kit.segment3D([0.0, 0.13, 0.56], [-0.03, 0.13, 0.56], { radius: 0.036, color: '#f59e0b' });\nconst sumBridge = kit.segment3D([-1.8, 0.15, 0.92], [-1.77, 0.15, 0.92], { radius: 0.042, color: '#10b981' });\n\nconst lblEast = kit.label('264米', [0.66, 0.34, 0.56], { bg: '#0f766e', color: '#ffffff', scale: 0.78 });\nconst lblWest = kit.label('360米', [-0.9, 0.34, 0.56], { bg: '#b45309', color: '#ffffff', scale: 0.78 });\nconst lblSum = kit.label('总距 624 米', [-0.24, 0.38, 0.92], { bg: '#047857', color: '#ecfdf5', border: '#6ee7b7', scale: 0.88 });\n\nconst boardCard = kit.card('两侧相距怎么求？', { width: 2.25, depth: 0.48, height: 0.05, bg: '#1e293b', color: '#f8fafc', border: '#10b981', pos: [0.65, 0.1, 1.24] });\n\nreturn {\n  update(si, sp) {\n    const p0 = si === 0 ? kit.ease(kit.window(sp, 0.08, 0.9)) : 1;\n    dirWest.setEndpoints([0, 0.14, -0.22], [-Math.max(0.03, 1.8 * p0), 0.14, -0.22]);\n    dirEast.setEndpoints([0, 0.14, -0.22], [Math.max(0.03, 1.32 * p0), 0.14, -0.22]);\n    kit.setOpacity(dirWest, p0 > 0.02 ? 0.9 : 0);\n    kit.setOpacity(dirEast, p0 > 0.02 ? 0.9 : 0);\n    compassDisk.rotation.y = p0 * kit.deg(180);\n\n    let lx = 1.32;\n    let ly = 0.08;\n    if (si === 1) {\n      const tWalk1 = kit.ease(kit.window(sp, 0.06, 0.94));\n      lx = kit.lerp(1.32, 0.0, tWalk1);\n      ly = 0.08 + Math.abs(Math.sin(tWalk1 * Math.PI * 5)) * 0.09;\n    } else if (si === 2) {\n      const tWalk2 = kit.ease(kit.window(sp, 0.06, 0.94));\n      lx = kit.lerp(0.0, -1.8, tWalk2);\n      ly = 0.08 + Math.abs(Math.sin(tWalk2 * Math.PI * 6)) * 0.09;\n    } else if (si >= 3) {\n      lx = -1.8;\n    }\n    leleWalker.position.set(lx, ly, -0.18);\n\n    const pEast = si === 0 ? 0 : si === 1 ? kit.ease(kit.window(sp, 0.06, 0.94)) : 1;\n    ribbonEast.setEndpoints([1.32, 0.13, 0.56], [1.32 - Math.max(0.03, 1.32 * pEast), 0.13, 0.56]);\n    kit.setOpacity(ribbonEast, pEast > 0.02 ? 1 : 0);\n    lblEast.setVisible(pEast > 0.72);\n\n    const pWest = si < 2 ? 0 : si === 2 ? kit.ease(kit.window(sp, 0.06, 0.94)) : 1;\n    ribbonWest.setEndpoints([0.0, 0.13, 0.56], [-Math.max(0.03, 1.8 * pWest), 0.13, 0.56]);\n    kit.setOpacity(ribbonWest, pWest > 0.02 ? 1 : 0);\n    lblWest.setVisible(pWest > 0.72);\n\n    const pSum = si < 3 ? 0 : kit.ease(kit.window(sp, 0.08, 0.9));\n    sumBridge.setEndpoints([-1.8, 0.15, 0.92], [-1.8 + Math.max(0.03, 3.12 * pSum), 0.15, 0.92]);\n    kit.setOpacity(sumBridge, pSum > 0.02 ? 1 : 0);\n    lblSum.setVisible(pSum > 0.65);\n\n    if (si === 0) {\n      boardCard.setText('学校在西侧，乐乐家在东侧');\n      boardCard.setHighlight(false);\n    } else if (si === 1) {\n      boardCard.setText('乐乐家 → 书店：264 米');\n      boardCard.setHighlight(false);\n    } else if (si === 2) {\n      boardCard.setText('书店 → 学校：360 米');\n      boardCard.setHighlight(false);\n    } else {\n      boardCard.setText('264 + 360 = 624（米）');\n      boardCard.setHighlight(pSum > 0.55);\n    }\n  }\n};",
+      "sceneDesignNote": "打造东西向小镇街道沙盘，书店居于中央，学校立于西侧、乐乐家位于东侧，并配有前景方向盘。让“乐乐”小人从东侧家出发，慢速平稳步行至书店铺出264米碧绿路带，再继续向西走至学校铺出360米橙色路带，最后用整条翡翠总长桥把两段连成一线，形象展示两侧距离用加法 264 + 360 = 624（米）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "学校(西) ← 书店 → 乐乐家(东)",
+          "narration": "在小镇街道沙盘中确定方向：学校在书店西侧，乐乐家在书店东侧，两地分居书店左右两边。",
+          "title": "确定书店两侧的东西方位"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "乐乐家 → 书店 = 264米",
+          "narration": "乐乐从东侧家里出发，稳稳走向中央的书店，路面上同步铺开264米的碧绿里程带。",
+          "title": "从乐乐家步行264米到书店"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "书店 → 学校 = 360米",
+          "narration": "乐乐经过书店后继续向西走向学校，路面接着铺出360米的琥珀色里程带。",
+          "title": "继续向西步行360米到学校"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "264 + 360 = 624（米）",
+          "narration": "把两段路程首尾接成一条完整桥梁，算出乐乐家到学校一共有 264 + 360 = 624（米）。",
+          "title": "合并两段路程求总距624米"
+        }
+      ],
+      "summaryText": "乐乐家在书店东侧264米，学校在书店西侧360米，两地在书店两侧，总距离把两段路程相加：264 + 360 = 624（米）。"
+    },
+    {
+      "equationLines": [
+        "学校 —（360米）— 书店 | 乐乐家 —（264米）— 书店",
+        "360 - 264 = 96（米）"
+      ],
+      "fullAnswerText": "乐乐家和学校都在书店的西侧，也就是在书店的同一侧。\n从书店向西走264米先到乐乐家，继续向西走到360米处才是学校，说明乐乐家在书店和学校之间。\n要求乐乐家离学校有多远，就用书店到学校的360米减去书店到乐乐家的264米：360 - 264 = 96（米）。\n竖式计算：个位 0 减 4 不够减，向十位借 1 当 10，10 - 4 = 6；十位 6 被借走 1 剩 5，5 减 6 不够减，向百位借 1 当 10，15 - 6 = 9；百位 3 被借走 1 剩 2，2 - 2 = 0。\n答：乐乐家离学校有96米。",
+      "id": "bsdb_2b_p074_02",
+      "sceneCode": "const labBoard = kit.box(4.7, 0.08, 3.2, { color: '#eef6f0', edgeColor: '#84a98c', bottomAtZero: true, pos: [0, 0, 0] });\nconst pierGate = kit.box(0.28, 0.52, 1.48, { color: '#f4a261', edgeColor: '#9c4221', bottomAtZero: true, pos: [1.85, 0.08, -0.22] });\nkit.label('书店起点（同向西侧）', [1.85, 0.85, -0.22], { bg: '#9c4221', color: '#fff7ed', scale: 0.74 });\n\nkit.box(3.85, 0.04, 0.36, { color: '#cbd5e1', bottomAtZero: true, pos: [-0.02, 0.08, -0.66] });\nkit.box(3.85, 0.04, 0.36, { color: '#cbd5e1', bottomAtZero: true, pos: [-0.02, 0.08, 0.22] });\n\nconst schoolFlag = kit.box(0.24, 0.36, 0.24, { color: '#3b82f6', edgeColor: '#1e3a8a', bottomAtZero: true, pos: [-1.75, 0.12, -0.96] });\nconst homeCottage = kit.box(0.22, 0.28, 0.22, { color: '#10b981', edgeColor: '#065f46', bottomAtZero: true, pos: [-0.79, 0.12, 0.52] });\nkit.label('学校 360米', [-1.75, 0.68, -0.96], { bg: '#1e3a8a', color: '#dbeafe', scale: 0.72 });\nkit.label('乐乐家 264米', [-0.79, 0.62, 0.52], { bg: '#065f46', color: '#d1fae5', scale: 0.72 });\n\nconst busActor = kit.pawn('校车', { kind: 'car', color: '#2563eb', scale: 0.78, pos: [1.85, 0.12, -0.66] });\nconst bunnyActor = kit.prop('bunny', { color: '#fb923c', scale: 0.88, pos: [1.85, 0.12, 0.22] });\n\nconst arrowBack = kit.segment3D([1.85, 0.16, -0.66], [1.82, 0.16, -0.66], { radius: 0.022, color: '#6366f1' });\nconst arrowFront = kit.segment3D([1.85, 0.16, 0.22], [1.82, 0.16, 0.22], { radius: 0.022, color: '#14b8a6' });\n\nconst overlapSchoolBar = kit.segment3D([1.85, 0.14, -0.66], [1.82, 0.14, -0.66], { radius: 0.04, color: '#6366f1' });\nconst tailSchoolBar = kit.segment3D([-0.79, 0.14, -0.66], [-0.82, 0.14, -0.66], { radius: 0.042, color: '#f43f5e' });\nconst homeBar = kit.segment3D([1.85, 0.14, 0.22], [1.82, 0.14, 0.22], { radius: 0.04, color: '#10b981' });\n\nconst alignBar = kit.box(0.06, 0.34, 1.38, { color: '#facc15', edgeColor: '#a16207', bottomAtZero: true, pos: [1.85, 0.1, -0.22] });\nconst gapPrism = kit.box(0.96, 0.11, 0.24, { color: '#f43f5e', edgeColor: '#881337', bottomAtZero: true, pos: [-1.27, 0.14, -0.66] });\nconst gapTag = kit.label('相差 96 米', [-1.27, 0.44, 1.02], { bg: '#881337', color: '#ffe4e6', border: '#fda4af', scale: 0.88 });\n\nconst formulaPlate = kit.card('同侧对比：360 米 与 264 米', { width: 2.35, depth: 0.48, height: 0.05, bg: '#1e293b', color: '#f8fafc', border: '#f43f5e', pos: [0.68, 0.1, 1.12] });\n\nreturn {\n  update(si, sp) {\n    const pGuide = si === 0 ? kit.ease(kit.window(sp, 0.08, 0.9)) : 1;\n    arrowBack.setEndpoints([1.85, 0.16, -0.66], [1.85 - Math.max(0.03, 0.85 * pGuide), 0.16, -0.66]);\n    arrowFront.setEndpoints([1.85, 0.16, 0.22], [1.85 - Math.max(0.03, 0.85 * pGuide), 0.16, 0.22]);\n    kit.setOpacity(arrowBack, si === 0 ? 0.9 : 0);\n    kit.setOpacity(arrowFront, si === 0 ? 0.9 : 0);\n\n    let bx = 1.85;\n    let hx = 1.85;\n    let hy = 0.12;\n    if (si === 1) {\n      const tMove = kit.ease(kit.window(sp, 0.06, 0.94));\n      bx = kit.lerp(1.85, -1.75, tMove);\n      hx = kit.lerp(1.85, -0.79, tMove);\n      hy = 0.12 + Math.abs(Math.sin(tMove * Math.PI * 5)) * 0.16;\n    } else if (si >= 2) {\n      bx = -1.75;\n      hx = -0.79;\n    }\n    busActor.position.set(bx, 0.12, -0.66);\n    bunnyActor.position.set(hx, hy, 0.22);\n\n    const distSchool = 1.85 - bx;\n    const ovLen = Math.min(distSchool, 2.64);\n    const tlLen = Math.max(0, distSchool - 2.64);\n\n    overlapSchoolBar.setEndpoints([1.85, 0.14, -0.66], [1.85 - Math.max(0.03, ovLen), 0.14, -0.66]);\n    tailSchoolBar.setEndpoints([-0.79, 0.14, -0.66], [-0.79 - Math.max(0.03, tlLen), 0.14, -0.66]);\n    homeBar.setEndpoints([1.85, 0.14, 0.22], [1.85 - Math.max(0.03, 1.85 - hx), 0.14, 0.22]);\n\n    const pCut = si < 2 ? 0 : si === 2 ? kit.ease(kit.window(sp, 0.08, 0.9)) : 1;\n    const dimAlpha = kit.lerp(1.0, 0.24, pCut);\n    kit.setOpacity(overlapSchoolBar, distSchool > 0.03 ? dimAlpha : 0);\n    kit.setOpacity(homeBar, 1.85 - hx > 0.03 ? dimAlpha : 0);\n    kit.setOpacity(tailSchoolBar, tlLen > 0.03 ? 1 : 0);\n\n    alignBar.position.set(kit.lerp(1.85, -0.79, pCut), 0.1, -0.22);\n\n    const pPop = si < 3 ? 0 : kit.ease(kit.window(sp, 0.08, 0.9));\n    gapPrism.position.set(-1.27, 0.14 + Math.sin(pPop * Math.PI) * 0.24, kit.lerp(-0.66, 1.02, pPop));\n    kit.setOpacity(gapPrism, pPop);\n    gapTag.setVisible(pPop > 0.65);\n\n    schoolFlag.scale.setScalar(si >= 1 ? 1 : 0.72);\n    homeCottage.scale.setScalar(si >= 1 ? 1 : 0.72);\n\n    if (si === 0) {\n      formulaPlate.setText('同在书店西侧：同方向出发');\n      formulaPlate.setHighlight(false);\n    } else if (si === 1) {\n      formulaPlate.setText('学校 360 米 | 乐乐家 264 米');\n      formulaPlate.setHighlight(false);\n    } else if (si === 2) {\n      formulaPlate.setText('对齐去掉重叠的 264 米');\n      formulaPlate.setHighlight(false);\n    } else {\n      formulaPlate.setText('360 - 264 = 96（米）');\n      formulaPlate.setHighlight(pPop > 0.55);\n    }\n  }\n};",
+      "sceneDesignNote": "构建双轨平行测量实验台，把书店设在右端起点，后轨展示校车向西行驶360米到学校，前轨展示小兔向西跳跃264米到乐乐家。接着让黄色对齐挡板从书店慢速滑至264米处，将两轨重叠的264米调暗对照，最后将多出的96米珊瑚红差值块凌空平滑前移到结论台，直观呈现同侧求距用减法 360 - 264 = 96（米）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "书店 → 西侧（同方向）",
+          "narration": "在双轨测量台上，书店在右端，两条轨道同时指向西侧，表示乐乐家和学校在书店的同一侧。",
+          "title": "确立同向西侧的双轨起点"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "360米 > 264米",
+          "narration": "校车沿后轨向西平稳开出360米到学校，小兔沿前轨向西跳出264米到乐乐家，360米比264米更长。",
+          "title": "双轨同时向西展开360米与264米"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "重叠部分：264米",
+          "narration": "黄色对齐挡板慢速滑向264米位置，把两条路程里完全重叠的264米调暗，露出多出的一截。",
+          "title": "对齐并虚化重叠的264米"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "360 - 264 = 96（米）",
+          "narration": "把多出来的那截珊瑚红路程平滑取到前方展台，算出乐乐家离学校的距离是 360 - 264 = 96（米）。",
+          "title": "取出差值块算出96米"
+        }
+      ],
+      "summaryText": "乐乐家和学校都在书店西侧（同侧），学校离书店360米，乐乐家离书店264米，两者相距 360 - 264 = 96（米）。"
+    },
+    {
+      "equationLines": [
+        "已知：264 米，360 米",
+        "264 + 360 = 624（米）"
+      ],
+      "fullAnswerText": "画线段图解题：先从乐乐家向右画一段表示到书店的264米，再从书店接着向右画一段表示到学校的360米（书店在乐乐家和学校之间）。\n把两段合起来，就能求乐乐家到学校一共有多少米：264 + 360 = 624（米）。\n用百、十、个位积木理解进位加法：个位 4 + 0 = 4 个一；十位 6 个十加 6 个十等于 12 个十，其中 10 个十满十进 1 变成 1 个百放到百位，十位留下 2 个十；百位 2 + 3 + 1 = 6 个百，合计 624 米。\n答：乐乐家到学校有624米。",
+      "id": "bsdb_2b_p075_01",
+      "sceneCode": "const draftPad = kit.box(4.75, 0.08, 3.25, { color: '#e0f2fe', edgeColor: '#0284c7', bottomAtZero: true, pos: [0, 0, 0] });\nfor (let gx = -2.0; gx <= 2.01; gx += 0.5) {\n  kit.line([[gx, 0.085, -1.45], [gx, 0.085, 1.45]], { color: '#bae6fd', opacity: 0.65 });\n}\n\nkit.label('乐乐家', [-1.56, 0.34, -0.72], { bg: '#0369a1', color: '#ffffff', scale: 0.72 });\nkit.label('书店', [-0.24, 0.34, -0.72], { bg: '#b45309', color: '#ffffff', scale: 0.72 });\nkit.label('学校', [1.56, 0.34, -0.72], { bg: '#047857', color: '#ffffff', scale: 0.72 });\n\nconst tapeA = kit.segment3D([-1.56, 0.13, -0.72], [-1.53, 0.13, -0.72], { radius: 0.042, color: '#0ea5e9' });\nconst tapeB = kit.segment3D([-0.24, 0.13, -0.72], [-0.21, 0.13, -0.72], { radius: 0.042, color: '#f59e0b' });\nconst totalBracket = kit.segment3D([-1.56, 0.16, -1.12], [-1.53, 0.16, -1.12], { radius: 0.03, color: '#10b981' });\n\nconst lblTapeA = kit.label('264米', [-0.9, 0.38, -0.72], { bg: '#0284c7', color: '#ffffff', scale: 0.75 });\nconst lblTapeB = kit.label('360米', [0.66, 0.38, -0.72], { bg: '#d97706', color: '#ffffff', scale: 0.75 });\nconst lblTotal = kit.label('合计 624 米', [0.0, 0.42, -1.15], { bg: '#059669', color: '#ffffff', scale: 0.86 });\n\nconst pencilRig = new THREE.Group();\npencilRig.position.set(-1.56, 0.36, -0.72);\npencilRig.rotation.z = kit.deg(-22);\nroot.add(pencilRig);\nkit.cone(0.055, 0.14, { color: '#fde68a', bottomAtZero: true, rotation: [kit.deg(180), 0, 0], pos: [0, 0.08, 0], parent: pencilRig });\nkit.cylinder(0.055, 0.055, 0.38, { color: '#facc15', edgeColor: '#ca8a04', bottomAtZero: true, pos: [0, 0.08, 0], parent: pencilRig });\nkit.cylinder(0.055, 0.055, 0.07, { color: '#fb7185', bottomAtZero: true, pos: [0, 0.46, 0], parent: pencilRig });\n\nkit.label('百位', [-1.25, 0.22, -0.08], { bg: '#1e3a8a', color: '#dbeafe', scale: 0.68 });\nkit.label('十位', [0.0, 0.22, -0.08], { bg: '#1e3a8a', color: '#dbeafe', scale: 0.68 });\nkit.label('个位', [1.25, 0.22, -0.08], { bg: '#1e3a8a', color: '#dbeafe', scale: 0.68 });\n\nconst blueH = [0, 1].map((i) => kit.box(0.32, 0.05, 0.32, { color: '#38bdf8', edgeColor: '#0369a1', bottomAtZero: true, pos: [-1.25, 0.08 + i * 0.055, 0.28] }));\nconst amberH = [0, 1, 2].map((i) => kit.box(0.32, 0.05, 0.32, { color: '#fbbf24', edgeColor: '#b45309', bottomAtZero: true, pos: [-1.25, 0.19 + i * 0.055, 0.88] }));\nconst carryH = kit.box(0.34, 0.06, 0.34, { color: '#f59e0b', edgeColor: '#78350f', bottomAtZero: true, pos: [-1.25, 0.355, 0.28] });\n\nconst blueT = [0, 1, 2, 3, 4, 5].map((i) => kit.box(0.055, 0.055, 0.32, { color: '#38bdf8', edgeColor: '#0369a1', bottomAtZero: true, pos: [-0.2 + i * 0.078, 0.08, 0.28] }));\nconst amberT = [0, 1, 2, 3, 4, 5].map((i) => kit.box(0.055, 0.055, 0.32, { color: '#fbbf24', edgeColor: '#b45309', bottomAtZero: true, pos: [-0.2 + i * 0.078, 0.08, 0.88] }));\nconst blueU = [0, 1, 2, 3].map((i) => kit.box(0.065, 0.065, 0.065, { color: '#38bdf8', edgeColor: '#0369a1', bottomAtZero: true, pos: [1.1 + i * 0.095, 0.08, 0.28] }));\n\nconst sumCard = kit.card('画线段图：先画 264 米', { width: 2.5, depth: 0.46, height: 0.05, bg: '#0f172a', color: '#f8fafc', border: '#38bdf8', pos: [0.0, 0.09, 1.32] });\n\nreturn {\n  update(si, sp) {\n    let px = -1.56;\n    let py = 0.36;\n    if (si === 0) {\n      const t0 = kit.ease(kit.window(sp, 0.08, 0.92));\n      px = kit.lerp(-1.56, -0.24, t0);\n    } else if (si === 1) {\n      const t1 = kit.ease(kit.window(sp, 0.08, 0.92));\n      px = kit.lerp(-0.24, 1.56, t1);\n    } else if (si === 2) {\n      const tPark = kit.ease(kit.window(sp, 0.02, 0.38));\n      px = kit.lerp(1.56, 2.06, tPark);\n      py = kit.lerp(0.36, 0.22, tPark);\n    } else {\n      px = 2.06;\n      py = 0.22;\n    }\n    pencilRig.position.set(px, py, -0.72);\n\n    const lenA = si === 0 ? Math.max(0, px + 1.56) : 1.32;\n    tapeA.setEndpoints([-1.56, 0.13, -0.72], [-1.56 + Math.max(0.03, lenA), 0.13, -0.72]);\n    kit.setOpacity(tapeA, lenA > 0.03 ? 1 : 0);\n    lblTapeA.setVisible(lenA > 0.95);\n\n    const lenB = si < 1 ? 0 : si === 1 ? Math.max(0, px + 0.24) : 1.8;\n    tapeB.setEndpoints([-0.24, 0.13, -0.72], [-0.24 + Math.max(0.03, lenB), 0.13, -0.72]);\n    kit.setOpacity(tapeB, lenB > 0.03 ? 1 : 0);\n    lblTapeB.setVisible(lenB > 1.2);\n\n    const tMerge = si < 2 ? 0 : si === 2 ? kit.ease(kit.window(sp, 0.08, 0.5)) : 1;\n    const tCarry = si < 2 ? 0 : si === 2 ? kit.ease(kit.window(sp, 0.56, 0.95)) : 1;\n\n    for (let i = 0; i < amberH.length; i++) {\n      amberH[i].position.set(-1.25, 0.19 + i * 0.055, kit.lerp(0.88, 0.28, tMerge));\n    }\n    for (let i = 0; i < blueT.length; i++) {\n      const bx = kit.lerp(-0.2 + i * 0.078, -1.25, tCarry);\n      const by = 0.08 + Math.sin(tCarry * Math.PI) * 0.36;\n      blueT[i].position.set(bx, by, 0.28);\n      kit.setOpacity(blueT[i], 1 - tCarry);\n    }\n    for (let i = 0; i < amberT.length; i++) {\n      const baseZ = kit.lerp(0.88, 0.52, tMerge);\n      if (i < 4) {\n        const ax = kit.lerp(-0.2 + i * 0.078, -1.25, tCarry);\n        const ay = 0.08 + Math.sin(tCarry * Math.PI) * 0.36;\n        amberT[i].position.set(ax, ay, kit.lerp(baseZ, 0.28, tCarry));\n        kit.setOpacity(amberT[i], 1 - tCarry);\n      } else {\n        amberT[i].position.set(-0.2 + i * 0.078, 0.08, kit.lerp(baseZ, 0.28, tCarry));\n        kit.setOpacity(amberT[i], 1);\n      }\n    }\n    kit.setOpacity(carryH, tCarry);\n    carryH.scale.setScalar(0.15 + 0.85 * tCarry);\n\n    const tTot = si < 3 ? 0 : kit.ease(kit.window(sp, 0.08, 0.9));\n    totalBracket.setEndpoints([-1.56, 0.16, -1.12], [-1.56 + Math.max(0.03, 3.12 * tTot), 0.16, -1.12]);\n    kit.setOpacity(totalBracket, tTot > 0.02 ? 1 : 0);\n    lblTotal.setVisible(tTot > 0.65);\n\n    if (si === 0) {\n      sumCard.setText('画图第一步：乐乐家到书店 264 米');\n      sumCard.setHighlight(false);\n    } else if (si === 1) {\n      sumCard.setText('画图第二步：接着画书店到学校 360 米');\n      sumCard.setHighlight(false);\n    } else if (si === 2) {\n      sumCard.setText('积木合并：十位满10个十进1个百');\n      sumCard.setHighlight(false);\n    } else {\n      sumCard.setText('264 + 360 = 624（米）');\n      sumCard.setHighlight(tTot > 0.55);\n    }\n  }\n};",
+      "sceneDesignNote": "设计天蓝色网格几何画板舞台，上半区以立体木铅笔慢速依次画出“264米（乐乐家→书店）”与“360米（书店→学校）”两段连续线段图；下半区布置百、十、个位立体彩色积木块，在合并计算时将6个蓝色十条与4个橙色十条一共10个十慢速弧线飞入百位变成1个进位百块，直观呈现 264 + 360 = 624（米）的图解与进位算理。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第一段：264 米",
+          "narration": "铅笔从乐乐家出发，沿着网格画板慢速画出第一段蓝色线段，表示到书店的264米。",
+          "title": "画出乐乐家到书店264米线段"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第二段：360 米",
+          "narration": "铅笔从书店处继续向右平稳延伸，画出第二段橙色线段，表示到学校的360米。",
+          "title": "接着画出书店到学校360米线段"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6个十 + 6个十 = 12个十（满十进一）",
+          "narration": "下方数位积木开始合拢，十位上的10个十慢速跃入百位变身成1个百块，十位剩下2个十。",
+          "title": "积木合并演示十位满十进一"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "264 + 360 = 624（米）",
+          "narration": "上方绿色总跨度支架伸展开来，与百十个位积木共同确认：264 + 360 = 624（米）。",
+          "title": "汇总线段图得出624米"
+        }
+      ],
+      "summaryText": "画线段图表示乐乐家到书店264米、书店到学校360米（书店在中间），合起来乐乐家到学校的距离是 264 + 360 = 624（米）。"
+    },
+    {
+      "equationLines": [
+        "同侧距离差 = 360 - 264",
+        "360 - 264 = 96（米）"
+      ],
+      "fullAnswerText": "当乐乐家和学校都在书店的同一侧时，从书店沿同一方向出发，先走264米到达乐乐家，再继续往前走到360米处才是学校。\n因此，乐乐家到学校的距离就是书店到学校的360米减去书店到乐乐家的264米：360 - 264 = 96（米）。\n验算：264 + 96 = 360（米），计算正确。\n答：乐乐家到学校的距离是96米。",
+      "id": "bsdb_2b_p075_02",
+      "sceneCode": "const parkDeck = kit.box(4.75, 0.08, 3.25, { color: '#fdf2f8', edgeColor: '#db2777', bottomAtZero: true, pos: [0, 0, 0] });\nkit.box(4.3, 0.04, 0.78, { color: '#f3e8ff', edgeColor: '#c084fc', bottomAtZero: true, pos: [0, 0.08, 0.1] });\n\nconst mushroomPavilion = new THREE.Group();\nmushroomPavilion.position.set(-1.8, 0.08, -0.82);\nroot.add(mushroomPavilion);\nkit.cylinder(0.18, 0.22, 0.32, { color: '#fef3c7', edgeColor: '#d97706', bottomAtZero: true, pos: [0, 0, 0], parent: mushroomPavilion });\nkit.cone(0.34, 0.22, { color: '#ec4899', edgeColor: '#9d174d', bottomAtZero: true, pos: [0, 0.32, 0], parent: mushroomPavilion });\n\nconst gardenCorner = new THREE.Group();\ngardenCorner.position.set(0.84, 0.08, 0.58);\nroot.add(gardenCorner);\nkit.box(0.32, 0.24, 0.26, { color: '#fed7aa', edgeColor: '#c2410c', bottomAtZero: true, pos: [0, 0, 0], parent: gardenCorner });\nkit.cone(0.24, 0.16, { color: '#fb7185', bottomAtZero: true, pos: [0, 0.24, 0], parent: gardenCorner });\nkit.prop('flower', { scale: 0.72, pos: [0.26, 0, 0.08], parent: gardenCorner });\n\nconst bellTower = new THREE.Group();\nbellTower.position.set(1.8, 0.08, -0.82);\nroot.add(bellTower);\nkit.box(0.36, 0.44, 0.34, { color: '#bfdbfe', edgeColor: '#1d4ed8', bottomAtZero: true, pos: [0, 0, 0], parent: bellTower });\nkit.cone(0.28, 0.2, { color: '#2563eb', bottomAtZero: true, pos: [0, 0.44, 0], parent: bellTower });\n\nkit.label('书店（同侧起点）', [-1.8, 0.8, -0.82], { bg: '#9d174d', color: '#fdf2f8', scale: 0.72 });\nkit.label('乐乐家 264米', [0.84, 0.68, 0.58], { bg: '#c2410c', color: '#fff7ed', scale: 0.72 });\nkit.label('学校 360米', [1.8, 0.9, -0.82], { bg: '#1d4ed8', color: '#eff6ff', scale: 0.72 });\n\nconst duckBuddy = kit.prop('duck', { color: '#f472b6', scale: 0.85, pos: [-1.8, 0.12, 0.34] });\nconst frogBuddy = kit.prop('frog', { color: '#22c55e', scale: 0.85, pos: [-1.8, 0.12, -0.18] });\n\nconst stripRose = kit.segment3D([-1.8, 0.14, 0.24], [-1.77, 0.14, 0.24], { radius: 0.038, color: '#f472b6' });\nconst stripGoldSame = kit.segment3D([-1.8, 0.14, -0.06], [-1.77, 0.14, -0.06], { radius: 0.038, color: '#eab308' });\nconst stripGoldDiff = kit.segment3D([0.84, 0.14, -0.06], [0.87, 0.14, -0.06], { radius: 0.04, color: '#f97316' });\n\nconst caliperLeft = kit.box(0.06, 0.3, 0.62, { color: '#64748b', edgeColor: '#1e293b', bottomAtZero: true, pos: [-1.8, 0.1, 0.08] });\nconst caliperRight = kit.box(0.06, 0.3, 0.62, { color: '#64748b', edgeColor: '#1e293b', bottomAtZero: true, pos: [1.8, 0.1, 0.08] });\n\nconst deltaBeam = kit.box(0.96, 0.11, 0.24, { color: '#f97316', edgeColor: '#9a3412', bottomAtZero: true, pos: [1.32, 0.13, -0.06] });\nconst deltaText = kit.label('相差 96 米', [1.32, 0.44, 0.92], { bg: '#9a3412', color: '#ffedd5', border: '#fdba74', scale: 0.88 });\n\nconst ansPlaque = kit.card('同侧路程差怎么算？', { width: 2.35, depth: 0.48, height: 0.05, bg: '#3b0764', color: '#faf5ff', border: '#f97316', pos: [-0.85, 0.1, 1.15] });\n\nreturn {\n  update(si, sp) {\n    let dx = -1.8;\n    if (si === 0) {\n      const t0 = kit.ease(kit.window(sp, 0.06, 0.94));\n      dx = kit.lerp(-1.8, 0.84, t0);\n    } else {\n      dx = 0.84;\n    }\n    duckBuddy.position.set(dx, 0.12, 0.34);\n\n    let fx = -1.8;\n    let fy = 0.12;\n    if (si === 1) {\n      const t1 = kit.ease(kit.window(sp, 0.06, 0.94));\n      fx = kit.lerp(-1.8, 1.8, t1);\n      fy = 0.12 + Math.abs(Math.sin(t1 * Math.PI * 6)) * 0.19;\n    } else if (si >= 2) {\n      fx = 1.8;\n    }\n    frogBuddy.position.set(fx, fy, -0.18);\n\n    const len264 = dx + 1.8;\n    stripRose.setEndpoints([-1.8, 0.14, 0.24], [-1.8 + Math.max(0.03, len264), 0.14, 0.24]);\n\n    const len360 = fx + 1.8;\n    const sameLen = Math.min(len360, 2.64);\n    const diffLen = Math.max(0, len360 - 2.64);\n    stripGoldSame.setEndpoints([-1.8, 0.14, -0.06], [-1.8 + Math.max(0.03, sameLen), 0.14, -0.06]);\n    stripGoldDiff.setEndpoints([0.84, 0.14, -0.06], [0.84 + Math.max(0.03, diffLen), 0.14, -0.06]);\n\n    const tClamp = si < 2 ? 0 : si === 2 ? kit.ease(kit.window(sp, 0.08, 0.9)) : 1;\n    caliperLeft.position.set(kit.lerp(-1.8, 0.84, tClamp), 0.1, 0.08);\n    caliperRight.position.set(1.8, 0.1, 0.08);\n\n    const fadeShared = kit.lerp(1.0, 0.24, tClamp);\n    kit.setOpacity(stripRose, len264 > 0.03 ? fadeShared : 0);\n    kit.setOpacity(stripGoldSame, len360 > 0.03 ? fadeShared : 0);\n    kit.setOpacity(stripGoldDiff, diffLen > 0.03 ? 1 : 0);\n\n    const tOut = si < 3 ? 0 : kit.ease(kit.window(sp, 0.08, 0.88));\n    deltaBeam.position.set(1.32, 0.13 + Math.sin(tOut * Math.PI) * 0.22, kit.lerp(-0.06, 0.92, tOut));\n    kit.setOpacity(deltaBeam, tOut);\n    deltaText.setVisible(tOut > 0.65);\n\n    if (si === 0) {\n      ansPlaque.setText('同侧先走 264 米到乐乐家');\n      ansPlaque.setHighlight(false);\n    } else if (si === 1) {\n      ansPlaque.setText('同侧再走 360 米到学校');\n      ansPlaque.setHighlight(false);\n    } else if (si === 2) {\n      ansPlaque.setText('卡尺夹出：去掉相同的 264 米');\n      ansPlaque.setHighlight(false);\n    } else {\n      ansPlaque.setText('360 - 264 = 96（米）');\n      ansPlaque.setHighlight(tOut > 0.55);\n    }\n  }\n};",
+      "sceneDesignNote": "打造紫粉公园长廊与游标卡尺舞台：左侧为书店蘑菇亭，右侧同侧分别立着264米处的乐乐小花园与360米处的学校钟楼。小鸭先向右走出264米粉色段，小青蛙再沿同侧向右跳出360米金色段；随后金属卡尺左爪慢速滑至264米处夹住共同部分并调暗，最后将余下的96米橙色差值块凌空前移至展示区，得出 360 - 264 = 96（米）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "书店 → 乐乐家：264 米",
+          "narration": "在公园长廊左侧书店出发，小鸭沿着同侧向右慢速走出264米粉色路带，到达乐乐的小花园。",
+          "title": "同侧先量出264米到乐乐家"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "书店 → 学校：360 米",
+          "narration": "小青蛙也从书店出发，沿同一方向继续向右跳到360米处的学校钟楼，展开金色360米路带。",
+          "title": "同侧再量出360米到学校"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "去掉相同的 264 米",
+          "narration": "游标卡尺左爪慢速滑动到乐乐家264米处，夹住两段之间的间隔，并将左边相同的264米调暗。",
+          "title": "滑动游标卡尺隔离差值段"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "360 - 264 = 96（米）",
+          "narration": "被卡尺夹出的96米橙色路程平滑移到前景展台，清晰算得 360 - 264 = 96（米）。",
+          "title": "取出差值段得96米"
+        }
+      ],
+      "summaryText": "乐乐家和学校在书店同一侧，学校离书店360米，乐乐家离书店264米，用较远距离减去较近距离：360 - 264 = 96（米）。"
+    }
+  ]
+}

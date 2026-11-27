@@ -1,0 +1,198 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "有用条件：爷爷 63 岁，奇思 7 岁（“爸爸的年龄是奇思的5倍”为多余条件）",
+        "列式：63 ÷ 7 = 9",
+        "答：爷爷的年龄是奇思的 9 倍。"
+      ],
+      "fullAnswerText": "要求“爷爷的年龄是奇思的几倍”，先找准题中有用的两个条件：爷爷今年 63 岁，奇思今年 7 岁。“爸爸的年龄是奇思的 5 倍”虽然可以算出爸爸是 7 × 5 = 35 岁，但与本题所求的爷爷和奇思年龄的倍数关系无关，属于多余条件。求 63 岁是 7 岁的几倍，就是求 63 里面有几个 7，用除法计算：63 ÷ 7 = 9。因此，爷爷的年龄是奇思的 9 倍。",
+      "id": "bsdb_2a_p100_07",
+      "sceneCode": "const parkLawn = new THREE.Group();\nroot.add(parkLawn);\n\nkit.box(4.8, 0.08, 3.4, { color: '#e9f5db', edgeColor: '#b5c99a', bottomAtZero: true, pos: [0, 0, 0], parent: parkLawn });\nkit.box(3.8, 0.05, 0.56, { color: '#f3d5b5', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0.08, 0.92], parent: parkLawn });\nkit.prop('tree', { scale: 0.72, pos: [-2.12, 0.08, -1.32], parent: parkLawn });\nkit.prop('tree', { scale: 0.65, pos: [2.12, 0.08, -1.32], parent: parkLawn });\nkit.prop('flower', { color: '#ff758f', scale: 0.55, pos: [-2.15, 0.08, 1.35], parent: parkLawn });\nkit.prop('flower', { color: '#ffd166', scale: 0.55, pos: [2.15, 0.08, 1.35], parent: parkLawn });\n\nconst grandpaStart = [-2.25, 0.08, -0.35];\nconst grandpaSpot = [-1.45, 0.08, -0.35];\nconst qisiStart = [0.0, 0.08, -1.62];\nconst qisiSpot = [0.0, 0.08, -0.78];\nconst babaStart = [2.25, 0.08, -0.35];\nconst babaSpot = [1.55, 0.08, -0.35];\nconst babaAside = [1.95, 0.08, -1.18];\n\nconst grandpaElder = kit.pawn('爷爷', { color: '#e76f51', kind: 'person', scale: 0.85, pos: grandpaStart, parent: parkLawn });\nconst qisiHero = kit.pawn('奇思', { color: '#4ea8de', kind: 'person', scale: 0.68, pos: qisiStart, parent: parkLawn });\nconst babaGuest = kit.pawn('爸爸', { color: '#f4a261', kind: 'person', scale: 0.80, pos: babaStart, parent: parkLawn });\n\nconst grandpaTag = kit.label('爷爷：63岁', [-1.45, 1.25, -0.35], { bg: '#fff3e6', color: '#9c2c13', border: '#e76f51', scale: 0.85, parent: parkLawn });\nconst qisiTag = kit.label('奇思：7岁', [0.0, 1.05, -0.78], { bg: '#e6f4ff', color: '#0b4f6c', border: '#4ea8de', scale: 0.85, parent: parkLawn });\nconst babaTag = kit.label('爸爸：5倍（多余条件）', [1.55, 1.22, -0.35], { bg: '#fff8e1', color: '#7f4f24', border: '#f4a261', scale: 0.78, parent: parkLawn });\n\nconst refBaseStart = [0.0, 0.28, -0.45];\nconst refBaseTarget = [-1.60, 0.28, 0.38];\nconst sevenRefCube = kit.box(0.36, 0.32, 0.36, { color: '#4ea8de', edgeColor: '#1d3557', pos: refBaseStart, parent: parkLawn });\nconst refCubeLabel = kit.label('1份 = 7岁', [-1.60, 0.66, 0.38], { bg: '#e0fbfc', color: '#1d3557', border: '#4ea8de', scale: 0.75, parent: parkLawn });\n\nconst goldBlocks = [];\nconst blockStarts = [];\nconst blockEnds = [];\nconst blockNums = [];\nfor (let idx = 0; idx < 9; idx++) {\n  const col = idx % 3;\n  const row = Math.floor(idx / 3);\n  const sPos = [-1.72 + col * 0.38, 0.27 + row * 0.32, -1.16];\n  const ePos = [-1.60 + idx * 0.40, 0.28, 0.92];\n  blockStarts.push(sPos);\n  blockEnds.push(ePos);\n  const cube = kit.box(0.34, 0.30, 0.34, { color: '#ffb703', edgeColor: '#b5651d', pos: sPos, parent: parkLawn });\n  goldBlocks.push(cube);\n  const badge = kit.label(String(idx + 1) + '×7', [ePos[0], 0.62, ePos[2]], { bg: '#fff9db', color: '#7c4700', border: '#ffb703', scale: 0.62, parent: parkLawn });\n  badge.setVisible(false);\n  blockNums.push(badge);\n}\n\nconst eqPlaque = kit.card('63 ÷ 7 = 9（倍）', { width: 2.35, depth: 0.68, height: 0.14, bg: '#fffbe6', color: '#b51700', border: '#e76f51', pos: [0, 0.22, -0.05], parent: parkLawn });\neqPlaque.setHighlight(false);\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const p0 = stepIndex === 0 ? sp : 1;\n    const p1 = stepIndex < 1 ? 0 : stepIndex === 1 ? sp : 1;\n    const p2 = stepIndex < 2 ? 0 : stepIndex === 2 ? sp : 1;\n    const p3 = stepIndex < 3 ? 0 : sp;\n\n    const tEnter = kit.ease(kit.window(p0, 0.05, 0.92));\n    kit.lerpVec(grandpaElder, grandpaStart, grandpaSpot, tEnter);\n    kit.lerpVec(qisiHero, qisiStart, qisiSpot, tEnter);\n\n    if (stepIndex === 0) {\n      kit.lerpVec(babaGuest, babaStart, babaSpot, tEnter);\n      kit.setOpacity(babaGuest, 1);\n    } else {\n      const tAside = kit.ease(kit.window(p1, 0.06, 0.92));\n      kit.lerpVec(babaGuest, babaSpot, babaAside, tAside);\n      kit.setOpacity(babaGuest, kit.lerp(1, 0.28, tAside));\n    }\n\n    grandpaTag.setVisible(p0 > 0.35);\n    qisiTag.setVisible(p0 > 0.35);\n    babaTag.setVisible(p0 > 0.35 && p1 < 0.85);\n\n    const tRef = kit.ease(kit.window(p2, 0.04, 0.56));\n    kit.lerpVec(sevenRefCube, refBaseStart, refBaseTarget, tRef);\n    sevenRefCube.position.y += Math.sin(tRef * Math.PI) * 0.28;\n    refCubeLabel.setVisible(p2 > 0.45);\n\n    const waveAmp = kit.ease(kit.window(p3, 0.10, 0.85));\n    for (let i = 0; i < 9; i++) {\n      const ti = kit.ease(kit.window(p2, 0.05 + i * 0.045, 0.56 + i * 0.045));\n      kit.lerpVec(goldBlocks[i], blockStarts[i], blockEnds[i], ti);\n      goldBlocks[i].position.y += Math.sin(ti * Math.PI) * 0.34;\n      if (p3 > 0) {\n        const pulse = Math.sin(kit.clamp((p3 - i * 0.04) * 2.1, 0, 1) * Math.PI);\n        goldBlocks[i].position.y += pulse * 0.22 * waveAmp;\n      }\n      blockNums[i].setVisible(ti > 0.85);\n    }\n\n    const tEq = kit.ease(kit.window(p3, 0.08, 0.92));\n    eqPlaque.position.y = kit.lerp(0.18, 1.12, tEq);\n    kit.setOpacity(eqPlaque, tEq);\n    eqPlaque.setHighlight(p3 > 0.65);\n  }\n};",
+      "sceneDesignNote": "在暖色公园草坪舞台上，用奇思、爸爸、爷爷三位绘本角色区分有效条件与多余条件（爸爸5倍淡出退后），再以1块蓝色7岁基准块与9块金色7岁积木错峰滑入导轨拼齐63岁，直观呈现 63 ÷ 7 = 9。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "爷爷 63 岁 | 奇思 7 岁 | 爸爸(5倍)",
+          "narration": "请出爷爷、奇思和爸爸三位人物，亮出各自的年龄条件卡片。",
+          "title": "梳理题中的三个年龄条件"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "有用信息：63 岁 与 7 岁",
+          "narration": "题目只问爷爷和奇思的倍数关系，爸爸的5倍是多余条件，先请爸爸轻轻退到一旁淡出。",
+          "title": "识别并排除多余条件"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "63 里面有 9 个 7",
+          "narration": "奇思的7岁基准块先就位，再把代表63岁的9块金色“7岁”积木慢动作逐块排入对比导轨，正好排成9份。",
+          "title": "用7岁积木逐块拼比63岁"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "63 ÷ 7 = 9（倍）",
+          "narration": "数一数一共有9份7岁，所以列式 63 ÷ 7 = 9，爷爷的年龄是奇思的9倍。",
+          "title": "列除法算式得出9倍"
+        }
+      ],
+      "summaryText": "爷爷的年龄是奇思的 9 倍（63 ÷ 7 = 9）。"
+    },
+    {
+      "equationLines": [
+        "学过的长度单位：厘米（cm）、米（m）",
+        "单位进率：1 米 = 100 厘米",
+        "约 5 厘米的物品：橡皮的长度、一截粉笔的长度、食指的长度",
+        "约 2 米的物品：教室门的高度、双人床的长度、儿童跳绳的长度"
+      ],
+      "fullAnswerText": "小学二年级上学期学过的长度单位有“厘米（cm）”和“米（m）”，它们之间的关系是 1 米 = 100 厘米。测量较短的物体通常用厘米作单位，生活中大约 5 厘米长的物品有：一块长橡皮的长度、一截粉笔的长度、大人的拇指长或自己的食指长；测量较长的物体通常用米作单位，生活中大约 2 米的物品有：教室门的高度、双人床的长度、一根儿童跳绳的长度等。",
+      "id": "bsdb_2a_p101_01",
+      "sceneCode": "const museumStage = new THREE.Group();\nroot.add(museumStage);\n\nkit.box(2.25, 0.08, 3.2, { color: '#d8f3dc', edgeColor: '#74c69d', bottomAtZero: true, pos: [-1.22, 0, 0], parent: museumStage });\nkit.box(2.25, 0.08, 3.2, { color: '#ffedd8', edgeColor: '#f4a261', bottomAtZero: true, pos: [1.22, 0, 0], parent: museumStage });\n\nconst cmTitle = kit.label('厘米区：较短物品 (cm)', [-1.22, 1.48, -1.32], { bg: '#eefaf0', color: '#1b4332', border: '#52b788', scale: 0.8, parent: museumStage });\nconst mTitle = kit.label('米区：较长物品 (m)', [1.22, 2.25, -1.32], { bg: '#fff4e6', color: '#7f4f24', border: '#e76f51', scale: 0.8, parent: museumStage });\nconst unitBridge = kit.card('1 米 = 100 厘米', { width: 1.42, depth: 0.56, height: 0.10, bg: '#fffbe6', color: '#3c096c', border: '#9d4edd', pos: [0, 0.16, 1.25], parent: museumStage });\n\nkit.box(1.96, 0.06, 0.34, { color: '#fefae0', edgeColor: '#bc6c25', bottomAtZero: true, pos: [-1.22, 0.08, 0.52], parent: museumStage });\nconst cmOriginX = -1.22 - 0.88;\nfor (let c = 0; c <= 8; c++) {\n  const tx = cmOriginX + c * 0.22;\n  const hTick = c === 0 || c === 5 ? 0.12 : 0.08;\n  kit.box(0.02, 0.02, hTick, { color: c === 5 ? '#d90429' : '#2b2d42', pos: [tx, 0.15, 0.38 + hTick * 0.5], parent: museumStage });\n}\nkit.label('0', [cmOriginX, 0.28, 0.32], { bg: '#ffffff', color: '#2b2d42', scale: 0.55, parent: museumStage });\nkit.label('5 cm', [cmOriginX + 5 * 0.22, 0.30, 0.32], { bg: '#ffe5ec', color: '#d90429', border: '#d90429', scale: 0.65, parent: museumStage });\n\nconst eraserGroup = new THREE.Group();\nconst eraserStart = [-1.22, 0.16, -0.58];\nconst eraserEnd = [cmOriginX + 0.55, 0.16, 0.10];\neraserGroup.position.set(eraserStart[0], eraserStart[1], eraserStart[2]);\nkit.box(0.74, 0.14, 0.24, { color: '#4ea8de', edgeColor: '#1d3557', pos: [-0.18, 0, 0], parent: eraserGroup });\nkit.box(0.36, 0.14, 0.24, { color: '#ffffff', edgeColor: '#adb5bd', pos: [0.37, 0, 0], parent: eraserGroup });\nmuseumStage.add(eraserGroup);\nconst eraserLbl = kit.label('橡皮 ≈ 5 厘米', [eraserEnd[0], 0.50, eraserEnd[2]], { bg: '#e6f4ff', color: '#023e8a', border: '#4ea8de', scale: 0.72, parent: museumStage });\neraserLbl.setVisible(false);\n\nconst chalkGroup = new THREE.Group();\nconst chalkStart = [-1.22, 0.14, -1.02];\nconst chalkEnd = [cmOriginX + 0.55, 0.14, 0.92];\nchalkGroup.position.set(chalkStart[0], chalkStart[1], chalkStart[2]);\nkit.cylinder(0.06, 0.06, 1.10, { color: '#ffd166', edgeColor: '#d4a373', rotation: [0, 0, Math.PI / 2], parent: chalkGroup });\nmuseumStage.add(chalkGroup);\nconst chalkLbl = kit.label('粉笔 ≈ 5 厘米', [chalkEnd[0], 0.44, chalkEnd[2]], { bg: '#fff8db', color: '#7f4f24', border: '#ffb703', scale: 0.72, parent: museumStage });\nchalkLbl.setVisible(false);\n\nkit.cylinder(0.04, 0.04, 2.08, { color: '#6c757d', bottomAtZero: true, pos: [0.42, 0.08, -0.05], parent: museumStage });\nkit.label('2 m', [0.42, 2.22, -0.05], { bg: '#ffe5ec', color: '#c9184a', border: '#c9184a', scale: 0.72, parent: museumStage });\nkit.label('1 m', [0.42, 1.14, -0.05], { bg: '#f8f9fa', color: '#495057', scale: 0.60, parent: museumStage });\n\nconst doorFrame = new THREE.Group();\nconst doorStart = [1.58, 0.08, -1.18];\nconst doorEnd = [1.05, 0.08, -0.15];\ndoorFrame.position.set(doorStart[0], doorStart[1], doorStart[2]);\nkit.box(0.86, 2.00, 0.10, { color: '#bc6c25', edgeColor: '#6c3b09', bottomAtZero: true, pos: [0, 0, 0], parent: doorFrame });\nkit.box(0.66, 1.78, 0.12, { color: '#dda15e', edgeColor: '#9c6644', bottomAtZero: true, pos: [0, 0.08, 0], parent: doorFrame });\nkit.sphere(0.05, { color: '#ffb703', pos: [0.22, 0.96, 0.08], parent: doorFrame });\nmuseumStage.add(doorFrame);\nconst doorLbl = kit.label('教室门高 ≈ 2 米', [1.05, 2.28, -0.15], { bg: '#fff4e6', color: '#9c2c13', border: '#e76f51', scale: 0.75, parent: museumStage });\ndoorLbl.setVisible(false);\n\nconst bedModel = new THREE.Group();\nconst bedStart = [1.85, 0.08, 1.25];\nconst bedEnd = [1.45, 0.08, 0.85];\nbedModel.position.set(bedStart[0], bedStart[1], bedStart[2]);\nkit.box(1.52, 0.28, 0.76, { color: '#a8dadc', edgeColor: '#457b9d', bottomAtZero: true, pos: [0, 0, 0], parent: bedModel });\nkit.box(0.10, 0.56, 0.78, { color: '#8d5524', edgeColor: '#5c3317', bottomAtZero: true, pos: [-0.72, 0, 0], parent: bedModel });\nkit.box(0.28, 0.10, 0.44, { color: '#ffffff', edgeColor: '#ced4da', bottomAtZero: true, pos: [-0.46, 0.28, 0], parent: bedModel });\nmuseumStage.add(bedModel);\nconst bedLbl = kit.label('双人床长 ≈ 2 米', [1.45, 0.88, 0.85], { bg: '#e6f4ff', color: '#1d3557', border: '#457b9d', scale: 0.72, parent: museumStage });\nbedLbl.setVisible(false);\n\nconst twoMeterRod = kit.segment3D([0.42, 2.38, -0.05], [1.48, 2.38, -0.05], { radius: 0.025, color: '#d90429', parent: museumStage });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const p0 = stepIndex === 0 ? sp : 1;\n    const p1 = stepIndex < 1 ? 0 : stepIndex === 1 ? sp : 1;\n    const p2 = stepIndex < 2 ? 0 : stepIndex === 2 ? sp : 1;\n    const p3 = stepIndex < 3 ? 0 : sp;\n\n    const tIntro = kit.ease(kit.window(p0, 0.06, 0.90));\n    unitBridge.position.y = kit.lerp(0.14, 0.65, tIntro);\n    unitBridge.setHighlight(p0 > 0.5);\n    cmTitle.setVisible(p0 > 0.25);\n    mTitle.setVisible(p0 > 0.25);\n\n    const tEr = kit.ease(kit.window(p1, 0.05, 0.68));\n    const tCh = kit.ease(kit.window(p1, 0.24, 0.92));\n    kit.lerpVec(eraserGroup, eraserStart, eraserEnd, tEr);\n    eraserGroup.position.y += Math.sin(tEr * Math.PI) * 0.22;\n    kit.lerpVec(chalkGroup, chalkStart, chalkEnd, tCh);\n    chalkGroup.position.y += Math.sin(tCh * Math.PI) * 0.22;\n    eraserLbl.setVisible(tEr > 0.85);\n    chalkLbl.setVisible(tCh > 0.85);\n\n    const tDoor = kit.ease(kit.window(p2, 0.05, 0.72));\n    const tBed = kit.ease(kit.window(p2, 0.22, 0.92));\n    kit.lerpVec(doorFrame, doorStart, doorEnd, tDoor);\n    kit.lerpVec(bedModel, bedStart, bedEnd, tBed);\n    bedModel.position.y += Math.sin(tBed * Math.PI) * 0.16;\n    const rodY = kit.lerp(2.42, 2.08, kit.ease(kit.window(p2, 0.40, 0.94)));\n    twoMeterRod.setEndpoints([0.42, rodY, -0.05], [1.48, rodY, -0.05]);\n    doorLbl.setVisible(tDoor > 0.85);\n    bedLbl.setVisible(tBed > 0.85);\n\n    const tSum = kit.ease(kit.window(p3, 0.10, 0.90));\n    if (p3 > 0) {\n      const lift = Math.sin(tSum * Math.PI) * 0.14;\n      eraserGroup.position.y = eraserEnd[1] + lift;\n      chalkGroup.position.y = chalkEnd[1] + lift;\n      bedModel.position.y = bedEnd[1] + lift;\n      unitBridge.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "左右双区测量博物馆：左侧厘米微缩台将橡皮与粉笔缓慢贴合到放大0~8厘米尺的0与5厘米刻度；右侧米级生活角将教室门（高约2米）与双人床（长约2米）缓慢滑入2米标尺杆下对比，中间桥梁卡片展示 1 米 = 100 厘米。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "长度单位：厘米（cm）、米（m）",
+          "narration": "先回顾二年级上册学过的两个长度单位——厘米和米，以及 1 米 = 100 厘米的进率。",
+          "title": "回顾厘米与米及进率"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "橡皮 ≈ 5 厘米 | 粉笔 ≈ 5 厘米",
+          "narration": "在左侧厘米区，把橡皮和一截粉笔分别缓慢移到刻度尺边并对齐0刻度，它们的长度都大约是5厘米。",
+          "title": "找约5厘米的生活物品"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "教室门高 ≈ 2 米 | 双人床长 ≈ 2 米",
+          "narration": "来到右侧米级展区，教室门框与双人床依次滑近2米身高杆，红色2米横杆缓缓降落与门顶平齐。",
+          "title": "找约2米的生活物品"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "短物用厘米，长物用米",
+          "narration": "对照两侧实物记住：测量短小物品用厘米，测量较长或较高的物品用米。",
+          "title": "归纳厘米与米的选择"
+        }
+      ],
+      "summaryText": "学过的长度单位有厘米（cm）和米（m），1米 = 100厘米；橡皮、粉笔、食指长约 5 厘米，教室门高、双人床长、跳绳长约 2 米。"
+    },
+    {
+      "equationLines": [
+        "绿色铅笔：从 0 刻度到 5 厘米刻度，长 5 厘米",
+        "黄红蜡笔：从 0 刻度到 4 厘米刻度，长 4 厘米",
+        "红色回形针：从 0 刻度到 2 厘米刻度，长 2 厘米",
+        "测量注意：放正尺子、左端对齐0刻度、视线垂直读数、写清单位"
+      ],
+      "fullAnswerText": "由刻度尺（0～10厘米，分度值1毫米）读数可知：绿色铅笔左端对齐 0 刻度，右端对齐 5 厘米刻度，长度是 5 厘米；黄红相间的蜡笔左端对齐 0 刻度，右端对齐 4 厘米刻度，长度是 4 厘米；红色回形针左端对齐 0 刻度，右端对齐 2 厘米刻度，长度是 2 厘米。测量物体长度时应注意：（1）尺子要放正放平，紧贴并平行于被测物体；（2）物体的左端要对准尺子的 0 刻度线（若 0 刻度磨损，可对齐其他整刻度再用右端刻度减去左端刻度）；（3）读数时眼睛视线要垂直正对刻度线，不能斜看；（4）记录结果时必须带上传确的长度单位（如“厘米”）。",
+      "id": "bsdb_2a_p101_02",
+      "sceneCode": "const draftMat = new THREE.Group();\nroot.add(draftMat);\n\nkit.box(4.8, 0.06, 3.5, { color: '#edf2f4', edgeColor: '#8d99ae', bottomAtZero: true, pos: [0, 0, 0], parent: draftMat });\nkit.box(4.4, 0.03, 0.72, { color: '#e0fbfc', edgeColor: '#98c1d9', bottomAtZero: true, pos: [0, 0.06, -1.25], parent: draftMat });\n\nconst cmScale = 0.42;\nconst zeroX = -2.10;\nconst ruleZ = 0.06;\nkit.box(4.48, 0.06, 0.48, { color: '#fff8d6', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0.06, ruleZ], parent: draftMat });\n\nfor (let mm = 0; mm <= 100; mm++) {\n  const mx = zeroX + mm * (cmScale / 10);\n  const isCm = mm % 10 === 0;\n  const isHalf = mm % 5 === 0 && !isCm;\n  const tickLen = isCm ? 0.18 : isHalf ? 0.12 : 0.07;\n  const tickW = isCm ? 0.022 : 0.010;\n  kit.box(tickW, 0.016, tickLen, { color: isCm && mm === 0 ? '#d90429' : '#2b2d42', pos: [mx, 0.125, ruleZ + 0.24 - tickLen * 0.5], parent: draftMat });\n  if (isCm) {\n    kit.label(String(mm / 10), [mx, 0.20, ruleZ - 0.06], { bg: '#fff8d6', color: mm === 0 ? '#d90429' : '#2b2d42', scale: 0.50, parent: draftMat });\n  }\n}\n\nconst greenPen = new THREE.Group();\nconst penTray = [-0.65, 0.14, -1.25];\nconst penOnRule = [zeroX + 2.5 * cmScale, 0.14, 0.42];\nconst penArchive = [zeroX + 2.5 * cmScale, 0.14, 0.92];\ngreenPen.position.set(penTray[0], penTray[1], penTray[2]);\nkit.cylinder(0.065, 0.065, 0.14, { color: '#ff758f', pos: [-0.98, 0, 0], rotation: [0, 0, Math.PI / 2], parent: greenPen });\nkit.cylinder(0.068, 0.068, 1.56, { color: '#2d6a4f', edgeColor: '#1b4332', pos: [-0.13, 0, 0], rotation: [0, 0, Math.PI / 2], parent: greenPen });\nkit.cone(0.068, 0.40, { color: '#f4d58d', pos: [0.85, 0, 0], rotation: [0, 0, -Math.PI / 2], parent: greenPen });\ndraftMat.add(greenPen);\n\nconst stripeCrayon = new THREE.Group();\nconst crayonTray = [0.65, 0.14, -1.25];\nconst crayonOnRule = [zeroX + 2.0 * cmScale, 0.14, 0.42];\nconst crayonArchive = [zeroX + 2.0 * cmScale, 0.14, 1.24];\nstripeCrayon.position.set(crayonTray[0], crayonTray[1], crayonTray[2]);\nfor (let s = 0; s < 5; s++) {\n  const segColor = s % 2 === 0 ? '#ffb703' : '#e63946';\n  kit.cylinder(0.072, 0.072, 0.28, { color: segColor, pos: [-0.70 + s * 0.28, 0, 0], rotation: [0, 0, Math.PI / 2], parent: stripeCrayon });\n}\nkit.cone(0.072, 0.28, { color: '#e63946', pos: [0.70, 0, 0], rotation: [0, 0, -Math.PI / 2], parent: stripeCrayon });\ndraftMat.add(stripeCrayon);\n\nconst wireClip = new THREE.Group();\nconst clipTray = [1.65, 0.11, -1.25];\nconst clipOnRule = [zeroX + 1.0 * cmScale, 0.11, 0.42];\nconst clipArchive = [zeroX + 1.0 * cmScale, 0.11, 1.54];\nwireClip.position.set(clipTray[0], clipTray[1], clipTray[2]);\nkit.segment3D([-0.42, 0, -0.09], [0.42, 0, -0.09], { radius: 0.022, color: '#d90429', parent: wireClip });\nkit.segment3D([0.42, 0, -0.09], [0.42, 0, 0.09], { radius: 0.022, color: '#d90429', parent: wireClip });\nkit.segment3D([0.42, 0, 0.09], [-0.42, 0, 0.09], { radius: 0.022, color: '#d90429', parent: wireClip });\nkit.segment3D([-0.42, 0, 0.09], [-0.42, 0, -0.04], { radius: 0.022, color: '#d90429', parent: wireClip });\nkit.segment3D([-0.42, 0, -0.04], [0.24, 0, -0.04], { radius: 0.022, color: '#d90429', parent: wireClip });\ndraftMat.add(wireClip);\n\nconst eyePointer = kit.sphere(0.09, { color: '#3a86ff', edgeColor: '#1d3557', pos: [zeroX, 0.85, ruleZ + 0.15], parent: draftMat });\nconst sightBeam = kit.segment3D([zeroX, 0.85, ruleZ + 0.15], [zeroX, 0.14, ruleZ + 0.15], { radius: 0.015, color: '#3a86ff', parent: draftMat });\nconst spanBar = kit.segment3D([zeroX, 0.16, 0.62], [zeroX, 0.16, 0.62], { radius: 0.02, color: '#d90429', parent: draftMat });\n\nconst penReadLbl = kit.label('绿色铅笔：5 厘米', [penArchive[0], 0.42, penArchive[2]], { bg: '#d8f3dc', color: '#1b4332', border: '#2d6a4f', scale: 0.72, parent: draftMat });\nconst crayonReadLbl = kit.label('黄红蜡笔：4 厘米', [crayonArchive[0], 0.42, crayonArchive[2]], { bg: '#fff3cd', color: '#8a3200', border: '#e63946', scale: 0.72, parent: draftMat });\nconst clipReadLbl = kit.label('红色回形针：2 厘米', [clipArchive[0], 0.36, clipArchive[2]], { bg: '#ffe5ec', color: '#a4133c', border: '#d90429', scale: 0.70, parent: draftMat });\npenReadLbl.setVisible(false);\ncrayonReadLbl.setVisible(false);\nclipReadLbl.setVisible(false);\n\nconst tipsCard = kit.card('放正尺 | 对0刻度 | 视线垂直 | 写单位', { width: 3.35, depth: 0.56, height: 0.10, bg: '#fffbe6', color: '#1d3557', border: '#3a86ff', pos: [0.42, 0.14, -0.58], parent: draftMat });\ntipsCard.setHighlight(false);\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const p0 = stepIndex === 0 ? sp : 1;\n    const p1 = stepIndex < 1 ? 0 : stepIndex === 1 ? sp : 1;\n    const p2 = stepIndex < 2 ? 0 : stepIndex === 2 ? sp : 1;\n    const p3 = stepIndex < 3 ? 0 : sp;\n\n    if (stepIndex === 0) {\n      const tPenIn = kit.ease(kit.window(p0, 0.06, 0.68));\n      kit.lerpVec(greenPen, penTray, penOnRule, tPenIn);\n    } else {\n      const tPenOut = kit.ease(kit.window(p1, 0.04, 0.54));\n      kit.lerpVec(greenPen, penOnRule, penArchive, tPenOut);\n    }\n\n    if (stepIndex <= 1) {\n      const tCrIn = kit.ease(kit.window(p1, 0.16, 0.88));\n      kit.lerpVec(stripeCrayon, crayonTray, crayonOnRule, tCrIn);\n    } else {\n      const tCrOut = kit.ease(kit.window(p2, 0.04, 0.54));\n      kit.lerpVec(stripeCrayon, crayonOnRule, crayonArchive, tCrOut);\n    }\n\n    if (stepIndex <= 2) {\n      const tClIn = kit.ease(kit.window(p2, 0.16, 0.88));\n      kit.lerpVec(wireClip, clipTray, clipOnRule, tClIn);\n    } else {\n      const tClOut = kit.ease(kit.window(p3, 0.05, 0.68));\n      kit.lerpVec(wireClip, clipOnRule, clipArchive, tClOut);\n    }\n\n    let eyeX = zeroX;\n    if (stepIndex === 0) {\n      const t = kit.ease(kit.window(p0, 0.22, 0.94));\n      eyeX = kit.lerp(zeroX, zeroX + 5 * cmScale, t);\n    } else if (stepIndex === 1) {\n      const t = kit.ease(kit.window(p1, 0.18, 0.94));\n      eyeX = kit.lerp(zeroX + 5 * cmScale, zeroX + 4 * cmScale, t);\n    } else if (stepIndex === 2) {\n      const t = kit.ease(kit.window(p2, 0.18, 0.94));\n      eyeX = kit.lerp(zeroX + 4 * cmScale, zeroX + 2 * cmScale, t);\n    } else {\n      const t = kit.ease(kit.window(p3, 0.10, 0.88));\n      eyeX = kit.lerp(zeroX + 2 * cmScale, zeroX + 5 * cmScale, t);\n    }\n\n    eyePointer.position.set(eyeX, 0.85, ruleZ + 0.15);\n    sightBeam.setEndpoints([eyeX, 0.85, ruleZ + 0.15], [eyeX, 0.14, ruleZ + 0.15]);\n    spanBar.setEndpoints([zeroX, 0.16, 0.62], [eyeX, 0.16, 0.62]);\n\n    penReadLbl.setVisible(p0 > 0.85);\n    crayonReadLbl.setVisible(p1 > 0.85);\n    clipReadLbl.setVisible(p2 > 0.85);\n\n    const tTip = kit.ease(kit.window(p3, 0.08, 0.90));\n    tipsCard.position.y = kit.lerp(0.14, 0.56, tTip);\n    tipsCard.setHighlight(p3 > 0.55);\n  }\n};",
+      "sceneDesignNote": "在浅灰绘图垫上精确构建0到10厘米（分度值1毫米）刻度尺，绿色铅笔（5厘米）、黄红相间蜡笔（4厘米）、红色回形针（2厘米）依次从待测托盘慢速平移贴合0刻度，上方蓝色垂直视线指针与红色跨度线随动实测，最终归档呈阶梯对比并亮出测量四项注意点。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "绿色铅笔：0 到 5 厘米 → 5 厘米",
+          "narration": "把0～10厘米刻度尺放正放平，绿色铅笔缓慢贴尺对齐0刻度，垂直视线指针从0滑向5厘米刻度，读出长5厘米。",
+          "title": "放正刻度尺实测绿色铅笔"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "黄红蜡笔：0 到 4 厘米 → 4 厘米",
+          "narration": "绿色铅笔退入下方已测区，黄红相间蜡笔缓慢贴尺对齐0刻度，右端正对4厘米刻度，长4厘米。",
+          "title": "实测黄红蜡笔得4厘米"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "红色回形针：0 到 2 厘米 → 2 厘米",
+          "narration": "黄红蜡笔移入已测区，红色回形针随后缓慢对齐0刻度，右端指向2厘米刻度，长2厘米。",
+          "title": "实测红色回形针得2厘米"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "放正尺 | 对0刻度 | 视线垂直 | 写单位",
+          "narration": "三件文具排成5厘米、4厘米、2厘米阶梯对比，侧面展示视线必须垂直正对刻度线，牢记放正、对0、正看、写单位。",
+          "title": "总结测量四项注意点"
+        }
+      ],
+      "summaryText": "绿色铅笔长 5 厘米，黄红蜡笔长 4 厘米，红色回形针长 2 厘米；测量时要注意放正尺子、左端对齐0刻度、视线垂直读数并写清单位。"
+    },
+    {
+      "equationLines": [
+        "方法一（身体尺）：用 1 拃（约12～15厘米）估课桌或书本",
+        "方法一（身体尺）：用 1 庹（约身高）估黑板，用 1 步（约40～50厘米）估走廊",
+        "方法一（身体尺）：用食指宽（约1厘米）或拳头宽估小物品",
+        "方法二（参照物）：用已知长度的物品（如数学书、铅笔、地砖）接连比量估测"
+      ],
+      "fullAnswerText": "在生活中估计物体的长度，主要有两种实用方法：第一，利用身上的“身体尺”估测。比如张开大拇指和中指两端是一“拃”（二年级同学约 12～15 厘米），适合估测书本或课桌；两臂向左右平伸是一“庹”（大约等于自己的身高，约 1米20厘米～1米30厘米），适合估测黑板或门宽；迈出一步是一“步”（约 40～50 厘米），适合估测教室或走廊的长度；食指宽度约 1 厘米，适合估测小物品。第二，利用身边已知长度的物品作参照物估测，例如已知一块地板砖边长约 50 厘米或一本数学书长约 26 厘米，通过数出有几块地砖或几本数学书接连摆放，就能估算出未知物体的长度。",
+      "id": "bsdb_2a_p101_03",
+      "sceneCode": "const yardFloor = new THREE.Group();\nroot.add(yardFloor);\n\nkit.box(4.8, 0.06, 3.5, { color: '#fefae0', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0, 0], parent: yardFloor });\nkit.prop('tree', { scale: 0.62, pos: [-2.12, 0.06, -1.35], parent: yardFloor });\nkit.prop('flower', { color: '#ff9f1c', scale: 0.55, pos: [2.15, 0.06, -1.35], parent: yardFloor });\n\nconst deskGroup = new THREE.Group();\ndeskGroup.position.set(-1.38, 0.06, 0.18);\nkit.box(1.26, 0.08, 0.72, { color: '#dda15e', edgeColor: '#9c6644', bottomAtZero: true, pos: [0, 0.44, 0], parent: deskGroup });\nkit.box(0.08, 0.44, 0.08, { color: '#6c757d', bottomAtZero: true, pos: [-0.52, 0, -0.26], parent: deskGroup });\nkit.box(0.08, 0.44, 0.08, { color: '#6c757d', bottomAtZero: true, pos: [0.52, 0, -0.26], parent: deskGroup });\nkit.box(0.08, 0.44, 0.08, { color: '#6c757d', bottomAtZero: true, pos: [-0.52, 0, 0.26], parent: deskGroup });\nkit.box(0.08, 0.44, 0.08, { color: '#6c757d', bottomAtZero: true, pos: [0.52, 0, 0.26], parent: deskGroup });\nyardFloor.add(deskGroup);\n\nconst handSpanTool = new THREE.Group();\nconst spanStart = [-1.80, 0.60, 0.18];\nconst spanEnd = [-0.96, 0.60, 0.18];\nhandSpanTool.position.set(spanStart[0], spanStart[1], spanStart[2]);\nkit.box(0.40, 0.05, 0.07, { color: '#f77f00', edgeColor: '#9c2c13', pos: [0, 0.06, 0], parent: handSpanTool });\nkit.cylinder(0.03, 0.03, 0.12, { color: '#fcbf49', pos: [-0.20, 0, 0], parent: handSpanTool });\nkit.cylinder(0.03, 0.03, 0.12, { color: '#fcbf49', pos: [0.20, 0, 0], parent: handSpanTool });\nyardFloor.add(handSpanTool);\n\nconst spanMarks = [];\nfor (let m = 0; m < 3; m++) {\n  const seg = kit.box(0.38, 0.02, 0.12, { color: '#fcbf49', edgeColor: '#f77f00', pos: [-1.80 + m * 0.42, 0.59, 0.36], parent: yardFloor });\n  kit.setOpacity(seg, 0);\n  spanMarks.push(seg);\n}\nconst spanLbl = kit.label('一拃量课桌：约 3 拃 ≈ 45 厘米', [-1.38, 1.05, 0.18], { bg: '#fff3e0', color: '#9c2c13', border: '#f77f00', scale: 0.72, parent: yardFloor });\nspanLbl.setVisible(false);\n\nconst boardBase = new THREE.Group();\nboardBase.position.set(0.22, 0.06, -1.25);\nkit.box(1.48, 0.88, 0.08, { color: '#2d6a4f', edgeColor: '#8d5524', bottomAtZero: true, pos: [0, 0.28, 0], parent: boardBase });\nkit.box(0.10, 0.32, 0.12, { color: '#8d5524', bottomAtZero: true, pos: [-0.54, 0, 0], parent: boardBase });\nkit.box(0.10, 0.32, 0.12, { color: '#8d5524', bottomAtZero: true, pos: [0.54, 0, 0], parent: boardBase });\nyardFloor.add(boardBase);\n\nconst armKidStart = [0.22, 0.06, -0.25];\nconst armKidEnd = [0.22, 0.06, -0.96];\nconst armKid = kit.pawn('一庹', { color: '#4ea8de', kind: 'person', scale: 0.72, pos: armKidStart, parent: yardFloor });\nconst leftArmHinge = kit.hinge([-0.14, 0.56, 0], 'z', { parent: armKid });\nkit.box(0.56, 0.08, 0.08, { color: '#4ea8de', edgeColor: '#1d3557', pos: [-0.28, 0, 0], parent: leftArmHinge });\nconst rightArmHinge = kit.hinge([0.14, 0.56, 0], 'z', { parent: armKid });\nkit.box(0.56, 0.08, 0.08, { color: '#4ea8de', edgeColor: '#1d3557', pos: [0.28, 0, 0], parent: rightArmHinge });\nconst tuoLbl = kit.label('一庹量黑板：约 1米20厘米', [0.22, 1.48, -1.05], { bg: '#e6f4ff', color: '#023e8a', border: '#4ea8de', scale: 0.72, parent: yardFloor });\ntuoLbl.setVisible(false);\n\nconst tileDots = [];\nfor (let t = 0; t < 4; t++) {\n  const tx = -0.18 + t * 0.54;\n  const col = t % 2 === 0 ? '#a8dadc' : '#bde0fe';\n  kit.box(0.52, 0.03, 0.56, { color: col, edgeColor: '#457b9d', bottomAtZero: true, pos: [tx, 0.06, 1.05], parent: yardFloor });\n  const dot = kit.cylinder(0.08, 0.08, 0.03, { color: '#e63946', pos: [tx, 0.11, 1.05], parent: yardFloor });\n  kit.setOpacity(dot, 0);\n  tileDots.push(dot);\n}\nconst walkerStart = [-0.52, 0.09, 1.05];\nconst walkerEnd = [1.56, 0.09, 1.05];\nconst walkerKid = kit.pawn('一步', { color: '#e63946', kind: 'person', scale: 0.66, pos: walkerStart, parent: yardFloor });\nconst stepLbl = kit.label('一步约 50 cm × 4 块地砖 ≈ 2 米', [0.65, 1.02, 1.05], { bg: '#ffe5ec', color: '#a4133c', border: '#e63946', scale: 0.72, parent: yardFloor });\nstepLbl.setVisible(false);\n\nconst methodCard = kit.card('身体尺（拃/庹/步/指宽）+ 已知参照物', { width: 3.30, depth: 0.54, height: 0.10, bg: '#fffbe6', color: '#3c096c', border: '#7209b7', pos: [0.65, 0.14, 0.15], parent: yardFloor });\nmethodCard.setHighlight(false);\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const p0 = stepIndex === 0 ? sp : 1;\n    const p1 = stepIndex < 1 ? 0 : stepIndex === 1 ? sp : 1;\n    const p2 = stepIndex < 2 ? 0 : stepIndex === 2 ? sp : 1;\n    const p3 = stepIndex < 3 ? 0 : sp;\n\n    const tSpan = kit.ease(kit.window(p0, 0.06, 0.94));\n    kit.lerpVec(handSpanTool, spanStart, spanEnd, tSpan);\n    handSpanTool.position.y += Math.abs(Math.sin(tSpan * Math.PI * 2)) * 0.14;\n    for (let m = 0; m < 3; m++) {\n      const tm = kit.ease(kit.window(p0, 0.12 + m * 0.25, 0.36 + m * 0.25));\n      kit.setOpacity(spanMarks[m], tm);\n    }\n    spanLbl.setVisible(p0 > 0.72);\n\n    const tArm = kit.ease(kit.window(p1, 0.06, 0.56));\n    leftArmHinge.setAngle(kit.lerp(kit.deg(-75), kit.deg(0), tArm));\n    rightArmHinge.setAngle(kit.lerp(kit.deg(75), kit.deg(0), tArm));\n    const tKidMove = kit.ease(kit.window(p1, 0.28, 0.92));\n    kit.lerpVec(armKid, armKidStart, armKidEnd, tKidMove);\n    tuoLbl.setVisible(p1 > 0.75);\n\n    const tWalk = kit.ease(kit.window(p2, 0.06, 0.94));\n    kit.lerpVec(walkerKid, walkerStart, walkerEnd, tWalk);\n    walkerKid.position.y += Math.abs(Math.sin(tWalk * Math.PI * 4)) * 0.12;\n    for (let t = 0; t < 4; t++) {\n      const td = kit.ease(kit.window(p2, 0.14 + t * 0.18, 0.32 + t * 0.18));\n      kit.setOpacity(tileDots[t], td);\n    }\n    stepLbl.setVisible(p2 > 0.75);\n\n    const tCard = kit.ease(kit.window(p3, 0.08, 0.90));\n    methodCard.position.y = kit.lerp(0.14, 0.68, tCard);\n    kit.setOpacity(methodCard, tCard);\n    methodCard.setHighlight(p3 > 0.55);\n  }\n};",
+      "sceneDesignNote": "校园身体尺估测乐园：左侧课桌用橙色“一拃”卡尺连续3拃比量课桌宽；中央小人缓慢平伸双臂成“一庹”并靠近绿色小黑板比宽；右侧小人沿着4块已知50厘米地砖迈步留下脚印，演示一步与参照物估测2米距离。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1 拃 ≈ 12～15 厘米（估课桌/书本）",
+          "narration": "第一招：用身上的“一拃”估测较短物体。看橙色一拃卡尺在课桌面上接连平移3拃，估出课桌宽约45厘米。",
+          "title": "用一拃估测课桌长度"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "1 庹 ≈ 身高 ≈ 1米20厘米（估黑板）",
+          "narration": "第二招：两臂平伸是一“庹”。小人缓缓伸展双臂并走近小黑板，一庹的长度正好接近黑板宽度。",
+          "title": "用一庹估测黑板宽度"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1 步 ≈ 50 厘米 | 4 块地砖 ≈ 2 米",
+          "narration": "第三招：用“一步”和已知边长约50厘米的地砖当参照物，小人稳步走过4块地砖，估出总长大约2米。",
+          "title": "用一步和地砖参照估长距离"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "身体尺（拃/庹/步/指宽）+ 已知参照物",
+          "narration": "总结生活中的估测方法：既可以用身体尺（拃、庹、步、食指宽），也可以借助已知长度的物品接连比量。",
+          "title": "总结生活估测两大方法"
+        }
+      ],
+      "summaryText": "可以用“身体尺”（一拃、一庹、一步、食指宽）和“已知长度的物品作参照物”（如地砖、数学书、铅笔）来估计物体长度。"
+    },
+    {
+      "equationLines": [
+        "规则：棋子只能上下左右平移到空位，不能斜走或跨越其他棋子",
+        "左盘路线：曹操从(1,4) → 向下至(1,5) → 向右至(3,5) → 向下滑出出口",
+        "右盘路线：曹操从(4,1) → 向下至(4,5) → 向左至(3,5) → 向下滑出出口"
+      ],
+      "fullAnswerText": "华容道游戏的规则是：所有棋子只能在 4 列 5 行的棋盘空位上沿着上下左右方向平移，不能斜着走，也不能越过其他棋子，目标是将“曹操”移出第 3 列第 5 行下方的出口。按图中两盘布局：（1）左侧初始布局中，第 5 行整行都是空位，曹操（第1列第4行）只需先向下平移 1 格到第1列第5行，再沿第5行向右平移 2 格经过第2列第5行到达第3列第5行，最后向下滑出出口即可通关。（2）右侧布局中，第 4 列第 2～5 行及第3列第5行都是空位，曹操（第4列第1行）只需先沿着第 4 列向下平移 4 格到达第4列第5行，再向左平移 1 格到达第3列第5行，最后向下滑出出口即可通关。",
+      "id": "bsdb_2a_p101_04",
+      "sceneCode": "const puzzleTable = new THREE.Group();\nroot.add(puzzleTable);\n\nconst cellStep = 0.42;\nfunction gridPos(boardCx, col, row, yVal) {\n  return [boardCx + (col - 2.5) * cellStep, yVal, (row - 3.0) * cellStep];\n}\n\nfunction buildBoard(boardCx, titleText) {\n  const frame = new THREE.Group();\n  kit.box(cellStep * 4 + 0.24, 0.08, cellStep * 5 + 0.24, { color: '#d4a373', edgeColor: '#8d5524', bottomAtZero: true, pos: [boardCx, 0, 0], parent: frame });\n  kit.box(cellStep * 4 + 0.04, 0.02, cellStep * 5 + 0.04, { color: '#fefae0', edgeColor: '#bc6c25', bottomAtZero: true, pos: [boardCx, 0.08, 0], parent: frame });\n  for (let c = 1; c <= 4; c++) {\n    for (let r = 1; r <= 5; r++) {\n      const p = gridPos(boardCx, c, r, 0.105);\n      kit.box(cellStep - 0.04, 0.01, cellStep - 0.04, { color: (c + r) % 2 === 0 ? '#faedcd' : '#f4e3c1', pos: p, parent: frame });\n    }\n  }\n  const ex = gridPos(boardCx, 3, 5.72, 0.08);\n  kit.box(cellStep + 0.06, 0.06, 0.22, { color: '#52b788', edgeColor: '#1b4332', bottomAtZero: true, pos: ex, parent: frame });\n  kit.label('出口', [ex[0], 0.24, ex[2] + 0.14], { bg: '#d8f3dc', color: '#1b4332', border: '#2d6a4f', scale: 0.58, parent: frame });\n  kit.label(titleText, [boardCx, 0.28, -1.32], { bg: '#fff8eb', color: '#5c3317', border: '#bc6c25', scale: 0.72, parent: frame });\n  puzzleTable.add(frame);\n}\n\nconst leftCx = -1.24;\nconst rightCx = 1.24;\nbuildBoard(leftCx, '左盘初始布局');\nbuildBoard(rightCx, '右盘布局');\n\nfunction makePiece(text, bgColor, borderColor, startPos) {\n  return kit.card(text, { width: 0.36, depth: 0.36, height: 0.16, bg: bgColor, color: '#ffffff', border: borderColor, pos: startPos, parent: puzzleTable });\n}\n\nconst leftStaticSpecs = [\n  { t: '张飞', c: '#457b9d', b: '#1d3557', col: 2, row: 2 },\n  { t: '赵云', c: '#2a9d8f', b: '#1b4332', col: 2, row: 4 },\n  { t: '关羽', c: '#52b788', b: '#1b4332', col: 3, row: 4 },\n  { t: '兵', c: '#8d99ae', b: '#4a4e69', col: 4, row: 3 }\n];\nconst rightStaticSpecs = [\n  { t: '张飞', c: '#457b9d', b: '#1d3557', col: 2, row: 2 },\n  { t: '赵云', c: '#2a9d8f', b: '#1b4332', col: 2, row: 3 },\n  { t: '兵', c: '#8d99ae', b: '#4a4e69', col: 3, row: 3 },\n  { t: '兵', c: '#8d99ae', b: '#4a4e69', col: 2, row: 4 },\n  { t: '关羽', c: '#52b788', b: '#1b4332', col: 3, row: 4 }\n];\n\nconst allStatics = [];\nleftStaticSpecs.forEach((s) => {\n  const target = gridPos(leftCx, s.col, s.row, 0.18);\n  const start = [target[0], 0.72, target[2]];\n  allStatics.push({ obj: makePiece(s.t, s.c, s.b, start), start, target });\n});\nrightStaticSpecs.forEach((s) => {\n  const target = gridPos(rightCx, s.col, s.row, 0.18);\n  const start = [target[0], 0.72, target[2]];\n  allStatics.push({ obj: makePiece(s.t, s.c, s.b, start), start, target });\n});\n\nconst caoLBase = gridPos(leftCx, 1, 4, 0.18);\nconst caoLStart = [caoLBase[0], 0.72, caoLBase[2]];\nconst caoL = makePiece('曹操', '#e63946', '#9b2226', caoLStart);\ncaoL.setHighlight(true);\n\nconst caoRBase = gridPos(rightCx, 4, 1, 0.18);\nconst caoRStart = [caoRBase[0], 0.72, caoRBase[2]];\nconst caoR = makePiece('曹操', '#e63946', '#9b2226', caoRStart);\ncaoR.setHighlight(true);\n\nconst leftWaypoints = [\n  gridPos(leftCx, 1, 4, 0.18),\n  gridPos(leftCx, 1, 5, 0.18),\n  gridPos(leftCx, 3, 5, 0.18),\n  gridPos(leftCx, 3, 5.82, 0.18)\n];\nconst rightWaypoints = [\n  gridPos(rightCx, 4, 1, 0.18),\n  gridPos(rightCx, 4, 5, 0.18),\n  gridPos(rightCx, 3, 5, 0.18),\n  gridPos(rightCx, 3, 5.82, 0.18)\n];\n\nfunction sampleOrtho(pts, u) {\n  const lens = [];\n  let sum = 0;\n  for (let i = 0; i < pts.length - 1; i++) {\n    const dx = pts[i + 1][0] - pts[i][0];\n    const dz = pts[i + 1][2] - pts[i][2];\n    const d = Math.hypot(dx, dz);\n    lens.push(d);\n    sum += d;\n  }\n  let target = kit.clamp(u, 0, 1) * sum;\n  for (let i = 0; i < lens.length; i++) {\n    if (target <= lens[i] || i === lens.length - 1) {\n      const f = lens[i] > 0 ? target / lens[i] : 0;\n      return [\n        kit.lerp(pts[i][0], pts[i + 1][0], f),\n        kit.lerp(pts[i][1], pts[i + 1][1], f),\n        kit.lerp(pts[i][2], pts[i + 1][2], f)\n      ];\n    }\n    target -= lens[i];\n  }\n  return pts[pts.length - 1];\n}\n\nconst leftPathDots = [\n  gridPos(leftCx, 1, 5, 0.12),\n  gridPos(leftCx, 2, 5, 0.12),\n  gridPos(leftCx, 3, 5, 0.12)\n].map((p) => {\n  const dot = kit.cylinder(0.08, 0.08, 0.02, { color: '#52b788', pos: p, parent: puzzleTable });\n  kit.setOpacity(dot, 0);\n  return dot;\n});\n\nconst rightPathDots = [\n  gridPos(rightCx, 4, 2, 0.12),\n  gridPos(rightCx, 4, 3, 0.12),\n  gridPos(rightCx, 4, 4, 0.12),\n  gridPos(rightCx, 4, 5, 0.12),\n  gridPos(rightCx, 3, 5, 0.12)\n].map((p) => {\n  const dot = kit.cylinder(0.08, 0.08, 0.02, { color: '#52b788', pos: p, parent: puzzleTable });\n  kit.setOpacity(dot, 0);\n  return dot;\n});\n\nconst ruleBanner = kit.card('只平移不斜走、不跨越，沿空位通道滑出出口', { width: 3.80, depth: 0.48, height: 0.10, bg: '#fffbe6', color: '#9b2226', border: '#e63946', pos: [0, 0.15, -1.58], parent: puzzleTable });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    const p0 = stepIndex === 0 ? sp : 1;\n    const p1 = stepIndex < 1 ? 0 : stepIndex === 1 ? sp : 1;\n    const p2 = stepIndex < 2 ? 0 : stepIndex === 2 ? sp : 1;\n    const p3 = stepIndex < 3 ? 0 : sp;\n\n    for (let i = 0; i < allStatics.length; i++) {\n      const ti = kit.ease(kit.window(p0, 0.04 + i * 0.03, 0.56 + i * 0.03));\n      kit.lerpVec(allStatics[i].obj, allStatics[i].start, allStatics[i].target, ti);\n    }\n\n    if (stepIndex === 0) {\n      const tCaoIn = kit.ease(kit.window(p0, 0.10, 0.88));\n      kit.lerpVec(caoL, caoLStart, caoLBase, tCaoIn);\n      kit.lerpVec(caoR, caoRStart, caoRBase, tCaoIn);\n    } else {\n      const tSlideL = kit.ease(kit.window(p1, 0.12, 0.94));\n      const posL = sampleOrtho(leftWaypoints, tSlideL);\n      caoL.position.set(posL[0], posL[1], posL[2]);\n\n      const tSlideR = kit.ease(kit.window(p2, 0.12, 0.94));\n      const posR = sampleOrtho(rightWaypoints, tSlideR);\n      caoR.position.set(posR[0], posR[1], posR[2]);\n    }\n\n    for (let d = 0; d < leftPathDots.length; d++) {\n      kit.setOpacity(leftPathDots[d], kit.ease(kit.window(p1, 0.03 + d * 0.05, 0.22 + d * 0.05)));\n    }\n    for (let d = 0; d < rightPathDots.length; d++) {\n      kit.setOpacity(rightPathDots[d], kit.ease(kit.window(p2, 0.03 + d * 0.04, 0.20 + d * 0.04)));\n    }\n\n    const tRule = kit.ease(kit.window(p3, 0.08, 0.90));\n    ruleBanner.position.y = kit.lerp(0.15, 0.65, tRule);\n    kit.setOpacity(ruleBanner, tRule);\n    ruleBanner.setHighlight(p3 > 0.55);\n    if (p3 > 0) {\n      const cheer = Math.sin(tRule * Math.PI) * 0.16;\n      caoL.position.y = 0.18 + cheer;\n      caoR.position.y = 0.18 + cheer;\n    }\n  }\n};",
+      "sceneDesignNote": "制作左右双木质4×5华容道棋盘，严格按题干坐标落子并标出第3列第5行下方绿色出口；左侧曹操沿第5行空道横平竖直滑出，右侧曹操沿第4列空道垂直向下再左移1格滑出出口，零斜走零跨越。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4列5行棋盘 | 出口在第3列第5行下方",
+          "narration": "按题目坐标分别摆好左右两盘华容道棋子，认清棋盘下方第3列第5行外的绿色出口位置。",
+          "title": "摆放左右两盘棋局位置"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "左盘：(1,4) → (1,5) → (3,5) → 出口",
+          "narration": "看左盘：第5行全为空位，曹操从第1列第4行向下平移1格到第5行，再向右平移2格到第3列第5行，顺利滑出出口。",
+          "title": "左盘曹操沿第5行空道出关"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "右盘：(4,1) → (4,5) → (3,5) → 出口",
+          "narration": "看右盘：第4列下方连续畅通，曹操从第4列第1行向下平移4格到达第5行，再向左平移1格到第3列第5行并滑出出口。",
+          "title": "右盘曹操沿第4列空道突围"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "只平移不斜走、不跨越，找准空位通道",
+          "narration": "总结华容道秘诀：棋子只能上下左右平移到空位，先观察连续空位通道就能轻松把曹操送出关。",
+          "title": "总结华容道平移秘诀"
+        }
+      ],
+      "summaryText": "棋子只能上下左右平移到空位：左盘曹操沿 (1,4)→(1,5)→(3,5) 滑出出口；右盘曹操沿 (4,1)→(4,5)→(3,5) 滑出出口。"
+    }
+  ]
+}

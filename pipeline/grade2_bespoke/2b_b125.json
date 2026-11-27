@@ -1,0 +1,194 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "4根不同颜色小棒 = 2根长棒（等长）+ 2根短棒（等长）",
+        "搭法1：长棒作底边、短棒作斜边，锐角约 55°（较矮较斜）",
+        "搭法2：短棒作底边、长棒作斜边，锐角约 78°（较高较直）"
+      ],
+      "fullAnswerText": "用4根不同颜色的小棒搭平行四边形，需要其中2根较长且长度相等、另外2根较短且长度相等（两组对边分别相等）。可以这样搭出2个不同的平行四边形：① 搭法一：用2根长棒作上下对边，2根短棒以约55°斜角作左右对边，搭出一个较矮、较扁斜的平行四边形；② 搭法二：改用2根短棒作上下对边，2根长棒以约78°斜角作左右对边（或者保持长棒作底边但改变倾斜角度），搭出一个较高、更挺拔的平行四边形。两个图形形状不同，但都满足两组对边分别平行且相等。",
+      "id": "bsdb_2b_p052_02",
+      "sceneCode": "const trayBase = kit.box(3.5, 0.08, 0.72, { color: '#f3e3c9', edgeColor: '#c9a97c', bottomAtZero: true, pos: [0, 0, -1.16] });\nconst matLeft = kit.box(2.25, 0.03, 1.65, { color: '#fff4e6', edgeColor: '#e8c49a', bottomAtZero: true, pos: [-1.18, 0, 0.42] });\nconst matRight = kit.box(2.25, 0.03, 1.65, { color: '#eef7ff', edgeColor: '#a6c8eb', bottomAtZero: true, pos: [1.18, 0, 0.42] });\n\nconst rodSpecs = [\n  { color: '#ef4444', len: 1.45, trayPos: [-0.82, 0.11, -1.28], trayAng: 0, p1Pos: [-1.325, 0.075, 0.80], p1Ang: 0, p2Pos: [0.70, 0.075, 0.41], p2Ang: -1.361 },\n  { color: '#f59e0b', len: 1.45, trayPos: [-0.82, 0.11, -1.04], trayAng: 0, p1Pos: [-0.78, 0.075, 0.022], p1Ang: 0, p2Pos: [1.65, 0.075, 0.41], p2Ang: -1.361 },\n  { color: '#3b82f6', len: 0.95, trayPos: [0.85, 0.11, -1.28], trayAng: 0, p1Pos: [-1.778, 0.075, 0.411], p1Ang: -0.960, p2Pos: [1.025, 0.075, 1.12], p2Ang: 0 },\n  { color: '#10b981', len: 0.95, trayPos: [0.85, 0.11, -1.04], trayAng: 0, p1Pos: [-0.328, 0.075, 0.411], p1Ang: -0.960, p2Pos: [1.325, 0.075, -0.298], p2Ang: 0 }\n];\n\nconst stickObjs = rodSpecs.map((spec) => {\n  const half = spec.len * 0.5;\n  const cx = spec.trayPos[0], cy = spec.trayPos[1], cz = spec.trayPos[2];\n  return kit.segment3D([cx - half, cy, cz], [cx + half, cy, cz], { radius: 0.042, color: spec.color });\n});\n\nfunction placeRigidStick(seg, cx, cy, cz, halfLen, ang) {\n  const dx = Math.cos(ang) * halfLen;\n  const dz = Math.sin(ang) * halfLen;\n  seg.setEndpoints([cx - dx, cy, cz - dz], [cx + dx, cy, cz + dz]);\n}\n\nconst ghostPts = [[-2.05, 0.80], [-0.60, 0.80], [-0.055, 0.022], [-1.505, 0.022]];\nconst ghostTrace = kit.line([\n  [-2.05, 0.045, 0.80], [-0.60, 0.045, 0.80], [-0.055, 0.045, 0.022], [-1.505, 0.045, 0.022], [-2.05, 0.045, 0.80]\n], { color: '#f97316', dashed: true, opacity: 0 });\n\nconst wrap1 = new THREE.Group();\nwrap1.rotation.x = Math.PI / 2;\nwrap1.position.y = 0.055;\nroot.add(wrap1);\nconst fillPoly1 = kit.polygon3D(ghostPts, { depth: 0.02, color: '#fdba74', edgeColor: '#ea580c', opacity: 0, parent: wrap1 });\n\nconst rightPts = [[0.55, 1.12], [1.50, 1.12], [1.801, -0.298], [0.851, -0.298]];\nconst wrap2 = new THREE.Group();\nwrap2.rotation.x = Math.PI / 2;\nwrap2.position.y = 0.055;\nroot.add(wrap2);\nconst fillPoly2 = kit.polygon3D(rightPts, { depth: 0.02, color: '#93c5fd', edgeColor: '#2563eb', opacity: 0, parent: wrap2 });\n\nconst pinCoords = rightPts.map((pt) => [pt[0], 0.075, pt[1]]);\nconst cornerPins = pinCoords.map((p) => kit.sphere(0.055, { color: '#fbbf24', edgeColor: '#b45309', opacity: 0, pos: p }));\n\nconst trayLbl = kit.label('2长(红/橙) + 2短(蓝/绿)', [0, 0.42, -1.42], { bg: '#fffbeb', color: '#92400e', border: '#f59e0b' });\nconst leftLbl = kit.label('第1个：55° 较矮较斜', [-1.18, 0.42, -0.58], { bg: '#fff7ed', color: '#c2410c', border: '#fb923c' });\nconst rightLbl = kit.label('第2个：78° 较高较直', [1.18, 0.42, -0.58], { bg: '#eff6ff', color: '#1d4ed8', border: '#60a5fa' });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const si = stepIndex;\n    const sp = stepProgress;\n\n    trayLbl.setVisible(si === 0 || si === 3);\n    leftLbl.setVisible(si >= 1 && !(si === 1 && sp < 0.25));\n    rightLbl.setVisible(si === 3 && sp > 0.2);\n\n    if (si === 0) {\n      const lift = Math.sin(kit.ease(kit.window(sp, 0.1, 0.9)) * Math.PI) * 0.12;\n      const spread = kit.ease(kit.window(sp, 0.15, 0.85)) * 0.10;\n      rodSpecs.forEach((spec, idx) => {\n        const dir = idx < 2 ? -1 : 1;\n        placeRigidStick(stickObjs[idx], spec.trayPos[0] + dir * spread, spec.trayPos[1] + lift, spec.trayPos[2], spec.len * 0.5, spec.trayAng);\n      });\n      kit.setOpacity(fillPoly1, 0);\n      kit.setOpacity(fillPoly2, 0);\n      kit.setOpacity(ghostTrace, 0);\n      cornerPins.forEach((p) => kit.setOpacity(p, 0));\n    } else if (si === 1) {\n      rodSpecs.forEach((spec, idx) => {\n        const ti = kit.ease(kit.window(sp, 0.06 + idx * 0.07, 0.58 + idx * 0.07));\n        const cx = kit.lerp(spec.trayPos[0] + (idx < 2 ? -0.10 : 0.10), spec.p1Pos[0], ti);\n        const cz = kit.lerp(spec.trayPos[2], spec.p1Pos[2], ti);\n        const cy = kit.lerp(spec.trayPos[1], spec.p1Pos[1], ti) + Math.sin(ti * Math.PI) * 0.34;\n        const ang = kit.lerp(spec.trayAng, spec.p1Ang, ti);\n        placeRigidStick(stickObjs[idx], cx, cy, cz, spec.len * 0.5, ang);\n      });\n      const fillT = kit.ease(kit.window(sp, 0.70, 0.96));\n      kit.setOpacity(fillPoly1, fillT * 0.38);\n      kit.setOpacity(ghostTrace, fillT * 0.85);\n      kit.setOpacity(fillPoly2, 0);\n      cornerPins.forEach((p) => kit.setOpacity(p, 0));\n    } else if (si === 2) {\n      rodSpecs.forEach((spec, idx) => {\n        const ti = kit.ease(kit.window(sp, 0.06 + idx * 0.06, 0.72 + idx * 0.06));\n        const cx = kit.lerp(spec.p1Pos[0], spec.p2Pos[0], ti);\n        const cz = kit.lerp(spec.p1Pos[2], spec.p2Pos[2], ti);\n        const cy = kit.lerp(spec.p1Pos[1], spec.p2Pos[1], ti) + Math.sin(ti * Math.PI) * 0.36;\n        const ang = kit.lerp(spec.p1Ang, spec.p2Ang, ti);\n        placeRigidStick(stickObjs[idx], cx, cy, cz, spec.len * 0.5, ang);\n      });\n      const fadeT = kit.ease(kit.window(sp, 0.05, 0.50));\n      kit.setOpacity(fillPoly1, kit.lerp(0.38, 0.22, fadeT));\n      kit.setOpacity(ghostTrace, 0.85);\n      kit.setOpacity(fillPoly2, 0);\n      cornerPins.forEach((p) => kit.setOpacity(p, 0));\n    } else {\n      rodSpecs.forEach((spec, idx) => {\n        placeRigidStick(stickObjs[idx], spec.p2Pos[0], spec.p2Pos[1], spec.p2Pos[2], spec.len * 0.5, spec.p2Ang);\n      });\n      const showT = kit.ease(kit.window(sp, 0.08, 0.84));\n      kit.setOpacity(fillPoly1, 0.22);\n      kit.setOpacity(ghostTrace, 0.85);\n      kit.setOpacity(fillPoly2, showT * 0.42);\n      cornerPins.forEach((p, idx) => {\n        const pt = kit.ease(kit.window(sp, 0.12 + idx * 0.08, 0.52 + idx * 0.08));\n        kit.setOpacity(p, pt);\n      });\n    }\n  }\n};",
+      "sceneDesignNote": "木质工作台与四格小棒收纳托盘配左右双色毛毡垫，4根不同颜色的刚性小棒先在左垫搭成55°矮斜平行四边形并留下虚线对比印记，再优雅跃迁转角至右垫搭成78°高直平行四边形。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2根等长长棒（红、橙）+ 2根等长短棒（蓝、绿）",
+          "narration": "观察附页2图1中的4根不同颜色小棒：红棒与橙棒一样长，蓝棒与绿棒一样长，正好满足平行四边形对边相等的条件。",
+          "title": "识别4根彩色小棒"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "长棒作上下对边，短棒呈 55° 斜边",
+          "narration": "把4根小棒缓缓移到左侧毛毡垫，用红、橙长棒做上下对边，蓝、绿短棒以55度斜角连接，搭出第1个较矮较斜的平行四边形。",
+          "title": "搭第1个平行四边形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "保留第1个虚线印记，小棒转角移向右侧",
+          "narration": "留下左侧平行四边形的虚线印记作对比，把这4根小棒平滑移到右侧毛毡垫，准备调换底边与斜角。",
+          "title": "移棒对比变角度"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "短棒作上下对边，长棒呈 78° 斜边",
+          "narration": "用蓝、绿短棒做上下对边，红、橙长棒立成78度斜边，搭出第2个更高更直的平行四边形！两种搭法形状不同但都是平行四边形。",
+          "title": "搭第2个平行四边形"
+        }
+      ],
+      "summaryText": "用2根等长长棒和2根等长短棒（共4根不同颜色），可以搭出至少2个不同形状的平行四边形：一种用长棒作底边、呈较小锐角（较矮较斜），另一种改用短棒作底边或增大倾斜角（较高较直）。"
+    },
+    {
+      "equationLines": [
+        "可识别的图形：三角形、正方形、长方形、平行四边形",
+        "找出3种涂色示例：三角形（耳朵和尾巴，涂红色）",
+        "正方形（小狗头部，涂黄色）、平行四边形（小狗两条腿，涂蓝色）"
+      ],
+      "fullAnswerText": "这幅用直线段拼成的小狗图案中，包含我们认识的4种平面图形：三角形、正方形、长方形和平行四边形。按题目要求找出3种并涂色（示例）：① 把小狗的两只尖耳朵和翘尾巴涂上红色，它们都有3条直边和3个角，是三角形；② 把小狗方方的头部涂上黄色，它4条边一样长、4个角都是直角，是正方形；③ 把小狗斜斜的前后两条腿涂上蓝色，它们两组对边分别平行且相等，是平行四边形。（也可以选择涂长方形的身体）",
+      "id": "bsdb_2b_p053_01",
+      "sceneCode": "const board = kit.box(4.1, 0.05, 2.75, { color: '#fffdf7', edgeColor: '#d6c7b2', bottomAtZero: true, pos: [0, 0, 0.06] });\nconst paletteTray = kit.box(2.5, 0.06, 0.45, { color: '#f1e6d2', edgeColor: '#c9b38c', bottomAtZero: true, pos: [0, 0, -1.55] });\n\nfunction drawOutline(pts, color) {\n  for (let k = 0; k < pts.length; k++) {\n    const a = pts[k];\n    const b = pts[(k + 1) % pts.length];\n    kit.segment3D([a[0], 0.062, a[1]], [b[0], 0.062, b[1]], { radius: 0.022, color });\n  }\n}\n\nconst earLeftPts = [[-1.35, -0.50], [-0.95, -0.50], [-1.25, -1.00]];\nconst earRightPts = [[-0.95, -0.50], [-0.55, -0.50], [-0.65, -1.00]];\nconst tailPts = [[0.95, -0.25], [0.95, 0.15], [1.55, -0.45]];\nconst headPts = [[-1.35, -0.50], [-0.55, -0.50], [-0.55, 0.30], [-1.35, 0.30]];\nconst bodyPts = [[-0.55, -0.30], [0.95, -0.30], [0.95, 0.50], [-0.55, 0.50]];\nconst legFrontPts = [[-0.45, 0.50], [-0.05, 0.50], [-0.25, 1.10], [-0.65, 1.10]];\nconst legBackPts = [[0.45, 0.50], [0.85, 0.50], [1.05, 1.10], [0.65, 1.10]];\n\n[earLeftPts, earRightPts, tailPts, headPts, bodyPts, legFrontPts, legBackPts].forEach((shape) => {\n  drawOutline(shape, '#334155');\n});\n\nkit.sphere(0.036, { color: '#1e293b', pos: [-1.12, 0.07, -0.22] });\nkit.sphere(0.036, { color: '#1e293b', pos: [-0.78, 0.07, -0.22] });\nkit.sphere(0.048, { color: '#0f172a', pos: [-0.95, 0.07, 0.05] });\n\nfunction makeInlay(pts, fillCol, borderCol) {\n  const holder = new THREE.Group();\n  holder.rotation.x = Math.PI / 2;\n  holder.position.y = 0.065;\n  root.add(holder);\n  return { holder, mesh: kit.polygon3D(pts, { depth: 0.018, color: fillCol, edgeColor: borderCol, opacity: 0, parent: holder }) };\n}\n\nconst triInlays = [\n  makeInlay(earLeftPts, '#f87171', '#dc2626'),\n  makeInlay(earRightPts, '#f87171', '#dc2626'),\n  makeInlay(tailPts, '#f87171', '#dc2626')\n];\nconst sqInlay = makeInlay(headPts, '#fde047', '#ca8a04');\nconst paraInlays = [\n  makeInlay(legFrontPts, '#60a5fa', '#2563eb'),\n  makeInlay(legBackPts, '#60a5fa', '#2563eb')\n];\n\nfunction buildCrayon(col, homePos) {\n  const g = new THREE.Group();\n  g.position.set(homePos[0], homePos[1], homePos[2]);\n  g.rotation.z = kit.deg(-20);\n  root.add(g);\n  kit.cylinder(0.055, 0.055, 0.42, { color: col, edgeColor: '#1e293b', parent: g });\n  kit.cone(0.055, 0.16, { color: col, edgeColor: '#1e293b', pos: [0, -0.29, 0], rotation: [Math.PI, 0, 0], parent: g });\n  return g;\n}\n\nconst redHome = [-0.75, 0.14, -1.55];\nconst yellowHome = [0.0, 0.14, -1.55];\nconst blueHome = [0.75, 0.14, -1.55];\nconst redPark = [1.62, 0.20, -0.95];\nconst yellowPark = [-1.62, 0.20, -0.95];\nconst bluePark = [1.55, 0.20, 1.05];\n\nconst redCrayon = buildCrayon('#ef4444', redHome);\nconst yellowCrayon = buildCrayon('#eab308', yellowHome);\nconst blueCrayon = buildCrayon('#3b82f6', blueHome);\n\nconst lblTri = kit.label('三角形(3条边)：耳朵和尾巴', [0.25, 0.45, -1.05], { bg: '#fef2f2', color: '#b91c1c', border: '#ef4444' });\nconst lblSq = kit.label('正方形(4边相等)：头部', [-1.25, 0.45, 0.65], { bg: '#fefce8', color: '#a16207', border: '#eab308' });\nconst lblPara = kit.label('平行四边形(对边平行)：两条腿', [0.35, 0.45, 1.32], { bg: '#eff6ff', color: '#1d4ed8', border: '#3b82f6' });\n\nreturn {\n  update(stepIdx, prog) {\n    lblTri.setVisible(stepIdx >= 1 && !(stepIdx === 1 && prog < 0.25));\n    lblSq.setVisible(stepIdx >= 2 && !(stepIdx === 2 && prog < 0.25));\n    lblPara.setVisible(stepIdx === 3 && prog > 0.25);\n\n    if (stepIdx === 0) {\n      redCrayon.position.set(redHome[0], redHome[1], redHome[2]);\n      yellowCrayon.position.set(yellowHome[0], yellowHome[1], yellowHome[2]);\n      blueCrayon.position.set(blueHome[0], blueHome[1], blueHome[2]);\n      triInlays.forEach((x) => kit.setOpacity(x.mesh, 0));\n      kit.setOpacity(sqInlay.mesh, 0);\n      paraInlays.forEach((x) => kit.setOpacity(x.mesh, 0));\n    } else if (stepIdx === 1) {\n      const tFly = kit.ease(kit.window(prog, 0.05, 0.35));\n      const tSweep = kit.ease(kit.window(prog, 0.35, 0.78));\n      const tPark = kit.ease(kit.window(prog, 0.78, 0.96));\n      if (prog < 0.35) {\n        kit.lerpVec(redCrayon, redHome, [-1.15, 0.42, -0.75], tFly);\n      } else if (prog < 0.78) {\n        kit.lerpVec(redCrayon, [-1.15, 0.42, -0.75], [1.20, 0.42, -0.20], tSweep);\n      } else {\n        kit.lerpVec(redCrayon, [1.20, 0.42, -0.20], redPark, tPark);\n      }\n      yellowCrayon.position.set(yellowHome[0], yellowHome[1], yellowHome[2]);\n      blueCrayon.position.set(blueHome[0], blueHome[1], blueHome[2]);\n      triInlays.forEach((x, idx) => {\n        const ft = kit.ease(kit.window(prog, 0.22 + idx * 0.16, 0.52 + idx * 0.16));\n        kit.setOpacity(x.mesh, ft * 0.85);\n      });\n      kit.setOpacity(sqInlay.mesh, 0);\n      paraInlays.forEach((x) => kit.setOpacity(x.mesh, 0));\n    } else if (stepIdx === 2) {\n      redCrayon.position.set(redPark[0], redPark[1], redPark[2]);\n      const tFly = kit.ease(kit.window(prog, 0.06, 0.42));\n      const tSweep = kit.ease(kit.window(prog, 0.42, 0.76));\n      const tPark = kit.ease(kit.window(prog, 0.76, 0.96));\n      if (prog < 0.42) {\n        kit.lerpVec(yellowCrayon, yellowHome, [-1.05, 0.42, -0.25], tFly);\n      } else if (prog < 0.76) {\n        kit.lerpVec(yellowCrayon, [-1.05, 0.42, -0.25], [-0.85, 0.42, 0.10], tSweep);\n      } else {\n        kit.lerpVec(yellowCrayon, [-0.85, 0.42, 0.10], yellowPark, tPark);\n      }\n      blueCrayon.position.set(blueHome[0], blueHome[1], blueHome[2]);\n      triInlays.forEach((x) => kit.setOpacity(x.mesh, 0.85));\n      kit.setOpacity(sqInlay.mesh, kit.ease(kit.window(prog, 0.34, 0.82)) * 0.85);\n      paraInlays.forEach((x) => kit.setOpacity(x.mesh, 0));\n    } else {\n      redCrayon.position.set(redPark[0], redPark[1], redPark[2]);\n      yellowCrayon.position.set(yellowPark[0], yellowPark[1], yellowPark[2]);\n      const tFly = kit.ease(kit.window(prog, 0.06, 0.42));\n      const tSweep = kit.ease(kit.window(prog, 0.42, 0.76));\n      const tPark = kit.ease(kit.window(prog, 0.76, 0.96));\n      if (prog < 0.42) {\n        kit.lerpVec(blueCrayon, blueHome, [-0.35, 0.42, 0.80], tFly);\n      } else if (prog < 0.76) {\n        kit.lerpVec(blueCrayon, [-0.35, 0.42, 0.80], [0.75, 0.42, 0.80], tSweep);\n      } else {\n        kit.lerpVec(blueCrayon, [0.75, 0.42, 0.80], bluePark, tPark);\n      }\n      triInlays.forEach((x) => kit.setOpacity(x.mesh, 0.85));\n      kit.setOpacity(sqInlay.mesh, 0.85);\n      paraInlays.forEach((x, idx) => {\n        const ft = kit.ease(kit.window(prog, 0.34 + idx * 0.18, 0.68 + idx * 0.18));\n        kit.setOpacity(x.mesh, ft * 0.85);\n      });\n    }\n  }\n};",
+      "sceneDesignNote": "米白画板呈现直线段拼成的小狗造型（三角形耳朵和尾巴、正方形头部、长方形身体、平行四边形前后腿），3支彩色蜡笔依次滑行涂满三角形、正方形和平行四边形区域。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "直线段拼图 → 识别三角形、正方形、长方形、平行四边形",
+          "narration": "先仔细看看画板上的线条小狗：它有尖尖的耳朵和尾巴、方方的头部、长长的身体和斜斜的两条腿。",
+          "title": "观察小狗线条拼图"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第1种：三角形（3条直边、3个角）→ 涂红色",
+          "narration": "红蜡笔飞到小狗的两只尖耳朵和翘尾巴上，它们都有3条边和3个角，是三角形，把它们涂成红色。",
+          "title": "找出三角形并涂红"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第2种：正方形（4边相等、4个直角）→ 涂黄色",
+          "narration": "黄蜡笔滑到小狗方方的头部，它4条边一样长、4个角都是直角，是正方形，把它涂成黄色。",
+          "title": "找出正方形并涂黄"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第3种：平行四边形（对边平行且相等）→ 涂蓝色",
+          "narration": "最后蓝蜡笔涂满小狗斜斜的前后两条腿，它们对边平行且相等，是平行四边形！这样就找出了3种认识的图形。",
+          "title": "找出平行四边形并涂蓝"
+        }
+      ],
+      "summaryText": "线条小狗图案中包含三角形、正方形、长方形和平行四边形；找出3种并涂色的示例为：三角形（耳朵和尾巴，涂红色）、正方形（头部，涂黄色）、平行四边形（两条腿，涂蓝色）。"
+    },
+    {
+      "equationLines": [
+        "三角形：3根红色小棒首尾相接围成（3条边、3个角）",
+        "正方形：4根等长绿色小棒围成（4条边相等、4个直角）",
+        "平行四边形：2根红色小棒 + 2根蓝色小棒对边相等斜放围成"
+      ],
+      "fullAnswerText": "用附页2图2中的小棒可以拼出以下3个图形：① 红色三角形：取3根红色小棒首尾相连围成封闭图形，配黄色底板，它有3条直边和3个角；② 绿色正方形：取4根同样长的绿色小棒围成封闭图形，4条边长度相等，4个角都是直角；③ 红蓝相间平行四边形：取2根红色小棒作上下对边，2根蓝色小棒斜着作左右对边，使两组对边分别平行且相等，即拼成红蓝相间的平行四边形。",
+      "id": "bsdb_2b_p053_02",
+      "sceneCode": "const stages = [\n  kit.box(1.42, 0.04, 1.48, { color: '#fffbeb', edgeColor: '#f59e0b', bottomAtZero: true, pos: [-1.58, 0, -0.22] }),\n  kit.box(1.42, 0.04, 1.48, { color: '#f0fdf4', edgeColor: '#22c55e', bottomAtZero: true, pos: [0, 0, -0.22] }),\n  kit.box(1.48, 0.04, 1.48, { color: '#eff6ff', edgeColor: '#3b82f6', bottomAtZero: true, pos: [1.58, 0, -0.22] })\n];\nconst supplyBin = kit.box(4.2, 0.06, 0.72, { color: '#f5ebd8', edgeColor: '#c4a47c', bottomAtZero: true, pos: [0, 0, 1.18] });\n\nfunction makeStick(color, cx, cz, len, ang) {\n  const h = len * 0.5;\n  const dx = Math.cos(ang) * h;\n  const dz = Math.sin(ang) * h;\n  return kit.segment3D([cx - dx, 0.095, cz - dz], [cx + dx, 0.095, cz + dz], { radius: 0.036, color });\n}\n\nfunction updateStick(seg, cx, y, cz, len, ang) {\n  const h = len * 0.5;\n  const dx = Math.cos(ang) * h;\n  const dz = Math.sin(ang) * h;\n  seg.setEndpoints([cx - dx, y, cz - dz], [cx + dx, y, cz + dz]);\n}\n\nconst triDefs = [\n  { col: '#ef4444', len: 1.00, sx: -1.80, sz: 1.05, sang: 0, tx: -1.58, tz: 0.21, tang: 0 },\n  { col: '#ef4444', len: 1.00, sx: -1.80, sz: 1.20, sang: 0, tx: -1.83, tz: -0.223, tang: -Math.PI / 3 },\n  { col: '#ef4444', len: 1.00, sx: -1.80, sz: 1.35, sang: 0, tx: -1.33, tz: -0.223, tang: Math.PI / 3 }\n];\n\nconst sqDefs = [\n  { col: '#22c55e', len: 0.94, sx: -0.35, sz: 1.02, sang: 0, tx: 0.0, tz: 0.25, tang: 0 },\n  { col: '#22c55e', len: 0.94, sx: -0.35, sz: 1.15, sang: 0, tx: 0.0, tz: -0.69, tang: 0 },\n  { col: '#22c55e', len: 0.94, sx: -0.35, sz: 1.28, sang: 0, tx: -0.47, tz: -0.22, tang: Math.PI / 2 },\n  { col: '#22c55e', len: 0.94, sx: -0.35, sz: 1.41, sang: 0, tx: 0.47, tz: -0.22, tang: Math.PI / 2 }\n];\n\nconst paraDefs = [\n  { col: '#ef4444', len: 0.95, sx: 1.25, sz: 1.02, sang: 0, tx: 1.43, tz: 0.23, tang: 0 },\n  { col: '#ef4444', len: 0.95, sx: 1.25, sz: 1.15, sang: 0, tx: 1.73, tz: -0.67, tang: 0 },\n  { col: '#3b82f6', len: 0.948, sx: 1.25, sz: 1.28, sang: 0, tx: 1.105, tz: -0.22, tang: -1.249 },\n  { col: '#3b82f6', len: 0.948, sx: 1.25, sz: 1.41, sang: 0, tx: 2.055, tz: -0.22, tang: -1.249 }\n];\n\nconst triSticks = triDefs.map((d) => makeStick(d.col, d.sx, d.sz, d.len, d.sang));\nconst sqSticks = sqDefs.map((d) => makeStick(d.col, d.sx, d.sz, d.len, d.sang));\nconst paraSticks = paraDefs.map((d) => makeStick(d.col, d.sx, d.sz, d.len, d.sang));\n\nfunction makeFelt(pts, fillCol, borderCol) {\n  const g = new THREE.Group();\n  g.rotation.x = Math.PI / 2;\n  g.position.y = 0.058;\n  root.add(g);\n  return kit.polygon3D(pts, { depth: 0.018, color: fillCol, edgeColor: borderCol, opacity: 0, parent: g });\n}\n\nconst triFelt = makeFelt([[-2.08, 0.21], [-1.08, 0.21], [-1.58, -0.656]], '#fde047', '#eab308');\nconst sqFelt = makeFelt([[-0.47, 0.25], [0.47, 0.25], [0.47, -0.69], [-0.47, -0.69]], '#86efac', '#16a34a');\nconst paraFelt = makeFelt([[0.955, 0.23], [1.905, 0.23], [2.205, -0.67], [1.255, -0.67]], '#bfdbfe', '#2563eb');\n\nconst lblTri = kit.label('红边黄底三角形', [-1.58, 0.42, -1.08], { bg: '#fefce8', color: '#a16207', border: '#eab308' });\nconst lblSq = kit.label('绿色正方形', [0, 0.42, -1.08], { bg: '#f0fdf4', color: '#15803d', border: '#22c55e' });\nconst lblPara = kit.label('红蓝平行四边形', [1.58, 0.42, -1.08], { bg: '#eff6ff', color: '#1d4ed8', border: '#3b82f6' });\n\nfunction animateGroup(defs, sticks, curT, staggeredSpan) {\n  defs.forEach((d, idx) => {\n    const f = kit.ease(kit.window(curT, 0.06 + idx * 0.08, staggeredSpan + idx * 0.08));\n    const cx = kit.lerp(d.sx, d.tx, f);\n    const cz = kit.lerp(d.sz, d.tz, f);\n    const cy = kit.lerp(0.095, 0.075, f) + Math.sin(f * Math.PI) * 0.34;\n    const ang = kit.lerp(d.sang, d.tang, f);\n    updateStick(sticks[idx], cx, cy, cz, d.len, ang);\n  });\n}\n\nfunction settleGroup(defs, sticks) {\n  defs.forEach((d, idx) => updateStick(sticks[idx], d.tx, 0.075, d.tz, d.len, d.tang));\n}\n\nfunction restGroup(defs, sticks) {\n  defs.forEach((d, idx) => updateStick(sticks[idx], d.sx, 0.095, d.sz, d.len, d.sang));\n}\n\nreturn {\n  update(curStep, curT) {\n    lblTri.setVisible(curStep >= 1 && !(curStep === 1 && curT < 0.25));\n    lblSq.setVisible(curStep >= 2 && !(curStep === 2 && curT < 0.25));\n    lblPara.setVisible(curStep === 3 && curT > 0.25);\n\n    if (curStep === 0) {\n      const pulse = Math.sin(kit.ease(kit.window(curT, 0.1, 0.9)) * Math.PI) * 0.09;\n      triDefs.forEach((d, i) => updateStick(triSticks[i], d.sx, 0.095 + pulse, d.sz, d.len, d.sang));\n      sqDefs.forEach((d, i) => updateStick(sqSticks[i], d.sx, 0.095 + pulse, d.sz, d.len, d.sang));\n      paraDefs.forEach((d, i) => updateStick(paraSticks[i], d.sx, 0.095 + pulse, d.sz, d.len, d.sang));\n      kit.setOpacity(triFelt, 0);\n      kit.setOpacity(sqFelt, 0);\n      kit.setOpacity(paraFelt, 0);\n    } else if (curStep === 1) {\n      animateGroup(triDefs, triSticks, curT, 0.62);\n      restGroup(sqDefs, sqSticks);\n      restGroup(paraDefs, paraSticks);\n      kit.setOpacity(triFelt, kit.ease(kit.window(curT, 0.64, 0.95)) * 0.86);\n      kit.setOpacity(sqFelt, 0);\n      kit.setOpacity(paraFelt, 0);\n    } else if (curStep === 2) {\n      settleGroup(triDefs, triSticks);\n      animateGroup(sqDefs, sqSticks, curT, 0.56);\n      restGroup(paraDefs, paraSticks);\n      kit.setOpacity(triFelt, 0.86);\n      kit.setOpacity(sqFelt, kit.ease(kit.window(curT, 0.66, 0.95)) * 0.78);\n      kit.setOpacity(paraFelt, 0);\n    } else {\n      settleGroup(triDefs, triSticks);\n      settleGroup(sqDefs, sqSticks);\n      animateGroup(paraDefs, paraSticks, curT, 0.56);\n      kit.setOpacity(triFelt, 0.86);\n      kit.setOpacity(sqFelt, 0.78);\n      kit.setOpacity(paraFelt, kit.ease(kit.window(curT, 0.66, 0.95)) * 0.78);\n    }\n  }\n};",
+      "sceneDesignNote": "三座分别展示三角形、正方形和平行四边形的手工台配合前方彩棒收纳盒，红、绿、蓝小棒依次带弧线优雅飞入对应展示台首尾相接，并渐显彩色底板完成3种几何图形拼搭。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "准备彩色小棒：5红 + 4绿 + 2蓝",
+          "narration": "桌面摆好3块图形展示台，前方收纳盒里有附页2图2的彩色小棒，我们来拼出3种认识的图形。",
+          "title": "清点小棒与展示台"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "3根红棒首尾相接 → 红边黄底三角形",
+          "narration": "先取3根红棒平滑飞到左侧展示台，首尾相连拼成3条边、3个角的三角形，再铺上黄色底板。",
+          "title": "拼出红边黄底三角形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4根等长绿棒 → 绿色正方形",
+          "narration": "接着取4根等长绿棒飞到中间展示台，拼出4条边相等、4个角都是直角的绿色正方形。",
+          "title": "拼出绿色正方形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2红 + 2蓝对边相等 → 红蓝平行四边形",
+          "narration": "最后把2根红棒做上下对边、2根蓝棒斜着做左右对边，在右侧展示台拼成红蓝相间的平行四边形！",
+          "title": "拼出红蓝平行四边形"
+        }
+      ],
+      "summaryText": "用附页2图2的小棒可拼出：红边黄底三角形（3根红棒首尾相连）、绿色正方形（4根等长绿棒围成4直角）、红蓝相间平行四边形（2红2蓝对边平行且相等）。"
+    },
+    {
+      "equationLines": [
+        "网格包含：蓝色横线、蓝色竖线、蓝色斜向平行线",
+        "第1个平行四边形：上下沿横线（2格），左右沿斜线（跨2格）",
+        "第2个平行四边形：左右沿竖线（2格），上下沿斜线（跨2格）"
+      ],
+      "fullAnswerText": "沿着蓝色网格中任意两组互相平行的线条各描两条，就能围成平行四边形。描出2个不同平行四边形的方法如下：① 第1个（横线+斜线型）：上下两条对边沿蓝色横线各描2格长，左右两条对边沿蓝色斜线各斜跨2格连接；② 第2个（竖线+斜线型）：左右两条对边沿蓝色竖线各描2格长，上下两条对边沿蓝色斜线各斜跨2格连接。两组对边分别平行且相等，都是平行四边形。",
+      "id": "bsdb_2b_p053_03",
+      "sceneCode": "const sheet = kit.box(4.45, 0.04, 3.05, { color: '#ffffff', edgeColor: '#93c5fd', bottomAtZero: true, pos: [0, 0, 0] });\nconst gridY = 0.044;\n\nfor (let gx = -2.0; gx <= 2.01; gx += 0.5) {\n  kit.line([[gx, gridY, -1.25], [gx, gridY, 1.25]], { color: '#60a5fa', opacity: 0.72 });\n}\nfor (let gz = -1.25; gz <= 1.26; gz += 0.5) {\n  kit.line([[-2.0, gridY, gz], [2.0, gridY, gz]], { color: '#60a5fa', opacity: 0.72 });\n}\nfor (let k = -6; k <= 6; k++) {\n  const c = k * 0.5;\n  const xMin = Math.max(-2.0, c - 1.25);\n  const xMax = Math.min(2.0, c + 1.25);\n  if (xMax > xMin + 0.01) {\n    kit.line([[xMin, gridY, c - xMin], [xMax, gridY, c - xMax]], { color: '#3b82f6', opacity: 0.62 });\n  }\n}\n\nconst quadOne = [\n  [-2.0, 0.062, 0.75],\n  [-1.0, 0.062, 0.75],\n  [0.0, 0.062, -0.25],\n  [-1.0, 0.062, -0.25]\n];\nconst quadTwo = [\n  [0.5, 0.062, 1.25],\n  [0.5, 0.062, 0.25],\n  [1.5, 0.062, -0.75],\n  [1.5, 0.062, 0.25]\n];\n\nfunction createTraceEdges(verts, strokeCol) {\n  const edges = [];\n  for (let i = 0; i < 4; i++) {\n    const pStart = verts[i];\n    const pNext = verts[(i + 1) % 4];\n    const tiny = [\n      kit.lerp(pStart[0], pNext[0], 0.02),\n      pStart[1],\n      kit.lerp(pStart[2], pNext[2], 0.02)\n    ];\n    const seg = kit.segment3D(pStart, tiny, { radius: 0.028, color: strokeCol });\n    edges.push({ pStart, pNext, tiny, seg });\n  }\n  return edges;\n}\n\nconst edgesOne = createTraceEdges(quadOne, '#f97316');\nconst edgesTwo = createTraceEdges(quadTwo, '#10b981');\n\nfunction makeQuadFill(verts, fillCol, edgeCol) {\n  const grp = new THREE.Group();\n  grp.rotation.x = Math.PI / 2;\n  grp.position.y = 0.055;\n  root.add(grp);\n  const pts2 = verts.map((v) => [v[0], v[2]]);\n  return { grp, mesh: kit.polygon3D(pts2, { depth: 0.015, color: fillCol, edgeColor: edgeCol, opacity: 0, parent: grp }) };\n}\n\nconst fillOne = makeQuadFill(quadOne, '#fed7aa', '#ea580c');\nconst fillTwo = makeQuadFill(quadTwo, '#a7f3d0', '#059669');\n\nfunction createStylus(col, restPos) {\n  const grp = new THREE.Group();\n  grp.position.set(restPos[0], restPos[1], restPos[2]);\n  grp.rotation.z = kit.deg(16);\n  root.add(grp);\n  kit.cylinder(0.048, 0.048, 0.44, { color: col, edgeColor: '#1e293b', pos: [0, 0.28, 0], parent: grp });\n  kit.cone(0.048, 0.14, { color: '#334155', pos: [0, 0.07, 0], rotation: [Math.PI, 0, 0], parent: grp });\n  return grp;\n}\n\nconst pen1Rest = [-1.85, 0.06, 1.32];\nconst pen2Rest = [1.85, 0.06, 1.32];\nconst stylus1 = createStylus('#f97316', pen1Rest);\nconst stylus2 = createStylus('#10b981', pen2Rest);\n\nconst lblNet = kit.label('蓝色横线 + 竖线 + 斜线网格', [0, 0.40, -1.42], { bg: '#eff6ff', color: '#1d4ed8', border: '#60a5fa' });\nconst lblQ1 = kit.label('第1个：横线 + 斜线', [-1.0, 0.40, 1.15], { bg: '#fff7ed', color: '#c2410c', border: '#f97316' });\nconst lblQ2 = kit.label('第2个：竖线 + 斜线', [1.10, 0.40, -1.08], { bg: '#ecfdf5', color: '#047857', border: '#10b981' });\n\nfunction updateTracing(edges, frac) {\n  const u = kit.clamp(frac, 0, 1) * 4;\n  let tip = edges[0].pStart;\n  for (let i = 0; i < 4; i++) {\n    const e = edges[i];\n    const localT = kit.clamp(u - i, 0, 1);\n    if (localT <= 0.02) {\n      e.seg.setEndpoints(e.pStart, e.tiny);\n      kit.setOpacity(e.seg, 0);\n    } else {\n      kit.setOpacity(e.seg, 1);\n      const cur = [\n        kit.lerp(e.pStart[0], e.pNext[0], localT),\n        e.pStart[1],\n        kit.lerp(e.pStart[2], e.pNext[2], localT)\n      ];\n      e.seg.setEndpoints(e.pStart, cur);\n      if (localT < 1 || i === 3) {\n        tip = cur;\n      }\n    }\n  }\n  return tip;\n}\n\nreturn {\n  update(idx, frac) {\n    lblNet.setVisible(idx === 0 || idx === 3);\n    lblQ1.setVisible(idx >= 1 && !(idx === 1 && frac < 0.25));\n    lblQ2.setVisible(idx >= 2 && !(idx === 2 && frac < 0.25));\n\n    if (idx === 0) {\n      updateTracing(edgesOne, 0);\n      updateTracing(edgesTwo, 0);\n      kit.setOpacity(fillOne.mesh, 0);\n      kit.setOpacity(fillTwo.mesh, 0);\n      const bob = Math.sin(kit.ease(kit.window(frac, 0.15, 0.85)) * Math.PI) * 0.14;\n      stylus1.position.set(pen1Rest[0], pen1Rest[1] + bob, pen1Rest[2]);\n      stylus2.position.set(pen2Rest[0], pen2Rest[1] + bob, pen2Rest[2]);\n      fillOne.grp.position.y = 0.055;\n      fillTwo.grp.position.y = 0.055;\n    } else if (idx === 1) {\n      const toStart = kit.ease(kit.window(frac, 0.04, 0.16));\n      const drawT = kit.ease(kit.window(frac, 0.16, 0.82));\n      const toRest = kit.ease(kit.window(frac, 0.82, 0.96));\n      const tip = updateTracing(edgesOne, drawT);\n      if (frac < 0.16) {\n        kit.lerpVec(stylus1, pen1Rest, quadOne[0], toStart);\n      } else if (frac < 0.82) {\n        stylus1.position.set(tip[0], tip[1], tip[2]);\n      } else {\n        kit.lerpVec(stylus1, quadOne[0], pen1Rest, toRest);\n      }\n      stylus2.position.set(pen2Rest[0], pen2Rest[1], pen2Rest[2]);\n      updateTracing(edgesTwo, 0);\n      kit.setOpacity(fillOne.mesh, kit.ease(kit.window(frac, 0.80, 0.98)) * 0.42);\n      kit.setOpacity(fillTwo.mesh, 0);\n    } else if (idx === 2) {\n      updateTracing(edgesOne, 1);\n      kit.setOpacity(fillOne.mesh, 0.42);\n      stylus1.position.set(pen1Rest[0], pen1Rest[1], pen1Rest[2]);\n      const toStart = kit.ease(kit.window(frac, 0.04, 0.16));\n      const drawT = kit.ease(kit.window(frac, 0.16, 0.82));\n      const toRest = kit.ease(kit.window(frac, 0.82, 0.96));\n      const tip = updateTracing(edgesTwo, drawT);\n      if (frac < 0.16) {\n        kit.lerpVec(stylus2, pen2Rest, quadTwo[0], toStart);\n      } else if (frac < 0.82) {\n        stylus2.position.set(tip[0], tip[1], tip[2]);\n      } else {\n        kit.lerpVec(stylus2, quadTwo[0], pen2Rest, toRest);\n      }\n      kit.setOpacity(fillTwo.mesh, kit.ease(kit.window(frac, 0.80, 0.98)) * 0.42);\n    } else {\n      updateTracing(edgesOne, 1);\n      updateTracing(edgesTwo, 1);\n      kit.setOpacity(fillOne.mesh, 0.42);\n      kit.setOpacity(fillTwo.mesh, 0.42);\n      const lift = kit.ease(kit.window(frac, 0.10, 0.80)) * 0.05;\n      fillOne.grp.position.y = 0.055 + lift;\n      fillTwo.grp.position.y = 0.055 + lift;\n      stylus1.position.set(pen1Rest[0], pen1Rest[1], pen1Rest[2]);\n      stylus2.position.set(pen2Rest[0], pen2Rest[1], pen2Rest[2]);\n    }\n  }\n};",
+      "sceneDesignNote": "白色绘图垫铺满由蓝色横线、竖线及45°斜向平行线组成的网格，橙、绿两支画笔分别沿着格线依次匀速滑行描边，直观展示“横+斜”与“竖+斜”两种平行四边形描法。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "蓝色横线 + 蓝色竖线 + 蓝色斜线交织成网",
+          "narration": "看清网格里的三种蓝色平行线：水平的横线、竖直的竖线和倾斜的斜线，沿着任意两组平行线就能围出平行四边形。",
+          "title": "识别网格三组平行线"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第1个：上下沿横线（2格）+ 左右沿斜线（跨2格）",
+          "narration": "橙色画笔先沿蓝色横线描2格，再沿斜线向上斜描2格，接着向左沿横线、沿斜线封口，描出第1个平行四边形！",
+          "title": "描出第1个平行四边形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第2个：左右沿竖线（2格）+ 上下沿斜线（跨2格）",
+          "narration": "绿色画笔再沿蓝色竖线描2格作左右对边，沿蓝色斜线描出上下斜对边，描出第2个方向不同的平行四边形。",
+          "title": "描出第2个平行四边形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "两组对边分别平行且相等 = 平行四边形",
+          "narration": "检查两个描出的图形，每个图形的两组对边都分别沿着平行格线且长度相等，完全符合平行四边形特征！",
+          "title": "验证两组对边平行"
+        }
+      ],
+      "summaryText": "在蓝色横竖与斜向网格中，沿着任意两组平行格线各取两条即可围成平行四边形：第1个可沿横线与斜线描出，第2个可沿竖线与斜线描出，均满足两组对边分别平行且相等。"
+    },
+    {
+      "equationLines": [
+        "没变的量：4根小棒的长度不变，框架的周长不变",
+        "变化的量：形状（长方形→平行四边形）、4个角的大小（直角→锐角和钝角）、框架的高变矮"
+      ],
+      "fullAnswerText": "把钉好的长方形框架向左或向右拉动时，图形的变化规律如下：① 什么没变：4根小棒本身的长度没有变，框架4条边的总长度（周长）没有变，对边依然平行且相等；② 什么变了：图形的形状变了，由长方形变成了平行四边形（说明平行四边形容易变形、具有不稳定性）；4个角的大小变了，由原来的4个直角变成了2个锐角和2个钝角；同时上下对边之间的高也变矮了。",
+      "id": "bsdb_2b_p054_01",
+      "sceneCode": "const standBase = kit.box(2.75, 0.16, 0.52, { color: '#e6ccb2', edgeColor: '#b08968', bottomAtZero: true, pos: [0, 0, 0] });\nconst gaugeBase = kit.box(0.45, 0.10, 0.45, { color: '#e2e8f0', edgeColor: '#94a3b8', bottomAtZero: true, pos: [1.95, 0, 0] });\nconst gaugePost = kit.cylinder(0.032, 0.032, 1.38, { color: '#64748b', bottomAtZero: true, pos: [1.95, 0.10, 0] });\nconst gaugePtr = kit.box(0.32, 0.045, 0.12, { color: '#ef4444', edgeColor: '#991b1b', pos: [1.80, 1.35, 0] });\n\nconst longLen = 1.90;\nconst sideLen = 1.15;\nconst baseY = 0.20;\nconst bl = [-0.95, baseY, 0];\nconst br = [0.95, baseY, 0];\n\nconst rodBottom = kit.segment3D(bl, br, { radius: 0.042, color: '#f97316' });\nconst rodTop = kit.segment3D([-0.95, baseY + sideLen, 0], [0.95, baseY + sideLen, 0], { radius: 0.042, color: '#f97316' });\nconst rodLeft = kit.segment3D(bl, [-0.95, baseY + sideLen, 0], { radius: 0.042, color: '#0ea5e9' });\nconst rodRight = kit.segment3D(br, [0.95, baseY + sideLen, 0], { radius: 0.042, color: '#0ea5e9' });\n\nconst pinBL = kit.sphere(0.068, { color: '#facc15', edgeColor: '#a16207', pos: bl });\nconst pinBR = kit.sphere(0.068, { color: '#facc15', edgeColor: '#a16207', pos: br });\nconst pinTL = kit.sphere(0.068, { color: '#facc15', edgeColor: '#a16207', pos: [-0.95, baseY + sideLen, 0] });\nconst pinTR = kit.sphere(0.068, { color: '#facc15', edgeColor: '#a16207', pos: [0.95, baseY + sideLen, 0] });\n\nconst pushKnob = kit.sphere(0.09, { color: '#ec4899', edgeColor: '#9d174d', pos: [1.14, baseY + sideLen, 0] });\nconst heightSight = kit.line([[0.95, baseY + sideLen, 0], [1.75, baseY + sideLen, 0]], { color: '#ef4444', dashed: true, opacity: 0.85 });\n\nconst rightAngleBL = kit.line([[-0.77, baseY, 0.02], [-0.77, baseY + 0.18, 0.02], [-0.95, baseY + 0.18, 0.02]], { color: '#16a34a', opacity: 1 });\nconst rightAngleBR = kit.line([[0.77, baseY, 0.02], [0.77, baseY + 0.18, 0.02], [0.95, baseY + 0.18, 0.02]], { color: '#16a34a', opacity: 1 });\n\nconst ghostRect = kit.line([\n  [-0.95, baseY, -0.05], [0.95, baseY, -0.05], [0.95, baseY + sideLen, -0.05], [-0.95, baseY + sideLen, -0.05], [-0.95, baseY, -0.05]\n], { color: '#94a3b8', dashed: true, opacity: 0 });\n\nconst lblShape = kit.label('长方形：4个直角 · 边长20cm/12cm', [0, 1.66, 0], { bg: '#fff7ed', color: '#c2410c', border: '#f97316' });\nconst lblHeight = kit.label('高: 12.0 cm', [1.95, 1.56, 0], { bg: '#fef2f2', color: '#b91c1c', border: '#ef4444' });\nconst lblSummary = kit.label('没变：边长与周长 ｜ 变了：形状、角、高', [-0.1, 0.56, 0.42], { bg: '#f0fdf4', color: '#15803d', border: '#22c55e' });\n\nfunction applyShear(phi) {\n  const dx = sideLen * Math.sin(phi);\n  const dy = sideLen * Math.cos(phi);\n  const tl = [-0.95 + dx, baseY + dy, 0];\n  const tr = [0.95 + dx, baseY + dy, 0];\n\n  rodTop.setEndpoints(tl, tr);\n  rodLeft.setEndpoints(bl, tl);\n  rodRight.setEndpoints(br, tr);\n\n  pinTL.position.set(tl[0], tl[1], 0);\n  pinTR.position.set(tr[0], tr[1], 0);\n  pushKnob.position.set(tr[0] + 0.18, tr[1], 0);\n\n  gaugePtr.position.set(1.80, baseY + dy, 0);\n  heightSight.setPoints([tr, [1.72, baseY + dy, 0]]);\n\n  const rectAlpha = Math.max(0, 1 - Math.abs(phi) / kit.deg(12));\n  kit.setOpacity(rightAngleBL, rectAlpha);\n  kit.setOpacity(rightAngleBR, rectAlpha);\n\n  const cmHeight = (12.0 * Math.cos(phi)).toFixed(1);\n  lblHeight.setText('高: ' + cmHeight + ' cm');\n  if (Math.abs(phi) < kit.deg(6)) {\n    lblShape.setText('长方形：4个直角 · 边长20cm/12cm');\n  } else {\n    lblShape.setText('平行四边形：2锐角+2钝角 · 边长仍是20cm/12cm');\n  }\n}\n\nreturn {\n  update(phase, progress) {\n    lblSummary.setVisible(phase === 3 && progress > 0.2);\n\n    if (phase === 0) {\n      applyShear(0);\n      kit.setOpacity(ghostRect, 0);\n    } else if (phase === 1) {\n      const t = kit.ease(kit.window(progress, 0.08, 0.90));\n      applyShear(kit.lerp(0, kit.deg(36), t));\n      kit.setOpacity(ghostRect, kit.ease(kit.window(progress, 0.15, 0.60)) * 0.65);\n    } else if (phase === 2) {\n      const t = kit.ease(kit.window(progress, 0.06, 0.94));\n      applyShear(kit.lerp(kit.deg(36), -kit.deg(36), t));\n      kit.setOpacity(ghostRect, 0.65);\n    } else {\n      const t = kit.ease(kit.window(progress, 0.08, 0.60));\n      applyShear(kit.lerp(-kit.deg(36), -kit.deg(28), t));\n      kit.setOpacity(ghostRect, 0.72);\n    }\n  }\n};",
+      "sceneDesignNote": "底座固定的刚性四杆铰接长方形框架配合右侧实时高度测量尺与角标，在推拉控制球带动下先后向右、向左平滑剪切变形，严格保持4根小棒长度不变的同时直观呈现角度与高度的变化。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "长方形框架：4个直角(90°) · 长20cm · 宽12cm",
+          "narration": "看木架上钉好的长方形框架：上下长20厘米、左右宽12厘米，4个角都是直角，右侧红标尺显示现在的高是12.0厘米。",
+          "title": "观察长方形框架与高"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "向右拉动：直角 → 2锐角 + 2钝角，高变矮",
+          "narration": "轻轻向右拉动右上角，框架慢慢斜成平行四边形！看4根小棒长度一点没变，但4个直角变成了2个锐角和2个钝角，高也变矮了。",
+          "title": "向右拉动观察变形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "向左拉动：同样变形且高再次变矮",
+          "narration": "再慢慢向左拉动框架，经过正长方形位置后继续向左倾斜，同样变成平行四边形，而且高度再次下降！",
+          "title": "向左拉动对称对比"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "不变：边长、周长 ｜ 变了：形状、角、高",
+          "narration": "总结变化规律：拉动长方形框架时，4根小棒的长度和周长都没有变；但形状、4个角的大小以及图形的高都变了！",
+          "title": "总结变与不变的规律"
+        }
+      ],
+      "summaryText": "拉动长方形框架时：4根小棒的长度和框架周长没有变；图形的形状（由长方形变成平行四边形）、4个角的大小（由4个直角变成2个锐角和2个钝角）以及图形的高都变了。"
+    }
+  ]
+}

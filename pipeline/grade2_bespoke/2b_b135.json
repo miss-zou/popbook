@@ -1,0 +1,194 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "五巧板共5块：1号粉色正方形 + 2号蓝色大三角形 + 3号黄色小三角形 + 4号橙色大三角形 + 5号绿色四边形 = 1个完整大正方形",
+        "三角形有3块（2号、4号是大三角形，3号是小三角形）；正方形有1块（1号）；四边形有1块（5号）",
+        "找5号方法：从大正方形中先分出1号正方形、2号大三角形、4号大三角形和3号小三角形，剩下的有4条直边和4个角的绿色部分就是5号四边形"
+      ],
+      "fullAnswerText": "（1）五巧板由5块图形组成，我认识的图形有：1号是正方形（有4条相等的边、4个直角）；2号、3号、4号都是三角形（都有3条边、3个角，其中2号和4号是两个大三角形，3号是小三角形）；5号是四边形（有4条直直的边和4个角，其中两条对边平平的）。（2）在附页2图4的正方形方格上分一分：先在左上角画出一个正方形作为1号，再在下半部分沿对角连线分出2号和4号两个大三角形，最后在右上角由上边中点向右边中点连线，分出3号小三角形和5号四边形。（3）找到5号的方法：先在大正方形上分出1号正方形、2号大三角形、4号大三角形和3号小三角形，剩下那块有4条边、4个角且上下两边平行的绿色图形就是5号；也可以直接数出5号的4个顶点和4条直边来确定它的位置。",
+      "id": "bsdb_2b_p057_01",
+      "sceneCode": "const studioFrame = kit.box(4.8, 0.08, 3.4, { color: '#f3e7d3', edgeColor: '#d7c2a3', bottomAtZero: true, pos: [0, 0, 0] });\nconst leftTray = kit.box(1.76, 0.05, 1.76, { color: '#ead3b1', edgeColor: '#b79263', bottomAtZero: true, pos: [-1.05, 0.04, -0.22] });\nconst rightSheet = kit.box(1.76, 0.04, 1.76, { color: '#fffdf7', edgeColor: '#8d99ae', bottomAtZero: true, pos: [1.05, 0.04, -0.22] });\nconst helperBunny = kit.prop('bunny', { color: '#ffffff', scale: 0.72, pos: [-2.12, 0.08, -0.95], rotation: [0, 0.45, 0] });\n\nconst gridLines = [];\nfor (let g = -1; g <= 1; g += 1) {\n  const off = g * 0.4;\n  gridLines.push(kit.line([[1.05 + off, 0.085, -1.02], [1.05 + off, 0.085, 0.58]], { color: '#cbd5e1', dashed: true, opacity: 0.7 }));\n  gridLines.push(kit.line([[0.25, 0.085, -0.22 + off], [1.85, 0.085, -0.22 + off]], { color: '#cbd5e1', dashed: true, opacity: 0.7 }));\n}\n\nconst slotPads = [\n  { x: -1.75, z: 1.08, title: '正方形' },\n  { x: -0.92, z: 1.08, title: '大三角形' },\n  { x: -0.08, z: 1.08, title: '大三角形' },\n  { x: 0.82, z: 1.08, title: '小三角形' },\n  { x: 1.72, z: 1.08, title: '四边形' }\n];\nslotPads.forEach((pad) => {\n  kit.box(0.76, 0.03, 0.76, { color: '#efe4d0', edgeColor: '#c9b38f', bottomAtZero: true, pos: [pad.x, 0.05, pad.z] });\n  kit.label(pad.title, [pad.x, 0.14, pad.z + 0.48], { bg: '#fff8eb', color: '#4a3b2c', border: '#d6bfa0', scale: 0.72 });\n});\n\nfunction buildTile(pts, fill, rim, tag) {\n  const cx = pts.reduce((acc, p) => acc + p[0], 0) / pts.length;\n  const cz = pts.reduce((acc, p) => acc + p[1], 0) / pts.length;\n  const centered = pts.map((p) => [p[0] - cx, p[1] - cz]);\n  const mesh = kit.polygon3D(centered, { depth: 0.07, color: fill, edgeColor: rim, plane: 'xz', pos: [-1.05 + cx, 0.09, -0.22 + cz] });\n  const badge = kit.label(tag, [0, 0.14, 0], { bg: '#ffffff', color: '#2b2d42', border: rim, scale: 0.65, parent: mesh });\n  return { mesh, badge, cx, cz };\n}\n\nconst tiles = [\n  buildTile([[-0.8, -0.8], [0.0, -0.8], [0.0, 0.0], [-0.8, 0.0]], '#f4a2b8', '#c95f7c', '1 正方形'),\n  buildTile([[-0.8, 0.8], [0.8, 0.8], [0.8, 0.0]], '#63a4e8', '#2c6eb5', '2 大三角'),\n  buildTile([[0.4, -0.8], [0.8, -0.8], [0.8, 0.0]], '#f9d45c', '#c99714', '3 小三角'),\n  buildTile([[-0.8, 0.0], [-0.8, 0.8], [0.8, 0.0]], '#f4975c', '#c75d1c', '4 大三角'),\n  buildTile([[0.0, -0.8], [0.4, -0.8], [0.8, 0.0], [0.0, 0.0]], '#66c28f', '#288552', '5 四边形')\n];\n\nconst splitSpecs = [\n  [[1.05, 0.11, -1.02], [1.05, 0.11, -0.22]],\n  [[0.25, 0.11, -0.22], [1.85, 0.11, -0.22]],\n  [[0.25, 0.11, 0.58], [1.85, 0.11, -0.22]],\n  [[1.45, 0.11, -1.02], [1.85, 0.11, -0.22]]\n];\nconst splitSegs = splitSpecs.map((s) => kit.segment3D(s[0], s[0], { radius: 0.018, color: '#e76f51' }));\n\nconst edge5Pts = [[1.05, 0.45, -1.02], [1.45, 0.45, -1.02], [1.85, 0.45, -0.22], [1.05, 0.45, -0.22]];\nconst edge5Segs = edge5Pts.map((pt) => kit.segment3D(pt, pt, { radius: 0.022, color: '#1b4332' }));\nconst cornerDots = edge5Pts.map((pt) => kit.sphere(0.038, { color: '#ffd166', edgeColor: '#b5651d', pos: [pt[0], 0.45, pt[2]] }));\n\nconst outOffsets = [[-0.36, -0.28], [0.22, 0.36], [0.38, -0.30], [-0.36, 0.28], [0, 0]];\nconst banner = kit.card('认识五巧板：5块拼成大正方形', { width: 2.35, depth: 0.46, height: 0.05, bg: '#fff9ec', color: '#3d3126', border: '#d8b47c', pos: [0, 0.06, -1.42] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    helperBunny.position.y = 0.08 + Math.abs(Math.sin(elapsedSec * 2.2)) * 0.04;\n    cornerDots.forEach((d) => { d.visible = stepIndex === 3; });\n\n    if (stepIndex === 0) {\n      banner.setText('认识五巧板：5块拼成大正方形');\n      tiles.forEach((item, idx) => {\n        const w = kit.ease(kit.window(sp, idx * 0.14, idx * 0.14 + 0.36));\n        const lift = Math.sin(w * Math.PI) * 0.24;\n        item.mesh.position.set(-1.05 + item.cx, 0.09 + lift, -0.22 + item.cz);\n        item.mesh.rotation.set(0, 0, 0);\n        kit.setOpacity(item.mesh, 1);\n      });\n      splitSegs.forEach((seg, i) => seg.setEndpoints(splitSpecs[i][0], splitSpecs[i][0]));\n      edge5Segs.forEach((seg, i) => seg.setEndpoints(edge5Pts[i], edge5Pts[i]));\n    } else if (stepIndex === 1) {\n      banner.setText('按图形分类：1正方形 + 3三角形 + 1四边形');\n      tiles.forEach((item, idx) => {\n        const p0 = [-1.05 + item.cx, 0.09, -0.22 + item.cz];\n        const p1 = [slotPads[idx].x, 0.11, slotPads[idx].z];\n        const t = kit.ease(kit.window(sp, 0.04 + idx * 0.07, 0.56 + idx * 0.07));\n        kit.lerpVec(item.mesh, p0, p1, t);\n        item.mesh.position.y += Math.sin(t * Math.PI) * 0.32;\n        kit.setOpacity(item.mesh, 1);\n      });\n      splitSegs.forEach((seg, i) => seg.setEndpoints(splitSpecs[i][0], splitSpecs[i][0]));\n      edge5Segs.forEach((seg, i) => seg.setEndpoints(edge5Pts[i], edge5Pts[i]));\n    } else if (stepIndex === 2) {\n      banner.setText('在图4画线分一分：依次分出1至5号');\n      tiles.forEach((item, idx) => {\n        const p0 = [slotPads[idx].x, 0.11, slotPads[idx].z];\n        const p1 = [1.05 + item.cx, 0.09, -0.22 + item.cz];\n        const t = kit.ease(kit.window(sp, 0.05 + idx * 0.06, 0.68 + idx * 0.06));\n        kit.lerpVec(item.mesh, p0, p1, t);\n        item.mesh.position.y += Math.sin(t * Math.PI) * 0.34;\n        kit.setOpacity(item.mesh, 1);\n      });\n      splitSegs.forEach((seg, idx) => {\n        const lt = kit.ease(kit.window(sp, 0.1 + idx * 0.14, 0.45 + idx * 0.14));\n        const a = splitSpecs[idx][0];\n        const b = splitSpecs[idx][1];\n        seg.setEndpoints(a, [kit.lerp(a[0], b[0], lt), kit.lerp(a[1], b[1], lt), kit.lerp(a[2], b[2], lt)]);\n      });\n      edge5Segs.forEach((seg, i) => seg.setEndpoints(edge5Pts[i], edge5Pts[i]));\n    } else {\n      banner.setText('找到5号：先分1~4号，剩下4边4角绿色块就是5号');\n      tiles.forEach((item, idx) => {\n        const p0 = [1.05 + item.cx, 0.09, -0.22 + item.cz];\n        const p1 = idx === 4\n          ? [1.05 + item.cx, 0.36, -0.22 + item.cz]\n          : [1.05 + item.cx + outOffsets[idx][0], 0.09, -0.22 + item.cz + outOffsets[idx][1]];\n        const t = kit.ease(kit.window(sp, 0.06, 0.58));\n        kit.lerpVec(item.mesh, p0, p1, t);\n        if (idx !== 4) {\n          kit.setOpacity(item.mesh, kit.lerp(1, 0.48, t));\n        } else {\n          kit.setOpacity(item.mesh, 1);\n        }\n      });\n      splitSegs.forEach((seg, i) => seg.setEndpoints(splitSpecs[i][0], splitSpecs[i][1]));\n      edge5Segs.forEach((seg, idx) => {\n        const et = kit.ease(kit.window(sp, 0.42 + idx * 0.11, 0.62 + idx * 0.11));\n        const pStart = edge5Pts[idx];\n        const pEnd = edge5Pts[(idx + 1) % 4];\n        seg.setEndpoints(pStart, [kit.lerp(pStart[0], pEnd[0], et), 0.45, kit.lerp(pStart[2], pEnd[2], et)]);\n        cornerDots[idx].scale.setScalar(0.5 + 0.6 * et);\n      });\n    }\n  }\n};",
+      "sceneDesignNote": "以小兔的五巧板画室为舞台，左侧木盘与右侧图4方格底板并排摆放。第一步波浪展示5块原貌，第二步错峰滑入分类展台，第三步边在图4方格上生长分割线边把5块拼成大正方形，第四步1~4号柔退半透、5号升起并用线段与顶点球逐一描出4条直边和4个角。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "5块图形 = 1正方形 + 2大三角形 + 1小三角形 + 1四边形",
+          "narration": "先整体认识这副五巧板：由1号到5号共5块板拼成一个完整的大正方形。",
+          "title": "认识五巧板全貌"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "正方形(1号) · 三角形(2,3,4号) · 四边形(5号)",
+          "narration": "把5块图形滑到下方分类展台，1号是正方形，2号、3号、4号是三角形，5号是四边形。",
+          "title": "按形状分类认识"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "先分1号正方形与2、4号大三角，再由中点连线分出3、5号",
+          "narration": "在右侧图4方格上逐步画出分割线，把5块板依次拼回大正方形，完成五巧板划分。",
+          "title": "在图4方格分一分"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "5号绿色四边形：4条直直的边，4个角，排除1~4号即得",
+          "narration": "让1~4号轻轻退开，抬起5号绿色四边形并描出它的4条边和4个角，直观掌握找到5号的方法。",
+          "title": "四边四角定位5号"
+        }
+      ],
+      "summaryText": "五巧板由5块组成：1号是正方形，2号、3号、4号是三角形（2、4号是大三角形，3号是小三角形），5号是四边形；先分出1~4号，剩下的4边4角绿色块就是5号。"
+    },
+    {
+      "equationLines": [
+        "七巧板共7块 = 5块三角形 + 1块正方形 + 1块平行四边形",
+        "三角形共5块：2块大三角形（1号粉色、2号黄色）+ 1块中等三角形（7号绿色）+ 2块小三角形（4号浅蓝色、6号青绿色）",
+        "大小关系：1号 = 2号（合占大正方形的一半）；4号 = 6号，且 4号 + 6号 = 5号正方形 = 3号平行四边形 = 7号中等三角形"
+      ],
+      "fullAnswerText": "从七巧板图中可以知道：（1）组成数量：整副七巧板一共有7块板，组成一个大正方形。其中三角形最多，有5块；正方形有1块；平行四边形有1块。（2）颜色与形状对应：1号粉色大三角形、2号黄色大三角形、7号绿色中等三角形、4号浅蓝色小三角形、6号青绿色小三角形、5号橙色正方形、3号紫色平行四边形。（3）大小关系：1号和2号两个大三角形完全一样大，合起来正好是大正方形的一半；4号和6号两个小三角形完全一样大，把它们拼在一起，大小正好等于5号正方形、3号平行四边形或7号中等三角形。",
+      "id": "bsdb_2b_p058_01",
+      "sceneCode": "const stageRing = kit.cylinder(2.35, 2.45, 0.08, { color: '#f7efe2', edgeColor: '#d9c5a0', bottomAtZero: true, pos: [0, 0, -0.05] });\nconst mainPlinth = kit.cylinder(1.22, 1.28, 0.06, { color: '#fff9ef', edgeColor: '#c8b08a', bottomAtZero: true, pos: [0, 0.08, -0.28] });\nconst guideRing = kit.ring(1.24, 1.31, 0.03, { color: '#f4a261', plane: 'xz', pos: [0, 0.12, -0.28] });\nconst duckHost = kit.prop('duck', { color: '#ffd166', scale: 0.72, pos: [-1.92, 0.08, -1.02], rotation: [0, 0.55, 0] });\nkit.prop('flower', { color: '#ff8fab', scale: 0.75, pos: [1.96, 0.08, -1.08] });\nkit.prop('flower', { color: '#90dbf4', scale: 0.68, pos: [1.76, 0.08, -1.28] });\n\nconst S = 0.41;\nfunction makeTangramSlab(rawPts, fill, border, title) {\n  const scaled = rawPts.map((p) => [p[0] * S, p[1] * S]);\n  const mx = scaled.reduce((s, p) => s + p[0], 0) / scaled.length;\n  const mz = scaled.reduce((s, p) => s + p[1], 0) / scaled.length;\n  const local = scaled.map((p) => [p[0] - mx, p[1] - mz]);\n  const node = kit.polygon3D(local, { depth: 0.065, color: fill, edgeColor: border, plane: 'xz', pos: [mx, 0.145, -0.28 + mz] });\n  kit.label(title, [0, 0.13, 0], { bg: '#ffffff', color: '#22223b', border, scale: 0.62, parent: node });\n  return { node, home: [mx, 0.145, -0.28 + mz] };\n}\n\nconst slabs = [\n  makeTangramSlab([[-2, -2], [2, -2], [0, 0]], '#f49cbb', '#c94c7c', '1 粉大▲'),\n  makeTangramSlab([[-2, -2], [0, 0], [-2, 2]], '#ffd166', '#cc8b00', '2 黄大▲'),\n  makeTangramSlab([[1, -1], [2, -2], [2, 0], [1, 1]], '#b388eb', '#6930c3', '3 紫▱'),\n  makeTangramSlab([[-2, 2], [0, 2], [-1, 1]], '#8ecae6', '#219ebc', '4 蓝小▲'),\n  makeTangramSlab([[-1, 1], [0, 2], [1, 1], [0, 0]], '#f4a261', '#d65a00', '5 橙■'),\n  makeTangramSlab([[0, 0], [1, 1], [1, -1]], '#2ec4b6', '#0f766e', '6 青小▲'),\n  makeTangramSlab([[0, 2], [2, 2], [2, 0]], '#52b788', '#1b4332', '7 绿中▲')\n];\n\nconst zoneCards = [\n  kit.card('三角形（5块）', { width: 1.85, depth: 0.42, height: 0.04, bg: '#fff5f8', color: '#8f2d56', border: '#f49cbb', pos: [-0.82, 0.09, 1.38] }),\n  kit.card('正方形（1块）', { width: 0.92, depth: 0.42, height: 0.04, bg: '#fff7ed', color: '#9c4221', border: '#f4a261', pos: [0.84, 0.09, 1.38] }),\n  kit.card('平行四边形（1块）', { width: 1.12, depth: 0.42, height: 0.04, bg: '#f5f3ff', color: '#5b21b6', border: '#b388eb', pos: [1.86, 0.09, 1.38] })\n];\n\nconst zonePositions = [\n  [-1.56, 0.145, 0.72],\n  [-0.95, 0.145, 0.72],\n  [1.86, 0.145, 0.78],\n  [-0.02, 0.145, 0.85],\n  [0.84, 0.145, 0.78],\n  [0.36, 0.145, 0.85],\n  [-0.45, 0.145, 0.78]\n];\n\nconst comparePositions = [\n  [-1.25, 0.16, -0.32],\n  [-0.52, 0.16, -0.32],\n  [1.75, 0.145, 0.78],\n  [0.52, 0.16, -0.183],\n  [1.36, 0.16, -0.32],\n  [0.52, 0.16, -0.457],\n  [-0.45, 0.145, 0.78]\n];\n\nconst compareRots = [0, 0, 0, 0, 0, Math.PI / 2, 0];\nconst eqTag = kit.label('4号 + 6号 = 5号正方形', [0.94, 0.56, -0.32], { bg: '#fffbeb', color: '#92400e', border: '#f59e0b', scale: 0.82 });\nconst bigEqTag = kit.label('1号 = 2号（各占1/4）', [-0.88, 0.56, -0.32], { bg: '#fdf2f8', color: '#9d174d', border: '#ec4899', scale: 0.82 });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    duckHost.position.y = 0.08 + Math.sin(elapsedSec * 2.6) * 0.025;\n    eqTag.setVisible(stepIndex === 2);\n    bigEqTag.setVisible(stepIndex === 2);\n    zoneCards.forEach((c) => c.setHighlight(stepIndex === 1));\n\n    if (stepIndex === 0) {\n      slabs.forEach((s, idx) => {\n        const w = kit.ease(kit.window(sp, idx * 0.1, idx * 0.1 + 0.34));\n        const dy = Math.sin(w * Math.PI) * 0.22;\n        s.node.position.set(s.home[0], s.home[1] + dy, s.home[2]);\n        s.node.rotation.set(0, 0, 0);\n      });\n    } else if (stepIndex === 1) {\n      slabs.forEach((s, idx) => {\n        const t = kit.ease(kit.window(sp, 0.04 + idx * 0.05, 0.56 + idx * 0.05));\n        kit.lerpVec(s.node, s.home, zonePositions[idx], t);\n        s.node.position.y += Math.sin(t * Math.PI) * 0.28;\n        s.node.rotation.set(0, 0, 0);\n      });\n    } else if (stepIndex === 2) {\n      slabs.forEach((s, idx) => {\n        const t = kit.ease(kit.window(sp, 0.06 + idx * 0.04, 0.62 + idx * 0.04));\n        kit.lerpVec(s.node, zonePositions[idx], comparePositions[idx], t);\n        s.node.position.y += Math.sin(t * Math.PI) * 0.24;\n        s.node.rotation.set(0, kit.lerp(0, compareRots[idx], t), 0);\n      });\n    } else {\n      slabs.forEach((s, idx) => {\n        const t = kit.ease(kit.window(sp, 0.05 + idx * 0.05, 0.58 + idx * 0.05));\n        kit.lerpVec(s.node, comparePositions[idx], s.home, t);\n        s.node.position.y += Math.sin(t * Math.PI) * 0.30;\n        s.node.rotation.set(0, kit.lerp(compareRots[idx], 0, t), 0);\n      });\n    }\n  }\n};",
+      "sceneDesignNote": "打造小鸭的圆形七巧板博物馆展台，中央圆盘摆放精确无缝的7块七巧板正方形。第1步波浪起落认出7块名称与颜色；第2步滑入三大展区统计出5块三角形、1块正方形、1块平行四边形；第3步将1号与2号、4号与6号合并对比，直观验证4+6=5及大三角相等；第4步7块板丝滑飞回中心还原大正方形。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "7块板 = 1,2(大三角) + 7(中三角) + 4,6(小三角) + 5(正方) + 3(平行四边)",
+          "narration": "观察圆形展台上的七巧板，1到7号七块板正好拼成一个大正方形，按编号认识每块的颜色和形状。",
+          "title": "总览七块七巧板"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "三角形 5 块 · 正方形 1 块 · 平行四边形 1 块",
+          "narration": "把7块板滑向前方三大展区分类：三角形有5块最多，正方形1块，平行四边形1块。",
+          "title": "按形状分三大展区"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1号 = 2号；4号 = 6号，且 4号 + 6号 = 5号正方形",
+          "narration": "把1号与2号并排比较，再把4号与6号拼在一起，发现两个小三角形正好拼成5号正方形大小。",
+          "title": "比一比大小关系"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "7块图形严丝合缝还原为1个大正方形",
+          "narration": "所有7块板从展区缓缓飞回中央展盘，严丝合缝重新组成完整的大正方形。",
+          "title": "合体还原正方形"
+        }
+      ],
+      "summaryText": "七巧板由7块板组成正方形：三角形最多有5块（2个一样大的大三角形1号和2号、1个中等三角形7号、2个一样大的小三角形4号和6号），正方形1块（5号），平行四边形1块（3号）；且2个小三角形拼起来和正方形、平行四边形、中等三角形一样大。"
+    },
+    {
+      "equationLines": [
+        "用2块七巧板：不能拼成长方形（两个相同三角形拼出的是正方形、平行四边形或更大的三角形，无法得到长与宽不相等的长方形）",
+        "用3块七巧板：能拼成长方形",
+        "拼法一：1个正方形（5号）+ 2个小三角形（4号、6号）→ 拼成 2×1 长方形",
+        "拼法二：1个平行四边形（3号）+ 2个小三角形（4号、6号）→ 拼成 2×1 长方形（或中等三角形+2个小三角形）"
+      ],
+      "fullAnswerText": "（1）用2块七巧板不能拼成长方形。因为七巧板里只有两对完全一样的三角形（1号和2号大三角形，4号和6号小三角形）：把两块一样的等腰直角三角形沿斜边拼在一起得到的是正方形，沿直角边拼在一起得到的是更大的等腰直角三角形或平行四边形；其余任意两块边长和角度也不能补出四个直角且邻边不等的长方形。（2）用3块七巧板能拼成长方形，常见拼法有：拼法一，用5号正方形和4号、6号两个小三角形（先把两个小三角形拼成一个正方形，再和5号正方形并排拼成长方形）；拼法二，用3号平行四边形和4号、6号两个小三角形（把两个小三角形分别拼在平行四边形的左右两条斜边上，补齐直角拼成长方形）；拼法三，用7号中等三角形和4号、6号两个小三角形。",
+      "id": "bsdb_2b_p058_02",
+      "sceneCode": "const benchTop = kit.box(4.7, 0.08, 3.4, { color: '#efe2ce', edgeColor: '#bfa27a', bottomAtZero: true, pos: [0, 0, 0] });\nconst dividerRod = kit.rod(2.9, { radius: 0.028, color: '#9c6644', anchor: 'center', pos: [-0.05, 0.11, 0.0], rotation: [0, Math.PI / 2, 0] });\nconst monkey = kit.prop('monkey', { color: '#bc6c25', scale: 0.72, pos: [-2.08, 0.08, -1.15], rotation: [0, 0.5, 0] });\nconst chick = kit.prop('chick', { color: '#ffd166', scale: 0.75, pos: [2.05, 0.08, -1.12], rotation: [0, -0.45, 0] });\n\nconst leftBay = kit.box(1.9, 0.04, 1.9, { color: '#fff7f3', edgeColor: '#e5989b', bottomAtZero: true, pos: [-1.18, 0.06, 0.15] });\nconst rightBay = kit.box(1.9, 0.04, 1.9, { color: '#f3fbf7', edgeColor: '#74c69d', bottomAtZero: true, pos: [1.12, 0.06, 0.15] });\nconst leftTitle = kit.card('2块试验：能拼长方形吗？', { width: 1.75, depth: 0.4, height: 0.04, bg: '#fff0f3', color: '#9d0208', border: '#e5989b', pos: [-1.18, 0.07, -1.18] });\nconst rightTitle = kit.card('3块试验：拼出 2×1 长方形', { width: 1.85, depth: 0.4, height: 0.04, bg: '#ecfdf5', color: '#1b4332', border: '#52b788', pos: [1.12, 0.07, -1.18] });\n\nconst targetRectGuide = kit.line([[0.52, 0.115, -0.15], [1.72, 0.115, -0.15], [1.72, 0.115, 0.45], [0.52, 0.115, 0.45], [0.52, 0.115, -0.15]], { color: '#2d6a4f', dashed: true, opacity: 0.9 });\nconst dimLen = kit.dimension([0.52, 0.13, 0.55], [1.72, 0.13, 0.55], '长 = 2格', { color: '#1b4332', offset: 0.18 });\nconst dimWid = kit.dimension([1.82, 0.13, -0.15], [1.82, 0.13, 0.45], '宽 = 1格', { color: '#1b4332', offset: 0.18 });\n\nfunction spawnShape(rawPts, fill, border, initPos, initRot) {\n  const cx = rawPts.reduce((s, p) => s + p[0], 0) / rawPts.length;\n  const cz = rawPts.reduce((s, p) => s + p[1], 0) / rawPts.length;\n  const local = rawPts.map((p) => [p[0] - cx, p[1] - cz]);\n  const mesh = kit.polygon3D(local, { depth: 0.07, color: fill, edgeColor: border, plane: 'xz', pos: initPos, rotation: [0, initRot || 0, 0] });\n  return mesh;\n}\n\nconst bigA = spawnShape([[0, 0], [1.0, 0], [0, 1.0]], '#f49cbb', '#b5179e', [-1.52, 0.11, -0.35], 0);\nconst bigB = spawnShape([[0, 0], [1.0, 0], [0, 1.0]], '#ffd166', '#d97706', [-0.72, 0.11, 0.55], Math.PI);\n\nconst sq5 = spawnShape([[-0.3, -0.3], [0.3, -0.3], [0.3, 0.3], [-0.3, 0.3]], '#f4a261', '#c2410c', [0.65, 0.11, -0.58], 0);\nconst sm4 = spawnShape([[0, 0], [0.6, 0], [0, 0.6]], '#63a4e8', '#1d4ed8', [1.28, 0.11, -0.62], 0);\nconst sm6 = spawnShape([[0, 0], [0.6, 0], [0, 0.6]], '#2ec4b6', '#0f766e', [1.72, 0.11, -0.45], Math.PI);\nconst para3 = spawnShape([[-0.6, -0.3], [0.0, -0.3], [0.6, 0.3], [0.0, 0.3]], '#b388eb', '#6d28d9', [1.12, 0.11, 0.88], 0);\n\nconst leftNote = kit.label('对拼斜边 → 正方形(四边相等)', [-1.18, 0.45, 0.82], { bg: '#fff1f2', color: '#9f1239', border: '#fda4af', scale: 0.72 });\nconst rightNote = kit.label('5号正方形 + 4号、6号小三角 = 长方形', [1.12, 0.48, -0.58], { bg: '#ecfdf5', color: '#065f46', border: '#6ee7b7', scale: 0.72 });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    monkey.position.y = 0.08 + Math.abs(Math.sin(elapsedSec * 2.1)) * 0.03;\n    chick.position.y = 0.08 + Math.abs(Math.cos(elapsedSec * 2.5)) * 0.03;\n\n    if (stepIndex === 0) {\n      leftNote.setText('七巧板中没有长方形');\n      rightNote.setText('准备用3块拼长方形');\n      const bob = Math.sin(kit.ease(kit.window(sp, 0.1, 0.9)) * Math.PI) * 0.16;\n      bigA.position.set(-1.52, 0.11 + bob, -0.35);\n      bigB.position.set(-0.72, 0.11 + bob, 0.55);\n      sq5.position.set(0.65, 0.11, -0.58);\n      sm4.position.set(1.28, 0.11, -0.62);\n      sm6.position.set(1.72, 0.11, -0.45);\n      para3.position.set(1.12, 0.11, 0.88);\n    } else if (stepIndex === 1) {\n      const t1 = kit.ease(kit.window(sp, 0.05, 0.42));\n      const t2 = kit.ease(kit.window(sp, 0.55, 0.94));\n      kit.lerpVec(bigA, [-1.52, 0.11, -0.35], [-1.18 - 0.167, 0.11, 0.15 - 0.167], t1);\n      if (sp < 0.5) {\n        leftNote.setText('沿斜边拼 → 四边相等的正方形(不是长方形)');\n        kit.lerpVec(bigB, [-0.72, 0.11, 0.55], [-1.18 + 0.167, 0.11, 0.15 + 0.167], t1);\n      } else {\n        leftNote.setText('沿直角边拼 → 平行四边形(不是长方形)');\n        kit.lerpVec(bigB, [-1.18 + 0.167, 0.11, 0.15 + 0.167], [-1.18 + 0.167 - 1.0, 0.11, 0.15 + 0.167], t2);\n      }\n    } else if (stepIndex === 2) {\n      leftNote.setText('结论：2块拼不出长方形');\n      rightNote.setText('拼法一：正方形 + 2个小三角形');\n      bigA.position.set(-1.347, 0.11, -0.017);\n      bigB.position.set(-2.013, 0.11, 0.317);\n      const tSq = kit.ease(kit.window(sp, 0.06, 0.52));\n      const tS4 = kit.ease(kit.window(sp, 0.25, 0.72));\n      const tS6 = kit.ease(kit.window(sp, 0.42, 0.90));\n      kit.lerpVec(sq5, [0.65, 0.11, -0.58], [0.82, 0.11, 0.15], tSq);\n      sq5.position.y += Math.sin(tSq * Math.PI) * 0.22;\n      kit.lerpVec(sm4, [1.28, 0.11, -0.62], [1.32, 0.11, 0.05], tS4);\n      sm4.position.y += Math.sin(tS4 * Math.PI) * 0.24;\n      sm4.rotation.set(0, 0, 0);\n      kit.lerpVec(sm6, [1.72, 0.11, -0.45], [1.52, 0.11, 0.25], tS6);\n      sm6.position.y += Math.sin(tS6 * Math.PI) * 0.24;\n      sm6.rotation.set(0, Math.PI, 0);\n      para3.position.set(1.12, 0.11, 0.88);\n    } else {\n      leftNote.setText('结论：2块拼不出长方形');\n      rightNote.setText('拼法二：平行四边形 + 2个小三角形');\n      const tOut = kit.ease(kit.window(sp, 0.04, 0.42));\n      const tPara = kit.ease(kit.window(sp, 0.28, 0.72));\n      const tSides = kit.ease(kit.window(sp, 0.46, 0.94));\n      kit.lerpVec(sq5, [0.82, 0.11, 0.15], [0.65, 0.11, -0.58], tOut);\n      sq5.position.y += Math.sin(tOut * Math.PI) * 0.22;\n      kit.lerpVec(para3, [1.12, 0.11, 0.88], [1.12, 0.11, 0.15], tPara);\n      para3.position.y += Math.sin(tPara * Math.PI) * 0.26;\n      kit.lerpVec(sm4, [1.32, 0.11, 0.05], [0.72, 0.11, 0.25], tSides);\n      sm4.rotation.set(0, kit.lerp(0, Math.PI / 2, tSides), 0);\n      sm4.position.y += Math.sin(tSides * Math.PI) * 0.22;\n      kit.lerpVec(sm6, [1.52, 0.11, 0.25], [1.52, 0.11, 0.05], tSides);\n      sm6.rotation.set(0, kit.lerp(Math.PI, Math.PI * 1.5, tSides), 0);\n      sm6.position.y += Math.sin(tSides * Math.PI) * 0.22;\n    }\n  }\n};",
+      "sceneDesignNote": "打造小猴与小鸡的左右双试验木工台，配有标尺与虚线框。第1步展示无现成长方形；第2步在左侧试验2块大三角形对拼斜边（得正方形）和直角边（得平行四边形），直观证明2块无法拼出长方形；第3步在右侧演示正方形+2小三角拼成2×1长方形；第4步滑出正方形、滑入平行四边形与2小三角拼出第二种2×1长方形。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "七巧板组成：三角形、正方形、平行四边形（无长方形）",
+          "narration": "观察试验台上的七巧板零件，7块板里原本没有长方形，准备分别试试2块和3块能不能拼出长方形。",
+          "title": "认识七巧板里无长方形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2块相同三角形 → 正方形 或 平行四边形 ≠ 长方形",
+          "narration": "在左侧试验区把2块大三角形先沿斜边对拼得到正方形，再平移沿直角边拼成平行四边形，说明2块拼不出长方形。",
+          "title": "试验2块拼不出长方形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "5号正方形 + 4号小三角 + 6号小三角 = 2×1 长方形",
+          "narration": "在右侧测量框内，先放入5号正方形，再把4号与6号小三角形拼成正方形合体对齐，成功拼出2×1长方形。",
+          "title": "3块拼法一：正方配小三角"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "3号平行四边形 + 4号、6号小三角 = 2×1 长方形",
+          "narration": "退回5号正方形，换入3号平行四边形居中，把4号和6号小三角形旋转贴合到左右斜边，再次拼成长方形！",
+          "title": "3块拼法二：平行四边配小三角"
+        }
+      ],
+      "summaryText": "用2块七巧板不能拼成长方形（只能拼出正方形、大三角形或平行四边形）；用3块七巧板能拼成长方形，例如用1个正方形和2个小三角形，或者用1个平行四边形（或中等三角形）和2个小三角形。"
+    },
+    {
+      "equationLines": [
+        "第一幅（4块七巧板）：蓝色小直角三角形 + 绿色等腰直角三角形 + 辅助小直角三角形 + 橙色正方形 = 3×1 长方形",
+        "第二幅（5块七巧板）：左侧（黄色大直角三角形 + 粉色大直角三角形 = 2×2 正方形）+ 右侧（蓝色小直角三角形 + 绿色直角三角形 + 青色小直角三角形 = 1×2 长方形）= 3×2 大长方形"
+      ],
+      "fullAnswerText": "还能用4块或5块七巧板拼出更大的长方形：（1）第一幅用4块七巧板拼成 3×1 的长方形：左侧放1个蓝色小直角三角形，中间倒扣放1个绿色等腰直角三角形并紧挨着放另一块小直角三角形补平斜边，右侧放1个橙色正方形，正好组成长3格、宽1格的长方形。（2）第二幅用5块七巧板拼成 3×2 的长方形：左半边用黄色大直角三角形和粉色大直角三角形沿斜边拼成一个 2×2 的正方形；右半边用绿色直角三角形和蓝色、青色两个小直角三角形拼成一个 1×2 的长方形；左右合在一起，正好组成长3格、宽2格的大长方形。",
+      "id": "bsdb_2b_p059_01",
+      "sceneCode": "const plazaFloor = kit.box(4.8, 0.08, 3.5, { color: '#eaf4ea', edgeColor: '#b7d4b7', bottomAtZero: true, pos: [0, 0, 0] });\nconst leftMat = kit.box(1.96, 0.04, 1.38, { color: '#ffffff', edgeColor: '#6c9bd2', bottomAtZero: true, pos: [-1.18, 0.08, 0.12] });\nconst rightMat = kit.box(1.96, 0.04, 1.38, { color: '#ffffff', edgeColor: '#52b788', bottomAtZero: true, pos: [1.18, 0.08, 0.12] });\n\nconst frog = kit.prop('frog', { color: '#52b788', scale: 0.72, pos: [0, 0.08, -1.26], rotation: [0, 0, 0] });\nkit.prop('tree', { color: '#74c69d', scale: 0.78, pos: [-2.12, 0.08, -1.24] });\nkit.prop('tree', { color: '#40916c', scale: 0.72, pos: [2.12, 0.08, -1.24] });\n\nconst u = 0.54;\nconst lx0 = -1.18 - 1.5 * u;\nconst lz0 = 0.12 - 0.5 * u;\nconst rx0 = 1.18 - 1.5 * u;\nconst rz0 = 0.12 - u;\n\nkit.line([[lx0, 0.13, lz0], [lx0 + 3 * u, 0.13, lz0], [lx0 + 3 * u, 0.13, lz0 + u], [lx0, 0.13, lz0 + u], [lx0, 0.13, lz0]], { color: '#2b59c3', dashed: true, opacity: 0.85 });\nkit.line([[rx0, 0.13, rz0], [rx0 + 3 * u, 0.13, rz0], [rx0 + 3 * u, 0.13, rz0 + 2 * u], [rx0, 0.13, rz0 + 2 * u], [rx0, 0.13, rz0]], { color: '#1b4332', dashed: true, opacity: 0.85 });\n\nkit.card('图一：4块拼 3×1 长方形', { width: 1.75, depth: 0.36, height: 0.04, bg: '#eff6ff', color: '#1e3a8a', border: '#60a5fa', pos: [-1.18, 0.08, -0.96] });\nkit.card('图二：5块拼 3×2 长方形', { width: 1.75, depth: 0.36, height: 0.04, bg: '#ecfdf5', color: '#065f46', border: '#34d399', pos: [1.18, 0.08, -0.96] });\n\nfunction craftPiece(originX, originZ, rawPts, fill, rim, startPos, startYaw) {\n  const cx = rawPts.reduce((a, p) => a + p[0], 0) / rawPts.length;\n  const cz = rawPts.reduce((a, p) => a + p[1], 0) / rawPts.length;\n  const local = rawPts.map((p) => [p[0] - cx, p[1] - cz]);\n  const mesh = kit.polygon3D(local, { depth: 0.068, color: fill, edgeColor: rim, plane: 'xz', pos: startPos, rotation: [0, startYaw, 0] });\n  return { mesh, start: startPos, yaw0: startYaw, goal: [originX + cx, 0.135, originZ + cz] };\n}\n\nconst fourGroup = [\n  craftPiece(lx0, lz0, [[0, 0], [0, u], [u, u]], '#5ea8e6', '#1d4ed8', [-1.85, 0.135, 1.15], 0.45),\n  craftPiece(lx0, lz0, [[0, 0], [2 * u, 0], [u, u]], '#52b788', '#1b4332', [-1.18, 0.135, 1.24], -0.35),\n  craftPiece(lx0, lz0, [[u, u], [2 * u, 0], [2 * u, u]], '#48cae4', '#0077b6', [-0.52, 0.135, 1.18], 0.55),\n  craftPiece(lx0, lz0, [[2 * u, 0], [3 * u, 0], [3 * u, u], [2 * u, u]], '#f4a261', '#c2410c', [-0.36, 0.135, -0.58], -0.4)\n];\n\nconst fiveGroup = [\n  craftPiece(rx0, rz0, [[0, 0], [2 * u, 0], [0, 2 * u]], '#ffd166', '#b45309', [0.58, 0.135, 1.22], -0.32),\n  craftPiece(rx0, rz0, [[2 * u, 0], [2 * u, 2 * u], [0, 2 * u]], '#f49cbb', '#be185d', [1.22, 0.135, 1.24], 0.38),\n  craftPiece(rx0, rz0, [[2 * u, 0], [3 * u, u], [2 * u, 2 * u]], '#52b788', '#1b4332', [1.85, 0.135, 1.15], -0.48),\n  craftPiece(rx0, rz0, [[2 * u, 0], [3 * u, 0], [3 * u, u]], '#5ea8e6', '#1d4ed8', [1.72, 0.135, -0.58], 0.52),\n  craftPiece(rx0, rz0, [[2 * u, 2 * u], [3 * u, u], [3 * u, 2 * u]], '#48cae4', '#0077b6', [0.68, 0.135, -0.58], -0.55)\n];\n\nconst dimLeft = kit.dimension([lx0, 0.15, lz0 + u], [lx0 + 3 * u, 0.15, lz0 + u], '长 3 格 · 宽 1 格', { color: '#1d4ed8', offset: 0.24 });\nconst dimRight = kit.dimension([rx0, 0.15, rz0 + 2 * u], [rx0 + 3 * u, 0.15, rz0 + 2 * u], '长 3 格 · 宽 2 格', { color: '#1b4332', offset: 0.24 });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    frog.position.y = 0.08 + Math.abs(Math.sin(elapsedSec * 2.8)) * 0.04;\n\n    if (stepIndex === 0) {\n      fourGroup.forEach((item, i) => {\n        const w = kit.ease(kit.window(sp, i * 0.12, i * 0.12 + 0.4));\n        item.mesh.position.set(item.start[0], item.start[1] + Math.sin(w * Math.PI) * 0.18, item.start[2]);\n        item.mesh.rotation.set(0, item.yaw0, 0);\n      });\n      fiveGroup.forEach((item, i) => {\n        const w = kit.ease(kit.window(sp, 0.1 + i * 0.1, 0.5 + i * 0.1));\n        item.mesh.position.set(item.start[0], item.start[1] + Math.sin(w * Math.PI) * 0.18, item.start[2]);\n        item.mesh.rotation.set(0, item.yaw0, 0);\n      });\n    } else if (stepIndex === 1) {\n      fourGroup.forEach((item, idx) => {\n        const t = kit.ease(kit.window(sp, 0.06 + idx * 0.1, 0.56 + idx * 0.1));\n        kit.lerpVec(item.mesh, item.start, item.goal, t);\n        item.mesh.position.y += Math.sin(t * Math.PI) * 0.28;\n        item.mesh.rotation.set(0, kit.lerp(item.yaw0, 0, t), 0);\n      });\n      fiveGroup.forEach((item) => {\n        item.mesh.position.set(item.start[0], item.start[1], item.start[2]);\n        item.mesh.rotation.set(0, item.yaw0, 0);\n      });\n    } else if (stepIndex === 2) {\n      fourGroup.forEach((item) => {\n        item.mesh.position.set(item.goal[0], item.goal[1], item.goal[2]);\n        item.mesh.rotation.set(0, 0, 0);\n      });\n      fiveGroup.forEach((item, idx) => {\n        if (idx < 2) {\n          const t = kit.ease(kit.window(sp, 0.08 + idx * 0.18, 0.72 + idx * 0.18));\n          kit.lerpVec(item.mesh, item.start, item.goal, t);\n          item.mesh.position.y += Math.sin(t * Math.PI) * 0.32;\n          item.mesh.rotation.set(0, kit.lerp(item.yaw0, 0, t), 0);\n        } else {\n          item.mesh.position.set(item.start[0], item.start[1], item.start[2]);\n          item.mesh.rotation.set(0, item.yaw0, 0);\n        }\n      });\n    } else {\n      fourGroup.forEach((item) => {\n        item.mesh.position.set(item.goal[0], item.goal[1], item.goal[2]);\n        item.mesh.rotation.set(0, 0, 0);\n      });\n      fiveGroup.forEach((item, idx) => {\n        if (idx < 2) {\n          item.mesh.position.set(item.goal[0], item.goal[1], item.goal[2]);\n          item.mesh.rotation.set(0, 0, 0);\n        } else {\n          const t = kit.ease(kit.window(sp, 0.08 + (idx - 2) * 0.14, 0.64 + (idx - 2) * 0.14));\n          kit.lerpVec(item.mesh, item.start, item.goal, t);\n          item.mesh.position.y += Math.sin(t * Math.PI) * 0.28;\n          item.mesh.rotation.set(0, kit.lerp(item.yaw0, 0, t), 0);\n        }\n      });\n    }\n  }\n};",
+      "sceneDesignNote": "青蛙工程师的双蓝图拼搭广场，左右两个虚线目标长方形并列呈现。第1步展示散落在外围的4块与5块七巧板；第2步左侧4块逐一旋转平移拼入3×1长方形框；第3步右侧黄、粉两大直角三角形先合体拼出2×2正方形；第4步右侧绿、蓝、青3块直角三角形补齐右半1×2区域，完成3×2大长方形。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "任务一：4块拼 3×1 长方形 · 任务二：5块拼 3×2 长方形",
+          "narration": "在双蓝图广场上，左边准备了4块七巧板，右边准备了5块七巧板，分别挑战拼出更大的长方形。",
+          "title": "双拼图任务亮相"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "左蓝三角 + 中绿等腰三角 + 补角小三角 + 右橙正方形 = 3×1 长方形",
+          "narration": "左侧的4块板依次旋转滑入虚线框，蓝色和绿色直角三角形与小三角形补齐左边2格，橙色正方形紧接右边1格。",
+          "title": "拼出左侧4块长方形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "黄色大直角三角形 + 粉色大直角三角形 = 2×2 正方形",
+          "narration": "看右侧5块长方形：黄色大直角三角形和粉色大直角三角形先沿着最长斜边贴合，拼成一个完整的2×2正方形。",
+          "title": "拼出右侧左半正方形"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2×2 正方形 + 1×2 三块直角三角形 = 3×2 大长方形",
+          "narration": "接着把绿色、蓝色、青色三个直角三角形依次滑入右半格补平边角，两幅图都稳稳拼出了完整的长方形！",
+          "title": "补齐右侧5块长方形"
+        }
+      ],
+      "summaryText": "可以用4块拼成3×1长方形（蓝直角三角形、绿等腰直角三角形、小直角三角形加橙正方形），也可以用5块拼成3×2大长方形（左半边黄、粉两大直角三角形拼成正方形，右半边绿、蓝、青三块直角三角形拼成1×2长方形）。"
+    },
+    {
+      "equationLines": [
+        "① 绿色直角三角形（3条边，1个直角）+ ③ 橙色直角梯形（4条边，2个直角，1条斜边）= 1个完整长方形",
+        "排除 ② 黄色五边形（有5条边，边角凸出无法对齐长方形直角）与 ④ 紫色缺角梯形（内部有缺口，无法补齐成完整长方形）"
+      ],
+      "fullAnswerText": "①和③这两个图形能拼成一个长方形。理由如下：③是橙色直角梯形，已经有两个相邻的直角和两条平行的上下底，只缺右侧的一个三角形缺角；把①绿色直角三角形旋转180°后，它的斜边长度和倾斜方向正好与③橙色直角梯形的斜边完全吻合，两条直角边刚好补齐长方形的底边和右侧边，使上下对边相等、四个角都是直角，拼成一个完整的长方形。而②是五边形（多出一个尖角），④是缺角梯形（边上有凹进的缺口），都不能与其他图形拼成完整的长方形。",
+      "id": "bsdb_2b_p059_02",
+      "sceneCode": "const theaterFloor = kit.box(4.8, 0.08, 3.5, { color: '#f7f3eb', edgeColor: '#d4c3aa', bottomAtZero: true, pos: [0, 0, 0] });\nconst matchZone = kit.box(2.55, 0.04, 1.48, { color: '#ffffff', edgeColor: '#52b788', bottomAtZero: true, pos: [0, 0.08, 0.56] });\nconst targetOutline = kit.line([[-1.05, 0.13, 0.01], [1.05, 0.13, 0.01], [1.05, 0.13, 1.11], [-1.05, 0.13, 1.11], [-1.05, 0.13, 0.01]], { color: '#2d6a4f', dashed: true, opacity: 0.9 });\n\nconst sheep = kit.prop('sheep', { color: '#ffffff', scale: 0.72, pos: [-2.06, 0.08, 0.55], rotation: [0, 0.62, 0] });\nconst bug = kit.prop('ladybug', { color: '#e63946', scale: 0.78, pos: [2.04, 0.08, 0.62], rotation: [0, -0.5, 0] });\n\nconst docks = [\n  { x: -1.72, z: -0.92, label: '① 绿直角三角' },\n  { x: -0.62, z: -0.92, label: '② 黄五边形' },\n  { x: 0.58, z: -0.92, label: '③ 橙直角梯形' },\n  { x: 1.72, z: -0.92, label: '④ 紫缺角梯形' }\n];\ndocks.forEach((dk) => {\n  kit.box(0.95, 0.04, 0.85, { color: '#efe6d5', edgeColor: '#cbb799', bottomAtZero: true, pos: [dk.x, 0.08, dk.z] });\n  kit.label(dk.label, [dk.x, 0.18, dk.z - 0.56], { bg: '#fffaf0', color: '#3b3026', border: '#d6bfa0', scale: 0.68 });\n});\n\nfunction createCandidate(pts, fill, rim, dockIdx, scaleVal) {\n  const s = scaleVal || 1;\n  const scaled = pts.map((p) => [p[0] * s, p[1] * s]);\n  const mesh = kit.polygon3D(scaled, { depth: 0.075, color: fill, edgeColor: rim, plane: 'xz', pos: [docks[dockIdx].x, 0.13, docks[dockIdx].z] });\n  return mesh;\n}\n\nconst p1 = createCandidate([[-0.30, 0.7333], [-0.30, -0.3667], [0.60, -0.3667]], '#52b788', '#1b4332', 0, 0.68);\nconst p2 = createCandidate([[-0.38, 0.38], [0.38, 0.38], [0.46, -0.08], [0, -0.44], [-0.46, -0.08]], '#ffd166', '#b45309', 1, 0.86);\nconst p3 = createCandidate([[-0.80, -0.55], [1.30, -0.55], [0.40, 0.55], [-0.80, 0.55]], '#f4a261', '#c2410c', 2, 0.45);\nconst p4 = createCandidate([[-0.56, -0.40], [0.18, -0.40], [0.18, -0.04], [0.46, -0.04], [0.58, 0.40], [-0.56, 0.40]], '#b388eb', '#5b21b6', 3, 0.74);\n\nconst cornerSpheres = [\n  kit.sphere(0.055, { color: '#2ec4b6', edgeColor: '#0f766e', pos: [-1.05, 0.24, 0.01] }),\n  kit.sphere(0.055, { color: '#2ec4b6', edgeColor: '#0f766e', pos: [1.05, 0.24, 0.01] }),\n  kit.sphere(0.055, { color: '#2ec4b6', edgeColor: '#0f766e', pos: [1.05, 0.24, 1.11] }),\n  kit.sphere(0.055, { color: '#2ec4b6', edgeColor: '#0f766e', pos: [-1.05, 0.24, 1.11] })\n];\n\nconst statusCard = kit.card('哪两个图形能拼成一个长方形？', { width: 2.35, depth: 0.4, height: 0.04, bg: '#fffbeb', color: '#78350f', border: '#f59e0b', pos: [0, 0.09, 1.48] });\nconst dimW = kit.dimension([-1.05, 0.16, 1.11], [1.05, 0.16, 1.11], '上下对边相等', { color: '#1b4332', offset: 0.16 });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n    sheep.position.y = 0.08 + Math.abs(Math.sin(elapsedSec * 2.2)) * 0.03;\n    bug.position.y = 0.08 + Math.abs(Math.cos(elapsedSec * 2.7)) * 0.03;\n    cornerSpheres.forEach((s) => { s.visible = stepIndex === 3; });\n\n    if (stepIndex === 0) {\n      statusCard.setText('观察①②③④四个候选图形');\n      const items = [p1, p2, p3, p4];\n      const baseScales = [0.68, 0.86, 0.45, 0.74];\n      items.forEach((obj, i) => {\n        const w = kit.ease(kit.window(sp, i * 0.16, i * 0.16 + 0.36));\n        obj.position.set(docks[i].x, 0.13 + Math.sin(w * Math.PI) * 0.24, docks[i].z);\n        obj.rotation.set(0, 0, 0);\n        obj.scale.setScalar(1);\n        kit.setOpacity(obj, 1);\n      });\n    } else if (stepIndex === 1) {\n      p1.position.set(docks[0].x, 0.13, docks[0].z);\n      p3.position.set(docks[2].x, 0.13, docks[2].z);\n      if (sp < 0.5) {\n        statusCard.setText('试拼②五边形：5条边有尖角，无法对齐长方形');\n        const tOut = kit.ease(kit.window(sp, 0.04, 0.22));\n        const tBack = kit.ease(kit.window(sp, 0.30, 0.48));\n        const prog = tOut - tBack;\n        kit.lerpVec(p2, [docks[1].x, 0.13, docks[1].z], [-0.35, 0.16, 0.55], prog);\n        p2.position.y += Math.sin(prog * Math.PI) * 0.2;\n        p4.position.set(docks[3].x, 0.13, docks[3].z);\n      } else {\n        statusCard.setText('试拼④缺角梯形：有凹进缺口，补不成完整长方形');\n        p2.position.set(docks[1].x, 0.13, docks[1].z);\n        const tOut4 = kit.ease(kit.window(sp, 0.52, 0.70));\n        const tBack4 = kit.ease(kit.window(sp, 0.78, 0.96));\n        const prog4 = tOut4 - tBack4;\n        kit.lerpVec(p4, [docks[3].x, 0.13, docks[3].z], [0.25, 0.16, 0.56], prog4);\n        p4.position.y += Math.sin(prog4 * Math.PI) * 0.2;\n      }\n    } else if (stepIndex === 2) {\n      statusCard.setText('③橙直角梯形与①绿直角三角形斜边旋转对接');\n      p2.position.set(docks[1].x, 0.13, docks[1].z);\n      p4.position.set(docks[3].x, 0.13, docks[3].z);\n      const t3 = kit.ease(kit.window(sp, 0.06, 0.68));\n      const t1 = kit.ease(kit.window(sp, 0.20, 0.92));\n      kit.lerpVec(p3, [docks[2].x, 0.13, docks[2].z], [-0.25, 0.13, 0.56], t3);\n      p3.scale.setScalar(kit.lerp(1, 1 / 0.45, t3));\n      p3.position.y += Math.sin(t3 * Math.PI) * 0.26;\n\n      kit.lerpVec(p1, [docks[0].x, 0.13, docks[0].z], [0.75, 0.13, 0.7433], t1);\n      p1.scale.setScalar(kit.lerp(1, 1 / 0.68, t1));\n      p1.rotation.set(0, kit.lerp(0, Math.PI, t1), 0);\n      p1.position.y += Math.sin(t1 * Math.PI) * 0.32;\n    } else {\n      statusCard.setText('成功！①和③拼成一个完整长方形');\n      p2.position.set(docks[1].x, 0.13, docks[1].z);\n      p4.position.set(docks[3].x, 0.13, docks[3].z);\n      kit.setOpacity(p2, 0.45);\n      kit.setOpacity(p4, 0.45);\n      p3.position.set(-0.25, 0.13, 0.56);\n      p3.scale.setScalar(1 / 0.45);\n      p1.position.set(0.75, 0.13, 0.7433);\n      p1.scale.setScalar(1 / 0.68);\n      p1.rotation.set(0, Math.PI, 0);\n      const pulse = kit.ease(kit.window(sp, 0.15, 0.85));\n      cornerSpheres.forEach((s) => s.scale.setScalar(0.4 + 0.75 * pulse));\n    }\n  }\n};",
+      "sceneDesignNote": "小绵羊的图形配对剧场，上方展台陈列①②③④四块候选图形，中央设置虚线长方形检验台。第1步逐一亮相；第2步分别请②五边形和④缺角梯形滑入检验台试拼，展示因尖角和凹缺无法对齐后滑回；第3步将③橙色直角梯形滑入左侧，同时①绿色直角三角形旋转180°平移斜边贴合；第4步四枚直角角标亮起验证拼成完整长方形。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "①直角三角形 · ②五边形 · ③直角梯形 · ④缺角梯形",
+          "narration": "在上方展台依次观察①到④号四个图形，看看它们的边和角各有什么特点。",
+          "title": "观察四个候选图形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "②五边形（多尖角）与 ④缺角梯形（有凹缺）均无法拼成长方形",
+          "narration": "先把②五边形和④缺角梯形轮流请进检验台试拼，发现五边形有凸出尖角、缺角梯形中间有凹缺，都无法对齐长方形。",
+          "title": "排除五边形和缺角梯形"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "③直角梯形 + 旋转180°后的①直角三角形 → 斜边完全吻合",
+          "narration": "让③橙色直角梯形滑入检验台左边，再让①绿色直角三角形在空中丝滑旋转180度，斜边正好与③的斜边对齐贴合。",
+          "title": "①和③斜边旋转对接"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "答案：①和③能拼成一个长方形（4个直角、对边相等）",
+          "narration": "①和③严丝合缝合体，四个角都是直角，上下对边一样长，成功拼出一个完整的长方形！",
+          "title": "验证拼成完整长方形"
+        }
+      ],
+      "summaryText": "①绿色直角三角形和③橙色直角梯形能拼成一个长方形：把①旋转180度后与③的斜边对接，正好补齐长方形的直角和边长；②五边形和④缺角梯形无法拼成长方形。"
+    }
+  ]
+}

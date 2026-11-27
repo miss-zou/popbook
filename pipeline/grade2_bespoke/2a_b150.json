@@ -1,0 +1,199 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "15 - 10 = 5，20 - 15 = 5（规律：每次加 5）",
+        "2 × 5 = 10（二五一十），3 × 5 = 15（三五十五），4 × 5 = 20（四五二十）",
+        "20 + 5 = 25 → 5 × 5 = 25（五五二十五）",
+        "25 + 5 = 30 → 5 × 6 = 30（五六三十）"
+      ],
+      "fullAnswerText": "答案：横线上依次填 25、30。观察前三个数 10、15、20，每相邻两个数都增加 5，对应 5 的乘法口诀：10 是二五一十（2×5=10），15 是三五十五（3×5=15），20 是四五二十（4×5=20）。继续加 5：20+5=25，对应乘法口诀“五五二十五”（5×5=25）；25+5=30，对应乘法口诀“五六三十”（5×6=30 或 6×5=30）。",
+      "id": "bsdb_2a_p048_03",
+      "sceneCode": "const pondWater = kit.box(4.7, 0.08, 3.1, { color: '#7dd3fc', water: true, bottomAtZero: true, pos: [0, 0, 0] });\nkit.box(4.86, 0.06, 0.14, { color: '#d4a373', bottomAtZero: true, pos: [0, 0, -1.6] });\nkit.box(4.86, 0.06, 0.14, { color: '#d4a373', bottomAtZero: true, pos: [0, 0, 1.6] });\n\nconst padXs = [-1.8, -0.9, 0.0, 0.9, 1.8];\nconst padZs = [0.22, -0.22, 0.18, -0.22, 0.22];\nconst initTexts = ['10', '15', '20', '?', '?'];\nconst rhymeLabels = ['二五一十', '三五十五', '四五二十', '五五二十五', '五六三十'];\n\nconst lilyPads = [];\nconst numCards = [];\nconst tipLabels = [];\nconst ripples = [];\n\nfor (let i = 0; i < 5; i++) {\n  const px = padXs[i];\n  const pz = padZs[i];\n  const pad = kit.cylinder(0.36, 0.36, 0.05, {\n    color: '#52b788',\n    edgeColor: '#2d6a4f',\n    bottomAtZero: true,\n    pos: [px, 0.08, pz]\n  });\n  lilyPads.push(pad);\n\n  const r = kit.ring(0.37, 0.42, 0.02, {\n    color: '#bae6fd',\n    plane: 'xz',\n    pos: [px, 0.085, pz]\n  });\n  ripples.push(r);\n\n  const c = kit.card(initTexts[i], {\n    width: 0.54,\n    depth: 0.36,\n    height: 0.05,\n    bg: i < 3 ? '#fef3c7' : '#e2e8f0',\n    color: '#1e293b',\n    border: '#d97706',\n    pos: [px, 0.09, pz - 0.56]\n  });\n  numCards.push(c);\n\n  const lb = kit.label(i < 3 ? rhymeLabels[i] : '待发现', [px, 0.36, pz - 0.56], {\n    bg: '#ffffff',\n    color: '#1b4332',\n    border: '#52b788',\n    scale: 0.72\n  });\n  tipLabels.push(lb);\n}\n\nconst makeClusterFlower = (px, pz, count, ringR) => {\n  const arr = [];\n  for (let k = 0; k < count; k++) {\n    const ang = (k / count) * Math.PI * 2;\n    const fx = px + Math.cos(ang) * ringR;\n    const fz = pz + Math.sin(ang) * ringR;\n    arr.push(kit.prop('flower', { color: '#f472b6', scale: 0.24, pos: [fx, 0.14, fz] }));\n  }\n  return arr;\n};\n\nmakeClusterFlower(padXs[0], padZs[0], 2, 0.17);\nmakeClusterFlower(padXs[1], padZs[1], 3, 0.19);\nmakeClusterFlower(padXs[2], padZs[2], 4, 0.21);\n\nconst bankFlowers3 = [];\nconst padTarget3 = [];\nfor (let k = 0; k < 5; k++) {\n  const ang = (k / 5) * Math.PI * 2;\n  const startP = [0.62 + k * 0.14, 0.10, 1.24];\n  const endP = [padXs[3] + Math.cos(ang) * 0.21, 0.14, padZs[3] + Math.sin(ang) * 0.21];\n  bankFlowers3.push({\n    mesh: kit.prop('flower', { color: '#fb7185', scale: 0.24, pos: startP }),\n    startP,\n    endP\n  });\n}\n\nconst bankFlowers4 = [];\nfor (let k = 0; k < 6; k++) {\n  const ang = (k / 6) * Math.PI * 2;\n  const startP = [1.46 + k * 0.13, 0.10, 1.24];\n  const endP = [padXs[4] + Math.cos(ang) * 0.22, 0.14, padZs[4] + Math.sin(ang) * 0.22];\n  bankFlowers4.push({\n    mesh: kit.prop('flower', { color: '#ec4899', scale: 0.24, pos: startP }),\n    startP,\n    endP\n  });\n}\n\nconst frog = kit.prop('frog', { color: '#16a34a', scale: 0.56, pos: [padXs[0], 0.13, padZs[0]] });\n\nconst jumpBridges = [];\nfor (let i = 0; i < 4; i++) {\n  const seg = kit.segment3D(\n    [padXs[i], 0.14, padZs[i]],\n    [padXs[i], 0.14, padZs[i]],\n    { radius: 0.022, color: '#f59e0b' }\n  );\n  jumpBridges.push(seg);\n}\n\nconst summaryBanner = kit.card('规律：依次加 5（+5）', {\n  width: 2.6,\n  depth: 0.42,\n  height: 0.06,\n  bg: '#ecfdf5',\n  color: '#065f46',\n  border: '#10b981',\n  pos: [0, 0.04, -1.62]\n});\n\nlet lastText3 = '?';\nlet lastText4 = '?';\nlet lastTip3 = '待发现';\nlet lastTip4 = '待发现';\nlet lastBanner = '规律：依次加 5（+5）';\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    let fx = padXs[0];\n    let fy = 0.13;\n    let fz = padZs[0];\n\n    if (stepIndex === 0) {\n      if (sp <= 0.48) {\n        const t1 = kit.ease(kit.window(sp, 0.06, 0.46));\n        fx = kit.lerp(padXs[0], padXs[1], t1);\n        fz = kit.lerp(padZs[0], padZs[1], t1);\n        fy = 0.13 + Math.sin(t1 * Math.PI) * 0.36;\n      } else {\n        const t2 = kit.ease(kit.window(sp, 0.52, 0.92));\n        fx = kit.lerp(padXs[1], padXs[2], t2);\n        fz = kit.lerp(padZs[1], padZs[2], t2);\n        fy = 0.13 + Math.sin(t2 * Math.PI) * 0.36;\n      }\n    } else if (stepIndex === 1) {\n      const t = kit.ease(kit.window(sp, 0.08, 0.88));\n      fx = kit.lerp(padXs[2], padXs[3], t);\n      fz = kit.lerp(padZs[2], padZs[3], t);\n      fy = 0.13 + Math.sin(t * Math.PI) * 0.38;\n    } else if (stepIndex === 2) {\n      const t = kit.ease(kit.window(sp, 0.08, 0.88));\n      fx = kit.lerp(padXs[3], padXs[4], t);\n      fz = kit.lerp(padZs[3], padZs[4], t);\n      fy = 0.13 + Math.sin(t * Math.PI) * 0.38;\n    } else {\n      const t = kit.ease(kit.window(sp, 0.15, 0.85));\n      fx = padXs[4];\n      fz = padZs[4];\n      fy = 0.13 + Math.sin(t * Math.PI) * 0.24;\n    }\n    frog.position.set(fx, fy, fz);\n\n    for (let i = 0; i < 4; i++) {\n      let bt = 0;\n      if (i === 0) bt = stepIndex > 0 ? 1 : kit.ease(kit.window(sp, 0.06, 0.46));\n      if (i === 1) bt = stepIndex > 0 ? 1 : kit.ease(kit.window(sp, 0.52, 0.92));\n      if (i === 2) bt = stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(kit.window(sp, 0.08, 0.88)) : 0);\n      if (i === 3) bt = stepIndex > 2 ? 1 : (stepIndex === 2 ? kit.ease(kit.window(sp, 0.08, 0.88)) : 0);\n      const bx = kit.lerp(padXs[i], padXs[i + 1], bt);\n      const bz = kit.lerp(padZs[i], padZs[i + 1], bt);\n      jumpBridges[i].setEndpoints([padXs[i], 0.14, padZs[i]], [bx, 0.14, bz]);\n    }\n\n    for (let k = 0; k < bankFlowers3.length; k++) {\n      const item = bankFlowers3[k];\n      let ft = 0;\n      if (stepIndex > 1) ft = 1;\n      else if (stepIndex === 1) ft = kit.ease(kit.window(sp, 0.06 + k * 0.07, 0.50 + k * 0.07));\n      kit.lerpVec(item.mesh, item.startP, item.endP, ft);\n      item.mesh.position.y += Math.sin(ft * Math.PI) * 0.24;\n    }\n\n    for (let k = 0; k < bankFlowers4.length; k++) {\n      const item = bankFlowers4[k];\n      let ft = 0;\n      if (stepIndex > 2) ft = 1;\n      else if (stepIndex === 2) ft = kit.ease(kit.window(sp, 0.05 + k * 0.06, 0.49 + k * 0.06));\n      kit.lerpVec(item.mesh, item.startP, item.endP, ft);\n      item.mesh.position.y += Math.sin(ft * Math.PI) * 0.24;\n    }\n\n    const show25 = stepIndex > 1 || (stepIndex === 1 && sp >= 0.72);\n    const nextText3 = show25 ? '25' : '?';\n    if (nextText3 !== lastText3) {\n      lastText3 = nextText3;\n      numCards[3].setText(nextText3, { bg: show25 ? '#fef3c7' : '#e2e8f0' });\n    }\n    const nextTip3 = show25 ? '5×5=25 五五二十五' : '待发现';\n    if (nextTip3 !== lastTip3) {\n      lastTip3 = nextTip3;\n      tipLabels[3].setText(nextTip3);\n    }\n\n    const show30 = stepIndex > 2 || (stepIndex === 2 && sp >= 0.72);\n    const nextText4 = show30 ? '30' : '?';\n    if (nextText4 !== lastText4) {\n      lastText4 = nextText4;\n      numCards[4].setText(nextText4, { bg: show30 ? '#fef3c7' : '#e2e8f0' });\n    }\n    const nextTip4 = show30 ? '5×6=30 五六三十' : '待发现';\n    if (nextTip4 !== lastTip4) {\n      lastTip4 = nextTip4;\n      tipLabels[4].setText(nextTip4);\n    }\n\n    for (let i = 0; i < 5; i++) {\n      const active =\n        (stepIndex === 0 && i <= 2) ||\n        (stepIndex === 1 && i === 3) ||\n        (stepIndex === 2 && i === 4) ||\n        stepIndex === 3;\n      numCards[i].setHighlight(active);\n      const s = 1 + (active ? 0.08 * Math.sin(sp * Math.PI) : 0);\n      ripples[i].scale.set(s, 1, s);\n    }\n\n    const banT = stepIndex === 3 ? kit.ease(kit.window(sp, 0.08, 0.85)) : 0;\n    kit.lerpVec(summaryBanner, [0, 0.04, -1.62], [0, 0.20, -1.36], banT);\n    const nextBanner = stepIndex === 3 ? '10, 15, 20, 25, 30（5的乘法口诀）' : '规律：依次加 5（+5）';\n    if (nextBanner !== lastBanner) {\n      lastBanner = nextBanner;\n      summaryBanner.setText(nextBanner);\n    }\n  }\n};",
+      "sceneDesignNote": "青蛙荷叶池塘跳台：5片荷叶分别对应数列10、15、20、25、30，青蛙沿荷叶弧线缓慢跳跃，每跳一片增加1朵五瓣花，直观呈现每次加5与5的乘法口诀。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "15 - 10 = 5，20 - 15 = 5",
+          "narration": "先观察池塘前3片荷叶：10、15、20。小青蛙每次往前跳1片荷叶，花朵增加1组（5个），说明规律是每次加5，对应口诀二五一十、三五十五、四五二十。",
+          "title": "观察前三个数找规律"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "20 + 5 = 25（5 × 5 = 25，五五二十五）",
+          "narration": "按每次加5的规律，小青蛙从20号荷叶跳到第4片荷叶，第5朵花也飞上荷叶：20加5等于25，也就是5个5，乘法口诀是“五五二十五”。",
+          "title": "算出第4个数25与口诀"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "25 + 5 = 30（5 × 6 = 30，五六三十）",
+          "narration": "接着小青蛙继续加5跳到第5片荷叶，迎来第6朵花：25加5等于30，也就是6个5，对应的乘法口诀是“五六三十”。",
+          "title": "算出第5个数30与口诀"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "10，15，20，25，30（+5）",
+          "narration": "从上往下看整串荷叶：10、15、20、25、30，依次多5，正好串联起5的乘法口诀：二五一十、三五十五、四五二十、五五二十五、五六三十。",
+          "title": "串联口诀并验算总结"
+        }
+      ],
+      "summaryText": "填数：25，30；对应的乘法口诀依次为二五一十、三五十五、四五二十、五五二十五、五六三十。"
+    },
+    {
+      "equationLines": [
+        "18 - 16 = 2，16 - 14 = 2（规律：每次减 2）",
+        "2 × 9 = 18（二九十八），2 × 8 = 16（二八十六），2 × 7 = 14（二七十四）",
+        "14 - 2 = 12 → 2 × 6 = 12（二六十二）",
+        "12 - 2 = 10 → 2 × 5 = 10（二五一十）"
+      ],
+      "fullAnswerText": "答案：横线上依次填 12、10。观察前三个数 18、16、14，每相邻两个数都减少 2，对应 2 的乘法口诀：18 是二九十八（2×9=18），16 是二八十六（2×8=16），14 是二七十四（2×7=14）。继续减 2：14-2=12，对应乘法口诀“二六十二”（2×6=12 或 6×2=12）；12-2=10，对应乘法口诀“二五一十”（2×5=10 或 5×2=10）。",
+      "id": "bsdb_2a_p048_04",
+      "sceneCode": "const pierDeck = kit.box(2.3, 0.14, 2.55, {\n  color: '#deb887',\n  edgeColor: '#9c6644',\n  bottomAtZero: true,\n  pos: [-1.15, 0, 0]\n});\n\nconst canalWater = kit.box(2.1, 0.08, 2.55, {\n  color: '#67e8f9',\n  water: true,\n  bottomAtZero: true,\n  pos: [1.15, 0, 0]\n});\n\nfor (let p = 0; p < 9; p++) {\n  const pz = -1.0 + p * 0.25;\n  kit.rod(1.75, { radius: 0.012, color: '#b08968', anchor: 'center', pos: [-1.15, 0.145, pz + 0.12] });\n}\n\nconst duckPairs = [];\nfor (let p = 0; p < 9; p++) {\n  const pz = -1.0 + p * 0.25;\n  const dLeft = kit.prop('duck', { color: '#facc15', scale: 0.34, pos: [-1.52, 0.14, pz] });\n  const dRight = kit.prop('duck', { color: '#fde047', scale: 0.34, pos: [-0.92, 0.14, pz] });\n  duckPairs.push({\n    left: dLeft,\n    right: dRight,\n    pierL: [-1.52, 0.14, pz],\n    pierR: [-0.92, 0.14, pz],\n    pondL: [0.58, 0.09, pz],\n    pondR: [1.08, 0.09, pz]\n  });\n}\n\nconst seqX = [-1.8, -0.9, 0.0, 0.9, 1.8];\nconst seqInit = ['18', '16', '14', '?', '?'];\nconst seqCards = [];\nfor (let i = 0; i < 5; i++) {\n  seqCards.push(\n    kit.card(seqInit[i], {\n      width: 0.56,\n      depth: 0.36,\n      height: 0.05,\n      bg: i < 3 ? '#fff7ed' : '#e2e8f0',\n      color: '#1e293b',\n      border: '#ea580c',\n      pos: [seqX[i], 0.10, -1.56]\n    })\n  );\n}\n\nconst dockStatusCard = kit.card('码头：9对 = 18只（二九十八）', {\n  width: 2.35,\n  depth: 0.42,\n  height: 0.06,\n  bg: '#fef9c3',\n  color: '#713f12',\n  border: '#eab308',\n  pos: [-1.05, 0.15, 1.54]\n});\n\nconst formulaHint = kit.label('每次走 1 对（-2只）', [1.25, 0.38, 1.54], {\n  bg: '#ecfeff',\n  color: '#0e7490',\n  border: '#06b6d4',\n  scale: 0.78\n});\n\nconst groupFrame = kit.line(\n  [\n    [-1.85, 0.65, -1.16],\n    [-0.58, 0.65, -1.16],\n    [-0.58, 0.65, 0.14],\n    [-1.85, 0.65, 0.14],\n    [-1.85, 0.65, -1.16]\n  ],\n  { color: '#16a34a' }\n);\n\nlet lastC3 = '?';\nlet lastC4 = '?';\nlet lastDockTxt = '码头：9对 = 18只（二九十八）';\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    const getPairMove = (idx) => {\n      if (idx === 8) {\n        if (stepIndex > 0) return 1;\n        return stepIndex === 0 ? kit.ease(kit.window(sp, 0.06, 0.48)) : 0;\n      }\n      if (idx === 7) {\n        if (stepIndex > 0) return 1;\n        return stepIndex === 0 ? kit.ease(kit.window(sp, 0.52, 0.94)) : 0;\n      }\n      if (idx === 6) {\n        if (stepIndex > 1) return 1;\n        return stepIndex === 1 ? kit.ease(kit.window(sp, 0.08, 0.88)) : 0;\n      }\n      if (idx === 5) {\n        if (stepIndex > 2) return 1;\n        return stepIndex === 2 ? kit.ease(kit.window(sp, 0.08, 0.88)) : 0;\n      }\n      return 0;\n    };\n\n    for (let p = 0; p < 9; p++) {\n      const pair = duckPairs[p];\n      const t = getPairMove(p);\n      kit.lerpVec(pair.left, pair.pierL, pair.pondL, t);\n      kit.lerpVec(pair.right, pair.pierR, pair.pondR, t);\n      const arc = Math.sin(t * Math.PI) * 0.20;\n      pair.left.position.y += arc;\n      pair.right.position.y += arc;\n\n      if (stepIndex === 3 && p < 5) {\n        const bt = kit.ease(kit.window(sp, 0.10 + p * 0.05, 0.58 + p * 0.05));\n        const hop = Math.sin(bt * Math.PI) * 0.15;\n        pair.left.position.y += hop;\n        pair.right.position.y += hop;\n      }\n    }\n\n    const reveal12 = stepIndex > 1 || (stepIndex === 1 && sp >= 0.72);\n    const nextC3 = reveal12 ? '12' : '?';\n    if (nextC3 !== lastC3) {\n      lastC3 = nextC3;\n      seqCards[3].setText(nextC3, { bg: reveal12 ? '#fff7ed' : '#e2e8f0' });\n    }\n\n    const reveal10 = stepIndex > 2 || (stepIndex === 2 && sp >= 0.72);\n    const nextC4 = reveal10 ? '10' : '?';\n    if (nextC4 !== lastC4) {\n      lastC4 = nextC4;\n      seqCards[4].setText(nextC4, { bg: reveal10 ? '#fff7ed' : '#e2e8f0' });\n    }\n\n    let nextDockTxt = '码头：9对 = 18只（二九十八）';\n    if (stepIndex === 0) {\n      if (sp >= 0.75) nextDockTxt = '码头：7对 = 14只（二七十四）';\n      else if (sp >= 0.35) nextDockTxt = '码头：8对 = 16只（二八十六）';\n    } else if (stepIndex === 1) {\n      nextDockTxt = sp >= 0.65 ? '码头：6对 = 12只（二六十二）' : '码头：7对 = 14只（二七十四）';\n    } else if (stepIndex === 2) {\n      nextDockTxt = sp >= 0.65 ? '码头：5对 = 10只（二五一十）' : '码头：6对 = 12只（二六十二）';\n    } else {\n      nextDockTxt = '码头：5对 = 10只（2×5=10）';\n    }\n    if (nextDockTxt !== lastDockTxt) {\n      lastDockTxt = nextDockTxt;\n      dockStatusCard.setText(nextDockTxt);\n    }\n\n    for (let i = 0; i < 5; i++) {\n      const hi =\n        (stepIndex === 0 && i <= 2) ||\n        (stepIndex === 1 && i === 3) ||\n        (stepIndex === 2 && i === 4) ||\n        stepIndex === 3;\n      seqCards[i].setHighlight(hi);\n    }\n\n    const ft = stepIndex === 3 ? kit.ease(kit.window(sp, 0.10, 0.85)) : 0;\n    const fy = kit.lerp(0.65, 0.18, ft);\n    groupFrame.setPoints([\n      [-1.85, fy, -1.16],\n      [-0.58, fy, -1.16],\n      [-0.58, fy, 0.14],\n      [-1.85, fy, 0.14],\n      [-1.85, fy, -1.16]\n    ]);\n  }\n};",
+      "sceneDesignNote": "小鸭成双木码头：木码头上整齐排着9对（18只）小鸭，每次成对滑进右侧水池（减2），从9对减到5对（10只），直观对应2的倒序乘法口诀。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "18 - 16 = 2，16 - 14 = 2",
+          "narration": "木码头上原本有9对共18只小鸭（二九十八）。第1对下水剩16只（二八十六），第2对下水剩14只（二七十四），说明每次成对减少2只，规律是依次减2。",
+          "title": "观察18、16、14的规律"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "14 - 2 = 12（2 × 6 = 12，二六十二）",
+          "narration": "接着又有1对小鸭慢慢游进池塘，码头上从7对变成6对：14减2等于12，6个2相加，对应乘法口诀“二六十二”。",
+          "title": "算出第4个数12与口诀"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "12 - 2 = 10（2 × 5 = 10，二五一十）",
+          "narration": "再有1对小鸭游进池塘，码头上剩下5对小鸭：12减2等于10，5个2相加，对应乘法口诀“二五一十”。",
+          "title": "算出第5个数10与口诀"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "18，16，14，12，10（-2）",
+          "narration": "绿框圈出码头上剩下的5对共10只小鸭。整组数是18、16、14、12、10，依次减2，对应二九十八、二八十六、二七十四、二六十二、二五一十。",
+          "title": "框选验算2的乘法口诀"
+        }
+      ],
+      "summaryText": "填数：12，10；对应的乘法口诀依次为二九十八、二八十六、二七十四、二六十二、二五一十。"
+    },
+    {
+      "equationLines": [
+        "24 - 20 = 4，28 - 24 = 4（规律：每次加 4）",
+        "4 × 5 = 20（四五二十），4 × 6 = 24（四六二十四），4 × 7 = 28（四七二十八）",
+        "28 + 4 = 32 → 4 × 8 = 32（四八三十二）",
+        "32 + 4 = 36 → 4 × 9 = 36（四九三十六）"
+      ],
+      "fullAnswerText": "答案：横线上依次填 32、36。观察前三个数 20、24、28，每相邻两个数都增加 4，对应 4 的乘法口诀：20 是四五二十（4×5=20），24 是四六二十四（4×6=24），28 是四七二十八（4×7=28）。继续加 4：28+4=32，对应乘法口诀“四八三十二”（4×8=32 或 8×4=32）；32+4=36，对应乘法口诀“四九三十六”（4×9=36 或 9×4=36）。",
+      "id": "bsdb_2a_p048_05",
+      "sceneCode": "kit.box(4.75, 0.06, 3.3, { color: '#f1f5f9', edgeColor: '#cbd5e1', bottomAtZero: true });\nkit.box(4.55, 0.05, 0.72, { color: '#475569', edgeColor: '#334155', bottomAtZero: true, pos: [0, 0.06, -0.02] });\n\nconst bodyPalette = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6'];\nconst slotXs = [];\nfor (let c = 0; c < 9; c++) {\n  const sx = -1.92 + c * 0.48;\n  slotXs.push(sx);\n  kit.box(0.36, 0.015, 0.06, { color: '#fde047', bottomAtZero: true, pos: [sx, 0.11, -0.02] });\n}\n\nconst fleet = [];\nfor (let c = 0; c < 9; c++) {\n  const grp = new THREE.Group();\n  root.add(grp);\n  kit.box(0.32, 0.13, 0.24, { color: bodyPalette[c], edgeColor: '#1e293b', bottomAtZero: true, pos: [0, 0.05, 0], parent: grp });\n  kit.box(0.17, 0.10, 0.20, { color: '#ffffff', edgeColor: '#64748b', bottomAtZero: true, pos: [0, 0.18, 0], parent: grp });\n\n  const wheels = [];\n  const wheelCoords = [\n    [-0.10, 0.06, 0.13],\n    [0.10, 0.06, 0.13],\n    [-0.10, 0.06, -0.13],\n    [0.10, 0.06, -0.13]\n  ];\n  for (let w = 0; w < 4; w++) {\n    const [wx, wy, wz] = wheelCoords[w];\n    const wm = kit.cylinder(0.06, 0.06, 0.04, {\n      color: '#0f172a',\n      edgeColor: '#94a3b8',\n      rotation: [kit.deg(90), 0, 0],\n      pos: [wx, wy, wz],\n      parent: grp\n    });\n    wheels.push({ mesh: wm, baseX: wx, baseY: wy, baseZ: wz });\n  }\n\n  const bayPos = [slotXs[c], 0.06, 1.12];\n  const lanePos = [slotXs[c], 0.11, -0.02];\n  grp.position.set(...(c < 5 ? lanePos : bayPos));\n  fleet.push({ grp, wheels, bayPos, lanePos });\n}\n\nconst cardXs = [-1.8, -0.9, 0.0, 0.9, 1.8];\nconst cardTitles = ['20', '24', '28', '?', '?'];\nconst tallyCards = [];\nfor (let i = 0; i < 5; i++) {\n  tallyCards.push(\n    kit.card(cardTitles[i], {\n      width: 0.56,\n      depth: 0.36,\n      height: 0.05,\n      bg: i < 3 ? '#eff6ff' : '#e2e8f0',\n      color: '#1e3a8a',\n      border: '#3b82f6',\n      pos: [cardXs[i], 0.09, -1.25]\n    })\n  );\n}\n\nconst wheelBanner = kit.card('当前赛道：5辆小车 × 4轮 = 20轮', {\n  width: 2.9,\n  depth: 0.40,\n  height: 0.06,\n  bg: '#fefce8',\n  color: '#854d0e',\n  border: '#eab308',\n  pos: [0, 0.10, 1.48]\n});\n\nconst archGroup = new THREE.Group();\nroot.add(archGroup);\nkit.cylinder(0.03, 0.03, 0.55, { color: '#10b981', bottomAtZero: true, pos: [0, 0, -0.38], parent: archGroup });\nkit.cylinder(0.03, 0.03, 0.55, { color: '#10b981', bottomAtZero: true, pos: [0, 0, 0.38], parent: archGroup });\nkit.box(0.08, 0.07, 0.84, { color: '#34d399', bottomAtZero: true, pos: [0, 0.55, 0], parent: archGroup });\narchGroup.position.set(slotXs[0], 0.06, -0.02);\n\nlet lastV3 = '?';\nlet lastV4 = '?';\nlet lastBan = '当前赛道：5辆小车 × 4轮 = 20轮';\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    const getCarT = (c) => {\n      if (c < 5) return 1;\n      if (c === 5) return stepIndex > 0 ? 1 : kit.ease(kit.window(sp, 0.06, 0.48));\n      if (c === 6) return stepIndex > 0 ? 1 : kit.ease(kit.window(sp, 0.52, 0.94));\n      if (c === 7) return stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(kit.window(sp, 0.08, 0.88)) : 0);\n      if (c === 8) return stepIndex > 2 ? 1 : (stepIndex === 2 ? kit.ease(kit.window(sp, 0.08, 0.88)) : 0);\n      return 1;\n    };\n\n    for (let c = 0; c < 9; c++) {\n      const car = fleet[c];\n      const t = getCarT(c);\n      kit.lerpVec(car.grp, car.bayPos, car.lanePos, t);\n      const wheelSpread = kit.lerp(0.07, 0, t);\n      for (let w = 0; w < 4; w++) {\n        const wl = car.wheels[w];\n        const sign = wl.baseZ > 0 ? 1 : -1;\n        wl.mesh.position.z = wl.baseZ + sign * wheelSpread;\n      }\n    }\n\n    const archT = stepIndex === 3 ? kit.ease(kit.window(sp, 0.08, 0.92)) : 0;\n    archGroup.position.x = kit.lerp(slotXs[0], slotXs[8], archT);\n\n    const show32 = stepIndex > 1 || (stepIndex === 1 && sp >= 0.72);\n    const nextV3 = show32 ? '32' : '?';\n    if (nextV3 !== lastV3) {\n      lastV3 = nextV3;\n      tallyCards[3].setText(nextV3, { bg: show32 ? '#eff6ff' : '#e2e8f0' });\n    }\n\n    const show36 = stepIndex > 2 || (stepIndex === 2 && sp >= 0.72);\n    const nextV4 = show36 ? '36' : '?';\n    if (nextV4 !== lastV4) {\n      lastV4 = nextV4;\n      tallyCards[4].setText(nextV4, { bg: show36 ? '#eff6ff' : '#e2e8f0' });\n    }\n\n    let nextBan = '当前赛道：5辆小车 × 4轮 = 20轮';\n    if (stepIndex === 0) {\n      if (sp >= 0.75) nextBan = '7辆小车 × 4轮 = 28轮（四七二十八）';\n      else if (sp >= 0.35) nextBan = '6辆小车 × 4轮 = 24轮（四六二十四）';\n    } else if (stepIndex === 1) {\n      nextBan = sp >= 0.65 ? '8辆小车 × 4轮 = 32轮（四八三十二）' : '7辆小车 × 4轮 = 28轮（四七二十八）';\n    } else if (stepIndex === 2) {\n      nextBan = sp >= 0.65 ? '9辆小车 × 4轮 = 36轮（四九三十六）' : '8辆小车 × 4轮 = 32轮（四八三十二）';\n    } else {\n      nextBan = '20, 24, 28, 32, 36（每增1车+4轮）';\n    }\n    if (nextBan !== lastBan) {\n      lastBan = nextBan;\n      wheelBanner.setText(nextBan);\n    }\n\n    for (let i = 0; i < 5; i++) {\n      const active =\n        (stepIndex === 0 && i <= 2) ||\n        (stepIndex === 1 && i === 3) ||\n        (stepIndex === 2 && i === 4) ||\n        stepIndex === 3;\n      tallyCards[i].setHighlight(active);\n    }\n  }\n};",
+      "sceneDesignNote": "四轮玩具车组装轨道：每辆玩具车装有4个轮子，从5辆车（20个轮子）起，每驶入1辆新车就装上4个轮子，车轮平滑合拢到车轴，直观演示每次加4与4的乘法口诀。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "24 - 20 = 4，28 - 24 = 4",
+          "narration": "赛道上原本有5辆四轮小车，共有20个轮子（四五二十）。第6辆车驶入后有24个轮子（四六二十四），第7辆车驶入后有28个轮子（四七二十八），规律是每次加4。",
+          "title": "观察20、24、28的规律"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "28 + 4 = 32（4 × 8 = 32，四八三十二）",
+          "narration": "现在第8辆小车缓缓驶上赛道，4个车轮平稳滑入车轴：28加4等于32，8个4是32，对应的乘法口诀是“四八三十二”。",
+          "title": "算出第4个数32与口诀"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "32 + 4 = 36（4 × 9 = 36，四九三十六）",
+          "narration": "接着第9辆小车也驶入赛道，再添4个车轮：32加4等于36，9个4是36，对应的乘法口诀是“四九三十六”。",
+          "title": "算出第5个数36与口诀"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "20，24，28，32，36（+4）",
+          "narration": "绿色巡检门沿赛道从头滑到尾，核对9辆小车共36个轮子。数列20、24、28、32、36依次加4，对应四五二十到四九三十六。",
+          "title": "巡检全队核对乘法口诀"
+        }
+      ],
+      "summaryText": "填数：32，36；对应的乘法口诀依次为四五二十、四六二十四、四七二十八、四八三十二、四九三十六。"
+    },
+    {
+      "equationLines": [
+        "27 - 24 = 3，24 - 21 = 3（规律：每次减 3）",
+        "3 × 9 = 27（三九二十七），3 × 8 = 24（三八二十四），3 × 7 = 21（三七二十一）",
+        "21 - 3 = 18 → 3 × 6 = 18（三六十八）",
+        "18 - 3 = 15 → 3 × 5 = 15（三五十五）"
+      ],
+      "fullAnswerText": "答案：横线上依次填 18、15。观察前三个数 27、24、21，每相邻两个数都减少 3，对应 3 的乘法口诀：27 是三九二十七（3×9=27），24 是三八二十四（3×8=24），21 是三七二十一（3×7=21）。继续减 3：21-3=18，对应乘法口诀“三六十八”（3×6=18 或 6×3=18）；18-3=15，对应乘法口诀“三五十五”（3×5=15 或 5×3=15）。",
+      "id": "bsdb_2a_p048_06",
+      "sceneCode": "kit.box(2.75, 0.10, 0.92, { color: '#bc6c25', edgeColor: '#7f4f24', bottomAtZero: true, pos: [-0.72, 0, -0.24] });\n\nconst basket = kit.cylinder(0.52, 0.36, 0.34, {\n  color: '#dda15e',\n  edgeColor: '#8c5a2b',\n  bottomAtZero: true,\n  pos: [1.35, 0, 0.16]\n});\nkit.ring(0.45, 0.54, 0.05, { color: '#9c6644', plane: 'xz', pos: [1.35, 0.34, 0.16] });\nkit.prop('monkey', { color: '#a16207', scale: 0.65, pos: [1.98, 0, -0.45] });\n\nconst skewers = [];\nfor (let k = 0; k < 9; k++) {\n  const rx = -1.72 + k * 0.25;\n  const grp = new THREE.Group();\n  root.add(grp);\n  kit.cylinder(0.018, 0.018, 0.78, { color: '#fef08a', bottomAtZero: true, pos: [0, 0, 0], parent: grp });\n  kit.prop('peach', { color: '#fb7185', scale: 0.23, pos: [0, 0.24, 0], parent: grp });\n  kit.prop('peach', { color: '#f43f5e', scale: 0.23, pos: [0, 0.44, 0], parent: grp });\n  kit.prop('peach', { color: '#fb7185', scale: 0.23, pos: [0, 0.64, 0], parent: grp });\n\n  const rackPos = [rx, 0.10, -0.24];\n  const basketIdx = 8 - k;\n  const basketPos = [1.14 + basketIdx * 0.14, 0.22, 0.16];\n  grp.position.set(...rackPos);\n  skewers.push({ grp, rackPos, basketPos });\n}\n\nconst slotXs = [-1.8, -0.9, 0.0, 0.9, 1.8];\nconst baseVals = ['27', '24', '21', '?', '?'];\nconst numPlaques = [];\nfor (let i = 0; i < 5; i++) {\n  numPlaques.push(\n    kit.card(baseVals[i], {\n      width: 0.56,\n      depth: 0.36,\n      height: 0.05,\n      bg: i < 3 ? '#fff1f2' : '#e2e8f0',\n      color: '#881337',\n      border: '#e11d48',\n      pos: [slotXs[i], 0.08, 1.25]\n    })\n  );\n}\n\nconst rackCounter = kit.card('木架剩余：9串 × 3颗 = 27颗（三九二十七）', {\n  width: 3.1,\n  depth: 0.42,\n  height: 0.06,\n  bg: '#fef3c7',\n  color: '#78350f',\n  border: '#d97706',\n  pos: [-0.25, 0.12, -1.35]\n});\n\nlet lastP3 = '?';\nlet lastP4 = '?';\nlet lastRackTxt = '木架剩余：9串 × 3颗 = 27颗（三九二十七）';\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    const getSkewerT = (k) => {\n      if (k === 8) return stepIndex > 0 ? 1 : kit.ease(kit.window(sp, 0.06, 0.48));\n      if (k === 7) return stepIndex > 0 ? 1 : kit.ease(kit.window(sp, 0.52, 0.94));\n      if (k === 6) return stepIndex > 1 ? 1 : (stepIndex === 1 ? kit.ease(kit.window(sp, 0.08, 0.88)) : 0);\n      if (k === 5) return stepIndex > 2 ? 1 : (stepIndex === 2 ? kit.ease(kit.window(sp, 0.08, 0.88)) : 0);\n      return 0;\n    };\n\n    for (let k = 0; k < 9; k++) {\n      const sk = skewers[k];\n      const t = getSkewerT(k);\n      kit.lerpVec(sk.grp, sk.rackPos, sk.basketPos, t);\n      sk.grp.position.y += Math.sin(t * Math.PI) * 0.44;\n      sk.grp.rotation.z = kit.lerp(0, kit.deg(-22), t);\n\n      if (stepIndex === 3 && k < 5) {\n        const pulse = kit.ease(kit.window(sp, 0.08 + k * 0.09, 0.52 + k * 0.09));\n        sk.grp.position.y += Math.sin(pulse * Math.PI) * 0.22;\n      }\n    }\n\n    const show18 = stepIndex > 1 || (stepIndex === 1 && sp >= 0.72);\n    const nextP3 = show18 ? '18' : '?';\n    if (nextP3 !== lastP3) {\n      lastP3 = nextP3;\n      numPlaques[3].setText(nextP3, { bg: show18 ? '#fff1f2' : '#e2e8f0' });\n    }\n\n    const show15 = stepIndex > 2 || (stepIndex === 2 && sp >= 0.72);\n    const nextP4 = show15 ? '15' : '?';\n    if (nextP4 !== lastP4) {\n      lastP4 = nextP4;\n      numPlaques[4].setText(nextP4, { bg: show15 ? '#fff1f2' : '#e2e8f0' });\n    }\n\n    let nextRackTxt = '木架剩余：9串 × 3颗 = 27颗（三九二十七）';\n    if (stepIndex === 0) {\n      if (sp >= 0.75) nextRackTxt = '木架剩余：7串 × 3颗 = 21颗（三七二十一）';\n      else if (sp >= 0.35) nextRackTxt = '木架剩余：8串 × 3颗 = 24颗（三八二十四）';\n    } else if (stepIndex === 1) {\n      nextRackTxt = sp >= 0.65 ? '木架剩余：6串 × 3颗 = 18颗（三六十八）' : '木架剩余：7串 × 3颗 = 21颗（三七二十一）';\n    } else if (stepIndex === 2) {\n      nextRackTxt = sp >= 0.65 ? '木架剩余：5串 × 3颗 = 15颗（三五十五）' : '木架剩余：6串 × 3颗 = 18颗（三六十八）';\n    } else {\n      nextRackTxt = '27, 24, 21, 18, 15（每次少1串即减3）';\n    }\n    if (nextRackTxt !== lastRackTxt) {\n      lastRackTxt = nextRackTxt;\n      rackCounter.setText(nextRackTxt);\n    }\n\n    for (let i = 0; i < 5; i++) {\n      const active =\n        (stepIndex === 0 && i <= 2) ||\n        (stepIndex === 1 && i === 3) ||\n        (stepIndex === 2 && i === 4) ||\n        stepIndex === 3;\n      numPlaques[i].setHighlight(active);\n    }\n  }\n};",
+      "sceneDesignNote": "小猴三果糖葫芦木架：木架上插着9串糖葫芦，每串3颗果子共27颗（三九二十七）。小猴每次取走1串（减3）放入竹篮，依次呈现24、21、18、15及3的倒序乘法口诀。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "27 - 24 = 3，24 - 21 = 3",
+          "narration": "木架上原本有9串果子，每串3颗共27颗（三九二十七）。取走第1串剩24颗（三八二十四），取走第2串剩21颗（三七二十一），每次减少1串3颗，规律是依次减3。",
+          "title": "观察27、24、21的规律"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "21 - 3 = 18（3 × 6 = 18，三六十八）",
+          "narration": "按每次减3的规律，小猴再把1串3颗果子放进竹篮，木架上剩下6串：21减3等于18，也就是6个3，乘法口诀是“三六十八”。",
+          "title": "算出第4个数18与口诀"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "18 - 3 = 15（3 × 5 = 15，三五十五）",
+          "narration": "接着小猴又取走1串放进竹篮，木架上剩下5串：18减3等于15，也就是5个3，乘法口诀是“三五十五”。",
+          "title": "算出第5个数15与口诀"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "27，24，21，18，15（-3）",
+          "narration": "木架上剩下的5串果子依次轻跳验算：3、6、9、12、15。整组数为27、24、21、18、15，对应三九二十七、三八二十四、三七二十一、三六十八、三五十五。",
+          "title": "点算剩余5串并验算口诀"
+        }
+      ],
+      "summaryText": "填数：18，15；对应的乘法口诀依次为三九二十七、三八二十四、三七二十一、三六十八、三五十五。"
+    },
+    {
+      "equationLines": [
+        "小鸟：3 组，每组 5 只 → 5 × 3 = 15（只），口诀：三五十五",
+        "花朵：2 组，每组 5 朵 → 5 × 2 = 10（朵），口诀：二五一十",
+        "发现：每组数量都是 5，都可用 5 的乘法口诀求总数"
+      ],
+      "fullAnswerText": "答案：从图中可以提取两条关键数学信息：① 树上有 3 组小鸟，每组有 5 只，表示 3 个 5，用乘法计算为 5 × 3 = 15（只）或 3 × 5 = 15（只），乘法口诀“三五十五”，树上一共有 15 只小鸟；② 草地上有 2 组花，每组有 5 朵，表示 2 个 5，用乘法计算为 5 × 2 = 10（朵）或 2 × 5 = 10（朵），乘法口诀“二五一十”，草地上一共有 10 朵花。两组事物都是每组 5 个，都可以用 5 的乘法口诀解决。",
+      "id": "bsdb_2a_p049_01",
+      "sceneCode": "kit.box(4.8, 0.08, 3.5, { color: '#bbf7d0', edgeColor: '#4ade80', bottomAtZero: true });\n\nfor (let s = 0; s < 7; s++) {\n  const sx = -2.0 + s * 0.62;\n  const sz = 0.92 - Math.sin((s / 6) * Math.PI) * 0.34;\n  kit.cylinder(0.22, 0.24, 0.04, { color: '#fde68a', edgeColor: '#f59e0b', bottomAtZero: true, pos: [sx, 0.08, sz] });\n}\n\nkit.cylinder(0.18, 0.24, 1.35, { color: '#9c6644', edgeColor: '#7f4f24', bottomAtZero: true, pos: [-1.1, 0.08, -0.78] });\nkit.sphere(0.56, { color: '#2d6a4f', pos: [-1.1, 1.56, -0.78] });\nkit.sphere(0.42, { color: '#40916c', pos: [-1.52, 1.38, -0.62] });\nkit.sphere(0.42, { color: '#52b788', pos: [-0.68, 1.38, -0.62] });\n\nconst branchCenters = [\n  [-1.72, 0.86, -0.35],\n  [-1.10, 1.14, -0.18],\n  [-0.48, 0.86, -0.35]\n];\nconst birdGroups = [];\nconst birdHalos = [];\n\nfor (let g = 0; g < 3; g++) {\n  const [bx, by, bz] = branchCenters[g];\n  kit.rod(0.74, { radius: 0.022, color: '#7f4f24', anchor: 'center', pos: [bx, by, bz] });\n  const birds = [];\n  for (let b = 0; b < 5; b++) {\n    const bird = kit.prop('bird', {\n      color: g === 1 ? '#38bdf8' : '#fbbf24',\n      scale: 0.24,\n      pos: [bx - 0.28 + b * 0.14, by + 0.02, bz]\n    });\n    birds.push({ mesh: bird, baseY: by + 0.02 });\n  }\n  birdGroups.push(birds);\n  birdHalos.push({\n    ring: kit.ring(0.38, 0.43, 0.025, { color: '#f59e0b', plane: 'xz', pos: [bx, 1.72, bz] }),\n    startY: 1.72,\n    endY: by + 0.03\n  });\n}\n\nconst bedCenters = [\n  [0.82, 0.08, -0.58],\n  [1.56, 0.08, 0.18]\n];\nconst flowerGroups = [];\nconst flowerHalos = [];\n\nfor (let g = 0; g < 2; g++) {\n  const [fx, fy, fz] = bedCenters[g];\n  kit.cylinder(0.50, 0.53, 0.05, { color: '#86efac', edgeColor: '#16a34a', bottomAtZero: true, pos: [fx, fy, fz] });\n  const fls = [];\n  for (let f = 0; f < 5; f++) {\n    const ang = (f / 5) * Math.PI * 2;\n    const fl = kit.prop('flower', {\n      color: g === 0 ? '#f472b6' : '#fb7185',\n      scale: 0.30,\n      pos: [fx + Math.cos(ang) * 0.26, fy + 0.05, fz + Math.sin(ang) * 0.26]\n    });\n    fls.push({ mesh: fl, baseY: fy + 0.05 });\n  }\n  flowerGroups.push(fls);\n  flowerHalos.push({\n    ring: kit.ring(0.52, 0.58, 0.025, { color: '#ec4899', plane: 'xz', pos: [fx, 0.96, fz] }),\n    startY: 0.96,\n    endY: fy + 0.06\n  });\n}\n\nconst traveler = kit.pawn('回家', { kind: 'person', color: '#f97316', scale: 0.62, pos: [-2.05, 0.11, 0.95] });\nconst wp0 = [-2.05, 0.11, 0.95];\nconst wp1 = [-0.95, 0.11, 0.62];\nconst wp2 = [0.45, 0.11, 0.65];\nconst wp3 = [1.32, 0.11, 0.92];\n\nconst birdInfoCard = kit.card('树上：3组小鸟，每组5只', {\n  width: 2.15,\n  depth: 0.40,\n  height: 0.05,\n  bg: '#fffbeb',\n  color: '#92400e',\n  border: '#f59e0b',\n  pos: [-1.15, 0.05, 1.46]\n});\n\nconst flowerInfoCard = kit.card('草地：2组花，每组5朵', {\n  width: 2.15,\n  depth: 0.40,\n  height: 0.05,\n  bg: '#fdf2f8',\n  color: '#9d174d',\n  border: '#ec4899',\n  pos: [1.20, 0.05, 1.46]\n});\n\nconst sumBoard = kit.card('3个5(15只小鸟) | 2个5(10朵花)', {\n  width: 3.1,\n  depth: 0.44,\n  height: 0.06,\n  bg: '#ecfdf5',\n  color: '#065f46',\n  border: '#10b981',\n  pos: [0.1, 0.04, -1.56]\n});\n\nlet lastBirdCardTxt = '树上：3组小鸟，每组5只';\nlet lastFlowerCardTxt = '草地：2组花，每组5朵';\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      const t = kit.ease(kit.window(sp, 0.06, 0.88));\n      kit.lerpVec(traveler, wp0, wp1, t);\n      traveler.position.y += Math.abs(Math.sin(t * Math.PI * 3)) * 0.08;\n    } else if (stepIndex === 1) {\n      const t = kit.ease(kit.window(sp, 0.06, 0.88));\n      kit.lerpVec(traveler, wp1, wp2, t);\n      traveler.position.y += Math.abs(Math.sin(t * Math.PI * 3)) * 0.08;\n    } else if (stepIndex === 2) {\n      const t = kit.ease(kit.window(sp, 0.06, 0.88));\n      kit.lerpVec(traveler, wp2, wp3, t);\n      traveler.position.y += Math.abs(Math.sin(t * Math.PI * 3)) * 0.08;\n    } else {\n      const t = kit.ease(kit.window(sp, 0.14, 0.86));\n      traveler.position.set(wp3[0], wp3[1] + Math.sin(t * Math.PI) * 0.18, wp3[2]);\n    }\n\n    for (let g = 0; g < 3; g++) {\n      const h = birdHalos[g];\n      let ht = 0;\n      if (stepIndex > 0) ht = 1;\n      else ht = kit.ease(kit.window(sp, 0.12 + g * 0.12, 0.58 + g * 0.12));\n      h.ring.position.y = kit.lerp(h.startY, h.endY, ht);\n\n      for (let b = 0; b < 5; b++) {\n        const bd = birdGroups[g][b];\n        let hop = 0;\n        if (stepIndex === 0) {\n          const bt = kit.ease(kit.window(sp, 0.16 + g * 0.12, 0.62 + g * 0.12));\n          hop = Math.sin(bt * Math.PI) * 0.12;\n        } else if (stepIndex === 2) {\n          const wt = kit.ease(kit.window(sp, 0.10 + b * 0.07, 0.56 + b * 0.07));\n          hop = Math.sin(wt * Math.PI) * 0.10;\n        }\n        bd.mesh.position.y = bd.baseY + hop;\n      }\n    }\n\n    for (let g = 0; g < 2; g++) {\n      const h = flowerHalos[g];\n      let ht = 0;\n      if (stepIndex > 1) ht = 1;\n      else if (stepIndex === 1) ht = kit.ease(kit.window(sp, 0.14 + g * 0.16, 0.66 + g * 0.16));\n      h.ring.position.y = kit.lerp(h.startY, h.endY, ht);\n\n      for (let f = 0; f < 5; f++) {\n        const fl = flowerGroups[g][f];\n        let lift = 0;\n        if (stepIndex === 1) {\n          const ft = kit.ease(kit.window(sp, 0.16 + f * 0.08, 0.62 + f * 0.08));\n          lift = Math.sin(ft * Math.PI) * 0.12;\n        } else if (stepIndex === 2) {\n          const wt = kit.ease(kit.window(sp, 0.10 + f * 0.07, 0.56 + f * 0.07));\n          lift = Math.sin(wt * Math.PI) * 0.10;\n        }\n        fl.mesh.position.y = fl.baseY + lift;\n      }\n    }\n\n    const eqUpT = stepIndex > 2 ? 1 : (stepIndex === 2 ? kit.ease(kit.window(sp, 0.12, 0.84)) : 0);\n    birdInfoCard.position.y = kit.lerp(0.05, 0.24, eqUpT);\n    flowerInfoCard.position.y = kit.lerp(0.05, 0.24, eqUpT);\n\n    const nextBirdTxt = stepIndex >= 2 ? '3×5 = 15只（三五十五）' : '树上：3组小鸟，每组5只';\n    if (nextBirdTxt !== lastBirdCardTxt) {\n      lastBirdCardTxt = nextBirdTxt;\n      birdInfoCard.setText(nextBirdTxt);\n    }\n    const nextFlowerTxt = stepIndex >= 2 ? '2×5 = 10朵（二五一十）' : '草地：2组花，每组5朵';\n    if (nextFlowerTxt !== lastFlowerCardTxt) {\n      lastFlowerCardTxt = nextFlowerTxt;\n      flowerInfoCard.setText(nextFlowerTxt);\n    }\n\n    birdInfoCard.setHighlight(stepIndex === 0 || stepIndex >= 2);\n    flowerInfoCard.setHighlight(stepIndex === 1 || stepIndex >= 2);\n\n    const sumT = stepIndex === 3 ? kit.ease(kit.window(sp, 0.10, 0.84)) : 0;\n    kit.lerpVec(sumBoard, [0.1, 0.04, -1.56], [0.1, 0.30, -1.32], sumT);\n    sumBoard.setHighlight(stepIndex === 3);\n  }\n};",
+      "sceneDesignNote": "林间回家小路微缩绘本：小同学沿着回家石子路走过，金色光环圈出树上3组、每组5只小鸟（15只），粉色光环圈出草地2组、每组5朵花（10朵），突出“每组都是5”和5的乘法口诀。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "树上小鸟：3 组，每组 5 只",
+          "narration": "小同学沿着回家小路来到大树旁，抬头看到3根树枝上各停着1组小鸟。数一数每组都有5只，得到第一条信息：树上有3组小鸟，每组有5只。",
+          "title": "提取树上小鸟的数学信息"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "草地花朵：2 组，每组 5 朵",
+          "narration": "继续往前走到草地花坛旁，粉色光环圈出草地上有2组花，每组花坛里都开着5朵花，得到第二条信息：草地上有2组花，每组有5朵。",
+          "title": "提取草地花朵的数学信息"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "3 × 5 = 15（只），2 × 5 = 10（朵）",
+          "narration": "把两条信息放在一起对比：小鸟每组5只、花朵每组5朵，都可以用5的乘法口诀！3个5用三五十五算出15只小鸟，2个5用二五一十算出10朵花。",
+          "title": "对比每组都是5并列式计算"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "3组×5只=15只，2组×5朵=10朵",
+          "narration": "从高处俯瞰回家路上的数学信息：树上3组小鸟每组5只共15只，草地2组花每组5朵共10朵，每组数量相同都可以用乘法快速表示。",
+          "title": "全景汇总回家路上的信息"
+        }
+      ],
+      "summaryText": "树上有3组小鸟，每组5只（共15只，3×5=15）；草地上有2组花，每组5朵（共10朵，2×5=10）。"
+    }
+  ]
+}

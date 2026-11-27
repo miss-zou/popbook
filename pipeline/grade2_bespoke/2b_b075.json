@@ -1,0 +1,200 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "起点：100（百位1颗珠子）",
+        "十个十个地数：100→110→…→190→200（满十进一）→210",
+        "一个一个地数：210→211→212→213→214→215",
+        "数的组成：2个百 + 1个十 + 5个一 = 215"
+      ],
+      "fullAnswerText": "拨数过程如下：1. 先在计数器的百位上拨1颗珠子，表示一百（100）。2. 十个十个地数：在十位上依次拨珠，一百一十、一百二十……一百九十；再添1个十，十位满十向百位进1（十位清零，百位拨第2颗珠子），表示二百（200）；接着十位再拨1颗珠子，表示二百一十（210）。3. 一个一个地数：在个位上依次拨5颗珠子，二百一十一、二百一十二、二百一十三、二百一十四、二百一十五（215）。此时百位2颗、十位1颗、个位5颗，合起来就是215。",
+      "id": "bsdb_2b_p032_02",
+      "sceneCode": "const abacusFrame = new THREE.Group();\nroot.add(abacusFrame);\n\nconst baseDeck = kit.box(3.4, 0.18, 0.85, {\n  color: '#d9a96e',\n  edgeColor: '#8d5b2d',\n  bottomAtZero: true,\n  pos: [0, 0, -0.35],\n  parent: abacusFrame\n});\nconst topBeam = kit.box(3.3, 0.10, 0.22, {\n  color: '#b87d44',\n  edgeColor: '#72461d',\n  pos: [0, 1.56, -0.35],\n  parent: abacusFrame\n});\n\nconst colXs = [-1.2, -0.4, 0.4, 1.2];\nconst colNames = ['千位', '百位', '十位', '个位'];\nconst colColors = ['#a78bfa', '#3b82f6', '#10b981', '#f97316'];\n\nfor (let c = 0; c < 4; c++) {\n  kit.cylinder(0.032, 0.032, 1.38, {\n    color: '#e2c499',\n    edgeColor: '#9c7849',\n    bottomAtZero: true,\n    pos: [colXs[c], 0.18, -0.35],\n    parent: abacusFrame\n  });\n  kit.card(colNames[c], {\n    width: 0.62,\n    depth: 0.30,\n    height: 0.04,\n    bg: '#fff8ec',\n    color: '#3f2e1d',\n    border: colColors[c],\n    pos: [colXs[c], 0.20, -0.02],\n    parent: abacusFrame\n  });\n}\n\nconst trayBed = kit.box(3.4, 0.06, 1.05, {\n  color: '#f3e5cc',\n  edgeColor: '#c2a477',\n  bottomAtZero: true,\n  pos: [0, 0, 0.85],\n  parent: abacusFrame\n});\n\nfunction rodSlotPos(colIdx, slotIdx) {\n  return [colXs[colIdx], 0.24 + slotIdx * 0.112, -0.35];\n}\n\nfunction makeCounterBead(colorHex, edgeHex, startPos) {\n  return kit.cylinder(0.095, 0.095, 0.075, {\n    color: colorHex,\n    edgeColor: edgeHex,\n    pos: startPos,\n    parent: abacusFrame\n  });\n}\n\nconst hunSlot0 = rodSlotPos(1, 0);\nconst hunSlot1 = rodSlotPos(1, 1);\nconst hunTray1 = [-0.40, 0.10, 0.72];\n\nconst hundredBeads = [\n  makeCounterBead('#60a5fa', '#1d4ed8', hunSlot0),\n  makeCounterBead('#60a5fa', '#1d4ed8', hunTray1)\n];\n\nconst tenTraySpots = [];\nconst tenBeads = [];\nfor (let i = 0; i < 10; i++) {\n  const row = Math.floor(i / 5);\n  const col = i % 5;\n  const spot = [-0.28 + col * 0.24, 0.10, 0.56 + row * 0.28];\n  tenTraySpots.push(spot);\n  tenBeads.push(makeCounterBead('#34d399', '#047857', spot));\n}\n\nconst tenExtraTray = [0.40, 0.10, 1.14];\nconst tenExtraBead = makeCounterBead('#34d399', '#047857', tenExtraTray);\n\nconst oneTraySpots = [];\nconst oneBeads = [];\nfor (let i = 0; i < 5; i++) {\n  const spot = [1.05 + (i % 2) * 0.26, 0.10, 0.56 + Math.floor(i / 2) * 0.26];\n  oneTraySpots.push(spot);\n  oneBeads.push(makeCounterBead('#fb923c', '#c2410c', spot));\n}\n\nconst readoutSlate = kit.card('当前数：100', {\n  width: 2.35,\n  depth: 0.44,\n  height: 0.05,\n  bg: '#fffbeb',\n  color: '#1e293b',\n  border: '#d97706',\n  pos: [0, 1.72, -0.35],\n  parent: abacusFrame\n});\nconst hintLabel = kit.label('从100开始拨数', [0, 1.98, -0.35], {\n  bg: '#fef3c7',\n  color: '#92400e',\n  border: '#f59e0b',\n  scale: 0.95\n});\n\nfunction flyWithArc(mesh, pFrom, pTo, progress, arcPeak) {\n  const nx = kit.lerp(pFrom[0], pTo[0], progress);\n  const ny = kit.lerp(pFrom[1], pTo[1], progress) + Math.sin(progress * Math.PI) * arcPeak;\n  const nz = kit.lerp(pFrom[2], pTo[2], progress);\n  mesh.position.set(nx, ny, nz);\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      hundredBeads[0].position.set(...hunSlot0);\n      hundredBeads[1].position.set(...hunTray1);\n      tenExtraBead.position.set(...tenExtraTray);\n      for (let j = 0; j < 5; j++) oneBeads[j].position.set(...oneTraySpots[j]);\n\n      let countTen = 0;\n      for (let i = 0; i < 9; i++) {\n        const w = kit.window(sp, 0.04 + i * 0.055, 0.46 + i * 0.055);\n        const e = kit.ease(w);\n        flyWithArc(tenBeads[i], tenTraySpots[i], rodSlotPos(2, i), e, 0.34);\n        if (w > 0.5) countTen = i + 1;\n      }\n      tenBeads[9].position.set(...tenTraySpots[9]);\n      readoutSlate.setText('当前数：' + (100 + countTen * 10));\n      hintLabel.setText('十个十个地数：100 → 190');\n    } else if (stepIndex === 1) {\n      hundredBeads[0].position.set(...hunSlot0);\n      tenExtraBead.position.set(...tenExtraTray);\n      for (let j = 0; j < 5; j++) oneBeads[j].position.set(...oneTraySpots[j]);\n\n      const tAdd10th = kit.ease(kit.window(sp, 0.04, 0.38));\n      const tClearTens = kit.ease(kit.window(sp, 0.44, 0.90));\n      const tCarryHun = kit.ease(kit.window(sp, 0.46, 0.94));\n\n      for (let i = 0; i < 9; i++) {\n        flyWithArc(tenBeads[i], rodSlotPos(2, i), tenTraySpots[i], tClearTens, 0.20);\n      }\n\n      const slot9 = rodSlotPos(2, 9);\n      const mid9 = [\n        kit.lerp(tenTraySpots[9][0], slot9[0], tAdd10th),\n        kit.lerp(tenTraySpots[9][1], slot9[1], tAdd10th) + Math.sin(tAdd10th * Math.PI) * 0.28,\n        kit.lerp(tenTraySpots[9][2], slot9[2], tAdd10th)\n      ];\n      flyWithArc(tenBeads[9], mid9, tenTraySpots[9], tClearTens, 0.16);\n      flyWithArc(hundredBeads[1], hunTray1, hunSlot1, tCarryHun, 0.36);\n\n      if (tCarryHun > 0.45) {\n        readoutSlate.setText('当前数：200（满十进一）');\n        hintLabel.setText('十位满10颗 → 百位进1颗');\n      } else {\n        readoutSlate.setText('当前数：190 + 10 = 200');\n        hintLabel.setText('十位满10个十，准备进位');\n      }\n    } else if (stepIndex === 2) {\n      hundredBeads[0].position.set(...hunSlot0);\n      hundredBeads[1].position.set(...hunSlot1);\n      for (let i = 0; i < 10; i++) tenBeads[i].position.set(...tenTraySpots[i]);\n      for (let j = 0; j < 5; j++) oneBeads[j].position.set(...oneTraySpots[j]);\n\n      const tOneTen = kit.ease(kit.window(sp, 0.08, 0.90));\n      flyWithArc(tenExtraBead, tenExtraTray, rodSlotPos(2, 0), tOneTen, 0.38);\n\n      readoutSlate.setText(tOneTen > 0.5 ? '当前数：210' : '当前数：200 → 210');\n      hintLabel.setText('十位再拨1颗，表示210');\n    } else {\n      hundredBeads[0].position.set(...hunSlot0);\n      hundredBeads[1].position.set(...hunSlot1);\n      for (let i = 0; i < 10; i++) tenBeads[i].position.set(...tenTraySpots[i]);\n      tenExtraBead.position.set(...rodSlotPos(2, 0));\n\n      let onesCount = 0;\n      for (let j = 0; j < 5; j++) {\n        const w = kit.window(sp, 0.05 + j * 0.10, 0.46 + j * 0.10);\n        const e = kit.ease(w);\n        flyWithArc(oneBeads[j], oneTraySpots[j], rodSlotPos(3, j), e, 0.34);\n        if (w > 0.5) onesCount = j + 1;\n      }\n      readoutSlate.setText('当前数：' + (210 + onesCount));\n      hintLabel.setText(onesCount === 5 ? '拨出二百一十五：200+10+5=215' : '一个一个地数：210 → 215');\n      readoutSlate.setHighlight(onesCount === 5);\n    }\n  }\n};",
+      "sceneDesignNote": "定制暖橡木四柱计数器与绒面备珠托盘，通过柔和弧线错峰拨入珠子与十位满十退回百位进一的丝滑联动，直观呈现100→200→210→215。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "100 → 110 → 120 → … → 190",
+          "narration": "从百位1颗珠子（100）出发，十个十个地数，依次往十位拨入9颗珠子，数到190。",
+          "title": "从100十个十个数到190"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "190 + 10 = 200（十位满十向百位进1）",
+          "narration": "再数1个十，十位满10颗珠子齐齐退回托盘，同时百位升起第2颗珠子，表示200。",
+          "title": "十位满十向百位进一到200"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "200 + 10 = 210",
+          "narration": "继续十个十个地数，往十位拨入1颗珠子，百位2颗、十位1颗，表示210。",
+          "title": "十位再拨1颗珠子到210"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "210 + 5 = 215（2个百 + 1个十 + 5个一）",
+          "narration": "最后在个位一个一个地数，依次拨入5颗珠子，数到215，读作二百一十五。",
+          "title": "个位一个一个数到215"
+        }
+      ],
+      "summaryText": "从100开始，先十个十个地数11次到210（其中数到200时十位满十向百位进1），再一个一个地数5次到215，最终拨出二百一十五（215）。"
+    },
+    {
+      "equationLines": [
+        "壁画：226幅  彩绘：228幅  木雕：349件  楹联：163副",
+        "一百一百地数：100 → 200（2个百）",
+        "十个十个地数：200 → 210 → 220（2个十）",
+        "一个一个地数：220 → 221 → 222 → 223 → 224 → 225 → 226（6个一）"
+      ],
+      "fullAnswerText": "先读出四个数：壁画二百二十六（226）幅，彩绘二百二十八（228）幅，木雕三百四十九（349）件，楹联一百六十三（163）副。选择“壁画226幅”来数一数：先一百一百地数，100、200（2个百）；再十个十个地数，210、220（2个十）；最后还可以两个两个地数（222、224、226）或一个一个地数（221、222、223、224、225、226），得到226由2个百、2个十和6个一组成（200+20+6=226）。（若选木雕349件，则数3个百、4个十、9个一。）",
+      "id": "bsdb_2b_p033_01",
+      "sceneCode": "const courtyard = new THREE.Group();\nroot.add(courtyard);\n\nconst tulouOrigin = [0, 0, -1.18];\nkit.ring(0.54, 0.72, 0.46, {\n  color: '#d6b07a',\n  edgeColor: '#916c3e',\n  plane: 'xz',\n  pos: [0, 0.23, -1.18],\n  parent: courtyard\n});\nkit.ring(0.49, 0.79, 0.08, {\n  color: '#5c6b73',\n  edgeColor: '#354147',\n  plane: 'xz',\n  pos: [0, 0.50, -1.18],\n  parent: courtyard\n});\nkit.box(0.24, 0.26, 0.08, {\n  color: '#7c4d2b',\n  edgeColor: '#4a2c16',\n  bottomAtZero: true,\n  pos: [0, 0, -0.49],\n  parent: courtyard\n});\nkit.prop('tree', { scale: 0.72, pos: [-1.15, 0, -1.35], parent: courtyard });\nkit.prop('tree', { scale: 0.68, pos: [1.15, 0, -1.35], parent: courtyard });\n\nconst countingMat = kit.box(3.2, 0.04, 1.15, {\n  color: '#f8f0df',\n  edgeColor: '#c9b38c',\n  bottomAtZero: true,\n  pos: [0, 0, 0.68],\n  parent: courtyard\n});\n\nconst plaqueSpecs = [\n  { text: '壁画 226幅', start: [-1.62, 0.04, -0.78], focus: [0, 0.09, -0.02] },\n  { text: '彩绘 228幅', start: [-0.84, 0.04, -0.30], focus: [-0.84, 0.09, -0.30] },\n  { text: '木雕 349件', start: [0.84, 0.04, -0.30], focus: [0.84, 0.09, -0.30] },\n  { text: '楹联 163副', start: [1.62, 0.04, -0.78], focus: [1.62, 0.09, -0.78] }\n];\nconst relicCards = plaqueSpecs.map((item) =>\n  kit.card(item.text, {\n    width: 0.92,\n    depth: 0.34,\n    height: 0.05,\n    bg: '#fffaf0',\n    color: '#3e2723',\n    border: '#b45309',\n    pos: item.start,\n    parent: courtyard\n  })\n);\n\nconst plateStartPos = [\n  [-1.92, 0.07, 0.42],\n  [-1.92, 0.07, 0.98]\n];\nconst plateEndPos = [\n  [-1.12, 0.07, 0.68],\n  [-0.50, 0.07, 0.68]\n];\nconst hundredPlates = plateStartPos.map((p) =>\n  kit.box(0.48, 0.05, 0.48, {\n    color: '#fbbf24',\n    edgeColor: '#b45309',\n    pos: p,\n    parent: courtyard\n  })\n);\n\nconst barStartPos = [\n  [1.42, 0.07, -0.05],\n  [1.42, 0.07, 0.15]\n];\nconst barEndPos = [\n  [0.10, 0.07, 0.68],\n  [0.28, 0.07, 0.68]\n];\nconst tenBars = barStartPos.map((p) =>\n  kit.box(0.08, 0.06, 0.50, {\n    color: '#4ade80',\n    edgeColor: '#15803d',\n    pos: p,\n    parent: courtyard\n  })\n);\n\nconst tileStartPos = [];\nconst tileEndPos = [];\nfor (let i = 0; i < 6; i++) {\n  tileStartPos.push([1.68 + (i % 2) * 0.20, 0.07, 0.45 + Math.floor(i / 2) * 0.22]);\n  tileEndPos.push([0.74 + (i % 3) * 0.22, 0.07, 0.54 + Math.floor(i / 3) * 0.26]);\n}\nconst smallTiles = tileStartPos.map((p) =>\n  kit.box(0.13, 0.06, 0.13, {\n    color: '#fb7185',\n    edgeColor: '#be123c',\n    pos: p,\n    parent: courtyard\n  })\n);\n\nconst countBanner = kit.label('土楼文物展牌', [0, 0.92, -0.82], {\n  bg: '#fffbeb',\n  color: '#78350f',\n  border: '#d97706',\n  scale: 0.95\n});\n\nfunction glideTile(node, fromP, toP, t, lift) {\n  node.position.set(\n    kit.lerp(fromP[0], toP[0], t),\n    kit.lerp(fromP[1], toP[1], t) + Math.sin(t * Math.PI) * lift,\n    kit.lerp(fromP[2], toP[2], t)\n  );\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      for (let i = 0; i < 2; i++) hundredPlates[i].position.set(...plateStartPos[i]);\n      for (let i = 0; i < 2; i++) tenBars[i].position.set(...barStartPos[i]);\n      for (let i = 0; i < 6; i++) smallTiles[i].position.set(...tileStartPos[i]);\n\n      for (let k = 0; k < 4; k++) {\n        const liftT = kit.ease(kit.window(sp, 0.04 + k * 0.10, 0.44 + k * 0.10));\n        const base = plaqueSpecs[k].start;\n        if (k === 0) {\n          const moveT = kit.ease(kit.window(sp, 0.48, 0.94));\n          const mid = [base[0], kit.lerp(base[1], 0.10, liftT), base[2]];\n          glideTile(relicCards[0], mid, plaqueSpecs[0].focus, moveT, 0.18);\n          relicCards[0].setHighlight(moveT > 0.35);\n        } else {\n          relicCards[k].position.set(base[0], kit.lerp(base[1], plaqueSpecs[k].focus[1], liftT), base[2]);\n          relicCards[k].setHighlight(false);\n        }\n      }\n      countBanner.setText('读出4个文物数，选择：壁画226幅');\n    } else if (stepIndex === 1) {\n      for (let k = 0; k < 4; k++) relicCards[k].position.set(...plaqueSpecs[k].focus);\n      relicCards[0].setHighlight(true);\n      for (let i = 0; i < 2; i++) tenBars[i].position.set(...barStartPos[i]);\n      for (let i = 0; i < 6; i++) smallTiles[i].position.set(...tileStartPos[i]);\n\n      const t0 = kit.ease(kit.window(sp, 0.05, 0.50));\n      const t1 = kit.ease(kit.window(sp, 0.45, 0.92));\n      glideTile(hundredPlates[0], plateStartPos[0], plateEndPos[0], t0, 0.30);\n      glideTile(hundredPlates[1], plateStartPos[1], plateEndPos[1], t1, 0.30);\n\n      const num = t1 > 0.5 ? 200 : (t0 > 0.5 ? 100 : 0);\n      countBanner.setText('一百一百地数：' + num + '（2个百）');\n    } else if (stepIndex === 2) {\n      for (let k = 0; k < 4; k++) relicCards[k].position.set(...plaqueSpecs[k].focus);\n      for (let i = 0; i < 2; i++) hundredPlates[i].position.set(...plateEndPos[i]);\n      for (let i = 0; i < 6; i++) smallTiles[i].position.set(...tileStartPos[i]);\n\n      const b0 = kit.ease(kit.window(sp, 0.06, 0.52));\n      const b1 = kit.ease(kit.window(sp, 0.44, 0.92));\n      glideTile(tenBars[0], barStartPos[0], barEndPos[0], b0, 0.32);\n      glideTile(tenBars[1], barStartPos[1], barEndPos[1], b1, 0.32);\n\n      const val = 200 + (b0 > 0.5 ? 10 : 0) + (b1 > 0.5 ? 10 : 0);\n      countBanner.setText('十个十个地数：' + val + '（2个十）');\n    } else {\n      for (let k = 0; k < 4; k++) relicCards[k].position.set(...plaqueSpecs[k].focus);\n      for (let i = 0; i < 2; i++) hundredPlates[i].position.set(...plateEndPos[i]);\n      for (let i = 0; i < 2; i++) tenBars[i].position.set(...barEndPos[i]);\n\n      let ones = 0;\n      for (let i = 0; i < 6; i++) {\n        const w = kit.window(sp, 0.04 + i * 0.085, 0.44 + i * 0.085);\n        const e = kit.ease(w);\n        glideTile(smallTiles[i], tileStartPos[i], tileEndPos[i], e, 0.28);\n        if (w > 0.5) ones = i + 1;\n      }\n      countBanner.setText('一个一个地数：' + (220 + ones) + '（200+20+6=226）');\n    }\n  }\n};",
+      "sceneDesignNote": "构建圆形福建土楼与庭院文物展台，先展示四块大数文物展牌，再在数数绒毯上通过百格板、十条棒与小木块逐级飞入拼出壁画226幅。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "226、228、349、163",
+          "narration": "在圆形土楼庭院读出壁画226幅、彩绘228幅、木雕349件、楹联163副，选出“壁画226幅”放到数数毯前。",
+          "title": "参观土楼并选定226幅"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "100 → 200（2个百）",
+          "narration": "先一百一百地数，两块百格板依次优雅落到数数毯左侧，数出二百。",
+          "title": "一百一百地数到二百"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "200 → 210 → 220（2个十）",
+          "narration": "再十个十个地数，两根十条木棒滑入中间区，数到二百二十。",
+          "title": "十个十个地数到二百二十"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "220 → 221 → … → 226（200+20+6=226）",
+          "narration": "最后把6块小木块一个一个地跳入右侧格子，数到226，由2个百、2个十和6个一组成。",
+          "title": "一个一个地数到226"
+        }
+      ],
+      "summaryText": "四个文物数量分别为：壁画226幅、彩绘228幅、木雕349件、楹联163副。以壁画226幅为例，先一百一百地数到200，再十个十个地数到220，最后两个两个或一个一个地数到226（2个百、2个十、6个一）。"
+    },
+    {
+      "equationLines": [
+        "第一组：9 + 1 = 10（个位满十，向十位进1）",
+        "第二组：99 + 1 = 100（个位、十位连续满十，向百位进1）",
+        "第三组：999 + 1 = 1000（连续三次满十进一，千位1颗珠表示1个千）",
+        "进制规律：10个一=10，10个十=100，10个百=1000"
+      ],
+      "fullAnswerText": "三组计数器清晰展示了“满十进一”的十进制规律：1. 第一组（9+1=10）：个位原有9个珠子，再添1个变成10个，满十向十位进1，个位归0、十位变为1个珠子，表示1个十（10）。2. 第二组（99+1=100）：十位9个、个位9个，在个位再添1个后，个位满十退0并向十位进1，十位变成10个又满十退0并向百位进1，最终百位1个珠子，表示1个百（100）。3. 第三组（999+1=1000）：百位9个、十位9个、个位9个，个位再添1个触发连续三次满十进一，个位、十位、百位依次归0，千位出现1个珠子，表示1个千（1000）。",
+      "id": "bsdb_2b_p034_01",
+      "sceneCode": "const gallery = new THREE.Group();\nroot.add(gallery);\n\nfunction buildCounterStage(centerX, labels, initCounts, accentHex) {\n  const cols = labels.length;\n  const width = cols * 0.36 + 0.24;\n  kit.box(width, 0.16, 0.56, {\n    color: '#e5d4b3',\n    edgeColor: '#9c7c48',\n    bottomAtZero: true,\n    pos: [centerX, 0, -0.15],\n    parent: gallery\n  });\n  kit.box(width, 0.05, 0.36, {\n    color: '#f7efe0',\n    edgeColor: '#cbb289',\n    bottomAtZero: true,\n    pos: [centerX, 0, 0.52],\n    parent: gallery\n  });\n\n  const rodXs = [];\n  const stacks = [];\n  const plusStart = [centerX + (cols - 1) * 0.18, 0.10, 0.98];\n  const plusBead = kit.cylinder(0.068, 0.068, 0.060, {\n    color: '#facc15',\n    edgeColor: '#b45309',\n    pos: plusStart,\n    parent: gallery\n  });\n\n  const carryWaitSpots = [];\n  const carryBeads = [];\n\n  for (let c = 0; c < cols; c++) {\n    const rx = centerX + (c - (cols - 1) / 2) * 0.34;\n    rodXs.push(rx);\n    kit.cylinder(0.020, 0.020, 0.92, {\n      color: '#cbd5e1',\n      edgeColor: '#64748b',\n      bottomAtZero: true,\n      pos: [rx, 0.16, -0.15],\n      parent: gallery\n    });\n    kit.label(labels[c], [rx, 1.18, -0.15], {\n      bg: '#ffffff',\n      color: '#1e293b',\n      border: accentHex,\n      scale: 0.62\n    });\n\n    const colBeads = [];\n    for (let k = 0; k < initCounts[c]; k++) {\n      const bPos = [rx, 0.21 + k * 0.072, -0.15];\n      colBeads.push(\n        kit.cylinder(0.066, 0.066, 0.058, {\n          color: c === 0 && initCounts[c] === 0 ? accentHex : '#38bdf8',\n          edgeColor: '#0369a1',\n          pos: bPos,\n          parent: gallery\n        })\n      );\n    }\n    stacks.push(colBeads);\n\n    const wSpot = [rx, 0.09, 0.26];\n    carryWaitSpots.push(wSpot);\n    if (c < cols - 1) {\n      carryBeads.push(\n        kit.cylinder(0.068, 0.068, 0.060, {\n          color: c === 0 ? accentHex : '#fb923c',\n          edgeColor: '#9a3412',\n          pos: wSpot,\n          parent: gallery\n        })\n      );\n    }\n  }\n\n  const badge = kit.card(initCounts.join('') === '09' ? '9 → ?' : initCounts.join('') + ' → ?', {\n    width: Math.max(0.84, width * 0.92),\n    depth: 0.30,\n    height: 0.04,\n    bg: '#fffbeb',\n    color: '#1e293b',\n    border: accentHex,\n    pos: [centerX, 0.04, 1.32],\n    parent: gallery\n  });\n\n  return { centerX, rodXs, stacks, plusStart, plusBead, carryWaitSpots, carryBeads, badge };\n}\n\nconst stageA = buildCounterStage(-1.62, ['十', '个'], [0, 9], '#10b981');\nconst stageB = buildCounterStage(-0.18, ['百', '十', '个'], [0, 9, 9], '#f97316');\nconst stageC = buildCounterStage(1.42, ['千', '百', '十', '个'], [0, 9, 9, 9], '#8b5cf6');\n\nconst crownRing = kit.ring(0.11, 0.16, 0.03, {\n  color: '#facc15',\n  edgeColor: '#b45309',\n  plane: 'xz',\n  pos: [stageC.rodXs[0], 0.21, -0.15],\n  parent: gallery\n});\nkit.setOpacity(crownRing, 0);\n\nfunction slotCoord(stage, colIdx, slotIdx) {\n  return [stage.rodXs[colIdx], 0.21 + slotIdx * 0.072, -0.15];\n}\n\nfunction dishCoord(stage, colIdx, idx) {\n  const rx = stage.rodXs[colIdx];\n  return [rx - 0.08 + (idx % 3) * 0.08, 0.09, 0.40 + Math.floor(idx / 3) * 0.08];\n}\n\nfunction arcMove(obj, a, b, t, peak) {\n  obj.position.set(\n    kit.lerp(a[0], b[0], t),\n    kit.lerp(a[1], b[1], t) + Math.sin(t * Math.PI) * peak,\n    kit.lerp(a[2], b[2], t)\n  );\n}\n\nfunction setStageInitial(stage) {\n  stage.plusBead.position.set(...stage.plusStart);\n  for (let c = 0; c < stage.stacks.length; c++) {\n    for (let k = 0; k < stage.stacks[c].length; k++) {\n      stage.stacks[c][k].position.set(...slotCoord(stage, c, k));\n    }\n  }\n  for (let c = 0; c < stage.carryBeads.length; c++) {\n    stage.carryBeads[c].position.set(...stage.carryWaitSpots[c]);\n  }\n}\n\nfunction setStageDone(stage) {\n  const lastCol = stage.stacks.length - 1;\n  stage.plusBead.position.set(...dishCoord(stage, lastCol, 9));\n  for (let c = 1; c < stage.stacks.length; c++) {\n    for (let k = 0; k < stage.stacks[c].length; k++) {\n      stage.stacks[c][k].position.set(...dishCoord(stage, c, k));\n    }\n  }\n  for (let c = 1; c < stage.carryBeads.length; c++) {\n    stage.carryBeads[c].position.set(...dishCoord(stage, c, 9));\n  }\n  stage.carryBeads[0].position.set(...slotCoord(stage, 0, 0));\n}\n\nfunction runCarryWave(stage, sp, phases) {\n  const cols = stage.stacks.length;\n  const lastCol = cols - 1;\n  const tPlus = kit.ease(kit.window(sp, phases[0][0], phases[0][1]));\n\n  // Animate each column carry wave from right (lastCol) to left (col 1)\n  const clearTs = [];\n  for (let c = lastCol; c >= 1; c--) {\n    const waveIdx = lastCol - c + 1;\n    clearTs[c] = kit.ease(kit.window(sp, phases[waveIdx][0], phases[waveIdx][1]));\n  }\n\n  // Incoming +1 bead on lastCol: start -> slot 9 -> dish 9\n  const lastTop = slotCoord(stage, lastCol, 9);\n  const midPlus = [\n    kit.lerp(stage.plusStart[0], lastTop[0], tPlus),\n    kit.lerp(stage.plusStart[1], lastTop[1], tPlus) + Math.sin(tPlus * Math.PI) * 0.28,\n    kit.lerp(stage.plusStart[2], lastTop[2], tPlus)\n  ];\n  arcMove(stage.plusBead, midPlus, dishCoord(stage, lastCol, 9), clearTs[lastCol], 0.14);\n\n  // Each column c = lastCol .. 1 drops 9 stack beads to dish when cleared\n  for (let c = 1; c <= lastCol; c++) {\n    const tc = clearTs[c];\n    for (let k = 0; k < stage.stacks[c].length; k++) {\n      arcMove(stage.stacks[c][k], slotCoord(stage, c, k), dishCoord(stage, c, k), tc, 0.12);\n    }\n  }\n\n  // Carry beads: carryBeads[c] moves into column c during wave for column c+1,\n  // and if c >= 1, drops to dish during wave for column c\n  for (let c = 0; c < stage.carryBeads.length; c++) {\n    const tIn = clearTs[c + 1];\n    const targetSlot = c === 0 ? slotCoord(stage, 0, 0) : slotCoord(stage, c, 9);\n    if (c === 0) {\n      arcMove(stage.carryBeads[0], stage.carryWaitSpots[0], targetSlot, tIn, 0.30);\n    } else {\n      const midC = [\n        kit.lerp(stage.carryWaitSpots[c][0], targetSlot[0], tIn),\n        kit.lerp(stage.carryWaitSpots[c][1], targetSlot[1], tIn) + Math.sin(tIn * Math.PI) * 0.25,\n        kit.lerp(stage.carryWaitSpots[c][2], targetSlot[2], tIn)\n      ];\n      arcMove(stage.carryBeads[c], midC, dishCoord(stage, c, 9), clearTs[c], 0.12);\n    }\n  }\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      runCarryWave(stageA, sp, [[0.06, 0.38], [0.44, 0.92]]);\n      setStageInitial(stageB);\n      setStageInitial(stageC);\n      kit.setOpacity(crownRing, 0);\n      stageA.badge.setText(sp > 0.65 ? '9 + 1 = 10' : '个位9 + 1 → 10');\n      stageA.badge.setHighlight(true);\n      stageB.badge.setText('99（等待添1）');\n      stageB.badge.setHighlight(false);\n      stageC.badge.setText('999（等待添1）');\n      stageC.badge.setHighlight(false);\n    } else if (stepIndex === 1) {\n      setStageDone(stageA);\n      runCarryWave(stageB, sp, [[0.05, 0.28], [0.32, 0.60], [0.64, 0.94]]);\n      setStageInitial(stageC);\n      kit.setOpacity(crownRing, 0);\n      stageA.badge.setText('9 + 1 = 10');\n      stageA.badge.setHighlight(false);\n      stageB.badge.setText(sp > 0.72 ? '99 + 1 = 100' : '99 + 1 连进两次');\n      stageB.badge.setHighlight(true);\n      stageC.badge.setText('999（等待添1）');\n      stageC.badge.setHighlight(false);\n    } else if (stepIndex === 2) {\n      setStageDone(stageA);\n      setStageDone(stageB);\n      runCarryWave(stageC, sp, [[0.04, 0.22], [0.25, 0.47], [0.50, 0.72], [0.74, 0.96]]);\n      const tHalo = kit.ease(kit.window(sp, 0.78, 0.96));\n      kit.setOpacity(crownRing, tHalo);\n      crownRing.position.set(stageC.rodXs[0], kit.lerp(0.21, 0.36, tHalo), -0.15);\n      stageA.badge.setText('9 + 1 = 10');\n      stageB.badge.setText('99 + 1 = 100');\n      stageB.badge.setHighlight(false);\n      stageC.badge.setText(sp > 0.80 ? '999 + 1 = 1000' : '999 + 1 三连进位');\n      stageC.badge.setHighlight(true);\n    } else {\n      setStageDone(stageA);\n      setStageDone(stageB);\n      setStageDone(stageC);\n      const tGlow = kit.ease(kit.window(sp, 0.08, 0.88));\n      kit.setOpacity(crownRing, 1);\n      crownRing.position.set(stageC.rodXs[0], 0.36 + Math.sin(tGlow * Math.PI) * 0.20, -0.15);\n      crownRing.rotation.y = tGlow * Math.PI * 2;\n      stageA.badge.setText('9 + 1 = 10');\n      stageB.badge.setText('99 + 1 = 100');\n      stageC.badge.setText('999 + 1 = 1000');\n      stageA.badge.setHighlight(true);\n      stageB.badge.setHighlight(true);\n      stageC.badge.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "在同一桌面并排搭建二柱、三柱、四柱三组阶梯计数器，逐组触发金色+1珠落位与连续满十退盘进位，对比呈现9+1=10、99+1=100、999+1=1000。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9 + 1 = 10（10个一是1个十）",
+          "narration": "第一组计数器个位原有9个珠子，添1个后满十归零并向十位进1，得到10。",
+          "title": "第一组演示9加1等于10"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "99 + 1 = 100（10个十是1个百）",
+          "narration": "第二组99在个位添1后，个位满十进十位，十位满十再进百位，得到100。",
+          "title": "第二组演示99加1等于100"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "999 + 1 = 1000（10个百是1个千）",
+          "narration": "第三组999在个位添1后，引发个、十、百三位连续满十进一，千位升起1个珠子表示1个千。",
+          "title": "第三组演示999加1等于1000"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "10 → 100 → 1000（满十进一）",
+          "narration": "三组对比：10个一是一十，10个十是一百，10个一百是一千，千位1颗珠就是1000。",
+          "title": "对比总结千位与进位规律"
+        }
+      ],
+      "summaryText": "第一组9+1=10（10个一是十）；第二组99+1=100（10个十是一百）；第三组999+1=1000（10个一百是一千），千位上1个珠子表示1个千。"
+    },
+    {
+      "equationLines": [
+        "1条 = 10个小正方体（10个一是一十）",
+        "1片 = 10条 = 100个小正方体（10个十是一百）",
+        "1个大正方体 = 10片 = 1000个小正方体（10个一百是一千）",
+        "答：一共有 1000 个小正方体。"
+      ],
+      "fullAnswerText": "按层级数大正方体里小正方体的数量：1. 一个一个地数，10个小正方体排成1条，1条有10个。2. 一条一条地数，10条并排拼成1片，10个十是一百，1片有100个。3. 一片一片地数，10片向上叠放成1个大正方体，10个一百是一千，1个大正方体有1000个。因此，这个大正方体一共有1000个小正方体。",
+      "id": "bsdb_2b_p034_02",
+      "sceneCode": "const studio = new THREE.Group();\nroot.add(studio);\n\nconst u = 0.11;\nconst padTop = 0.08;\n\nkit.box(1.36, padTop, 1.36, {\n  color: '#cbd5e1',\n  edgeColor: '#64748b',\n  bottomAtZero: true,\n  pos: [0, 0, 0],\n  parent: studio\n});\nkit.box(0.45, 0.04, 1.48, {\n  color: '#f1f5f9',\n  edgeColor: '#94a3b8',\n  bottomAtZero: true,\n  pos: [-1.58, 0, 0.05],\n  parent: studio\n});\nkit.box(1.36, 0.04, 1.24, {\n  color: '#f1f5f9',\n  edgeColor: '#94a3b8',\n  bottomAtZero: true,\n  pos: [1.56, 0, 0],\n  parent: studio\n});\nkit.box(1.30, 0.04, 1.28, {\n  color: '#fef9c3',\n  edgeColor: '#ca8a04',\n  bottomAtZero: true,\n  pos: [0, 0, -1.36],\n  parent: studio\n});\n\nconst tinyStarts = [];\nconst tinyTargets = [];\nconst tinyCubes = [];\nfor (let i = 0; i < 10; i++) {\n  const sPos = [-1.58, 0.04 + u * 0.5, -0.52 + i * 0.128];\n  const ePos = [-0.495 + i * u, padTop + u * 0.5, -0.495];\n  tinyStarts.push(sPos);\n  tinyTargets.push(ePos);\n  tinyCubes.push(\n    kit.box(u * 0.95, u * 0.95, u * 0.95, {\n      color: '#fbbf24',\n      edgeColor: '#b45309',\n      pos: sPos,\n      parent: studio\n    })\n  );\n}\n\nconst beamStarts = [];\nconst beamTargets = [];\nconst stripBeams = [];\nfor (let r = 1; r < 10; r++) {\n  const sPos = [1.56, 0.04 + u * 0.5, -0.48 + (r - 1) * 0.122];\n  const ePos = [0, padTop + u * 0.5, -0.495 + r * u];\n  beamStarts.push(sPos);\n  beamTargets.push(ePos);\n  stripBeams.push(\n    kit.box(10 * u * 0.99, u * 0.95, u * 0.95, {\n      color: '#34d399',\n      edgeColor: '#047857',\n      pos: sPos,\n      parent: studio\n    })\n  );\n}\n\nconst layerColors = [\n  '#38bdf8', '#60a5fa', '#818cf8', '#a78bfa', '#f472b6',\n  '#fb7185', '#fb923c', '#facc15', '#4ade80'\n];\nconst slabStarts = [];\nconst slabTargets = [];\nconst upperSlabs = [];\nfor (let m = 1; m < 10; m++) {\n  const sPos = [0, 0.04 + u * 0.5 + (m - 1) * u * 1.02, -1.36];\n  const ePos = [0, padTop + u * 0.5 + m * u, 0];\n  slabStarts.push(sPos);\n  slabTargets.push(ePos);\n  upperSlabs.push(\n    kit.box(10 * u * 0.99, u * 0.96, 10 * u * 0.99, {\n      color: layerColors[m - 1],\n      edgeColor: '#334155',\n      pos: sPos,\n      parent: studio\n    })\n  );\n}\n\nconst haloRing = kit.ring(0.76, 0.84, 0.03, {\n  color: '#facc15',\n  edgeColor: '#b45309',\n  plane: 'xz',\n  pos: [0, 0.65, 0],\n  parent: studio\n});\nkit.setOpacity(haloRing, 0);\n\nconst statusBanner = kit.label('准备拼装：10个一 = 1条', [0, 1.48, 0], {\n  bg: '#fffbeb',\n  color: '#1e293b',\n  border: '#d97706',\n  scale: 0.95\n});\nconst axisLabel = kit.label('10个 × 10条 × 10片 = 1000个', [0, 1.72, 0], {\n  bg: '#eff6ff',\n  color: '#1e3a8a',\n  border: '#3b82f6',\n  scale: 0.85\n});\naxisLabel.setVisible(false);\n\nfunction placeSmoothArc(mesh, pA, pB, t, peak) {\n  mesh.position.set(\n    kit.lerp(pA[0], pB[0], t),\n    kit.lerp(pA[1], pB[1], t) + Math.sin(t * Math.PI) * peak,\n    kit.lerp(pA[2], pB[2], t)\n  );\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      for (let i = 0; i < stripBeams.length; i++) stripBeams[i].position.set(...beamStarts[i]);\n      for (let m = 0; m < upperSlabs.length; m++) upperSlabs[m].position.set(...slabStarts[m]);\n      kit.setOpacity(haloRing, 0);\n      axisLabel.setVisible(false);\n\n      let placed = 0;\n      for (let i = 0; i < 10; i++) {\n        const w = kit.window(sp, 0.04 + i * 0.05, 0.44 + i * 0.05);\n        const e = kit.ease(w);\n        placeSmoothArc(tinyCubes[i], tinyStarts[i], tinyTargets[i], e, 0.34);\n        if (w > 0.5) placed = i + 1;\n      }\n      statusBanner.setText('一个一个数：' + placed + ' 个小正方体（1条 = 10个）');\n    } else if (stepIndex === 1) {\n      for (let i = 0; i < 10; i++) tinyCubes[i].position.set(...tinyTargets[i]);\n      for (let m = 0; m < upperSlabs.length; m++) upperSlabs[m].position.set(...slabStarts[m]);\n      kit.setOpacity(haloRing, 0);\n      axisLabel.setVisible(false);\n\n      let stripCount = 1;\n      for (let i = 0; i < stripBeams.length; i++) {\n        const w = kit.window(sp, 0.04 + i * 0.055, 0.44 + i * 0.055);\n        const e = kit.ease(w);\n        placeSmoothArc(stripBeams[i], beamStarts[i], beamTargets[i], e, 0.32);\n        if (w > 0.5) stripCount = i + 2;\n      }\n      statusBanner.setText('一条一条数：' + stripCount + ' 条 = ' + stripCount * 10 + ' 个（1片 = 100个）');\n    } else if (stepIndex === 2) {\n      for (let i = 0; i < 10; i++) tinyCubes[i].position.set(...tinyTargets[i]);\n      for (let i = 0; i < stripBeams.length; i++) stripBeams[i].position.set(...beamTargets[i]);\n      kit.setOpacity(haloRing, 0);\n      axisLabel.setVisible(false);\n\n      let slabCount = 1;\n      for (let m = 0; m < upperSlabs.length; m++) {\n        const w = kit.window(sp, 0.03 + m * 0.06, 0.42 + m * 0.06);\n        const e = kit.ease(w);\n        placeSmoothArc(upperSlabs[m], slabStarts[m], slabTargets[m], e, 0.38);\n        if (w > 0.5) slabCount = m + 2;\n      }\n      statusBanner.setText('一片一片数：' + slabCount + ' 片 = ' + slabCount * 100 + ' 个');\n    } else {\n      for (let i = 0; i < 10; i++) tinyCubes[i].position.set(...tinyTargets[i]);\n      for (let i = 0; i < stripBeams.length; i++) stripBeams[i].position.set(...beamTargets[i]);\n      for (let m = 0; m < upperSlabs.length; m++) upperSlabs[m].position.set(...slabTargets[m]);\n\n      const tDone = kit.ease(kit.window(sp, 0.06, 0.90));\n      kit.setOpacity(haloRing, tDone);\n      haloRing.position.set(0, kit.lerp(0.20, 0.65, tDone), 0);\n      haloRing.rotation.y = tDone * Math.PI * 2;\n      axisLabel.setVisible(true);\n      statusBanner.setText('10个一百是一千：共 1000 个小正方体！');\n    }\n  }\n};",
+      "sceneDesignNote": "中央拼装台与三侧积木备料区联动：先10个黄块排成1条，再9条绿木依次拼成1片百格板，随后9片彩色百格板逐层弧线叠高成1000格大正方体。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "10个一 = 1条（10个）",
+          "narration": "先一个一个地数，10个小正方体依次排成1条，1条有10个。",
+          "title": "十个小正方体拼成一条"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "10条 = 1片（100个）",
+          "narration": "再一条一条地数，10条并排拼成1片，10个十是一百，1片有100个。",
+          "title": "十条并排拼成一片一百"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "10片 = 10个一百 = 1000个",
+          "narration": "接着一片一片地数，把另外9片依次叠放上去，共10片组成1个大正方体。",
+          "title": "十片逐层叠成大正方体"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "10 × 10 × 10 = 1000 个",
+          "narration": "10个一百是一千，所以这个大正方体一共有1000个小正方体。",
+          "title": "核对大正方体总数一千"
+        }
+      ],
+      "summaryText": "10个一是1条（10个），10条是1片（100个），10片是1个大正方体（10个一百是一千），所以这个大正方体一共有1000个小正方体。"
+    },
+    {
+      "equationLines": [
+        "十个十个地数：887→897→907→917→927→937→947→957→967→977→987→997（+110）",
+        "一个一个地数：997→998→999→1000（+3）",
+        "验算：887 + 110 + 3 = 1000",
+        "也可以一个一个地数：887, 888, 889, …, 999, 1000"
+      ],
+      "fullAnswerText": "从887数到1000有两种常用方法，推荐先十个十个地数，再一个一个地数：1. 十个十个地数（共11次，每次加10）：887、897、907（注意从897到907时十位满十向百位进1）、917、927、937、947、957、967、977、987、997。2. 再一个一个地数（共3次，每次加1）：997、998、999、1000（999加1连续进位到一千）。合起来 887 + 110 + 3 = 1000。也可以从887开始一个一个地数，共数113个数到1000。",
+      "id": "bsdb_2b_p035_01",
+      "sceneCode": "const meadow = new THREE.Group();\nroot.add(meadow);\n\nkit.box(4.6, 0.04, 3.2, {\n  color: '#d9f99d',\n  edgeColor: '#84cc16',\n  bottomAtZero: true,\n  pos: [0, 0, 0],\n  parent: meadow\n});\n\nconst decoTrees = [[-2.15, 0, -1.42], [2.15, 0, -1.42], [2.10, 0, 1.25], [-2.12, 0, 1.25]];\nfor (let t = 0; t < decoTrees.length; t++) {\n  kit.prop('tree', { scale: 0.72, pos: decoTrees[t], parent: meadow });\n}\nkit.prop('flower', { scale: 0.85, pos: [-1.75, 0.04, 0.65], parent: meadow });\nkit.prop('flower', { scale: 0.85, pos: [1.35, 0.04, 0.95], parent: meadow });\n\nconst stoneCoords = [\n  [-1.85, 0.04, -0.98],\n  [-1.20, 0.04, -0.98],\n  [-0.55, 0.04, -0.98],\n  [0.10, 0.04, -0.98],\n  [0.75, 0.04, -0.98],\n  [1.40, 0.04, -0.98],\n  [1.72, 0.04, -0.36],\n  [1.26, 0.04, 0.12],\n  [0.58, 0.04, 0.12],\n  [-0.10, 0.04, 0.12],\n  [-0.78, 0.04, 0.12],\n  [-1.46, 0.04, 0.12],\n  [-1.18, 0.04, 0.88],\n  [-0.44, 0.04, 0.88],\n  [0.42, 0.04, 0.88]\n];\nconst stoneNums = [887, 897, 907, 917, 927, 937, 947, 957, 967, 977, 987, 997, 998, 999, 1000];\n\nconst milestoneCards = [];\nconst trailSegments = [];\nfor (let i = 0; i < stoneCoords.length; i++) {\n  const isOneStep = i >= 12;\n  const p = stoneCoords[i];\n  kit.cylinder(isOneStep ? 0.18 : 0.23, isOneStep ? 0.20 : 0.25, 0.06, {\n    color: i === 14 ? '#fde047' : (isOneStep ? '#fdba74' : '#6ee7b7'),\n    edgeColor: i === 14 ? '#ca8a04' : (isOneStep ? '#c2410c' : '#047857'),\n    bottomAtZero: true,\n    pos: p,\n    parent: meadow\n  });\n  milestoneCards.push(\n    kit.card(String(stoneNums[i]), {\n      width: 0.44,\n      depth: 0.24,\n      height: 0.03,\n      bg: '#fffef2',\n      color: '#1e293b',\n      border: isOneStep ? '#ea580c' : '#059669',\n      pos: [p[0], 0.06, p[2] + 0.30],\n      parent: meadow\n    })\n  );\n  if (i > 0) {\n    const prev = stoneCoords[i - 1];\n    trailSegments.push(\n      kit.segment3D([prev[0], 0.08, prev[2]], [p[0], 0.08, p[2]], {\n        radius: 0.022,\n        color: i >= 12 ? '#f97316' : '#10b981',\n        parent: meadow\n      })\n    );\n  }\n}\n\n// 900 carry gate between 897 (idx 1) and 907 (idx 2)\nkit.box(0.06, 0.48, 0.06, { color: '#94a3b8', bottomAtZero: true, pos: [-0.88, 0.04, -1.22], parent: meadow });\nkit.box(0.06, 0.48, 0.06, { color: '#94a3b8', bottomAtZero: true, pos: [-0.88, 0.04, -0.74], parent: meadow });\nkit.box(0.08, 0.08, 0.56, { color: '#38bdf8', edgeColor: '#0284c7', pos: [-0.88, 0.52, -0.98], parent: meadow });\nkit.label('九百关口', [-0.88, 0.72, -0.98], { bg: '#e0f2fe', color: '#0369a1', border: '#0284c7', scale: 0.65 });\n\n// 1000 finish gate at idx 14\nkit.box(0.08, 0.56, 0.08, { color: '#f59e0b', bottomAtZero: true, pos: [0.42, 0.04, 0.62], parent: meadow });\nkit.box(0.08, 0.56, 0.08, { color: '#f59e0b', bottomAtZero: true, pos: [0.42, 0.04, 1.14], parent: meadow });\nkit.box(0.10, 0.10, 0.62, { color: '#facc15', edgeColor: '#b45309', pos: [0.42, 0.60, 0.88], parent: meadow });\nkit.label('终点 1000', [0.42, 0.82, 0.88], { bg: '#fef3c7', color: '#92400e', border: '#d97706', scale: 0.8 });\n\nconst bunnyTraveler = kit.prop('bunny', {\n  color: '#ffffff',\n  scale: 0.85,\n  pos: [stoneCoords[0][0], 0.10, stoneCoords[0][2]],\n  parent: meadow\n});\n\nconst paceBanner = kit.label('起点：887', [0, 1.35, -0.20], {\n  bg: '#fffbeb',\n  color: '#1e293b',\n  border: '#10b981',\n  scale: 1.0\n});\n\nfunction hopAlongStones(startIdx, endIdx, sp, sA, sB, arcH) {\n  const hops = endIdx - startIdx;\n  const seg = (sB - sA) / hops;\n  let bx = stoneCoords[startIdx][0];\n  let bz = stoneCoords[startIdx][2];\n  let by = 0.10;\n  let activeIdx = startIdx;\n\n  for (let h = 0; h < hops; h++) {\n    const w = kit.window(sp, sA + h * seg, sA + (h + 1) * seg);\n    const e = kit.ease(w);\n    if (w > 0) {\n      bx = kit.lerp(stoneCoords[startIdx + h][0], stoneCoords[startIdx + h + 1][0], e);\n      bz = kit.lerp(stoneCoords[startIdx + h][2], stoneCoords[startIdx + h + 1][2], e);\n      by = 0.10 + Math.sin(e * Math.PI) * arcH;\n      activeIdx = w > 0.5 ? startIdx + h + 1 : startIdx + h;\n    }\n  }\n  bunnyTraveler.position.set(bx, by, bz);\n  return activeIdx;\n}\n\nfunction highlightUpTo(idx) {\n  for (let i = 0; i < milestoneCards.length; i++) {\n    milestoneCards[i].setHighlight(i <= idx);\n  }\n}\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    if (stepIndex === 0) {\n      const cur = hopAlongStones(0, 5, sp, 0.04, 0.94, 0.32);\n      highlightUpTo(cur);\n      paceBanner.setText('十个十个地数：' + stoneNums[cur] + '（经过907）');\n    } else if (stepIndex === 1) {\n      const cur = hopAlongStones(5, 11, sp, 0.04, 0.94, 0.32);\n      highlightUpTo(cur);\n      paceBanner.setText('十个十个地数：' + stoneNums[cur] + '（共数11个十）');\n    } else if (stepIndex === 2) {\n      const cur = hopAlongStones(11, 14, sp, 0.06, 0.90, 0.26);\n      highlightUpTo(cur);\n      paceBanner.setText('一个一个地数：' + stoneNums[cur]);\n    } else {\n      const pEnd = stoneCoords[14];\n      const bob = Math.sin(kit.ease(kit.window(sp, 0.10, 0.90)) * Math.PI) * 0.16;\n      bunnyTraveler.position.set(pEnd[0], 0.10 + bob, pEnd[2]);\n      highlightUpTo(14);\n      paceBanner.setText('887 + 110 + 3 = 1000（到达一千！）');\n    }\n  }\n};",
+      "sceneDesignNote": "打造森林数字踏石小路：12块青绿+10大踏石经“九百关口”从887连到997，再接3段暖橙+1木桩冲进1000金色拱门，小兔丝滑抛物线逐格跳跃。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "887 → 897 → 907 → 917 → 927 → 937",
+          "narration": "小兔从887出发，十个十个地往前跳，穿过“九百关口”，数到937。",
+          "title": "从887十个十个数到937"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "937 → 947 → 957 → 967 → 977 → 987 → 997",
+          "narration": "继续十个十个地跳，依次经过947、957、967、977、987，到达997（共数了11个十）。",
+          "title": "继续十个十个数到997"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "997 → 998 → 999 → 1000",
+          "narration": "最后改为一个一个地数，小步跳过998、999，冲进1000金色终点拱门。",
+          "title": "再一个一个数到一千"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "887 + 110 + 3 = 1000",
+          "narration": "俯瞰全路：先十个十个地数11次（+110），再一个一个地数3次（+3），顺利从887数到1000。",
+          "title": "全路线核对887到1000"
+        }
+      ],
+      "summaryText": "先十个十个地数：887→897→907→917→927→937→947→957→967→977→987→997（数11个十），再一个一个地数：997→998→999→1000（数3个一），一共数了113个数到达一千。"
+    }
+  ]
+}

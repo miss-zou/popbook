@@ -1,0 +1,165 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "每份有 5 个△，有 2 份",
+        "加法：5 + 5 = 10（个）",
+        "列式：5 × 2 = 10（个）"
+      ],
+      "fullAnswerText": "先画第 1 份，摆出 5 个△；再画第 2 份，同样摆出 5 个△。要求一共有多少个△，就是求 2 个 5 相加是多少，用乘法算式表示更简便：5 × 2 = 10（个）。答：一共有 10 个△。",
+      "id": "bsdb_2a_p099_03",
+      "sceneCode": "const stageBoard = kit.box(4.6, 0.06, 3.3, { color: '#f7f1e5', edgeColor: '#d9c5a0', bottomAtZero: true, pos: [0, 0, 0] });\nconst supplyBox = kit.box(3.8, 0.15, 0.56, { color: '#ddb892', edgeColor: '#9c6644', bottomAtZero: true, pos: [0, 0.06, -1.32] });\nconst leftFelt = kit.box(1.76, 0.04, 1.06, { color: '#d8f3dc', edgeColor: '#52b788', bottomAtZero: true, pos: [-1.10, 0.06, 0.25] });\nconst rightFelt = kit.box(1.76, 0.04, 1.06, { color: '#ffe5d9', edgeColor: '#e76f51', bottomAtZero: true, pos: [1.10, 0.06, 0.25] });\nconst craftBunny = kit.prop('bunny', { color: '#ffffff', scale: 0.72, pos: [-2.05, 0.06, -0.64] });\nconst triPts = [[0, -0.17], [-0.15, 0.13], [0.15, 0.13]];\nconst coralGroup = [];\nconst mintGroup = [];\nfor (let k = 0; k < 5; k++) {\n  const cTri = kit.polygon3D(triPts, { depth: 0.08, plane: 'xz', color: '#f4845f', edgeColor: '#c8553d', pos: [-1.68 + k * 0.36, 0.21, -1.32] });\n  const mTri = kit.polygon3D(triPts, { depth: 0.08, plane: 'xz', color: '#74c69d', edgeColor: '#2d6a4f', pos: [0.24 + k * 0.36, 0.21, -1.32] });\n  coralGroup.push({\n    mesh: cTri,\n    dock: [-1.68 + k * 0.36, 0.21, -1.32],\n    spread: [-1.74 + k * 0.32, 0.10, 0.25],\n    merged: [-1.54 + k * 0.32, 0.10, 0.25]\n  });\n  mintGroup.push({\n    mesh: mTri,\n    dock: [0.24 + k * 0.36, 0.21, -1.32],\n    spread: [0.46 + k * 0.32, 0.10, 0.25],\n    merged: [0.26 + k * 0.32, 0.10, 0.25]\n  });\n}\nconst tagFirst = kit.label('第1份：5个△', [-1.10, 0.56, 0.96], { bg: '#d8f3dc', color: '#1b4332', border: '#52b788', scale: 0.85 });\nconst tagSecond = kit.label('第2份：5个△', [1.10, 0.56, 0.96], { bg: '#ffe5d9', color: '#7f2ccb', border: '#e76f51', scale: 0.85 });\nconst ansCard = kit.card('5 × 2 = 10（个）', { width: 1.9, depth: 0.58, height: 0.08, bg: '#fff3b0', color: '#540b0e', border: '#e09f3e', pos: [0, 0.14, 1.24] });\n\nreturn {\n  update(si, sp, tp, sec) {\n    tagFirst.setVisible(si >= 0);\n    tagSecond.setVisible(si >= 1);\n    ansCard.setHighlight(si === 2);\n\n    const mergeT = si < 2 ? 0 : kit.ease(kit.window(sp, 0.08, 0.86));\n    kit.lerpVec(leftFelt, [-1.10, 0.06, 0.25], [-0.90, 0.06, 0.25], mergeT);\n    kit.lerpVec(rightFelt, [1.10, 0.06, 0.25], [0.90, 0.06, 0.25], mergeT);\n\n    const bunnyT = si < 2 ? 0 : kit.ease(kit.window(sp, 0.12, 0.88));\n    kit.lerpVec(craftBunny, [-2.05, 0.06, -0.64], [-1.92, 0.06, -0.44], bunnyT);\n\n    for (let i = 0; i < 5; i++) {\n      const itemA = coralGroup[i];\n      if (si === 0) {\n        const u = kit.ease(kit.window(sp, 0.05 + i * 0.08, 0.54 + i * 0.08));\n        kit.lerpVec(itemA.mesh, itemA.dock, itemA.spread, u);\n        itemA.mesh.position.y += Math.sin(u * Math.PI) * 0.34;\n      } else if (si === 1) {\n        kit.lerpVec(itemA.mesh, itemA.spread, itemA.spread, 1);\n      } else {\n        kit.lerpVec(itemA.mesh, itemA.spread, itemA.merged, mergeT);\n      }\n\n      const itemB = mintGroup[i];\n      if (si === 0) {\n        kit.lerpVec(itemB.mesh, itemB.dock, itemB.dock, 0);\n      } else if (si === 1) {\n        const v = kit.ease(kit.window(sp, 0.05 + i * 0.08, 0.54 + i * 0.08));\n        kit.lerpVec(itemB.mesh, itemB.dock, itemB.spread, v);\n        itemB.mesh.position.y += Math.sin(v * Math.PI) * 0.34;\n      } else {\n        kit.lerpVec(itemB.mesh, itemB.spread, itemB.merged, mergeT);\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "森林木工坊双毛毡垫舞台：10枚彩色木质三角形（△）从后方储物盒依次沿柔和弧线滑入左右两块毛毡垫（每垫5个），最后两垫合龙并由小兔工匠展示5×2=10乘法卡片。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第 1 份 = 5 个△",
+          "narration": "先从手工木盒里取出 5 个珊瑚色三角形，沿弧线轻轻落到左边第 1 块毛毡垫上，这就是“每份有 5 个△”。",
+          "title": "摆出第1份5个△"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "2 份 = 2 个 5",
+          "narration": "接着取出 5 个青柠色三角形，滑入右边第 2 块毛毡垫，现在一共有 2 份，每份都是 5 个△。",
+          "title": "摆出第2份5个△"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "5 × 2 = 10（个）",
+          "narration": "两块毛毡垫向中间缓缓靠拢合在一起，2 个 5 相加就是 5 × 2 = 10（个）。",
+          "title": "合拢算出乘法总数"
+        }
+      ],
+      "summaryText": "5 × 2 = 10（个）"
+    },
+    {
+      "equationLines": [
+        "总数：18 个□，平均分成 3 份",
+        "想口诀：三六十八（3 × 6 = 18）",
+        "列式：18 ÷ 3 = 6（个）"
+      ],
+      "fullAnswerText": "先在上方展示盘画出 18 个□；再把这 18 个□轮流、平均地放进 3 个份盒里，保证每份一样多。根据乘法口诀“三六十八”，18 个□平均分成 3 份，每份正好分得 6 个□。除法算式：18 ÷ 3 = 6（个）。",
+      "id": "bsdb_2a_p099_04",
+      "sceneCode": "const pastryCounter = kit.box(4.7, 0.06, 3.4, { color: '#fff8ee', edgeColor: '#e6ccb2', bottomAtZero: true, pos: [0, 0, 0] });\nconst backShelf = kit.box(4.1, 0.22, 0.56, { color: '#ede0d4', edgeColor: '#b08968', bottomAtZero: true, pos: [0, 0.06, -1.48] });\nconst centerTray = kit.box(2.75, 0.05, 1.15, { color: '#fefae0', edgeColor: '#d4a373', bottomAtZero: true, pos: [0, 0.06, -0.78] });\nconst shopSheep = kit.prop('sheep', { color: '#ffffff', scale: 0.7, pos: [-2.12, 0.06, -0.58] });\n\nconst boxCenters = [-1.52, 0, 1.52];\nconst boxColors = ['#ffcad4', '#bde0fe', '#fde4cf'];\nconst rimColors = ['#f28482', '#4ea8de', '#f4a261'];\nfor (let b = 0; b < 3; b++) {\n  const bx = boxCenters[b];\n  kit.box(1.18, 0.05, 0.88, { color: boxColors[b], edgeColor: rimColors[b], bottomAtZero: true, pos: [bx, 0.06, 0.78] });\n  kit.box(1.18, 0.14, 0.05, { color: rimColors[b], bottomAtZero: true, pos: [bx, 0.11, 0.36] });\n  kit.box(1.18, 0.14, 0.05, { color: rimColors[b], bottomAtZero: true, pos: [bx, 0.11, 1.20] });\n}\n\nconst cubePalette = ['#ffafcc', '#a2d2ff', '#ffd166'];\nconst sugarCubes = [];\nfor (let n = 0; n < 18; n++) {\n  const shelfRow = Math.floor(n / 9);\n  const shelfCol = n % 9;\n  const shelfP = [-1.60 + shelfCol * 0.40, 0.35 + shelfRow * 0.17, -1.48];\n  const trayRow = Math.floor(n / 6);\n  const trayCol = n % 6;\n  const trayP = [-1.00 + trayCol * 0.40, 0.17, -1.12 + trayRow * 0.34];\n  const targetBox = n % 3;\n  const slotNum = Math.floor(n / 3);\n  const boxRow = Math.floor(slotNum / 3);\n  const boxCol = slotNum % 3;\n  const boxP = [boxCenters[targetBox] + (boxCol - 1) * 0.34, 0.17, 0.60 + boxRow * 0.36];\n  const block = kit.box(0.24, 0.13, 0.24, { color: cubePalette[targetBox], edgeColor: '#6d597a', bottomAtZero: false, pos: shelfP });\n  sugarCubes.push({ mesh: block, shelfP, trayP, boxP });\n}\n\nconst totalBanner = kit.label('共 18 个□', [0, 0.64, -1.18], { bg: '#fefae0', color: '#582f0e', border: '#d4a373', scale: 0.85 });\nconst roundBanner = kit.label('每份先均分 3 个□', [0, 0.56, 0.05], { bg: '#e0fbfc', color: '#1d3557', border: '#4ea8de', scale: 0.84 });\nconst resultCard = kit.card('18 ÷ 3 = 6（个）', { width: 1.95, depth: 0.44, height: 0.08, bg: '#fff3b0', color: '#582f0e', border: '#e09f3e', pos: [0, 0.14, 1.48] });\n\nreturn {\n  update(si, sp, tp, sec) {\n    totalBanner.setVisible(si >= 0);\n    roundBanner.setVisible(si === 1);\n    resultCard.setHighlight(si === 2);\n\n    const sheepStep = si < 2 ? 0 : kit.ease(kit.window(sp, 0.12, 0.88));\n    kit.lerpVec(shopSheep, [-2.12, 0.06, -0.58], [-1.96, 0.06, -0.35], sheepStep);\n\n    for (let idx = 0; idx < 18; idx++) {\n      const c = sugarCubes[idx];\n      if (si === 0) {\n        const w0 = kit.ease(kit.window(sp, 0.03 + idx * 0.028, 0.47 + idx * 0.028));\n        kit.lerpVec(c.mesh, c.shelfP, c.trayP, w0);\n        c.mesh.position.y += Math.sin(w0 * Math.PI) * 0.26;\n      } else if (si === 1) {\n        if (idx < 9) {\n          const w1 = kit.ease(kit.window(sp, 0.04 + idx * 0.055, 0.48 + idx * 0.055));\n          kit.lerpVec(c.mesh, c.trayP, c.boxP, w1);\n          c.mesh.position.y += Math.sin(w1 * Math.PI) * 0.34;\n        } else {\n          kit.lerpVec(c.mesh, c.trayP, c.trayP, 1);\n        }\n      } else {\n        if (idx < 9) {\n          kit.lerpVec(c.mesh, c.boxP, c.boxP, 1);\n        } else {\n          const sub = idx - 9;\n          const w2 = kit.ease(kit.window(sp, 0.04 + sub * 0.055, 0.48 + sub * 0.055));\n          kit.lerpVec(c.mesh, c.trayP, c.boxP, w2);\n          c.mesh.position.y += Math.sin(w2 * Math.PI) * 0.34;\n        }\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "甜品屋三色正方形礼盒分装台：18块彩釉正方形积木（□）先从货架滑入中央展示盘排成3×6阵列，再通过两轮公平分装依次飞入左、中、右3个礼盒，每盒正好装满6个□。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数 = 18 个□",
+          "narration": "先把 18 块正方形积木（□）从后方货架请到展示盘里，排成 3 行 6 列，数一数一共有 18 个□。",
+          "title": "展示盘摆齐18个□"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "3 份 × 3 = 9（个）",
+          "narration": "开始平均分装！把前 9 个□轮流放进 3 个礼盒里，每个礼盒里都先装了 3 个□，一样多才公平。",
+          "title": "第一轮平均分入3盒"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "18 ÷ 3 = 6（个）",
+          "narration": "剩下的 9 个□继续轮流平均装进 3 个礼盒，每盒正好都装满 6 个□，所以 18 ÷ 3 = 6（个）。",
+          "title": "分完确认每份6个□"
+        }
+      ],
+      "summaryText": "18 ÷ 3 = 6（个），每份有 6 个□"
+    },
+    {
+      "equationLines": [
+        "总数：20 个○，每份装 4 个",
+        "乘法验算：5 × 4 = 20（个），正好圈满 5 份",
+        "标准算式：20 ÷ 4 = 5（份），没有余数"
+      ],
+      "fullAnswerText": "先画出 20 个○；再按每 4 个○为一份用圆圈圈起来，一共圈出了 5 份，没有多余的○。算式：20 ÷ 4 = 5（份）。",
+      "id": "bsdb_2a_p099_05",
+      "sceneCode": "const pondSlate = kit.box(4.6, 0.06, 3.2, { color: '#cdeac0', edgeColor: '#74c69d', bottomAtZero: true, pos: [0, 0, 0] });\nconst waterPool = kit.box(4.2, 0.04, 1.55, { color: '#a8dadc', edgeColor: '#457b9d', bottomAtZero: true, pos: [0, 0.06, 0.22] });\nconst reedBasket = kit.box(1.9, 0.14, 0.52, { color: '#e9c46a', edgeColor: '#bc6c25', bottomAtZero: true, pos: [0, 0.06, -1.26] });\nconst pondFrog = kit.prop('frog', { scale: 0.72, pos: [-2.02, 0.06, -1.08] });\nconst lotusBloom = kit.prop('flower', { color: '#ff8fab', scale: 0.68, pos: [2.02, 0.06, -1.08] });\n\nconst pebbleList = [];\nfor (let p = 0; p < 20; p++) {\n  const cluster = Math.floor(p / 4);\n  const member = p % 4;\n  const startCoord = [-0.62 + (p % 4) * 0.41, 0.22 + Math.floor(p / 4) * 0.05, -1.26];\n  const centerX = -1.68 + cluster * 0.84;\n  const offsetX = member % 2 === 0 ? -0.15 : 0.15;\n  const offsetZ = member < 2 ? -0.15 : 0.15;\n  const pondCoord = [centerX + offsetX, 0.14, 0.22 + offsetZ];\n  const disc = kit.cylinder(0.12, 0.12, 0.07, { color: '#ffffff', edgeColor: '#2a9d8f', bottomAtZero: false, pos: startCoord });\n  pebbleList.push({ mesh: disc, startCoord, pondCoord });\n}\n\nconst hoopList = [];\nfor (let g = 0; g < 5; g++) {\n  const hx = -1.68 + g * 0.84;\n  const highPos = [hx, 1.46, 0.22];\n  const lowPos = [hx, 0.14, 0.22];\n  const hoop = kit.ring(0.35, 0.41, 0.06, { color: '#f4a261', edgeColor: '#e76f51', plane: 'xz', pos: highPos });\n  hoopList.push({ mesh: hoop, highPos, lowPos });\n}\n\nconst countBadge = kit.label('共 20 个○', [0, 0.62, -0.78], { bg: '#ffffff', color: '#1d3557', border: '#457b9d', scale: 0.85 });\nconst groupBadge = kit.label('每 4 个一圈，已圈 3 份', [0, 0.62, -0.78], { bg: '#ffe5d9', color: '#9b2226', border: '#e76f51', scale: 0.85 });\nconst solveCard = kit.card('20 ÷ 4 = 5（份）', { width: 1.92, depth: 0.46, height: 0.08, bg: '#fff3b0', color: '#005f73', border: '#ee9b00', pos: [0, 0.13, 1.28] });\n\nreturn {\n  update(si, sp, tp, sec) {\n    countBadge.setVisible(si === 0);\n    groupBadge.setVisible(si === 1);\n    solveCard.setHighlight(si === 2);\n\n    const frogStep = si < 2 ? 0 : kit.ease(kit.window(sp, 0.12, 0.88));\n    kit.lerpVec(pondFrog, [-2.02, 0.06, -1.08], [-1.86, 0.06, -0.84], frogStep);\n\n    for (let i = 0; i < 20; i++) {\n      const tok = pebbleList[i];\n      if (si === 0) {\n        const u = kit.ease(kit.window(sp, 0.03 + i * 0.025, 0.47 + i * 0.025));\n        kit.lerpVec(tok.mesh, tok.startCoord, tok.pondCoord, u);\n        tok.mesh.position.y += Math.sin(u * Math.PI) * 0.24;\n      } else {\n        kit.lerpVec(tok.mesh, tok.pondCoord, tok.pondCoord, 1);\n      }\n    }\n\n    for (let h = 0; h < 5; h++) {\n      const hp = hoopList[h];\n      if (si === 0) {\n        kit.lerpVec(hp.mesh, hp.highPos, hp.highPos, 0);\n      } else if (si === 1) {\n        if (h < 3) {\n          const t1 = kit.ease(kit.window(sp, 0.06 + h * 0.16, 0.56 + h * 0.16));\n          kit.lerpVec(hp.mesh, hp.highPos, hp.lowPos, t1);\n        } else {\n          kit.lerpVec(hp.mesh, hp.highPos, hp.highPos, 0);\n        }\n      } else {\n        if (h < 3) {\n          kit.lerpVec(hp.mesh, hp.lowPos, hp.lowPos, 1);\n        } else {\n          const t2 = kit.ease(kit.window(sp, 0.10 + (h - 3) * 0.24, 0.65 + (h - 3) * 0.24));\n          kit.lerpVec(hp.mesh, hp.highPos, hp.lowPos, t2);\n        }\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "荷塘玉石露珠圈组舞台：20枚白玉圆片（○）从竹篓滑落铺满池塘石板，5只金色竹圈从高处分批缓缓降落，每4个○圈成1份，直观呈现20÷4=5（份）且无余数。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "总数 = 20 个○",
+          "narration": "20 枚圆润的玉石圆片（○）从竹篓里滑出来，排在荷塘石板上，一共是 20 个○。",
+          "title": "摆出20个白玉圆片○"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "前 3 份：4 × 3 = 12（个）",
+          "narration": "每 4 个○圈成 1 份！前 3 只金色竹圈从上方缓缓落下，正好圈出了 3 份，用掉了 12 个○。",
+          "title": "每4个一圈套出前3份"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "20 ÷ 4 = 5（份）",
+          "narration": "第 4、第 5 只竹圈落定，剩下的 8 个○也每 4 个圈成 1 份，正好圈满 5 份且没有余数：20 ÷ 4 = 5（份）。",
+          "title": "圈完所有圆片得出5份"
+        }
+      ],
+      "summaryText": "20 ÷ 4 = 5（份）"
+    },
+    {
+      "equationLines": [
+        "△有 3 个，看作 1 份",
+        "○的个数是△的 2 倍，就是 2 个 3",
+        "列式：3 × 2 = 6（个）"
+      ],
+      "fullAnswerText": "先在第一行画出 3 个△；因为○的个数是△的 2 倍，也就是 2 个 3，所以要在第二行画出 6 个○。乘法算式：3 × 2 = 6（个）。答：要画 6 个○。",
+      "id": "bsdb_2a_p099_06",
+      "sceneCode": "const gardenDeck = kit.box(4.6, 0.06, 3.2, { color: '#edf6f9', edgeColor: '#83c5be', bottomAtZero: true, pos: [0, 0, 0] });\nconst upperShelf = kit.box(2.2, 0.10, 0.72, { color: '#ffe5b4', edgeColor: '#e09f3e', bottomAtZero: true, pos: [-0.95, 0.06, -0.62] });\nconst orbLane = kit.box(4.0, 0.08, 0.80, { color: '#caf0f8', edgeColor: '#0096c7', bottomAtZero: true, pos: [0, 0.06, 0.48] });\nconst chimeBird = kit.prop('bird', { color: '#ffbe0b', scale: 0.72, pos: [1.62, 0.06, -0.74] });\n\nconst chimeShape = [[0, -0.18], [-0.17, 0.14], [0.17, 0.14]];\nconst chimeNodes = [];\nfor (let k = 0; k < 3; k++) {\n  const dockP = [-2.02 + k * 0.24, 0.22, -1.36];\n  const shelfP = [-1.55 + k * 0.60, 0.21, -0.62];\n  const prism = kit.polygon3D(chimeShape, { depth: 0.09, plane: 'xz', color: '#ffb703', edgeColor: '#fb8500', pos: dockP });\n  chimeNodes.push({ mesh: prism, dockP, shelfP });\n}\n\nconst pearlNodes = [];\nfor (let m = 0; m < 6; m++) {\n  const isSecondHalf = m >= 3;\n  const subIdx = m % 3;\n  const originP = isSecondHalf ? [0.95 + subIdx * 0.28, 0.22, 1.32] : [-1.88 + subIdx * 0.28, 0.22, 1.32];\n  const laneX = isSecondHalf ? 0.35 + subIdx * 0.60 : -1.55 + subIdx * 0.60;\n  const laneP = [laneX, 0.30, 0.48];\n  const pearlColor = isSecondHalf ? '#4cc9f0' : '#4895ef';\n  const sphere = kit.sphere(0.16, { color: pearlColor, edgeColor: '#023e8a', pos: originP });\n  pearlNodes.push({ mesh: sphere, originP, laneP, isSecondHalf, subIdx });\n}\n\nconst matchGuides = [];\nfor (let g = 0; g < 3; g++) {\n  const gx = -1.55 + g * 0.60;\n  const seg = kit.line([[gx, 0.18, -0.34], [gx, 0.18, 0.24]], { color: '#fb8500', dashed: true, opacity: 0.85 });\n  matchGuides.push(seg);\n}\n\nconst baseLbl = kit.label('△有 3 个（1份）', [-0.95, 0.62, -1.12], { bg: '#fff3b0', color: '#9a031e', border: '#fb8500', scale: 0.84 });\nconst oneFoldLbl = kit.label('第1个3（1倍）', [-0.95, 0.62, 1.02], { bg: '#e0fbfc', color: '#023e8a', border: '#4895ef', scale: 0.82 });\nconst twoFoldLbl = kit.label('第2个3（共2倍）', [0.95, 0.62, 1.02], { bg: '#caf0f8', color: '#03045e', border: '#0096c7', scale: 0.82 });\nconst multiCard = kit.card('3 × 2 = 6（个）', { width: 1.9, depth: 0.46, height: 0.08, bg: '#fff3b0', color: '#03045e', border: '#0096c7', pos: [1.18, 0.14, -0.62] });\n\nreturn {\n  update(si, sp, tp, sec) {\n    baseLbl.setVisible(si >= 0);\n    oneFoldLbl.setVisible(si >= 1);\n    twoFoldLbl.setVisible(si >= 2);\n    multiCard.setHighlight(si === 2);\n\n    for (let g = 0; g < 3; g++) {\n      matchGuides[g].visible = si >= 1;\n    }\n\n    const birdMove = si < 2 ? 0 : kit.ease(kit.window(sp, 0.12, 0.88));\n    kit.lerpVec(chimeBird, [1.62, 0.06, -0.74], [1.96, 0.06, -0.14], birdMove);\n\n    for (let i = 0; i < 3; i++) {\n      const ch = chimeNodes[i];\n      if (si === 0) {\n        const u = kit.ease(kit.window(sp, 0.06 + i * 0.14, 0.56 + i * 0.14));\n        kit.lerpVec(ch.mesh, ch.dockP, ch.shelfP, u);\n        ch.mesh.position.y += Math.sin(u * Math.PI) * 0.28;\n      } else {\n        kit.lerpVec(ch.mesh, ch.shelfP, ch.shelfP, 1);\n      }\n    }\n\n    for (let j = 0; j < 6; j++) {\n      const pr = pearlNodes[j];\n      if (!pr.isSecondHalf) {\n        if (si === 0) {\n          kit.lerpVec(pr.mesh, pr.originP, pr.originP, 0);\n        } else if (si === 1) {\n          const v = kit.ease(kit.window(sp, 0.06 + pr.subIdx * 0.14, 0.56 + pr.subIdx * 0.14));\n          kit.lerpVec(pr.mesh, pr.originP, pr.laneP, v);\n          pr.mesh.position.y += Math.sin(v * Math.PI) * 0.28;\n        } else {\n          kit.lerpVec(pr.mesh, pr.laneP, pr.laneP, 1);\n        }\n      } else {\n        if (si < 2) {\n          kit.lerpVec(pr.mesh, pr.originP, pr.originP, 0);\n        } else {\n          const w = kit.ease(kit.window(sp, 0.06 + pr.subIdx * 0.14, 0.56 + pr.subIdx * 0.14));\n          kit.lerpVec(pr.mesh, pr.originP, pr.laneP, w);\n          pr.mesh.position.y += Math.sin(w * Math.PI) * 0.28;\n        }\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "音乐花园双层阶梯对位舞台：上层木台摆出3枚金色三角形风铃（△）作为1份基准，下层蓝釉轨道先对齐滚入第1组3颗珍珠（○），再滚入第2组3颗珍珠，用虚线一一对应直观展示2倍即3×2=6。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "△有 3 个（1份）",
+          "narration": "上层木台先摆出 3 枚金色三角形风铃（△），把这 3 个△当成 1 份标准量。",
+          "title": "摆出基准量的3个△"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "1 倍 = 3 个○",
+          "narration": "下层轨道先滚入 3 颗蓝色珍珠（○），用虚线和上面的 3 个△一一对齐，这就是 1 个 3（1 倍）。",
+          "title": "对齐摆出第1个3（1倍）"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3 × 2 = 6（个）",
+          "narration": "因为○是△的 2 倍，再滚入第 2 组 3 个○，一共有 2 个 3，所以 3 × 2 = 6（个）。",
+          "title": "摆出第2个3算出6个○"
+        }
+      ],
+      "summaryText": "3 × 2 = 6（个）"
+    },
+    {
+      "equationLines": [
+        "每辆车最多坐 6 人，4 辆车最多坐：4 × 6 = 24（名）",
+        "比较人数：24 < 26（还多出 2 名乘客没有座位）",
+        "结论：4 辆车坐不下"
+      ],
+      "fullAnswerText": "先算 4 辆车最多一共能坐多少名乘客：每辆车最多坐 6 名乘客，4 辆车最多能坐 4 × 6 = 24（名）。因为总共有 26 名乘客，24 < 26，还多出 2 名乘客没有座位，所以 4 辆车坐不下。",
+      "id": "bsdb_2a_p100_01",
+      "sceneCode": "const parkGround = kit.box(4.8, 0.06, 3.4, { color: '#f1faee', edgeColor: '#a8dadc', bottomAtZero: true, pos: [0, 0, 0] });\nconst asphaltRoad = kit.box(4.5, 0.04, 1.05, { color: '#6c757d', edgeColor: '#495057', bottomAtZero: true, pos: [0, 0.06, -0.58] });\nconst waitPlatform = kit.box(4.5, 0.05, 1.12, { color: '#ffe8d6', edgeColor: '#cb997e', bottomAtZero: true, pos: [0, 0.06, 0.90] });\n\nconst bayX = [-1.68, -0.56, 0.56, 1.68];\nconst carHues = ['#ff9f1c', '#2ec4b6', '#e71d36', '#3a86ff'];\nconst shuttles = [];\nfor (let c = 0; c < 4; c++) {\n  const carGrp = new THREE.Group();\n  const parkP = [bayX[c], 0.10, -0.58];\n  const entryP = [bayX[c] - 0.65, 0.10, -0.58];\n  carGrp.position.set(entryP[0], entryP[1], entryP[2]);\n  kit.box(0.94, 0.13, 0.68, { color: carHues[c], edgeColor: '#2b2d42', bottomAtZero: true, pos: [0, 0.06, 0], parent: carGrp });\n  kit.box(0.22, 0.22, 0.62, { color: '#ffffff', edgeColor: '#2b2d42', bottomAtZero: true, pos: [-0.33, 0.19, 0], parent: carGrp });\n  for (let wx of [-0.30, 0.30]) {\n    for (let wz of [-0.34, 0.34]) {\n      kit.cylinder(0.07, 0.07, 0.05, { color: '#212529', rotation: [kit.deg(90), 0, 0], pos: [wx, 0.07, wz], parent: carGrp });\n    }\n  }\n  for (let sr = 0; sr < 2; sr++) {\n    for (let sc = 0; sc < 3; sc++) {\n      kit.box(0.16, 0.03, 0.18, { color: '#edf2f4', edgeColor: '#8d99ae', bottomAtZero: true, pos: [-0.08 + sc * 0.22, 0.19, -0.14 + sr * 0.28], parent: carGrp });\n    }\n  }\n  root.add(carGrp);\n  shuttles.push({ grp: carGrp, entryP, parkP });\n}\n\nconst coatPalette = ['#4cc9f0', '#80ed99', '#ffd166', '#f77f00'];\nconst passengers = [];\nfor (let p = 0; p < 26; p++) {\n  const peg = new THREE.Group();\n  const isExtra = p >= 24;\n  const coatCol = isExtra ? '#e63946' : coatPalette[p % 4];\n  kit.cylinder(0.055, 0.07, 0.16, { color: coatCol, edgeColor: '#1d3557', bottomAtZero: true, pos: [0, 0, 0], parent: peg });\n  kit.sphere(0.058, { color: isExtra ? '#ffccd5' : '#ffddd2', edgeColor: '#6d597a', pos: [0, 0.20, 0], parent: peg });\n  root.add(peg);\n\n  let waitP;\n  if (!isExtra) {\n    const rowIdx = Math.floor(p / 12);\n    const colIdx = p % 12;\n    waitP = [-1.84 + colIdx * 0.31, 0.11, 0.68 + rowIdx * 0.38];\n  } else {\n    waitP = [2.00, 0.11, p === 24 ? 0.68 : 1.06];\n  }\n  const gateP = [waitP[0], 0.11, waitP[2] + 0.46];\n\n  let targetP;\n  if (!isExtra) {\n    const busId = Math.floor((p % 12) / 3);\n    const seatCol = p % 3;\n    const seatRow = Math.floor(p / 12);\n    targetP = [bayX[busId] - 0.08 + seatCol * 0.22, 0.32, -0.58 - 0.14 + seatRow * 0.28];\n  } else {\n    targetP = [p === 24 ? 1.48 : 1.88, 0.11, 0.16];\n  }\n  peg.position.set(gateP[0], gateP[1], gateP[2]);\n  passengers.push({ grp: peg, gateP, waitP, targetP, isExtra });\n}\n\nconst queueLbl = kit.label('4辆车 · 26名乘客候车', [0, 0.72, -1.25], { bg: '#ffffff', color: '#1d3557', border: '#457b9d', scale: 0.85 });\nconst fullLbl = kit.label('4 × 6 = 24（名），全部满座！', [0, 0.72, -1.25], { bg: '#fff3b0', color: '#9b2226', border: '#ee9b00', scale: 0.85 });\nconst leftLbl = kit.label('还剩 2 人没座位！', [1.68, 0.66, 0.16], { bg: '#ffccd5', color: '#9b2226', border: '#e63946', scale: 0.84 });\nconst judgeCard = kit.card('4 × 6 = 24 < 26，坐不下', { width: 2.35, depth: 0.44, height: 0.08, bg: '#ffccd5', color: '#800f2f', border: '#e63946', pos: [-0.85, 0.14, 1.44] });\n\nreturn {\n  update(si, sp, tp, sec) {\n    queueLbl.setVisible(si === 0);\n    fullLbl.setVisible(si >= 1);\n    leftLbl.setVisible(si === 2);\n    judgeCard.setHighlight(si === 2);\n\n    for (let c = 0; c < 4; c++) {\n      const sh = shuttles[c];\n      if (si === 0) {\n        const u = kit.ease(kit.window(sp, 0.06 + c * 0.08, 0.68 + c * 0.08));\n        kit.lerpVec(sh.grp, sh.entryP, sh.parkP, u);\n      } else {\n        kit.lerpVec(sh.grp, sh.parkP, sh.parkP, 1);\n      }\n    }\n\n    for (let p = 0; p < 26; p++) {\n      const ps = passengers[p];\n      if (si === 0) {\n        const u0 = kit.ease(kit.window(sp, 0.04 + (p % 13) * 0.04, 0.48 + (p % 13) * 0.04));\n        kit.lerpVec(ps.grp, ps.gateP, ps.waitP, u0);\n      } else if (si === 1) {\n        if (!ps.isExtra) {\n          const u1 = kit.ease(kit.window(sp, 0.04 + p * 0.022, 0.46 + p * 0.022));\n          kit.lerpVec(ps.grp, ps.waitP, ps.targetP, u1);\n          ps.grp.position.y += Math.sin(u1 * Math.PI) * 0.26;\n        } else {\n          kit.lerpVec(ps.grp, ps.waitP, ps.waitP, 1);\n        }\n      } else {\n        if (!ps.isExtra) {\n          kit.lerpVec(ps.grp, ps.targetP, ps.targetP, 1);\n        } else {\n          const u2 = kit.ease(kit.window(sp, 0.08, 0.70));\n          kit.lerpVec(ps.grp, ps.waitP, ps.targetP, u2);\n          const hop = Math.abs(Math.sin(kit.window(sp, 0.72, 0.96) * Math.PI * 2)) * 0.08;\n          ps.grp.position.y += hop;\n        }\n      }\n    }\n  }\n};",
+      "sceneDesignNote": "游乐园小车接驳站舞台：4辆自带6个座位的彩色敞篷小车缓缓进站，26名小乘客在站台列队；前24名乘客按每车6人慢动作依次登车坐满后，最后2位红衣小乘客走到车门前发现没有空位，直观印证4×6=24<26、坐不下。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "每车限坐 6 人，共 26 名乘客",
+          "narration": "4 辆每车最多坐 6 人的观光小车缓缓驶入停车位，26 位小乘客在站台上排好两排等待上车。",
+          "title": "4辆车进站与26人列队"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4 × 6 = 24（名）",
+          "narration": "乘客们按每辆车 6 人依次登车，4 辆车一共坐上了 4 × 6 = 24（名）乘客，座位已经全部坐满。",
+          "title": "4辆车依次坐满24人"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "24 < 26，坐不下",
+          "narration": "最后剩下的 2 位红衣小乘客走近车门，发现 4 辆车都已经满员，因为 24 < 26，所以 4 辆车坐不下。",
+          "title": "对比剩余乘客得出结论"
+        }
+      ],
+      "summaryText": "4 × 6 = 24（名），24 < 26，4辆车坐不下"
+    }
+  ]
+}

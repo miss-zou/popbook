@@ -1,0 +1,196 @@
+{
+  "bookId": "2A",
+  "scenes": [
+    {
+      "equationLines": [
+        "已知：每本笔记本 8 元，总共有 24 元",
+        "算式：24 ÷ 8 = 3（本）",
+        "口诀验证：三八二十四，3 × 8 = 24（元），正好买 3 本"
+      ],
+      "fullAnswerText": "求24元里面有几个8元，用除法计算：24 ÷ 8 = 3（本）。利用乘法口诀“三八二十四”可知，3个8元正好是24元，没有剩余，所以可以买3本笔记本。",
+      "id": "bsdb_2a_p085_02",
+      "sceneCode": "const stationeryDesk = kit.box(5.1, 0.08, 3.7, { color: '#f5ebe0', edgeColor: '#d5bdaf', pos: [0, 0.04, 0] });\nconst backShelf = kit.box(3.4, 0.10, 0.65, { color: '#ddb892', edgeColor: '#b08968', pos: [0.15, 0.24, -1.28] });\nconst shelfBackboard = kit.box(3.4, 0.55, 0.08, { color: '#e6ccb2', edgeColor: '#b08968', pos: [0.15, 0.48, -1.58] });\nconst bunnyClerk = kit.prop('bunny', { color: '#fff8f0', scale: 0.92, pos: [-2.02, 0.08, -1.18] });\nconst storeSign = kit.card('文具店\\n每本 8 元', { width: 1.05, depth: 0.55, height: 0.05, bg: '#fff3cd', color: '#7c2d12', border: '#f59e0b', pos: [-2.02, 0.10, -0.58] });\nconst coinMat = kit.box(1.12, 0.04, 1.85, { color: '#e9edc9', edgeColor: '#a3b18a', pos: [-1.85, 0.09, 0.25] });\n\nconst saucerCenters = [-0.32, 0.68, 1.68];\nconst saucerMats = [];\nconst coasterMats = [];\nfor (let s = 0; s < 3; s++) {\n  const sx = saucerCenters[s];\n  saucerMats.push(kit.ring(0.30, 0.42, 0.05, { color: '#f4a261', edgeColor: '#e76f51', plane: 'xz', pos: [sx, 0.11, 0.08] }));\n  kit.cylinder(0.30, 0.30, 0.03, { color: '#fff1e6', pos: [sx, 0.095, 0.08] });\n  coasterMats.push(kit.box(0.62, 0.04, 0.72, { color: '#cfe1b9', edgeColor: '#87986a', pos: [sx, 0.095, 1.05] }));\n  kit.card('第' + (s + 1) + '本', { width: 0.54, depth: 0.26, height: 0.03, bg: '#ffffff', color: '#334155', border: '#94a3b8', pos: [sx, 0.095, 1.54] });\n}\n\nconst bookCovers = ['#ef476f', '#118ab2', '#06d6a0', '#8338ec'];\nconst shelfCoords = [];\nconst buyerCoords = [];\nconst notebooks = [];\nfor (let b = 0; b < 4; b++) {\n  const grp = new THREE.Group();\n  const bx = -1.05 + b * 0.76;\n  const sx = bx;\n  const sy = 0.36;\n  const sz = -1.26;\n  shelfCoords.push([sx, sy, sz]);\n  if (b < 3) {\n    buyerCoords.push([saucerCenters[b], 0.18, 1.05]);\n  }\n  kit.box(0.46, 0.08, 0.58, { color: bookCovers[b], edgeColor: '#334155', parent: grp });\n  kit.box(0.40, 0.05, 0.52, { color: '#ffffff', pos: [0.02, 0.015, 0], parent: grp });\n  kit.box(0.08, 0.09, 0.58, { color: '#ffd166', pos: [-0.20, 0, 0], parent: grp });\n  grp.position.set(sx, sy, sz);\n  root.add(grp);\n  notebooks.push(grp);\n}\n\nconst goldCoins = [];\nconst pouchCoords = [];\nconst gridCoords = [];\nconst saucerCoords = [];\nfor (let i = 0; i < 24; i++) {\n  const pc = i % 4;\n  const pr = Math.floor(i / 4);\n  const px = -2.18 + pc * 0.22;\n  const pz = -0.32 + pr * 0.22;\n  pouchCoords.push([px, 0.135, pz]);\n\n  const grpIdx = Math.floor(i / 8);\n  const sub = i % 8;\n  const gc = sub % 4;\n  const gr = Math.floor(sub / 4);\n  const gx = -2.20 + gc * 0.23;\n  const gz = -0.45 + grpIdx * 0.62 + gr * 0.22;\n  gridCoords.push([gx, 0.135, gz]);\n\n  const stackSide = Math.floor(sub / 4) === 0 ? -0.12 : 0.12;\n  const stackLevel = sub % 4;\n  const tx = saucerCenters[grpIdx] + stackSide;\n  const ty = 0.135 + stackLevel * 0.048;\n  const tz = 0.08;\n  saucerCoords.push([tx, ty, tz]);\n\n  const coin = kit.cylinder(0.082, 0.082, 0.042, { color: '#f4c430', edgeColor: '#b45309', pos: [px, 0.135, pz] });\n  goldCoins.push(coin);\n}\n\nconst statusBoard = kit.card('共 24 元', { width: 1.65, depth: 0.42, height: 0.05, bg: '#fffbeb', color: '#92400e', border: '#f59e0b', pos: [-0.95, 0.10, 1.56] });\nconst resultCard = kit.card('24 ÷ 8 = 3（本）', { width: 1.50, depth: 0.48, height: 0.05, bg: '#dcfce7', color: '#166534', border: '#22c55e', pos: [0.68, 0.06, -0.52] });\nresultCard.scale.set(0.75, 0.75, 0.75);\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let i = 0; i < 24; i++) {\n      const coin = goldCoins[i];\n      const grpIdx = Math.floor(i / 8);\n      const sub = i % 8;\n      if (stepIndex === 0) {\n        const ti = kit.ease(kit.window(sp, 0.04 + (i % 6) * 0.04, 0.68 + (i % 6) * 0.04));\n        kit.lerpVec(coin, pouchCoords[i], gridCoords[i], ti);\n        coin.position.y += Math.sin(ti * Math.PI) * 0.22;\n      } else if (stepIndex === grpIdx + 1) {\n        const ti = kit.ease(kit.window(sp, 0.04 + sub * 0.045, 0.54 + sub * 0.045));\n        kit.lerpVec(coin, gridCoords[i], saucerCoords[i], ti);\n        coin.position.y += Math.sin(ti * Math.PI) * 0.34;\n      } else if (stepIndex > grpIdx + 1) {\n        coin.position.set(saucerCoords[i][0], saucerCoords[i][1], saucerCoords[i][2]);\n      } else {\n        coin.position.set(gridCoords[i][0], gridCoords[i][1], gridCoords[i][2]);\n      }\n    }\n\n    for (let b = 0; b < 3; b++) {\n      const nb = notebooks[b];\n      if (stepIndex < b + 1) {\n        nb.position.set(shelfCoords[b][0], shelfCoords[b][1], shelfCoords[b][2]);\n      } else if (stepIndex === b + 1) {\n        const tb = kit.ease(kit.window(sp, 0.34, 0.94));\n        kit.lerpVec(nb, shelfCoords[b], buyerCoords[b], tb);\n        nb.position.y += Math.sin(tb * Math.PI) * 0.32;\n      } else {\n        nb.position.set(buyerCoords[b][0], buyerCoords[b][1], buyerCoords[b][2]);\n      }\n    }\n\n    if (stepIndex === 0) {\n      statusBoard.setText('共 24 元（分3份）');\n      statusBoard.setHighlight(true);\n      resultCard.setHighlight(false);\n      resultCard.position.set(0.68, 0.06, -0.52);\n      resultCard.scale.set(0.75, 0.75, 0.75);\n    } else if (stepIndex === 1) {\n      statusBoard.setText('24 - 8 = 16（元）');\n      statusBoard.setHighlight(false);\n      resultCard.setText('已买 1 本（用8元）');\n    } else if (stepIndex === 2) {\n      statusBoard.setText('16 - 8 = 8（元）');\n      resultCard.setText('已买 2 本（用16元）');\n    } else {\n      const tr = kit.ease(kit.window(sp, 0.36, 0.94));\n      statusBoard.setText('8 - 8 = 0（元）分完');\n      resultCard.setText('24 ÷ 8 = 3（本）');\n      resultCard.setHighlight(true);\n      kit.lerpVec(resultCard, [0.68, 0.06, -0.52], [0.68, 0.28, -0.52], tr);\n      const sc = kit.lerp(0.75, 1.05, tr);\n      resultCard.scale.set(sc, sc, sc);\n    }\n  }\n};",
+      "sceneDesignNote": "温暖橡木文具店收银台场景：左侧24枚金币先滑入3组8枚预览矩阵，随后第1、2、3步分别把每组8枚金币以优雅弧线分批飞入对应木托盘，同时货架上3本彩色笔记本依次滑落到买手垫上，第4本留在架上作对照，直观展现24÷8=3（本）无余数。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "总数 = 24 元，每本 = 8 元",
+          "narration": "小兔文具店里每本笔记本8元。我们先把24枚金币排成每份8枚的整齐队列，看清楚一共有24元。",
+          "title": "清点24元并认清单价"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "第1份：8 元 → 买 1 本（余 16 元）",
+          "narration": "拿出第1组8枚金币放入1号付款盘，货架上的第1本笔记本滑落到桌面，买好1本还剩16元。",
+          "title": "拿出第1个8元买第1本"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "第2份：8 元 → 买 2 本（共 16 元）",
+          "narration": "再把第2组8枚金币放入2号付款盘，第2本笔记本也随之滑下来，现在一共买了2本，花了16元。",
+          "title": "拿出第2个8元买第2本"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "24 ÷ 8 = 3（本），三八二十四",
+          "narration": "最后8枚金币放进3号盘，第3本笔记本滑到位，24元正好分完！根据三八二十四，24÷8=3（本）。",
+          "title": "最后8元买第3本正好分完"
+        }
+      ],
+      "summaryText": "24 ÷ 8 = 3（本），现有24元可以买3本笔记本。"
+    },
+    {
+      "equationLines": [
+        "三七二十一（3 × 7 = 21），五九四十五（5 × 9 = 45）",
+        "七九六十三（7 × 9 = 63），七八五十六（7 × 8 = 56）",
+        "八八六十四（8 × 8 = 64），四九三十六 / 六六三十六（4 × 9 = 36）",
+        "五七三十五（5 × 7 = 35），三八二十四 / 四六二十四（3 × 8 = 24）"
+      ],
+      "fullAnswerText": "根据表内1~9的乘法口诀补全如下：三七二十一（3×7=21）、五九四十五（5×9=45）、七九六十三（7×9=63）、七八五十六（7×8=56）、八八六十四（8×8=64）、四九三十六（也可以填六六三十六，均等于36）、五七三十五（5×7=35）、三八二十四（也可以填四六二十四，均等于24）。",
+      "id": "bsdb_2a_p085_03",
+      "sceneCode": "const meadowFloor = kit.box(5.2, 0.08, 3.8, { color: '#d8f3dc', edgeColor: '#74c69d', pos: [0, 0.04, 0] });\nkit.prop('tree', { scale: 0.72, pos: [-2.22, 0.08, -1.48] });\nkit.prop('tree', { scale: 0.68, pos: [2.22, 0.08, -1.48] });\n\nconst timberBeamTop = kit.rod(4.5, { radius: 0.05, color: '#8d5524', anchor: 'center', pos: [0, 0.62, -1.25] });\nconst timberBeamMid = kit.rod(4.5, { radius: 0.05, color: '#8d5524', anchor: 'center', pos: [0, 0.42, -0.20] });\n\nconst rhymeItems = [\n  { front: '三七', back: '二十一', hideLeft: false },\n  { front: '五九', back: '四十五', hideLeft: false },\n  { front: '七九', back: '六十三', hideLeft: false },\n  { front: '七八', back: '五十六', hideLeft: false },\n  { front: '八八', back: '六十四', hideLeft: true },\n  { front: '四九(六六)', back: '三十六', hideLeft: true },\n  { front: '五七', back: '三十五', hideLeft: true },\n  { front: '三八(四六)', back: '二十四', hideLeft: true }\n];\n\nconst plaques = [];\nconst shutters = [];\nconst shutterClosedY = 0.07;\nconst shutterOpenY = 0.48;\n\nfor (let i = 0; i < 8; i++) {\n  const row = Math.floor(i / 4);\n  const col = i % 4;\n  const px = -1.65 + col * 1.10;\n  const pz = row === 0 ? -0.82 : 0.22;\n  const py = row === 0 ? 0.36 : 0.24;\n\n  const holder = new THREE.Group();\n  holder.position.set(px, py, pz);\n  holder.rotation.set(kit.deg(28), 0, 0);\n  root.add(holder);\n\n  const item = rhymeItems[i];\n  const plaque = kit.card(item.front + '\\n' + item.back, {\n    width: 0.94,\n    depth: 0.64,\n    height: 0.06,\n    bg: '#fffbeb',\n    color: '#78350f',\n    border: '#d97706',\n    pos: [0, 0, 0],\n    parent: holder\n  });\n  plaques.push(plaque);\n\n  const shutZ = item.hideLeft ? -0.15 : 0.15;\n  const shutter = kit.card('？', {\n    width: 0.88,\n    depth: 0.30,\n    height: 0.07,\n    bg: '#b45309',\n    color: '#fef3c7',\n    border: '#78350f',\n    pos: [0, shutterClosedY, shutZ],\n    parent: holder\n  });\n  shutters.push({ card: shutter, shutZ });\n}\n\nconst chickSpots = [\n  [-2.15, 0.08, 1.05],\n  [-1.10, 0.08, 1.05],\n  [1.10, 0.08, 1.05],\n  [-1.10, 0.08, 1.05],\n  [1.10, 0.08, 1.05]\n];\nconst chickGuide = kit.prop('chick', { scale: 0.95, pos: chickSpots[0] });\n\nconst blossoms = [];\nfor (let k = 0; k < 9; k++) {\n  const bx = -1.80 + k * 0.45;\n  const fl = kit.prop('flower', { scale: 0.45, pos: [bx, 0.05, 1.50] });\n  blossoms.push(fl);\n}\n\nconst hintBanner = kit.card('补全乘法口诀', { width: 2.35, depth: 0.38, height: 0.05, bg: '#ffffff', color: '#14532d', border: '#40916c', pos: [0, 0.10, -1.56] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let i = 0; i < 8; i++) {\n      const unlockStep = Math.floor(i / 2);\n      const localOrder = i % 2;\n      const sh = shutters[i];\n      const pl = plaques[i];\n      if (stepIndex < unlockStep) {\n        sh.card.position.set(0, shutterClosedY, sh.shutZ);\n        kit.setOpacity(sh.card, 1);\n        pl.setHighlight(false);\n      } else if (stepIndex === unlockStep) {\n        const ts = kit.ease(kit.window(sp, 0.06 + localOrder * 0.24, 0.62 + localOrder * 0.24));\n        const curY = kit.lerp(shutterClosedY, shutterOpenY, ts);\n        sh.card.position.set(0, curY, sh.shutZ);\n        kit.setOpacity(sh.card, kit.lerp(1, 0.08, ts));\n        pl.setHighlight(ts > 0.65);\n      } else {\n        sh.card.position.set(0, shutterOpenY, sh.shutZ);\n        kit.setOpacity(sh.card, 0.08);\n        pl.setHighlight(true);\n      }\n    }\n\n    const tc = kit.ease(kit.window(sp, 0.06, 0.90));\n    const idx = kit.clamp(stepIndex, 0, 3);\n    kit.lerpVec(chickGuide, chickSpots[idx], chickSpots[idx + 1], tc);\n    chickGuide.position.y += Math.abs(Math.sin(tc * Math.PI * 2)) * 0.18;\n\n    for (let k = 0; k < 9; k++) {\n      const activeCount = stepIndex === 0 ? 3 + 4 * sp : stepIndex === 1 ? 7 + 2 * sp : 9;\n      const grow = kit.clamp(activeCount - k, 0, 1);\n      const sc = kit.lerp(0.38, 0.92, grow);\n      blossoms[k].scale.set(sc, sc, sc);\n      blossoms[k].position.y = kit.lerp(0.05, 0.12, grow);\n    }\n\n    if (stepIndex === 0) {\n      hintBanner.setText('三七二十一  ·  五九四十五');\n    } else if (stepIndex === 1) {\n      hintBanner.setText('七九六十三  ·  七八五十六');\n    } else if (stepIndex === 2) {\n      hintBanner.setText('八八六十四  ·  四九(六六)三十六');\n    } else {\n      hintBanner.setText('五七三十五  ·  三八(四六)二十四');\n      hintBanner.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "森林乘法口诀翻窗木墙与花朵阶梯：两排共8块木质口诀牌倾斜立于草地舞台，缺失部分被带“？”的木窗挡板遮住（前4题遮后半句，后4题遮前半句）。4步内小鸡向导沿前台缓缓跳步巡视，木窗挡板依序平稳上滑退隐，逐对揭晓8句口诀答案。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "三七二十一（3×7=21）、五九四十五（5×9=45）",
+          "narration": "先看上排左面两块木牌，挡板缓缓滑开：3个7是21，所以“三七二十一”；5个9是45，所以“五九四十五”。",
+          "title": "补全三七二十一与五九四十五"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "七九六十三（7×9=63）、七八五十六（7×8=56）",
+          "narration": "小鸡向右走过，上排右面两块木牌滑开挡板：7个9是63，填“七九六十三”；7个8是56，填“七八五十六”。",
+          "title": "补全七九六十三与七八五十六"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "八八六十四（8×8=64）、四九三十六（或六六三十六）",
+          "narration": "再看下排左面两块木牌，这次要反推前两个字：8×8=64填“八八六十四”；等于36的口诀是“四九三十六”（也可填“六六三十六”）。",
+          "title": "反推八八六十四与四九三十六"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "五七三十五（5×7=35）、三八二十四（或四六二十四）",
+          "narration": "最后两块木牌滑开：5×7=35，填“五七三十五”；等于24的口诀是“三八二十四”（也可填“四六二十四”）。8句口诀全部点亮！",
+          "title": "反推五七三十五与三八二十四"
+        }
+      ],
+      "summaryText": "依次填：二十一、四十五、六十三、五十六、八八、四九（或六六）、五七、三八（或四六）。"
+    },
+    {
+      "equationLines": [
+        "已知：每个皮球 8 元，买 9 个",
+        "算式：8 × 9 = 72（元）或 9 × 8 = 72（元）",
+        "口诀：八九七十二"
+      ],
+      "fullAnswerText": "每个皮球8元，买9个皮球就是求9个8元相加是多少，用乘法计算：8 × 9 = 72（元）。由乘法口诀“八九七十二”得出总价为72元。",
+      "id": "bsdb_2a_p085_04",
+      "sceneCode": "const turfArena = kit.box(5.1, 0.08, 3.7, { color: '#a7c957', edgeColor: '#6a994e', pos: [0, 0.04, 0] });\nkit.line([[-2.35, 0.09, -1.65], [2.35, 0.09, -1.65], [2.35, 0.09, 1.65], [-2.35, 0.09, 1.65], [-2.35, 0.09, -1.65]], { color: '#ffffff' });\n\nconst steppedRack = kit.box(1.30, 0.16, 1.35, { color: '#bc6c25', edgeColor: '#6c584c', pos: [-1.72, 0.16, -0.92] });\nconst storeBanner = kit.card('皮球 每个8元', { width: 1.32, depth: 0.40, height: 0.05, bg: '#fff3cd', color: '#7c2d12', border: '#f59e0b', pos: [-1.72, 0.12, 0.18] });\n\nconst rackCoords = [];\nconst courtCoords = [];\nconst priceStartCoords = [];\nconst priceEndCoords = [];\nconst stripedBalls = [];\nconst priceBlocks = [];\nconst ballHues = ['#ef4444', '#f97316', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#ec4899', '#e11d48'];\n\nfor (let i = 0; i < 9; i++) {\n  const rc = i % 3;\n  const rr = Math.floor(i / 3);\n  const rx = -2.10 + rc * 0.38;\n  const rz = -1.30 + rr * 0.38;\n  const ry = 0.41;\n  rackCoords.push([rx, ry, rz]);\n\n  const cc = i % 3;\n  const cr = Math.floor(i / 3);\n  const cx = -0.78 + cc * 0.72;\n  const cz = -0.82 + cr * 0.74;\n  const cy = 0.27;\n  courtCoords.push([cx, cy, cz]);\n\n  kit.ring(0.16, 0.22, 0.03, { color: '#ffffff', plane: 'xz', pos: [cx, 0.095, cz] });\n\n  const ballGrp = new THREE.Group();\n  kit.sphere(0.17, { color: ballHues[i], edgeColor: '#1e293b', parent: ballGrp });\n  kit.ring(0.165, 0.182, 0.03, { color: '#ffffff', plane: 'xz', pos: [0, 0, 0], parent: ballGrp });\n  ballGrp.position.set(rx, ry, rz);\n  root.add(ballGrp);\n  stripedBalls.push(ballGrp);\n\n  const ps = [rx, 0.26, rz + 0.15];\n  const pe = [cx + 0.26, 0.16, cz + 0.12];\n  priceStartCoords.push(ps);\n  priceEndCoords.push(pe);\n  const pCard = kit.card('8元', { width: 0.34, depth: 0.26, height: 0.04, bg: '#fef08a', color: '#854d0e', border: '#ca8a04', pos: ps });\n  priceBlocks.push(pCard);\n}\n\nconst cashierPad = kit.box(1.18, 0.08, 1.65, { color: '#fde68a', edgeColor: '#d97706', pos: [1.72, 0.10, 0.35] });\nconst cashBox = kit.box(1.10, 0.10, 0.75, { color: '#d4a373', edgeColor: '#8d5524', pos: [1.72, 0.12, -1.20] });\n\nconst cashItems = [];\nconst cashStart = [];\nconst cashEnd = [];\nfor (let t = 0; t < 7; t++) {\n  const sx = 1.42 + (t % 2) * 0.56;\n  const sz = -1.36 + Math.floor(t / 2) * 0.16;\n  const sy = 0.22;\n  const col = Math.floor(t / 4);\n  const lv = t % 4;\n  const ex = 1.48 + col * 0.50;\n  const ey = 0.22 + lv * 0.16;\n  const ez = 0.10;\n  cashStart.push([sx, sy, sz]);\n  cashEnd.push([ex, ey, ez]);\n  cashItems.push(kit.prop('ten_bundle', { scale: 0.85, pos: [sx, sy, sz] }));\n}\nfor (let c = 0; c < 2; c++) {\n  const sx = 1.55 + c * 0.32;\n  const sy = 0.22;\n  const sz = -0.98;\n  const ex = 1.55 + c * 0.32;\n  const ey = 0.20;\n  const ez = 0.78;\n  cashStart.push([sx, sy, sz]);\n  cashEnd.push([ex, ey, ez]);\n  cashItems.push(kit.cylinder(0.10, 0.10, 0.06, { color: '#f59e0b', edgeColor: '#b45309', pos: [sx, sy, sz] }));\n}\n\nconst scoreCard = kit.card('准备购买 9 个皮球', { width: 2.35, depth: 0.44, height: 0.05, bg: '#ffffff', color: '#1e293b', border: '#386641', pos: [0.05, 0.10, 1.45] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let i = 0; i < 9; i++) {\n      const moveStep = i === 0 ? 0 : i <= 4 ? 1 : 2;\n      const localOrder = i === 0 ? 0 : i <= 4 ? i - 1 : i - 5;\n      const ball = stripedBalls[i];\n      const tag = priceBlocks[i];\n\n      if (stepIndex < moveStep) {\n        ball.position.set(rackCoords[i][0], rackCoords[i][1], rackCoords[i][2]);\n        tag.position.set(priceStartCoords[i][0], priceStartCoords[i][1], priceStartCoords[i][2]);\n      } else if (stepIndex === moveStep) {\n        const wStart = moveStep === 0 ? 0.08 : 0.04 + localOrder * 0.10;\n        const wEnd = moveStep === 0 ? 0.88 : 0.54 + localOrder * 0.10;\n        const tb = kit.ease(kit.window(sp, wStart, wEnd));\n        kit.lerpVec(ball, rackCoords[i], courtCoords[i], tb);\n        ball.position.y += Math.sin(tb * Math.PI) * 0.46;\n        kit.lerpVec(tag, priceStartCoords[i], priceEndCoords[i], tb);\n        tag.position.y += Math.sin(tb * Math.PI) * 0.20;\n      } else {\n        ball.position.set(courtCoords[i][0], courtCoords[i][1], courtCoords[i][2]);\n        tag.position.set(priceEndCoords[i][0], priceEndCoords[i][1], priceEndCoords[i][2]);\n      }\n    }\n\n    for (let m = 0; m < cashItems.length; m++) {\n      const obj = cashItems[m];\n      if (stepIndex < 3) {\n        obj.position.set(cashStart[m][0], cashStart[m][1], cashStart[m][2]);\n      } else {\n        const tm = kit.ease(kit.window(sp, 0.04 + m * 0.045, 0.56 + m * 0.045));\n        kit.lerpVec(obj, cashStart[m], cashEnd[m], tm);\n        obj.position.y += Math.sin(tm * Math.PI) * 0.34;\n      }\n    }\n\n    if (stepIndex === 0) {\n      scoreCard.setText('1 个皮球：1 × 8 = 8（元）');\n      scoreCard.setHighlight(false);\n    } else if (stepIndex === 1) {\n      scoreCard.setText('前 5 个皮球：5 × 8 = 40（元）');\n    } else if (stepIndex === 2) {\n      scoreCard.setText('9 个皮球齐：9 个 8 元');\n    } else {\n      scoreCard.setText('8 × 9 = 72（元） 口诀：八九七十二');\n      scoreCard.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "阳光操场皮球架与72元结算台：木制三层球架摆放9个带白腰带的彩色皮球，按1个→5个→9个的节奏以弹跳弧线依次飞入绿茵场3×3方格并配上“8元”价格牌；第4步右侧7捆10元纸币与2枚1元硬币从收银盒滑出叠放成72元，直观印证“八九七十二”。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1 个皮球 = 8 元",
+          "narration": "体育用品店里每个皮球8元。先从球架上挑出第1个皮球放到草地圆圈里，对应标价8元。",
+          "title": "摆出第1个皮球认清8元单价"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "5 × 8 = 40（元）（五八四十）",
+          "narration": "再依次把第2到第5个皮球放进方格里，每个都配8元标签，5个8元就是40元。",
+          "title": "摆出前5个皮球合计40元"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9 个 8 元 → 8 × 9",
+          "narration": "继续把剩下的4个皮球也摆进草地圆圈，现在3排共9个皮球全部就位，一共是9个8元。",
+          "title": "摆齐全部9个皮球构成9个8"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "8 × 9 = 72（元），八九七十二",
+          "narration": "用口诀“八九七十二”算出总价！右侧收银台摆出7捆10元和2枚1元，合起来正好72元。",
+          "title": "口诀八九七十二算出72元"
+        }
+      ],
+      "summaryText": "8 × 9 = 72（元），买9个皮球需要72元。"
+    },
+    {
+      "equationLines": [
+        "已知：每个乒乓球 3 元，买 7 个",
+        "算式：3 × 7 = 21（元）或 7 × 3 = 21（元）",
+        "口诀：三七二十一"
+      ],
+      "fullAnswerText": "每个乒乓球3元，买7个乒乓球就是求7个3元是多少，用乘法计算：3 × 7 = 21（元）。由乘法口诀“三七二十一”得出需要21元。",
+      "id": "bsdb_2a_p085_05",
+      "sceneCode": "const pingPongTable = kit.box(4.6, 0.08, 2.35, { color: '#1d4ed8', edgeColor: '#1e3a8a', pos: [0, 0.36, -0.08] });\nconst legPositions = [[-2.05, 0.16, -1.05], [2.05, 0.16, -1.05], [-2.05, 0.16, 0.88], [2.05, 0.16, 0.88]];\nfor (let l = 0; l < 4; l++) {\n  kit.cylinder(0.06, 0.06, 0.32, { color: '#a16207', pos: legPositions[l] });\n}\nkit.line([[-2.22, 0.41, -1.18], [2.22, 0.41, -1.18], [2.22, 0.41, 1.02], [-2.22, 0.41, 1.02], [-2.22, 0.41, -1.18]], { color: '#ffffff' });\n\nkit.rod(0.24, { radius: 0.025, color: '#475569', anchor: 'start', pos: [-2.25, 0.40, -0.35] });\nkit.rod(0.24, { radius: 0.025, color: '#475569', anchor: 'start', pos: [2.25, 0.40, -0.35] });\nkit.box(4.50, 0.18, 0.03, { color: '#e2e8f0', opacity: 0.65, pos: [0, 0.51, -0.35] });\n\nconst leftPaddle = new THREE.Group();\nkit.cylinder(0.18, 0.18, 0.04, { color: '#dc2626', edgeColor: '#991b1b', parent: leftPaddle });\nkit.box(0.07, 0.04, 0.22, { color: '#d97706', pos: [0, 0, 0.24], parent: leftPaddle });\nleftPaddle.position.set(-1.35, 0.43, -0.82);\nleftPaddle.rotation.set(0, kit.deg(25), 0);\nroot.add(leftPaddle);\n\nconst tubeDispenser = kit.cylinder(0.17, 0.17, 1.48, { color: '#e0f2fe', opacity: 0.28, edgeColor: '#38bdf8', pos: [-2.02, 1.14, -0.85] });\nconst tableTag = kit.card('乒乓球\\n每个 3 元', { width: 1.08, depth: 0.46, height: 0.04, bg: '#ffedd5', color: '#9a3412', border: '#fb923c', pos: [1.55, 0.42, -0.82] });\n\nconst orangeBalls = [];\nconst ballWait = [];\nconst ballSlots = [];\nfor (let i = 0; i < 7; i++) {\n  const ws = [-2.02, 0.50 + i * 0.20, -0.85];\n  const slot = [-1.50 + i * 0.50, 0.50, 0.05];\n  ballWait.push(ws);\n  ballSlots.push(slot);\n  orangeBalls.push(kit.sphere(0.10, { color: '#fb923c', edgeColor: '#c2410c', pos: ws }));\n}\n\nconst copperCoins = [];\nconst coinDock = [];\nconst coinArray = [];\nconst coinStacks = [];\nfor (let idx = 0; idx < 21; idx++) {\n  const col = Math.floor(idx / 3);\n  const row = idx % 3;\n  const cx = -1.50 + col * 0.50;\n\n  coinDock.push([cx, 0.42 + row * 0.044, 0.92]);\n  coinArray.push([cx, 0.42, 0.36 + row * 0.22]);\n\n  const stackGrp = Math.floor(idx / 10);\n  const lv = idx % 10;\n  const sx = stackGrp === 0 ? -0.45 : stackGrp === 1 ? 0.0 : 0.45;\n  const sy = 0.06 + lv * 0.045;\n  const sz = 1.44;\n  coinStacks.push([sx, sy, sz]);\n\n  copperCoins.push(kit.cylinder(0.085, 0.085, 0.038, { color: '#fbbf24', edgeColor: '#b45309', pos: coinDock[idx] }));\n}\n\nconst oakPodium = kit.box(1.55, 0.04, 0.52, { color: '#fef3c7', edgeColor: '#d97706', pos: [0, 0.02, 1.44] });\nconst calcSign = kit.card('每个 3 元 × 7 个', { width: 1.85, depth: 0.40, height: 0.05, bg: '#ffffff', color: '#1e3a8a', border: '#3b82f6', pos: [1.62, 0.05, 1.44] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let i = 0; i < 7; i++) {\n      const ballStep = i === 0 ? 0 : i <= 3 ? 1 : 2;\n      const order = i === 0 ? 0 : i <= 3 ? i - 1 : i - 4;\n      const b = orangeBalls[i];\n      if (stepIndex < ballStep) {\n        b.position.set(ballWait[i][0], ballWait[i][1], ballWait[i][2]);\n      } else if (stepIndex === ballStep) {\n        const wA = ballStep === 0 ? 0.08 : 0.05 + order * 0.14;\n        const wB = ballStep === 0 ? 0.85 : 0.57 + order * 0.14;\n        const t = kit.ease(kit.window(sp, wA, wB));\n        kit.lerpVec(b, ballWait[i], ballSlots[i], t);\n        b.position.y += Math.sin(t * Math.PI) * 0.44;\n      } else {\n        b.position.set(ballSlots[i][0], ballSlots[i][1], ballSlots[i][2]);\n      }\n    }\n\n    for (let idx = 0; idx < 21; idx++) {\n      const col = Math.floor(idx / 3);\n      const row = idx % 3;\n      const coinStep = col === 0 ? 0 : col <= 3 ? 1 : 2;\n      const order = col === 0 ? 0 : col <= 3 ? col - 1 : col - 4;\n      const c = copperCoins[idx];\n\n      if (stepIndex < coinStep) {\n        c.position.set(coinDock[idx][0], coinDock[idx][1], coinDock[idx][2]);\n      } else if (stepIndex === coinStep) {\n        const wA = coinStep === 0 ? 0.14 : 0.08 + order * 0.12 + row * 0.03;\n        const wB = coinStep === 0 ? 0.88 : 0.54 + order * 0.12 + row * 0.03;\n        const tc = kit.ease(kit.window(sp, wA, wB));\n        kit.lerpVec(c, coinDock[idx], coinArray[idx], tc);\n        c.position.y += Math.sin(tc * Math.PI) * 0.18;\n      } else if (stepIndex < 3) {\n        c.position.set(coinArray[idx][0], coinArray[idx][1], coinArray[idx][2]);\n      } else {\n        const wA = 0.04 + (idx % 7) * 0.05;\n        const wB = 0.58 + (idx % 7) * 0.05;\n        const ts = kit.ease(kit.window(sp, wA, wB));\n        kit.lerpVec(c, coinArray[idx], coinStacks[idx], ts);\n        c.position.y += Math.sin(ts * Math.PI) * 0.36;\n      }\n    }\n\n    if (stepIndex === 0) {\n      calcSign.setText('1 个乒乓球：1 × 3 = 3 元');\n      calcSign.setHighlight(false);\n    } else if (stepIndex === 1) {\n      calcSign.setText('4 个乒乓球：4 × 3 = 12 元');\n    } else if (stepIndex === 2) {\n      calcSign.setText('7 列 × 3 枚 = 7 个 3 元');\n    } else {\n      calcSign.setText('3 × 7 = 21（元）  20 + 1 = 21');\n      calcSign.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "蓝色乒乓球桌赛场与3元×7列矩阵：7个橙色乒乓球从透明球筒按1个→4个→7个弧线滚落至球桌前排，桌面上同步铺开7列×3行的1元硬币方阵；第4步21枚硬币全部滑落桌前展台，重新叠成两摞10元加1枚1元，直观呈现3×7=21（元）。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "1 个乒乓球 = 3 元",
+          "narration": "蓝色乒乓球桌上，每个乒乓球售价3元。先放出第1个乒乓球，前方同步摆出3枚1元硬币。",
+          "title": "放出第1个球并配3枚硬币"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "4 × 3 = 12（元）（三四十二）",
+          "narration": "接着再放出第2、3、4个乒乓球，每个球前都排开3枚硬币，4个3元合起来是12元。",
+          "title": "依次摆出第2到第4个球"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "7 个 3 元 → 3 × 7",
+          "narration": "最后3个乒乓球也落位桌前，硬币排成了整齐的7列×3行点阵，一眼看出是7个3元。",
+          "title": "放齐全部7个球排成7×3矩阵"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "3 × 7 = 21（元），三七二十一",
+          "narration": "把这21枚硬币滑到桌前展台重新叠起，正好叠成两摞10元和1枚1元！根据“三七二十一”，一共需要21元。",
+          "title": "口诀三七二十一叠成21元"
+        }
+      ],
+      "summaryText": "3 × 7 = 21（元），买7个乒乓球需要21元。"
+    },
+    {
+      "equationLines": [
+        "第一步算总价：6 × 4 = 24（元）（口诀：四六二十四）",
+        "第二步比大小：24 元 < 30 元，还剩 30 - 24 = 6（元）",
+        "结论：用30元买4个羽毛球，钱够"
+      ],
+      "fullAnswerText": "先算出买4个羽毛球一共需要多少钱：每个6元，买4个需要 6 × 4 = 24（元）（口诀：四六二十四）。再拿需要的钱与带去的30元比较：24元 < 30元，买完后还剩下 30 - 24 = 6（元），所以钱够。",
+      "id": "bsdb_2a_p085_06",
+      "sceneCode": "const badmintonFloor = kit.box(5.1, 0.08, 3.7, { color: '#95d5b2', edgeColor: '#52b788', pos: [0, 0.04, 0] });\nkit.line([[-2.35, 0.09, -1.65], [2.35, 0.09, -1.65], [2.35, 0.09, 1.65], [-2.35, 0.09, 1.65], [-2.35, 0.09, -1.65]], { color: '#ffffff' });\n\nkit.rod(0.75, { radius: 0.03, color: '#475569', anchor: 'start', pos: [-2.25, 0.08, -0.32] });\nkit.rod(0.75, { radius: 0.03, color: '#475569', anchor: 'start', pos: [0.15, 0.08, -0.32] });\nkit.box(2.40, 0.34, 0.02, { color: '#f8fafc', opacity: 0.55, pos: [-1.05, 0.62, -0.32] });\n\nconst duckBuyer = kit.prop('duck', { scale: 0.92, pos: [-2.02, 0.08, 0.82] });\nconst basketMat = kit.box(1.75, 0.04, 0.65, { color: '#fef3c7', edgeColor: '#d97706', pos: [-0.88, 0.10, 0.68] });\nconst unitCard = kit.card('羽毛球 每个6元', { width: 1.32, depth: 0.38, height: 0.04, bg: '#ffffff', color: '#1b4332', border: '#2d6a4f', pos: [-1.05, 0.10, -1.52] });\n\nconst shuttleStart = [];\nconst shuttleMat = [];\nconst shuttlecocks = [];\nfor (let i = 0; i < 4; i++) {\n  const sPos = [-1.65 + i * 0.48, 0.14, -1.12];\n  const mPos = [-1.45 + i * 0.38, 0.16, 0.66];\n  shuttleStart.push(sPos);\n  shuttleMat.push(mPos);\n\n  const grp = new THREE.Group();\n  kit.sphere(0.075, { color: '#f8fafc', edgeColor: '#94a3b8', pos: [0, 0.02, 0], parent: grp });\n  kit.cone(0.14, 0.25, { color: '#ffffff', edgeColor: '#cbd5e1', pos: [0, 0.17, 0], rotation: [kit.deg(180), 0, 0], parent: grp });\n  kit.ring(0.07, 0.085, 0.02, { color: '#16a34a', plane: 'xz', pos: [0, 0.06, 0], parent: grp });\n  grp.position.set(sPos[0], sPos[1], sPos[2]);\n  root.add(grp);\n  shuttlecocks.push(grp);\n}\n\nconst costPedestal = kit.box(0.76, 0.08, 0.76, { color: '#fed7aa', edgeColor: '#ea580c', pos: [0.82, 0.12, 0.42] });\nconst budgetPedestal = kit.box(0.76, 0.08, 0.76, { color: '#bbf7d0', edgeColor: '#16a34a', pos: [1.80, 0.12, 0.42] });\nkit.card('应付 6×4', { width: 0.78, depth: 0.30, height: 0.03, bg: '#fff7ed', color: '#9a3412', border: '#ea580c', pos: [0.82, 0.10, 1.02] });\nkit.card('实带 30元', { width: 0.78, depth: 0.30, height: 0.03, bg: '#f0fdf4', color: '#166534', border: '#16a34a', pos: [1.80, 0.10, 1.02] });\n\nconst walletPad = kit.box(1.45, 0.04, 0.62, { color: '#dcfce7', edgeColor: '#22c55e', pos: [1.45, 0.10, -1.15] });\nconst tenBlocks = [];\nconst tenStart = [];\nconst tenEnd = [];\nfor (let k = 0; k < 3; k++) {\n  const spPos = [0.98 + k * 0.46, 0.12, -1.15];\n  const epPos = [1.80, 0.16 + k * 0.48, 0.42];\n  tenStart.push(spPos);\n  tenEnd.push(epPos);\n  tenBlocks.push(kit.box(0.46, 0.46, 0.46, { color: '#4ade80', edgeColor: '#15803d', bottomAtZero: true, pos: spPos }));\n}\n\nconst sixBlocks = [];\nconst sixStart = [];\nconst sixEnd = [];\nfor (let k = 0; k < 4; k++) {\n  const spPos = [-1.45 + k * 0.38, 0.10, 1.24];\n  const epPos = [0.82, 0.16 + k * 0.288, 0.42];\n  sixStart.push(spPos);\n  sixEnd.push(epPos);\n  sixBlocks.push(kit.box(0.46, 0.278, 0.46, { color: '#fb923c', edgeColor: '#c2410c', bottomAtZero: true, pos: spPos }));\n}\n\nconst beamPost = kit.rod(1.38, { radius: 0.03, color: '#64748b', anchor: 'start', pos: [1.31, 0.08, 0.42] });\nconst beamHinge = kit.hinge([1.31, 1.46, 0.42], 'z');\nkit.rod(1.12, { radius: 0.035, color: '#f59e0b', anchor: 'center', parent: beamHinge });\n\nconst surplusBlock = kit.box(0.36, 0.288, 0.36, { color: '#86efac', edgeColor: '#15803d', bottomAtZero: true, pos: [1.80, 1.12, 0.42] });\nkit.setOpacity(surplusBlock, 0);\n\nconst verdictCard = kit.card('实带 30 元，单价 6 元', { width: 2.35, depth: 0.40, height: 0.05, bg: '#ffffff', color: '#14532d', border: '#16a34a', pos: [-0.88, 0.10, 1.54] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const sp = kit.clamp(stepProgress, 0, 1);\n\n    for (let k = 0; k < 3; k++) {\n      const blk = tenBlocks[k];\n      if (stepIndex === 0) {\n        const t0 = kit.ease(kit.window(sp, 0.06 + k * 0.14, 0.62 + k * 0.14));\n        kit.lerpVec(blk, tenStart[k], tenEnd[k], t0);\n        blk.position.y += Math.sin(t0 * Math.PI) * 0.28;\n      } else {\n        blk.position.set(tenEnd[k][0], tenEnd[k][1], tenEnd[k][2]);\n      }\n    }\n\n    for (let i = 0; i < 4; i++) {\n      const sh = shuttlecocks[i];\n      if (stepIndex < 1) {\n        sh.position.set(shuttleStart[i][0], shuttleStart[i][1], shuttleStart[i][2]);\n      } else if (stepIndex === 1) {\n        const t1 = kit.ease(kit.window(sp, 0.04 + i * 0.12, 0.56 + i * 0.12));\n        kit.lerpVec(sh, shuttleStart[i], shuttleMat[i], t1);\n        sh.position.y += Math.sin(t1 * Math.PI) * 0.72;\n      } else {\n        sh.position.set(shuttleMat[i][0], shuttleMat[i][1], shuttleMat[i][2]);\n      }\n    }\n\n    for (let k = 0; k < 4; k++) {\n      const sb = sixBlocks[k];\n      if (stepIndex < 2) {\n        sb.position.set(sixStart[k][0], sixStart[k][1], sixStart[k][2]);\n      } else if (stepIndex === 2) {\n        const t2 = kit.ease(kit.window(sp, 0.05 + k * 0.12, 0.55 + k * 0.12));\n        kit.lerpVec(sb, sixStart[k], sixEnd[k], t2);\n        sb.position.y += Math.sin(t2 * Math.PI) * 0.28;\n      } else {\n        sb.position.set(sixEnd[k][0], sixEnd[k][1], sixEnd[k][2]);\n      }\n    }\n\n    if (stepIndex < 3) {\n      beamHinge.setAngle(0);\n      surplusBlock.position.set(1.80, 1.12, 0.42);\n      kit.setOpacity(surplusBlock, 0);\n    } else {\n      const t3 = kit.ease(kit.window(sp, 0.08, 0.90));\n      beamHinge.setAngle(kit.lerp(0, kit.deg(17), t3));\n      kit.setOpacity(surplusBlock, t3);\n      kit.lerpVec(surplusBlock, [1.80, 1.12, 0.42], [2.24, 0.12, 0.65], t3);\n      surplusBlock.position.y += Math.sin(t3 * Math.PI) * 0.24;\n    }\n\n    if (stepIndex === 0) {\n      verdictCard.setText('带了 3 个 10 元 = 30 元');\n      verdictCard.setHighlight(false);\n    } else if (stepIndex === 1) {\n      verdictCard.setText('买 4 个羽毛球（每个 6 元）');\n    } else if (stepIndex === 2) {\n      verdictCard.setText('应付：6 × 4 = 24（元）');\n    } else {\n      verdictCard.setText('24元 < 30元（剩6元）钱够！');\n      verdictCard.setHighlight(true);\n    }\n  }\n};",
+      "sceneDesignNote": "薄荷绿羽毛球场与双柱比价台：右侧先叠起3个10元方块构成30元预算高度；随后4个羽毛球以高抛物线越过球网飞入小鸭购物垫；第3步4个6元方块滑至应付台叠成24元高度；第4步两柱之间的金色比价横杆倾斜对比高矮，清晰看出24元比30元矮一截（多出6元），证明钱够。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "实带钱数 = 3 个 10 元 = 30 元",
+          "narration": "先看右侧绿色比价台，3个10元方块平稳叠起来，代表一共带了30元，羽毛球每个6元。",
+          "title": "摆出实带的30元预算高度"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "购买数量 = 4 个羽毛球",
+          "narration": "球架上的4个羽毛球依次越过球网，飞进小鸭的购物垫里，说明一共要买4个。",
+          "title": "飞过球网挑出4个羽毛球"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "6 × 4 = 24（元）（四六二十四）",
+          "narration": "4个6元价格块滑向橙色应付台叠在一起，根据“四六二十四”，买4个一共需要24元。",
+          "title": "叠起4个6元算出应付24元"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "24 元 < 30 元，剩 6 元，钱够！",
+          "narration": "金色比价横杆缓缓倾斜：24元的柱子比30元矮了一截，还剩下 30-24=6 元，所以钱够！",
+          "title": "比高矮得出24元小于30元钱够"
+        }
+      ],
+      "summaryText": "6 × 4 = 24（元），24元 < 30元，还剩6元，钱够。"
+    }
+  ]
+}

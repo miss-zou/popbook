@@ -1,0 +1,196 @@
+{
+  "bookId": "2B",
+  "scenes": [
+    {
+      "equationLines": [
+        "63 - 36 = 27（2 + 7 = 9，27 = 3 × 9）",
+        "72 - 27 = 45（4 + 5 = 9，45 = 5 × 9）",
+        "54 - 45 = 9（0 + 9 = 9，9 = 1 × 9）",
+        "再试一组：82 - 28 = 54（5 + 4 = 9，54 = 6 × 9）"
+      ],
+      "fullAnswerText": "按照示例算出：63 - 36 = 27，72 - 27 = 45，54 - 45 = 9。再找一个两位数 82 试一试，交换十位和个位变成 28，算得 82 - 28 = 54（也可以选 91 - 19 = 72 等）。观察这四组结果（27、45、9、54）可以发现规律：把一个两位数十位与个位上的数字交换位置，用较大的数减去较小的数，所得的差都是 9 的倍数（依次是 3×9、5×9、1×9、6×9），并且差的各位数字相加都等于 9（2+7=9、4+5=9、0+9=9、5+4=9），差正好等于“（原数十位数字 - 个位数字）× 9”。",
+      "id": "bsdb_2b_p009_03",
+      "sceneCode": "const tableBoard = kit.box(4.6, 0.08, 3.2, { color: \"#e8d5b7\", edgeColor: \"#b08968\", bottomAtZero: true, pos: [0, 0, 0] });\nconst leftMat = kit.box(1.95, 0.02, 2.5, { color: \"#fdf6e3\", edgeColor: \"#d4a373\", bottomAtZero: true, pos: [-1.18, 0.08, 0.05] });\nconst rightMat = kit.box(2.05, 0.02, 2.5, { color: \"#eef6f0\", edgeColor: \"#74c69d\", bottomAtZero: true, pos: [1.18, 0.08, 0.05] });\n\nconst cardA = kit.card(\"6\", { width: 0.56, depth: 0.62, height: 0.09, bg: \"#ffbe0b\", color: \"#2b2d42\", border: \"#fb8500\", pos: [-1.54, 0.34, 0.18] });\nconst cardB = kit.card(\"3\", { width: 0.56, depth: 0.62, height: 0.09, bg: \"#8ecae6\", color: \"#1d3557\", border: \"#219ebc\", pos: [-0.82, 0.34, 0.18] });\n\nconst eqBanner = kit.card(\"63 - 36 = 27\", { width: 1.72, depth: 0.44, height: 0.06, bg: \"#ffffff\", color: \"#264653\", border: \"#e76f51\", pos: [-1.18, 0.13, 0.96] });\nconst midNoteCard = kit.card(\"54 - 45 = 9\", { width: 1.32, depth: 0.36, height: 0.05, bg: \"#e0fbfc\", color: \"#1d3557\", border: \"#457b9d\", pos: [-1.18, 0.11, -1.25] });\nkit.label(\"十位与个位交换\", [-1.18, 0.72, 0.18], { bg: \"#fff3cd\", color: \"#6c4a00\", border: \"#e0a800\" });\n\nconst bundles = [];\nfor (let b = 0; b < 6; b++) {\n  bundles.push(kit.prop(\"ten_bundle\", { scale: 0.72, pos: [-1.85 + b * 0.22, 0.12, -0.58] }));\n}\nconst looseSticks = [];\nfor (let s = 0; s < 3; s++) {\n  looseSticks.push(kit.prop(\"stick\", { scale: 0.8, pos: [-0.45 + s * 0.12, 0.12, -0.58] }));\n}\n\nconst diffData = [\n  { val: \"27\", col: \"#ffd166\", x: 0.46, n: 3 },\n  { val: \"45\", col: \"#74c69d\", x: 0.94, n: 5 },\n  { val: \"9\",  col: \"#a8dadc\", x: 1.42, n: 1 },\n  { val: \"54\", col: \"#f4a261\", x: 1.90, n: 6 }\n];\nconst towers = [];\nconst towerCards = [];\nconst nineTokens = [];\nfor (let k = 0; k < diffData.length; k++) {\n  const item = diffData[k];\n  const h = 0.22 + item.n * 0.07;\n  const colBox = kit.box(0.36, h, 0.36, { color: item.col, edgeColor: \"#5c4b51\", bottomAtZero: true, pos: [item.x, 0.02, -0.45] });\n  const topTile = kit.card(item.val, { width: 0.34, depth: 0.34, height: 0.05, bg: \"#ffffff\", color: \"#1d3557\", border: \"#457b9d\", pos: [item.x, 0.02 + h + 0.03, -0.45] });\n  towers.push({ box: colBox, h, x: item.x });\n  towerCards.push(topTile);\n  const rowTokens = [];\n  for (let m = 0; m < item.n; m++) {\n    rowTokens.push(kit.prop(\"bead\", { color: \"#e9c46a\", scale: 0.55, pos: [item.x, 0.15, -0.45] }));\n  }\n  nineTokens.push(rowTokens);\n}\nconst ruleBanner = kit.card(\"差都是 9 的倍数\", { width: 1.80, depth: 0.44, height: 0.06, bg: \"#fff8e7\", color: \"#2b2d42\", border: \"#52b788\", pos: [1.18, 0.13, 0.96] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = stepIndex > 0 ? 1 : (stepIndex === 0 ? stepProgress : 0);\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    const w0 = kit.ease(kit.window(p0, 0.08, 0.90));\n    const w1 = kit.ease(kit.window(p1, 0.08, 0.90));\n    const w2 = kit.ease(kit.window(p2, 0.08, 0.90));\n\n    const phase = w0 - w1 + w2;\n    const arcSpin = Math.sin(phase * Math.PI);\n    const posAX = kit.lerp(-1.54, -0.82, phase);\n    const posBX = kit.lerp(-0.82, -1.54, phase);\n    cardA.position.set(posAX, 0.34 + arcSpin * 0.24, 0.18 + arcSpin * 0.36);\n    cardB.position.set(posBX, 0.34 + arcSpin * 0.12, 0.18 - arcSpin * 0.36);\n\n    if (stepIndex === 0) {\n      cardA.setText(\"6\"); cardB.setText(\"3\"); eqBanner.setText(\"63 - 36 = 27\");\n    } else if (stepIndex === 1) {\n      cardA.setText(\"2\"); cardB.setText(\"7\"); eqBanner.setText(\"72 - 27 = 45\");\n    } else {\n      cardA.setText(\"8\"); cardB.setText(\"2\"); eqBanner.setText(\"82 - 28 = 54\");\n    }\n    midNoteCard.position.set(-1.18, 0.11 + Math.sin(w1 * Math.PI) * 0.14, kit.lerp(-1.25, -0.92, w1));\n    midNoteCard.setHighlight(stepIndex === 1);\n\n    for (let b = 0; b < bundles.length; b++) {\n      const subMove = b >= 3 ? w0 : 0;\n      bundles[b].position.set(-1.85 + b * 0.22, 0.12 + Math.sin(subMove * Math.PI) * 0.18, kit.lerp(-0.58, -0.84, subMove));\n    }\n    for (let s = 0; s < looseSticks.length; s++) {\n      looseSticks[s].position.set(-0.45 + s * 0.12, 0.12 + Math.sin(w0 * Math.PI) * 0.12, kit.lerp(-0.58, -0.82, w0));\n    }\n\n    const liftFactors = [\n      kit.ease(kit.window(p0, 0.30, 0.94)),\n      kit.ease(kit.window(p1, 0.12, 0.62)),\n      kit.ease(kit.window(p1, 0.44, 0.94)),\n      kit.ease(kit.window(p2, 0.28, 0.94))\n    ];\n    for (let k = 0; k < towers.length; k++) {\n      const lf = liftFactors[k];\n      const baseY = kit.lerp(0.02, 0.12, lf);\n      towers[k].box.position.set(towers[k].x, baseY, -0.45);\n      towerCards[k].position.set(towers[k].x, baseY + towers[k].h + 0.03, -0.45);\n      towerCards[k].setHighlight(lf > 0.7);\n      const tokens = nineTokens[k];\n      for (let m = 0; m < tokens.length; m++) {\n        const tm = kit.ease(kit.window(p3, 0.04 + m * 0.08, 0.48 + m * 0.08));\n        tokens[m].position.set(towers[k].x, 0.15 + Math.sin(tm * Math.PI) * 0.22, kit.lerp(-0.45, 0.15 + m * 0.11, tm));\n      }\n    }\n    ruleBanner.setText(p3 > 0.5 ? \"27,45,9,54 都是9的倍数\" : \"观察四个差的规律\");\n    ruleBanner.setHighlight(p3 > 0.6);\n  }\n};",
+      "sceneDesignNote": "构建“翻转数字算盘台”专属微缩 3D 场景：左侧为数位交换双卡座与十位小棒组，两张数位卡沿弧线丝滑对调呈现 63↔36、72↔27 与 82↔28；右侧为 27、45、9、54 四座结果柱台与金色 9 的倍数珠粒队列，最后一步珠粒逐颗飞向前方验证 9 的倍数规律。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "63 - 36 = 27",
+          "narration": "把 63 的十位 6 和个位 3 交换位置变成 36，用 6 捆 3 根小棒减去 3 捆 6 根，借 1 捆拆成 10 根来减，得到 27。",
+          "title": "交换数位算 63 减 36"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "72 - 27 = 45，54 - 45 = 9",
+          "narration": "接着算下面两组：72 交换数位是 27，72 减 27 等于 45；54 交换数位是 45，54 减 45 等于 9。",
+          "title": "验算 72 减 27 与 54 减 45"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "82 - 28 = 54",
+          "narration": "我们再选一个两位数 82，把十位 8 和个位 2 交换成 28，算一算 82 减 28 等于 54。",
+          "title": "再找 82 试算 82 减 28"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "27 = 3×9，45 = 5×9，9 = 1×9，54 = 6×9",
+          "narration": "把四个差摆出来看一看：27、45、9、54 都是 9 的倍数，而且十位和个位数字加起来都等于 9，差正好等于数位差乘 9。",
+          "title": "总结差是 9 的倍数规律"
+        }
+      ],
+      "summaryText": "规律：两位数十位与个位交换后相减，差都是 9 的倍数，且差的十位与个位数字之和都等于 9（如 82 - 28 = 54）。"
+    },
+    {
+      "equationLines": [
+        "1 + 2 + … + 16 = 136，每行每列每斜和：136 ÷ 4 = 34",
+        "第一行：7 + 12 + 1 + 14 = 34；第二行：2 + 13 + 8 + 11 = 34",
+        "第三行：16 + 3 + 10 + 5 = 34；第四行：9 + 6 + 15 + 4 = 34",
+        "第一列：7 + 2 + 16 + 9 = 34；斜线：7+13+10+4=34，14+8+3+9=34"
+      ],
+      "fullAnswerText": "这是一个由 1 到 16 这十六个数字组成的四阶幻方。1 到 16 的总和是 136，平均分到 4 行（或 4 列），所以横着、竖着、斜着每条线上的四个数相加都等于 34。根据已知的第一行 7、12 和第二行第一格 2，填入其余各数使 1～16 不重复且每条线和为 34，得到完整幻方：第一行 7、12、1、14；第二行 2、13、8、11；第三行 16、3、10、5；第四行 9、6、15、4。验算各行（7+12+1+14=34，2+13+8+11=34，16+3+10+5=34，9+6+15+4=34）、各列（7+2+16+9=34，12+13+3+6=34，1+8+10+15=34，14+11+5+4=34）以及两条对角线（7+13+10+4=34，14+8+3+9=34），结果全部都是 34。",
+      "id": "bsdb_2b_p009_04",
+      "sceneCode": "const starDisc = kit.cylinder(1.52, 1.58, 0.07, { color: \"#1d2d50\", edgeColor: \"#457b9d\", bottomAtZero: true, pos: [0, 0, 0] });\nconst goldHalo = kit.ring(1.53, 1.62, 0.04, { color: \"#ffd166\", edgeColor: \"#e9c46a\", plane: \"xz\", pos: [0, 0.04, 0] });\nconst boardSlab = kit.box(1.94, 0.06, 1.94, { color: \"#2b4162\", edgeColor: \"#a8dadc\", bottomAtZero: true, pos: [0, 0.07, 0] });\n\nconst shipGrp = new THREE.Group();\nshipGrp.position.set(-1.95, 0.0, -1.25);\nroot.add(shipGrp);\nkit.cylinder(0.16, 0.20, 0.46, { color: \"#e5e5e5\", edgeColor: \"#8d99ae\", bottomAtZero: true, pos: [0, 0.08, 0], parent: shipGrp });\nkit.cone(0.16, 0.26, { color: \"#e63946\", edgeColor: \"#9b2226\", bottomAtZero: true, pos: [0, 0.54, 0], parent: shipGrp });\nkit.box(0.06, 0.16, 0.34, { color: \"#457b9d\", bottomAtZero: true, pos: [0, 0.02, 0], parent: shipGrp });\nconst shipBadge = kit.label(\"航天幻方号\", [-1.95, 0.92, -1.25], { bg: \"#1d3557\", color: \"#ffd166\", border: \"#ffd166\" });\n\nconst gridValues = [\n  [7, 12, 1, 14],\n  [2, 13, 8, 11],\n  [16, 3, 10, 5],\n  [9, 6, 15, 4]\n];\n\nconst tileEntries = [];\nlet leftQueue = 0, rightQueue = 0;\nfor (let r = 0; r < 4; r++) {\n  for (let c = 0; c < 4; c++) {\n    const val = gridValues[r][c];\n    const dest = [(c - 1.5) * 0.44, 0.16, (r - 1.5) * 0.44];\n    const isGiven = (r === 0 && c === 0) || (r === 0 && c === 1) || (r === 1 && c === 0);\n    let home = [...dest];\n    if (!isGiven) {\n      if (c < 2) {\n        home = [-1.95, 0.06, -0.45 + leftQueue * 0.38];\n        leftQueue++;\n      } else {\n        home = [1.95, 0.06, -1.10 + rightQueue * 0.36];\n        rightQueue++;\n      }\n    }\n    const card = kit.card(String(val), {\n      width: 0.38, depth: 0.38, height: 0.06,\n      bg: isGiven ? \"#ffd166\" : \"#f1faee\",\n      color: \"#1d3557\",\n      border: isGiven ? \"#e76f51\" : \"#457b9d\",\n      pos: home\n    });\n    let stage = -1, order = 0;\n    if (!isGiven) {\n      if (r === 0) { stage = 0; order = c - 2; }\n      else if (r === 1) { stage = 1; order = c - 1; }\n      else if (c === 0) { stage = 1; order = r + 1; }\n      else { stage = 2; order = (r - 2) * 3 + (c - 1); }\n    }\n    tileEntries.push({ card, home, dest, isGiven, stage, order });\n  }\n}\n\nconst scanBar = kit.box(1.86, 0.025, 0.42, { color: \"#4cc9f0\", edgeColor: \"#4895ef\", opacity: 0.42, pos: [0, 0.21, -0.66] });\nconst diagMain = kit.segment3D([-0.68, 0.23, -0.68], [-0.68, 0.23, -0.68], { radius: 0.026, color: \"#ffd166\" });\nconst diagAnti = kit.segment3D([0.68, 0.24, -0.68], [0.68, 0.24, -0.68], { radius: 0.026, color: \"#06d6a0\" });\nconst sumCard = kit.card(\"幻和 = 34\", { width: 1.38, depth: 0.40, height: 0.06, bg: \"#fff8e7\", color: \"#1d3557\", border: \"#ffb703\", pos: [0, 0.12, 1.38] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = stepIndex > 0 ? 1 : (stepIndex === 0 ? stepProgress : 0);\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    for (let i = 0; i < tileEntries.length; i++) {\n      const item = tileEntries[i];\n      if (item.isGiven) continue;\n      let raw = 0;\n      if (item.stage === 0) raw = kit.window(p0, 0.06 + item.order * 0.16, 0.62 + item.order * 0.16);\n      if (item.stage === 1) raw = kit.window(p1, 0.04 + item.order * 0.09, 0.56 + item.order * 0.09);\n      if (item.stage === 2) raw = kit.window(p2, 0.04 + item.order * 0.07, 0.54 + item.order * 0.07);\n      const t = kit.ease(raw);\n      const px = kit.lerp(item.home[0], item.dest[0], t);\n      const pz = kit.lerp(item.home[2], item.dest[2], t);\n      const py = kit.lerp(item.home[1], item.dest[1], t) + Math.sin(t * Math.PI) * 0.34;\n      item.card.position.set(px, py, pz);\n    }\n\n    const s1 = kit.ease(kit.window(p1, 0.15, 0.85));\n    const s2 = kit.ease(kit.window(p2, 0.15, 0.85));\n    const s3 = kit.ease(kit.window(p3, 0.05, 0.45));\n    scanBar.position.set(0, 0.21, -0.66 + s1 * 0.44 + s2 * 0.88 - s3 * 0.66);\n\n    const dMainT = kit.ease(kit.window(p3, 0.08, 0.58));\n    const dAntiT = kit.ease(kit.window(p3, 0.36, 0.88));\n    diagMain.setEndpoints([-0.68, 0.23, -0.68], [kit.lerp(-0.68, 0.68, dMainT), 0.23, kit.lerp(-0.68, 0.68, dMainT)]);\n    diagAnti.setEndpoints([0.68, 0.24, -0.68], [kit.lerp(0.68, -0.68, dAntiT), 0.24, kit.lerp(-0.68, 0.68, dAntiT)]);\n\n    const launchT = kit.ease(kit.window(p3, 0.25, 0.95));\n    shipGrp.position.set(-1.95, launchT * 0.62, -1.25);\n    shipBadge.position.set(-1.95, 0.92 + launchT * 0.62, -1.25);\n    sumCard.setText(p3 > 0.5 ? \"横竖斜全等于 34\" : (p2 > 0.5 ? \"1~16 全部填满!\" : \"每条线相加 = 34\"));\n    sumCard.setHighlight(p3 > 0.5);\n  }\n};",
+      "sceneDesignNote": "构建“太空幻方星盘”专属 3D 场景：中央为带金色星环的 4×4 深蓝幻方星盘，角落停泊“航天幻方号”小火箭；13 张待填数字卡分列左右待命区，随步骤分批以柔和抛物线慢速飞入各自棋格，最后由透明扫描条与双色斜线光束检验横竖斜和皆为 34，火箭缓缓升空。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "7 + 12 + 1 + 14 = 34",
+          "narration": "四阶幻方共有 1 到 16 这 16 个数，总和 136 分成 4 行，每条线之和是 34。第一行已有 7 和 12，还需要 15，填入 1 和 14，正好凑成 34。",
+          "title": "算出幻和 34 并填第一行"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "2 + 13 + 8 + 11 = 34，7 + 2 + 16 + 9 = 34",
+          "narration": "第二行从 2 出发，填入 13、8、11 凑成 34；第一列已有 7 和 2，填入 16 和 9 也凑成 34。",
+          "title": "补全第二行与第一列"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "16 + 3 + 10 + 5 = 34，9 + 6 + 15 + 4 = 34",
+          "narration": "把剩下的 3、10、5 填入第三行，6、15、4 填入第四行，1 到 16 刚好每个数字用一次。",
+          "title": "填满三四两行完成幻方"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "7+13+10+4 = 34，14+8+3+9 = 34",
+          "narration": "用星光标尺扫一遍：每一横行、每一竖列、两条对角线相加全部等于 34，准备随小飞船出发！",
+          "title": "横竖斜线全面检验等于 34"
+        }
+      ],
+      "summaryText": "横着、竖着、斜着的四个数相加都等于 34；完整幻方从上到下四行依次为：7,12,1,14；2,13,8,11；16,3,10,5；9,6,15,4。"
+    },
+    {
+      "equationLines": [
+        "长桌 → 长方体（有长长方方的平平的面）",
+        "方凳 → 正方体（每个面都是大小相同的正方形）",
+        "水杯 → 圆柱（上下一样粗，侧面是弯曲的圆筒）"
+      ],
+      "fullAnswerText": "淘气用长方形纸折出的三个立体物体分别是：长桌是长方体，因为它长长方方的，有平平的面和直直的棱；方凳是正方体，因为它的面都是正方形，各个方向一样方正；水杯是圆柱，因为它上下一样粗，两个底面是圆圆的平面，侧面是弯弯的曲面。",
+      "id": "bsdb_2b_p010_01",
+      "sceneCode": "const craftMat = kit.box(4.7, 0.06, 3.3, { color: \"#f6ede2\", edgeColor: \"#caa887\", bottomAtZero: true, pos: [0, 0, 0] });\nconst spotX = [-1.52, 0.0, 1.52];\nconst spotNames = [\"长桌 -> 长方体\", \"方凳 -> 正方体\", \"水杯 -> 圆柱\"];\nconst spotColors = [\"#ffd6a5\", \"#fdffb6\", \"#caffbf\"];\nconst badges = [];\nfor (let i = 0; i < 3; i++) {\n  kit.cylinder(0.66, 0.70, 0.03, { color: spotColors[i], edgeColor: \"#9c89b8\", bottomAtZero: true, pos: [spotX[i], 0.06, 0.15] });\n  badges.push(kit.card(spotNames[i], { width: 1.24, depth: 0.36, height: 0.05, bg: \"#ffffff\", color: \"#2b2d42\", border: \"#6d597a\", pos: [spotX[i], 0.09, 0.96] }));\n}\n\nconst deskRoot = new THREE.Group();\ndeskRoot.position.set(-1.52, 0.09, 0.15);\nroot.add(deskRoot);\nconst deskTop = kit.box(0.84, 0.04, 0.46, { color: \"#f4a261\", edgeColor: \"#b5651d\", bottomAtZero: true, pos: [0, 0.0, 0], parent: deskRoot });\nconst deskLegL = kit.hinge([-0.40, 0.02, 0], \"z\", { parent: deskRoot });\nkit.box(0.36, 0.03, 0.44, { color: \"#e9c46a\", edgeColor: \"#b5651d\", pos: [-0.18, 0, 0], parent: deskLegL });\nconst deskLegR = kit.hinge([0.40, 0.02, 0], \"z\", { parent: deskRoot });\nkit.box(0.36, 0.03, 0.44, { color: \"#e9c46a\", edgeColor: \"#b5651d\", pos: [0.18, 0, 0], parent: deskLegR });\n\nconst stoolRoot = new THREE.Group();\nstoolRoot.position.set(0.0, 0.09, 0.15);\nroot.add(stoolRoot);\nkit.box(0.44, 0.03, 0.44, { color: \"#e76f51\", edgeColor: \"#9b2226\", bottomAtZero: true, pos: [0, 0, 0], parent: stoolRoot });\nconst sFront = kit.hinge([0, 0.015, 0.22], \"x\", { parent: stoolRoot });\nkit.box(0.44, 0.025, 0.44, { color: \"#f4a261\", edgeColor: \"#9b2226\", pos: [0, 0, 0.22], parent: sFront });\nconst sBack = kit.hinge([0, 0.015, -0.22], \"x\", { parent: stoolRoot });\nkit.box(0.44, 0.025, 0.44, { color: \"#f4a261\", edgeColor: \"#9b2226\", pos: [0, 0, -0.22], parent: sBack });\nconst sTop = kit.hinge([0, 0, -0.44], \"x\", { parent: sBack });\nkit.box(0.44, 0.025, 0.44, { color: \"#ffd166\", edgeColor: \"#9b2226\", pos: [0, 0, -0.22], parent: sTop });\n\nconst cupRoot = new THREE.Group();\ncupRoot.position.set(1.52, 0.09, -0.05);\nroot.add(cupRoot);\nkit.cylinder(0.22, 0.22, 0.025, { color: \"#72efdd\", edgeColor: \"#2b9348\", bottomAtZero: true, pos: [0, 0, 0.22], parent: cupRoot });\nconst segW = 0.175;\nconst leftSegs = [], rightSegs = [];\nkit.box(segW, 0.48, 0.02, { color: \"#90e0ef\", edgeColor: \"#0077b6\", bottomAtZero: true, pos: [0, 0, 0], parent: cupRoot });\nlet curL = cupRoot, curR = cupRoot;\nfor (let j = 0; j < 3; j++) {\n  const hL = kit.hinge([j === 0 ? -segW * 0.5 : -segW, 0.24, 0], \"y\", { parent: curL });\n  kit.box(segW, 0.48, 0.02, { color: \"#ade8f4\", edgeColor: \"#0077b6\", pos: [-segW * 0.5, 0, 0], parent: hL });\n  leftSegs.push(hL);\n  curL = hL;\n}\nfor (let j = 0; j < 4; j++) {\n  const hR = kit.hinge([j === 0 ? segW * 0.5 : segW, 0.24, 0], \"y\", { parent: curR });\n  kit.box(segW, 0.48, 0.02, { color: \"#90e0ef\", edgeColor: \"#0077b6\", pos: [segW * 0.5, 0, 0], parent: hR });\n  rightSegs.push(hR);\n  curR = hR;\n}\n\nconst refBox = kit.box(0.84, 0.38, 0.46, { color: \"#a8dadc\", edgeColor: \"#1d3557\", bottomAtZero: true, pos: [-1.52, 0.06, -1.18] });\nconst refCube = kit.box(0.44, 0.44, 0.44, { color: \"#ffb703\", edgeColor: \"#9b2226\", bottomAtZero: true, pos: [0.0, 0.06, -1.18] });\nconst refCyl = kit.cylinder(0.22, 0.22, 0.48, { color: \"#80ed99\", edgeColor: \"#2b9348\", bottomAtZero: true, pos: [1.52, 0.06, -1.18] });\n\nconst taoqi = kit.pawn(\"淘气\", { kind: \"person\", color: \"#457b9d\", scale: 0.85, pos: [-2.15, 0.06, 1.32] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = stepIndex > 0 ? 1 : (stepIndex === 0 ? stepProgress : 0);\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    const w0 = kit.ease(kit.window(p0, 0.08, 0.90));\n    const w1 = kit.ease(kit.window(p1, 0.08, 0.90));\n    const w2 = kit.ease(kit.window(p2, 0.08, 0.90));\n    const w3 = kit.ease(kit.window(p3, 0.08, 0.90));\n\n    const walkX = -2.15 + w0 * 0.63 + w2 * 1.52 + w3 * 1.52;\n    const walkHop = Math.sin((w0 + w2 + w3) * Math.PI * 2) * 0.08;\n    taoqi.position.set(walkX, 0.06 + Math.abs(walkHop), 1.32);\n\n    deskTop.position.set(0, kit.lerp(0.02, 0.37, w1), 0);\n    deskLegL.position.set(-0.40, kit.lerp(0.02, 0.37, w1), 0);\n    deskLegR.position.set(0.40, kit.lerp(0.02, 0.37, w1), 0);\n    deskLegL.setAngle(kit.lerp(0, Math.PI * 0.5, w1));\n    deskLegR.setAngle(kit.lerp(0, -Math.PI * 0.5, w1));\n    refBox.position.set(-1.52, 0.06 + Math.sin(w1 * Math.PI) * 0.16, kit.lerp(-1.18, -0.58, w1));\n    badges[0].setHighlight(w1 > 0.6);\n\n    const wallFold = kit.ease(kit.window(p2, 0.06, 0.68));\n    const lidFold = kit.ease(kit.window(p2, 0.34, 0.94));\n    sFront.setAngle(-wallFold * Math.PI * 0.5);\n    sBack.setAngle(wallFold * Math.PI * 0.5);\n    sTop.setAngle(lidFold * Math.PI * 0.5);\n    refCube.position.set(0.0, 0.06 + Math.sin(w2 * Math.PI) * 0.16, kit.lerp(-1.18, -0.58, w2));\n    badges[1].setHighlight(w2 > 0.6);\n\n    const curlAngle = w3 * kit.deg(45);\n    for (let j = 0; j < leftSegs.length; j++) {\n      leftSegs[j].setAngle(curlAngle);\n    }\n    for (let j = 0; j < rightSegs.length; j++) {\n      rightSegs[j].setAngle(-curlAngle);\n    }\n    refCyl.position.set(1.52, 0.06 + Math.sin(w3 * Math.PI) * 0.16, kit.lerp(-1.18, -0.58, w3));\n    badges[2].setHighlight(w3 > 0.6);\n  }\n};",
+      "sceneDesignNote": "构建“淘气的折纸展览台”专属 3D 场景：三大圆形展台与后排几何积木一一对应，“淘气”小人沿前道慢步巡展；长桌由平板铰链升起桌脚并匹配长方体木块，方凳由铰链正方形面合拢并匹配正方体木块，水杯由 8 节长方形纸慢速卷圆并匹配圆柱木块。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "平面长方形纸 → 立体图形",
+          "narration": "淘气用长方形纸折出了校园一角里的长桌、方凳和水杯，平面纸一折一卷就站起来变成立体啦。",
+          "title": "观察折出的三件立体作品"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "长桌 = 长方体",
+          "narration": "先看左边的长桌，它长长方方的，有平平的面和直直的棱，和标准的长方体木块一模一样，所以长桌是长方体。",
+          "title": "辨认长桌是长方体"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "方凳 = 正方体",
+          "narration": "再看中间的方凳，四四方方，每个面都是大小相等的正方形，和正方体木块一样，所以方凳是正方体。",
+          "title": "辨认方凳是正方体"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "水杯 = 圆柱",
+          "narration": "最后看右边的水杯，上下一样粗、圆溜溜的，和圆柱木块完全对应，所以水杯是圆柱。",
+          "title": "辨认水杯是圆柱"
+        }
+      ],
+      "summaryText": "长桌是长方体，方凳是正方体，水杯是圆柱。"
+    },
+    {
+      "equationLines": [
+        "平均分成 3 份：2 条折痕 → 3 个面无法两两平行，折出歪的立体造型",
+        "对折再对折 → 平均分成 4 份（3 条平行折痕）",
+        "沿折痕折成 90° 直角 → 得到上下左右 4 个面围成的规整长桌（长方体）"
+      ],
+      "fullAnswerText": "如果把一张长方形纸只平均分成 3 份、沿 2 条折痕弯折，只能围出 3 个面，没有上下平行且相等的对面，折出来的造型是歪的、放不平；如果把长方形纸先左右对折一次，再对折一次，平均分成 4 份，展开后就有 3 条平行的折痕。把这 4 份沿着 3 条折痕都折成直角（90°），相邻的面互相垂直、相对的面平行且相等，就能围成桌面平整、站得稳稳的规整长桌（长方体造型）。",
+      "id": "bsdb_2b_p010_02",
+      "sceneCode": "const workbench = kit.box(4.8, 0.07, 3.2, { color: \"#efe5dc\", edgeColor: \"#b79ced\", bottomAtZero: true, pos: [0, 0, 0] });\nkit.box(2.05, 0.02, 2.25, { color: \"#fff1e6\", edgeColor: \"#e5989b\", bottomAtZero: true, pos: [-1.22, 0.07, 0.05] });\nkit.box(2.15, 0.02, 2.25, { color: \"#e8f8f5\", edgeColor: \"#48cae4\", bottomAtZero: true, pos: [1.18, 0.07, 0.05] });\n\nconst triBase = new THREE.Group();\ntriBase.position.set(-1.22, 0.10, 0.05);\nroot.add(triBase);\nkit.box(0.58, 0.024, 1.12, { color: \"#ffadad\", edgeColor: \"#e63946\", bottomAtZero: true, pos: [0, 0, 0], parent: triBase });\nconst triHingeL = kit.hinge([-0.29, 0.012, 0], \"z\", { parent: triBase });\nkit.box(0.58, 0.024, 1.12, { color: \"#ffd6a5\", edgeColor: \"#e63946\", pos: [-0.29, 0, 0], parent: triHingeL });\nconst triHingeR = kit.hinge([0.29, 0.012, 0], \"z\", { parent: triBase });\nkit.box(0.58, 0.024, 1.12, { color: \"#ffd6a5\", edgeColor: \"#e63946\", pos: [0.29, 0, 0], parent: triHingeR });\n\nconst crease3A = kit.line([[-1.51, 0.13, -0.51], [-1.51, 0.13, 0.61]], { color: \"#d62828\", dashed: true });\nconst crease3B = kit.line([[-0.93, 0.13, -0.51], [-0.93, 0.13, 0.61]], { color: \"#d62828\", dashed: true });\nconst rollBead = kit.sphere(0.075, { color: \"#f77f00\", edgeColor: \"#9b2226\", pos: [-1.10, 0.18, 0.05] });\n\nconst tblBase = new THREE.Group();\ntblBase.position.set(1.05, 0.10, 0.05);\nroot.add(tblBase);\nkit.box(0.52, 0.024, 1.12, { color: \"#90e0ef\", edgeColor: \"#0077b6\", bottomAtZero: true, pos: [0, 0, 0], parent: tblBase });\nconst tblHingeL = kit.hinge([-0.26, 0.012, 0], \"z\", { parent: tblBase });\nkit.box(0.52, 0.024, 1.12, { color: \"#ade8f4\", edgeColor: \"#0077b6\", pos: [-0.26, 0, 0], parent: tblHingeL });\nconst tblHingeR1 = kit.hinge([0.26, 0.012, 0], \"z\", { parent: tblBase });\nkit.box(0.52, 0.024, 1.12, { color: \"#ade8f4\", edgeColor: \"#0077b6\", pos: [0.26, 0, 0], parent: tblHingeR1 });\nconst tblHingeR2 = kit.hinge([0.52, 0, 0], \"z\", { parent: tblHingeR1 });\nkit.box(0.52, 0.024, 1.12, { color: \"#48cae4\", edgeColor: \"#0077b6\", pos: [0.26, 0, 0], parent: tblHingeR2 });\n\nconst c4A = kit.line([[0.79, 0.13, -0.51], [0.79, 0.13, 0.61]], { color: \"#023e8a\", dashed: true });\nconst c4B = kit.line([[1.31, 0.13, -0.51], [1.31, 0.13, 0.61]], { color: \"#023e8a\", dashed: true });\nconst c4C = kit.line([[1.83, 0.13, -0.51], [1.83, 0.13, 0.61]], { color: \"#023e8a\", dashed: true });\n\nconst teaCup = kit.cylinder(0.11, 0.085, 0.20, { color: \"#ffd166\", edgeColor: \"#d97706\", bottomAtZero: true, pos: [2.02, 0.09, 0.72] });\nconst leftTag = kit.card(\"3等分：歪的造型\", { width: 1.54, depth: 0.38, height: 0.05, bg: \"#fff0f3\", color: \"#9b2226\", border: \"#e63946\", pos: [-1.22, 0.11, 1.05] });\nconst rightTag = kit.card(\"4等分：规整长桌\", { width: 1.54, depth: 0.38, height: 0.05, bg: \"#ecfeff\", color: \"#023e8a\", border: \"#0096c7\", pos: [1.18, 0.11, 1.05] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = stepIndex > 0 ? 1 : (stepIndex === 0 ? stepProgress : 0);\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    const creaseT = kit.ease(kit.window(p0, 0.08, 0.90));\n    crease3A.setPoints([[-1.51, 0.13, -0.51], [-1.51, 0.13, kit.lerp(-0.51, 0.61, creaseT)]]);\n    crease3B.setPoints([[-0.93, 0.13, -0.51], [-0.93, 0.13, kit.lerp(-0.51, 0.61, creaseT)]]);\n    c4A.setPoints([[0.79, 0.13, -0.51], [0.79, 0.13, kit.lerp(-0.51, 0.61, creaseT)]]);\n    c4B.setPoints([[1.31, 0.13, -0.51], [1.31, 0.13, kit.lerp(-0.51, 0.61, creaseT)]]);\n    c4C.setPoints([[1.83, 0.13, -0.51], [1.83, 0.13, kit.lerp(-0.51, 0.61, creaseT)]]);\n\n    const bend3 = kit.ease(kit.window(p1, 0.06, 0.72));\n    triHingeL.setAngle(-bend3 * kit.deg(66));\n    triHingeR.setAngle(bend3 * kit.deg(118));\n    const slipT = kit.ease(kit.window(p1, 0.56, 0.96));\n    rollBead.position.set(kit.lerp(-1.10, -1.86, slipT), kit.lerp(0.18, 0.16, slipT) + Math.sin(bend3 * Math.PI) * 0.25, 0.05);\n\n    const foldSides = kit.ease(kit.window(p2, 0.06, 0.72));\n    const foldRoof = kit.ease(kit.window(p2, 0.30, 0.94));\n    tblHingeL.setAngle(-foldSides * Math.PI * 0.5);\n    tblHingeR1.setAngle(foldSides * Math.PI * 0.5);\n    tblHingeR2.setAngle(foldRoof * Math.PI * 0.5);\n\n    const cupMove = kit.ease(kit.window(p3, 0.08, 0.92));\n    teaCup.position.set(kit.lerp(2.02, 1.05, cupMove), kit.lerp(0.09, 0.644, cupMove) + Math.sin(cupMove * Math.PI) * 0.36, kit.lerp(0.72, 0.05, cupMove));\n    leftTag.setHighlight(stepIndex === 1);\n    rightTag.setHighlight(stepIndex >= 2);\n  }\n};",
+      "sceneDesignNote": "构建“折纸对比工作坊”专属 3D 场景：左工位以 3 等分 2 折痕长纸沿非对称角弯折，呈现歪斜造型与滚落小珠；右工位先画出 4 等分 3 条折痕，再用嵌套直角铰链慢动作折出四面闭合的规整长方体长桌，最后将小茶杯平稳托放桌面验证平整稳固。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "3 份：2 条折痕；4 份：3 条折痕",
+          "narration": "两张一样的长方形纸平铺在桌面上：左边平均分成 3 份，有 2 条折痕；右边对折再对折平均分成 4 份，有 3 条平行折痕。",
+          "title": "比较 3 等分与 4 等分折痕"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3 个面 → 歪的立体造型",
+          "narration": "把左边的 3 等分纸沿折痕弯折，只有三个面，角度不对称，立起来就成了歪斜的立体造型，小圆球放上去还会滑下来。",
+          "title": "弯折 3 等分纸得到歪造型"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "4 份沿 3 条折痕折成直角 → 长方体长桌",
+          "narration": "把右边的 4 等分纸沿着三条折痕依次弯折成直角，四个长方形面正好两两相对，围出一张方方正正的长桌。",
+          "title": "将 4 等分纸折成 90° 直角"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "桌面水平平稳 = 规整长桌",
+          "narration": "看！四等分折出的长桌桌面平平整整，把小茶杯轻轻放上去，稳稳当当一点也不晃。",
+          "title": "桌面平整放上小茶杯"
+        }
+      ],
+      "summaryText": "把长方形纸对折再对折，平均分成 4 份，沿 3 条折痕弯折成直角，就能折出左右对称、桌面平整的长方体长桌。"
+    },
+    {
+      "equationLines": [
+        "方凳（正方体）：6 个相同的正方形面 → 沿折痕折 90° 围成立体",
+        "水杯（圆柱）：长方形纸 + 圆形底面 → 折一折、卷一卷，两边对齐卷成圆筒"
+      ],
+      "fullAnswerText": "做方凳（正方体）的做法：先准备 6 个大小完全相同的正方形面（如十字形展开图），再沿着每条边线向内折成直角（90°），把四周四个正方形竖起来并合上顶面，就做出每个面都是正方形的正方体方凳。做水杯（圆柱）的做法：取一张长方形纸，先折一折立出折边（配合圆形杯底），再把长方形纸慢慢弯曲卷一卷，让相对的两条边对齐接在一起，就变成上下一样粗的圆柱水杯了。",
+      "id": "bsdb_2b_p011_01",
+      "sceneCode": "const studioFloor = kit.box(4.7, 0.07, 3.2, { color: \"#f3ead8\", edgeColor: \"#a68a64\", bottomAtZero: true, pos: [0, 0, 0] });\nkit.cylinder(0.95, 1.0, 0.025, { color: \"#fefae0\", edgeColor: \"#dda15e\", bottomAtZero: true, pos: [-1.25, 0.07, 0.0] });\nkit.cylinder(0.95, 1.0, 0.025, { color: \"#e0fbfc\", edgeColor: \"#3d5a80\", bottomAtZero: true, pos: [1.25, 0.07, 0.0] });\n\nconst sq = 0.52;\nconst stoolAnchor = new THREE.Group();\nstoolAnchor.position.set(-1.25, 0.10, 0.0);\nroot.add(stoolAnchor);\nkit.box(sq, 0.024, sq, { color: \"#ffb703\", edgeColor: \"#8d5524\", bottomAtZero: true, pos: [0, 0, 0], parent: stoolAnchor });\nconst jFront = kit.hinge([0, 0.012, sq * 0.5], \"x\", { parent: stoolAnchor });\nkit.box(sq, 0.024, sq, { color: \"#fb8500\", edgeColor: \"#8d5524\", pos: [0, 0, sq * 0.5], parent: jFront });\nconst jBack = kit.hinge([0, 0.012, -sq * 0.5], \"x\", { parent: stoolAnchor });\nkit.box(sq, 0.024, sq, { color: \"#fb8500\", edgeColor: \"#8d5524\", pos: [0, 0, -sq * 0.5], parent: jBack });\nconst jTop = kit.hinge([0, 0, -sq], \"x\", { parent: jBack });\nkit.box(sq, 0.024, sq, { color: \"#ffd166\", edgeColor: \"#8d5524\", pos: [0, 0, -sq * 0.5], parent: jTop });\nconst jLeft = kit.hinge([-sq * 0.5, 0.012, 0], \"z\", { parent: stoolAnchor });\nkit.box(sq, 0.024, sq, { color: \"#ffb703\", edgeColor: \"#8d5524\", pos: [-sq * 0.5, 0, 0], parent: jLeft });\nconst jRight = kit.hinge([sq * 0.5, 0.012, 0], \"z\", { parent: stoolAnchor });\nkit.box(sq, 0.024, sq, { color: \"#ffb703\", edgeColor: \"#8d5524\", pos: [sq * 0.5, 0, 0], parent: jRight });\n\nconst cupStand = new THREE.Group();\ncupStand.position.set(1.25, 0.10, -0.30);\nroot.add(cupStand);\nconst cupTilt = kit.hinge([0, 0.015, 0], \"x\", { parent: cupStand });\nconst stripW = 0.16, stripH = 0.66;\nkit.box(stripW, stripH, 0.022, { color: \"#48cae4\", edgeColor: \"#023e8a\", bottomAtZero: true, pos: [0, 0, 0], parent: cupTilt });\nconst curlLeft = [], curlRight = [];\nlet pL = cupTilt, pR = cupTilt;\nfor (let i = 0; i < 5; i++) {\n  const hl = kit.hinge([i === 0 ? -stripW * 0.5 : -stripW, stripH * 0.5, 0], \"y\", { parent: pL });\n  kit.box(stripW, stripH, 0.022, { color: i % 2 === 0 ? \"#90e0ef\" : \"#48cae4\", edgeColor: \"#023e8a\", pos: [-stripW * 0.5, 0, 0], parent: hl });\n  curlLeft.push(hl);\n  pL = hl;\n}\nfor (let i = 0; i < 6; i++) {\n  const hr = kit.hinge([i === 0 ? stripW * 0.5 : stripW, stripH * 0.5, 0], \"y\", { parent: pR });\n  kit.box(stripW, stripH, 0.022, { color: i % 2 === 0 ? \"#90e0ef\" : \"#48cae4\", edgeColor: \"#023e8a\", pos: [stripW * 0.5, 0, 0], parent: hr });\n  curlRight.push(hr);\n  pR = hr;\n}\n\nconst cupDisc = kit.cylinder(0.30, 0.30, 0.03, { color: \"#0096c7\", edgeColor: \"#023e8a\", bottomAtZero: true, pos: [1.25, 0.095, 0.72] });\nconst cupRim = kit.ring(0.27, 0.31, 0.03, { color: \"#ffd166\", edgeColor: \"#d97706\", plane: \"xz\", pos: [1.25, 1.05, 0.0] });\nconst helperBunny = kit.prop(\"bunny\", { scale: 0.72, pos: [-2.12, 0.07, 0.75] });\n\nconst stoolCard = kit.card(\"方凳：正方体\", { width: 1.36, depth: 0.36, height: 0.05, bg: \"#fff8e7\", color: \"#7f4f24\", border: \"#fb8500\", pos: [-1.25, 0.11, 1.15] });\nconst cupCard = kit.card(\"水杯：圆柱\", { width: 1.36, depth: 0.36, height: 0.05, bg: \"#ecfeff\", color: \"#023e8a\", border: \"#0096c7\", pos: [1.25, 0.11, 1.15] });\n\nreturn {\n  update(stepIndex, stepProgress) {\n    const p0 = stepIndex > 0 ? 1 : (stepIndex === 0 ? stepProgress : 0);\n    const p1 = stepIndex > 1 ? 1 : (stepIndex === 1 ? stepProgress : 0);\n    const p2 = stepIndex > 2 ? 1 : (stepIndex === 2 ? stepProgress : 0);\n    const p3 = stepIndex > 3 ? 1 : (stepIndex === 3 ? stepProgress : 0);\n\n    const standUp = kit.ease(kit.window(p0, 0.10, 0.90));\n    cupTilt.setAngle(kit.lerp(Math.PI * 0.5, 0, standUp));\n\n    const sideUp = kit.ease(kit.window(p1, 0.06, 0.66));\n    const topClose = kit.ease(kit.window(p1, 0.34, 0.94));\n    jFront.setAngle(-sideUp * Math.PI * 0.5);\n    jBack.setAngle(sideUp * Math.PI * 0.5);\n    jLeft.setAngle(-sideUp * Math.PI * 0.5);\n    jRight.setAngle(sideUp * Math.PI * 0.5);\n    jTop.setAngle(topClose * Math.PI * 0.5);\n\n    const rollT = kit.ease(kit.window(p2, 0.06, 0.90));\n    const segAngle = rollT * kit.deg(30);\n    for (let i = 0; i < curlLeft.length; i++) curlLeft[i].setAngle(segAngle);\n    for (let i = 0; i < curlRight.length; i++) curlRight[i].setAngle(-segAngle);\n\n    const discT = kit.ease(kit.window(p2, 0.18, 0.88));\n    cupDisc.position.set(1.25, 0.095 + Math.sin(discT * Math.PI) * 0.12, kit.lerp(0.72, -0.01, discT));\n\n    const finalT = kit.ease(kit.window(p3, 0.08, 0.92));\n    helperBunny.position.set(kit.lerp(-2.12, -1.25, finalT), kit.lerp(0.07, 0.644, finalT) + Math.sin(finalT * Math.PI) * 0.32, kit.lerp(0.75, 0.0, finalT));\n    cupRim.position.set(1.25, kit.lerp(1.05, 0.77, finalT), -0.01);\n    stoolCard.setHighlight(stepIndex === 1 || stepIndex === 3);\n    cupCard.setHighlight(stepIndex >= 2);\n  }\n};",
+      "sceneDesignNote": "构建“手工折卷双工坊”专属 3D 场景：左台平铺 6 个正方形组成的十字展开图，通过五道 90° 铰链慢动作折出严丝合缝的正方体方凳；右台平放 12 节长方形纸先“折一折”立起，再“卷一卷”合拢为圆柱水杯并垫入圆形杯底，最后小兔子跳上方凳与杯环落位完成展示。",
+      "steps": [
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "6 个正方形 → 方凳；长方形纸 → 水杯",
+          "narration": "左边铺开 6 个一样大的正方形组成的展开图，右边放好一张长方形纸和圆形杯底，长方形纸先轻轻立起来折一折。",
+          "title": "铺开正方形展开图与长方形纸"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "每面都是正方形，折角 90° → 正方体方凳",
+          "narration": "把十字展开图的四个侧面正方形向上折成直角，再盖上顶面的正方形，就围成结实的正方体方凳啦。",
+          "title": "折起正方形面围成方凳"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "折一折 + 卷一卷 → 圆柱水杯",
+          "narration": "接着把右边的长方形纸从两边慢慢往里卷一卷，两条直边严丝合缝地对齐在一起，再垫上圆形杯底，变成圆柱水杯。",
+          "title": "把长方形纸慢慢卷成水杯"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "方凳 = 正方体，水杯 = 圆柱",
+          "narration": "方凳六个面都是正方形，水杯上下一样粗能立稳，小兔子也来参观我们做的正方体方凳和圆柱水杯啦！",
+          "title": "方凳与水杯成品大展示"
+        }
+      ],
+      "summaryText": "方凳（正方体）：用 6 个相同正方形沿折痕折成 90° 直角围合；水杯（圆柱）：把长方形纸折一折、卷一卷，两边对齐卷成圆筒并配上圆形杯底。"
+    }
+  ]
+}

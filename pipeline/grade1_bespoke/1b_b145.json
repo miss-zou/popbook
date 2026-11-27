@@ -1,0 +1,160 @@
+{
+  "bookId": "1B",
+  "scenes": [
+    {
+      "id": "bsdb_1b_p050_03",
+      "sceneCode": "const deskTrim = kit.box(4.72, 0.04, 3.32, { color: '#ddb892', edgeColor: '#bc6c25', bottomAtZero: true, pos: [0, 0, 0.1] });\nconst meadow = kit.box(4.56, 0.03, 3.16, { color: '#d8f3dc', edgeColor: '#95d5b2', bottomAtZero: true, pos: [0, 0.04, 0.1] });\n\nfunction makeDeskCounter(cx, cz, tensQty, onesQty, accentHex) {\n  const frame = new THREE.Group();\n  frame.position.set(cx, 0.07, cz);\n  root.add(frame);\n\n  kit.box(1.22, 0.1, 0.62, { color: '#bc6c25', edgeColor: '#7f4f24', bottomAtZero: true, pos: [0, 0, 0], parent: frame });\n  kit.box(0.08, 1.05, 0.1, { color: '#9c6644', bottomAtZero: true, pos: [-0.52, 0.1, 0], parent: frame });\n  kit.box(0.08, 1.05, 0.1, { color: '#9c6644', bottomAtZero: true, pos: [0.52, 0.1, 0], parent: frame });\n  kit.box(1.16, 0.08, 0.14, { color: '#9c6644', bottomAtZero: true, pos: [0, 1.15, 0], parent: frame });\n\n  kit.cylinder(0.022, 0.022, 1.05, { color: '#e9c46a', bottomAtZero: true, pos: [-0.24, 0.1, 0], parent: frame });\n  kit.cylinder(0.022, 0.022, 1.05, { color: '#e9c46a', bottomAtZero: true, pos: [0.24, 0.1, 0], parent: frame });\n\n  kit.label('十位', [-0.24, 1.38, 0], { bg: '#fff3cd', color: '#7f4f24', border: '#e9c46a', scale: 0.68, parent: frame });\n  kit.label('个位', [0.24, 1.38, 0], { bg: '#e0f2fe', color: '#0369a1', border: '#7dd3fc', scale: 0.68, parent: frame });\n\n  const tenBeads = [];\n  for (let i = 0; i < tensQty; i++) {\n    const b = kit.sphere(0.068, { color: '#e76f51', edgeColor: '#9b2226', bottomAtZero: true, pos: [-0.24, 0.12 + i * 0.138, 0], parent: frame });\n    tenBeads.push({ mesh: b, restY: 0.12 + i * 0.138 });\n  }\n  const oneBeads = [];\n  for (let j = 0; j < onesQty; j++) {\n    const b = kit.sphere(0.068, { color: accentHex, edgeColor: '#1d3557', bottomAtZero: true, pos: [0.24, 0.12 + j * 0.138, 0], parent: frame });\n    oneBeads.push({ mesh: b, restY: 0.12 + j * 0.138 });\n  }\n  return { frame, tenBeads, oneBeads };\n}\n\nconst leftAb = makeDeskCounter(-1.18, -0.22, 3, 2, '#4ea8de');\nconst rightAb = makeDeskCounter(1.18, -0.22, 3, 4, '#4ea8de');\n\nconst mascotBunny = kit.prop('bunny', { scale: 0.85, pos: [-1.98, 0.07, 0.25] });\nconst mascotChick = kit.prop('chick', { scale: 0.85, pos: [1.98, 0.07, 0.25] });\nkit.prop('flower', { color: '#ffafcc', scale: 0.7, pos: [-2.0, 0.07, -1.05] });\nkit.prop('flower', { color: '#ffd166', scale: 0.7, pos: [2.0, 0.07, -1.05] });\n\nconst leftTile = kit.card('（ ？ ）', { width: 0.92, depth: 0.56, height: 0.06, bg: '#fff8e7', color: '#264653', border: '#e76f51', pos: [-1.18, 0.26, 0.78], rotation: [kit.deg(56), 0, 0] });\nconst rightTile = kit.card('（ ？ ）', { width: 0.92, depth: 0.56, height: 0.06, bg: '#fff8e7', color: '#264653', border: '#4ea8de', pos: [1.18, 0.26, 0.78], rotation: [kit.deg(56), 0, 0] });\nconst midBadge = kit.cylinder(0.32, 0.34, 0.06, { color: '#fefae0', edgeColor: '#dda15e', bottomAtZero: true, pos: [0, 0.07, 0.78] });\nconst signCard = kit.card('○', { width: 0.48, depth: 0.48, height: 0.05, bg: '#ffffff', color: '#d62828', border: '#f4a261', pos: [0, 0.27, 0.78], rotation: [kit.deg(56), 0, 0] });\n\nconst tensLink = kit.segment3D([-1.42, 0.96, -0.22], [0.94, 0.96, -0.22], { radius: 0.022, color: '#52b788' });\nconst onesLink = kit.segment3D([-0.94, 0.55, -0.22], [1.42, 0.83, -0.22], { radius: 0.022, color: '#f77f00' });\nconst noteTop = kit.label('十位都是3，相等', [0, 1.54, -0.22], { bg: '#d8f3dc', color: '#1b4332', border: '#52b788', scale: 0.85 });\nconst noteBot = kit.label('个位 2 < 4', [0, 1.12, 0.18], { bg: '#ffe5d9', color: '#9b2226', border: '#f77f00', scale: 0.85 });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const t = kit.ease(stepProgress);\n    const bob = Math.sin(elapsedSec * 3.2) * 0.03;\n\n    leftAb.tenBeads.forEach((b, idx) => {\n      const pulse = stepIndex === 0 ? Math.sin(kit.clamp(t * 2 - idx * 0.25, 0, 1) * Math.PI) * 0.08 : 0;\n      const cmp = stepIndex === 2 ? Math.sin(elapsedSec * 4) * 0.03 : 0;\n      b.mesh.position.y = b.restY + pulse + cmp;\n    });\n    leftAb.oneBeads.forEach((b, idx) => {\n      const pulse = stepIndex === 0 ? Math.sin(kit.clamp(t * 2 - 0.8 - idx * 0.25, 0, 1) * Math.PI) * 0.08 : 0;\n      const cmp = stepIndex === 2 ? Math.sin(elapsedSec * 5 + idx) * 0.035 : 0;\n      b.mesh.position.y = b.restY + pulse + cmp;\n    });\n\n    rightAb.tenBeads.forEach((b, idx) => {\n      const pulse = stepIndex === 1 ? Math.sin(kit.clamp(t * 2 - idx * 0.25, 0, 1) * Math.PI) * 0.08 : 0;\n      const cmp = stepIndex === 2 ? Math.sin(elapsedSec * 4) * 0.03 : 0;\n      b.mesh.position.y = b.restY + pulse + cmp;\n    });\n    rightAb.oneBeads.forEach((b, idx) => {\n      const pulse = stepIndex === 1 ? Math.sin(kit.clamp(t * 2 - 0.8 - idx * 0.25, 0, 1) * Math.PI) * 0.08 : 0;\n      const cmp = stepIndex === 2 ? Math.sin(elapsedSec * 5 + idx) * 0.045 : 0;\n      b.mesh.position.y = b.restY + pulse + cmp;\n    });\n\n    leftTile.setText(stepIndex > 0 || t > 0.45 ? '32' : '（ ？ ）');\n    leftTile.setHighlight(stepIndex === 0 || stepIndex === 3);\n    rightTile.setText(stepIndex > 1 || (stepIndex === 1 && t > 0.45) ? '34' : '（ ？ ）');\n    rightTile.setHighlight(stepIndex === 1 || stepIndex === 3);\n\n    const showLinks = stepIndex === 2;\n    kit.setOpacity(tensLink, showLinks ? 0.95 : 0.0);\n    kit.setOpacity(onesLink, showLinks ? 0.95 : 0.0);\n    noteTop.setVisible(stepIndex === 2);\n    noteBot.setVisible(stepIndex === 2);\n\n    const showSign = stepIndex === 3 && t > 0.3;\n    signCard.setText(showSign ? '<' : '○');\n    signCard.setHighlight(showSign);\n    midBadge.position.y = 0.07 + (showSign ? 0.04 + bob * 0.5 : 0);\n    mascotBunny.position.y = 0.07 + (stepIndex === 0 ? Math.abs(bob) * 2 : 0);\n    mascotChick.position.y = 0.07 + (stepIndex === 1 || stepIndex === 3 ? Math.abs(bob) * 2 : 0);\n  }\n};",
+      "sceneDesignNote": "森林草地书桌双计数器舞台：小兔与小鸡各自守护一台木质双档计数器，分别用珊瑚红十位珠与天蓝个位珠精确呈现32与34；第三步架起十位相等绿桥与个位2<4斜升橙桥，最终在中央圆徽填出32 < 34。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3个十 + 2个一 = 32",
+          "narration": "先看左边的计数器，小兔旁边十位有3颗珠子、个位有2颗珠子，合起来就是32。",
+          "title": "数出左边计数器32"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "3个十 + 4个一 = 34",
+          "narration": "再看右边的计数器，小鸡旁边十位有3颗珠子、个位有4颗珠子，合起来就是34。",
+          "title": "数出右边计数器34"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "十位：3 = 3；个位：2 < 4",
+          "narration": "两个两位数比大小，先比十位：十位都是3一样多；再比个位：2比4小，所以32比34小。",
+          "title": "先比十位再比个位"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "32 < 34",
+          "narration": "在中间的圆圈里填上小于号“<”，大口朝向更大的34，得出32 < 34！",
+          "title": "填上符号得出32<34"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p050_04",
+      "sceneCode": "const theaterDisc = kit.cylinder(2.25, 2.35, 0.07, { color: '#edf2f4', edgeColor: '#8d99ae', bottomAtZero: true, pos: [0, 0, 0.05] });\nkit.ring(2.15, 2.32, 0.03, { color: '#ffb703', plane: 'xz', pos: [0, 0.08, 0.05] });\n\nkit.cylinder(0.14, 0.24, 0.48, { color: '#3d405b', edgeColor: '#2b2d42', bottomAtZero: true, pos: [0, 0.07, -0.1] });\nconst balanceHinge = kit.hinge([0, 0.56, -0.1], 'z');\nkit.box(2.9, 0.08, 0.22, { color: '#e09f3e', edgeColor: '#9e2a2b', pos: [0, 0, 0], parent: balanceHinge });\n\nconst leftTray = new THREE.Group();\nleftTray.position.set(-1.32, 0.04, 0);\nbalanceHinge.add(leftTray);\nkit.box(1.36, 0.08, 0.72, { color: '#457b9d', edgeColor: '#1d3557', bottomAtZero: true, pos: [0, 0, 0], parent: leftTray });\n\nconst archShape = [[-0.58, 0], [-0.58, 1.05], [-0.46, 1.18], [0.46, 1.18], [0.58, 1.05], [0.58, 0], [0.46, 0], [0.46, 1.04], [-0.46, 1.04], [-0.46, 0]];\nkit.polygon3D(archShape, { depth: 0.09, color: '#5e548e', edgeColor: '#231942', plane: 'xy', pos: [0, 0.08, -0.04], parent: leftTray });\n\nconst hundredPostX = -0.34;\nconst tenPostX = 0;\nconst onePostX = 0.34;\n[hundredPostX, tenPostX, onePostX].forEach((px) => {\n  kit.cylinder(0.018, 0.018, 0.98, { color: '#e9ecef', bottomAtZero: true, pos: [px, 0.08, 0], parent: leftTray });\n});\nkit.label('百位', [hundredPostX, 1.32, 0.05], { bg: '#ffd166', color: '#5c3c00', border: '#f4a261', scale: 0.6, parent: leftTray });\nkit.label('十位', [tenPostX, 1.32, 0.05], { bg: '#e9ecef', color: '#495057', border: '#adb5bd', scale: 0.56, parent: leftTray });\nkit.label('个位', [onePostX, 1.32, 0.05], { bg: '#e9ecef', color: '#495057', border: '#adb5bd', scale: 0.56, parent: leftTray });\n\nconst heroBead = kit.sphere(0.085, { color: '#ffb703', edgeColor: '#fb8500', bottomAtZero: true, pos: [hundredPostX, 0.1, 0], parent: leftTray });\nconst hundredHalo = kit.ring(0.14, 0.21, 0.03, { color: '#ffb703', plane: 'xy', pos: [hundredPostX, 0.22, 0.08], parent: leftTray });\n\nconst rightTray = new THREE.Group();\nrightTray.position.set(1.32, 0.04, 0);\nbalanceHinge.add(rightTray);\nkit.box(1.12, 0.08, 0.72, { color: '#f4a261', edgeColor: '#bc6c25', bottomAtZero: true, pos: [0, 0, 0], parent: rightTray });\nkit.box(0.07, 1.06, 0.09, { color: '#bc6c25', bottomAtZero: true, pos: [-0.46, 0.08, 0], parent: rightTray });\nkit.box(0.07, 1.06, 0.09, { color: '#bc6c25', bottomAtZero: true, pos: [0.46, 0.08, 0], parent: rightTray });\nkit.box(0.99, 0.08, 0.11, { color: '#bc6c25', bottomAtZero: true, pos: [0, 1.12, 0], parent: rightTray });\nkit.cylinder(0.018, 0.018, 1.04, { color: '#dee2e6', bottomAtZero: true, pos: [-0.21, 0.08, 0], parent: rightTray });\nkit.cylinder(0.018, 0.018, 1.04, { color: '#dee2e6', bottomAtZero: true, pos: [0.21, 0.08, 0], parent: rightTray });\nkit.label('十位', [-0.21, 1.32, 0.05], { bg: '#caf0f8', color: '#023e8a', border: '#48cae4', scale: 0.58, parent: rightTray });\nkit.label('个位', [0.21, 1.32, 0.05], { bg: '#ffd6e0', color: '#800f2f', border: '#ff758f', scale: 0.58, parent: rightTray });\n\nconst nineTens = [];\nconst nineOnes = [];\nfor (let k = 0; k < 9; k++) {\n  const yPos = 0.09 + k * 0.098;\n  const bt = kit.sphere(0.047, { color: '#00b4d8', edgeColor: '#0077b6', bottomAtZero: true, pos: [-0.21, yPos, 0], parent: rightTray });\n  const bo = kit.sphere(0.047, { color: '#ff4d6d', edgeColor: '#a4133c', bottomAtZero: true, pos: [0.21, yPos, 0], parent: rightTray });\n  nineTens.push({ node: bt, base: yPos });\n  nineOnes.push({ node: bo, base: yPos });\n}\n\nkit.prop('ladybug', { scale: 0.72, pos: [-2.05, 0.07, 0.92] });\nkit.prop('bird', { scale: 0.78, pos: [2.05, 0.07, 0.92] });\n\nconst cardNumL = kit.card('？', { width: 0.88, depth: 0.52, height: 0.05, bg: '#fff8e7', color: '#1d3557', border: '#ffb703', pos: [-1.2, 0.24, 1.08], rotation: [kit.deg(55), 0, 0] });\nconst cardOp = kit.card('○', { width: 0.46, depth: 0.46, height: 0.05, bg: '#ffffff', color: '#d90429', border: '#8d99ae', pos: [0, 0.24, 1.08], rotation: [kit.deg(55), 0, 0] });\nconst cardNumR = kit.card('？', { width: 0.88, depth: 0.52, height: 0.05, bg: '#fff8e7', color: '#1d3557', border: '#00b4d8', pos: [1.2, 0.24, 1.08], rotation: [kit.deg(55), 0, 0] });\nconst hintTag = kit.label('三位数 > 两位数', [0, 1.92, -0.1], { bg: '#fff3b0', color: '#5c3c00', border: '#ffb703', scale: 0.9 });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const p = kit.ease(stepProgress);\n    const tiltTarget = stepIndex >= 2 ? (stepIndex === 2 ? kit.lerp(0, kit.deg(8.5), p) : kit.deg(8.5)) : 0;\n    balanceHinge.setAngle(tiltTarget);\n\n    heroBead.position.y = 0.1 + (stepIndex === 0 ? Math.sin(p * Math.PI) * 0.35 : 0);\n    kit.setOpacity(hundredHalo, stepIndex === 2 || stepIndex === 0 ? 0.65 + 0.35 * Math.sin(elapsedSec * 5) : 0.15);\n\n    nineTens.forEach((item, idx) => {\n      const wave = stepIndex === 1 ? Math.sin(kit.clamp(p * 2.4 - idx * 0.14, 0, 1) * Math.PI) * 0.05 : 0;\n      item.node.position.y = item.base + wave;\n    });\n    nineOnes.forEach((item, idx) => {\n      const wave = stepIndex === 1 ? Math.sin(kit.clamp(p * 2.4 - 0.5 - idx * 0.14, 0, 1) * Math.PI) * 0.05 : 0;\n      item.node.position.y = item.base + wave;\n    });\n\n    cardNumL.setText(stepIndex > 0 || p > 0.4 ? '100' : '？');\n    cardNumL.setHighlight(stepIndex === 0 || stepIndex === 3);\n    cardNumR.setText(stepIndex > 1 || (stepIndex === 1 && p > 0.4) ? '99' : '？');\n    cardNumR.setHighlight(stepIndex === 1);\n\n    const opReady = stepIndex === 3 && p > 0.35;\n    cardOp.setText(opReady ? '>' : '○');\n    cardOp.setHighlight(opReady);\n    hintTag.setVisible(stepIndex >= 2);\n  }\n};",
+      "sceneDesignNote": "星光天平剧场：金色圆形舞台中央架起可倾斜的天平梁，左盘托着拥有百位、十位、个位三根柱子的紫色拱门计数器（百位1颗金珠=100），右盘托着只有十位和个位、满载9+9颗珠子的计数器（99）；比较位数时天平向100一侧倾斜，直观展现三位数大于两位数。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "百位1个百 = 100",
+          "narration": "看天平左边，这个计数器多了一个百位，百位上有1颗金珠，十位和个位都是0颗，表示100。",
+          "title": "读出左边三位数100"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "9个十 + 9个一 = 99",
+          "narration": "再看天平右边，它只有十位和个位，十位9颗、个位9颗珠子满满当当，表示99。",
+          "title": "读出右边两位数99"
+        },
+        {
+          "cameraPreset": "side_low",
+          "formula": "三位数 > 两位数",
+          "narration": "比一比位数！100是三位数，有百位；99是两位数，没有百位。三位数总比两位数大，天平立刻偏向100！",
+          "title": "比较位数：三位数更大"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "100 > 99",
+          "narration": "圆圈里填上大于号“>”，大口朝向100，所以 100 > 99！",
+          "title": "填上大于号得出100>99"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p051_01",
+      "sceneCode": "kit.box(4.65, 0.1, 0.88, { color: '#f3d5b5', edgeColor: '#bc6c25', bottomAtZero: true, pos: [0, 0, -0.14] });\nkit.box(4.32, 0.04, 0.12, { color: '#6c757d', bottomAtZero: true, pos: [0, 0.1, -0.22] });\nkit.cone(0.11, 0.24, { color: '#e63946', bottomAtZero: true, pos: [2.24, 0.12, -0.22], rotation: [0, 0, kit.deg(-90)] });\nkit.label('越来越大 →', [1.85, 0.44, -0.22], { bg: '#ffe5ec', color: '#9e2a2b', border: '#e63946', scale: 0.65 });\n\nconst marks = [35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];\nconst tickNodes = [];\nconst startX = -2.02;\nconst gap = 4.04 / (marks.length - 1);\n\nmarks.forEach((val, idx) => {\n  const x = startX + idx * gap;\n  const isAnchor = val === 45 || val === 90;\n  const pillar = kit.box(isAnchor ? 0.075 : 0.05, isAnchor ? 0.18 : 0.12, 0.24, {\n    color: val === 45 ? '#2a9d8f' : val === 90 ? '#e76f51' : '#adb5bd',\n    edgeColor: '#495057',\n    bottomAtZero: true,\n    pos: [x, 0.1, -0.22]\n  });\n  const tagY = idx % 2 === 0 ? 0.44 : 0.62;\n  kit.label(String(val), [x, tagY, -0.22], {\n    bg: isAnchor ? '#fff3b0' : '#ffffff',\n    color: isAnchor ? '#9b2226' : '#2b2d42',\n    border: isAnchor ? '#f4a261' : '#ced4da',\n    scale: isAnchor ? 0.66 : 0.52\n  });\n  tickNodes.push({ val, x, pillar });\n});\n\nconst x45 = startX + 2 * gap;\nconst x50 = startX + 3 * gap;\nconst x85 = startX + 10 * gap;\nconst x90 = startX + 11 * gap;\n\nconst frogExplorer = kit.prop('frog', { scale: 0.72, pos: [x45, 0.1, 0.12] });\nconst duckExplorer = kit.prop('duck', { scale: 0.72, pos: [x90, 0.1, 0.12] });\n\nconst rightSweep = kit.segment3D([x45, 0.86, -0.22], [x50, 0.86, -0.22], { radius: 0.025, color: '#2a9d8f' });\nconst leftSweep = kit.segment3D([x90, 0.86, -0.22], [x85, 0.86, -0.22], { radius: 0.025, color: '#e76f51' });\nconst rightHint = kit.label('45右边的数都大于45', [0.35, 1.15, -0.22], { bg: '#d8f3dc', color: '#1b4332', border: '#2a9d8f', scale: 0.78 });\nconst leftHint = kit.label('90左边的数都小于90', [-0.35, 1.15, -0.22], { bg: '#ffe5d9', color: '#9b2226', border: '#e76f51', scale: 0.78 });\n\nconst ansLeft = kit.card('45 < □', { width: 1.5, depth: 0.65, height: 0.06, bg: '#f0fdf4', color: '#1b4332', border: '#2a9d8f', pos: [-1.15, 0.25, 0.95], rotation: [kit.deg(55), 0, 0] });\nconst ansRight = kit.card('90 > □', { width: 1.5, depth: 0.65, height: 0.06, bg: '#fff1f2', color: '#9b2226', border: '#e76f51', pos: [1.15, 0.25, 0.95], rotation: [kit.deg(55), 0, 0] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const u = kit.ease(stepProgress);\n\n    tickNodes.forEach((tk, i) => {\n      const scanWave = stepIndex === 0 ? Math.sin(kit.clamp(u * 2.2 - i * 0.08, 0, 1) * Math.PI) * 0.12 : 0;\n      const rightGlow = stepIndex === 1 && tk.val >= 50 ? 0.07 + 0.03 * Math.sin(elapsedSec * 4 + i) : 0;\n      const leftGlow = stepIndex === 2 && tk.val <= 85 ? 0.07 + 0.03 * Math.sin(elapsedSec * 4 + i) : 0;\n      tk.pillar.position.y = 0.1 + scanWave + rightGlow + leftGlow;\n    });\n\n    if (stepIndex === 1) {\n      const hop = kit.clamp((u - 0.15) / 0.7, 0, 1);\n      frogExplorer.position.set(kit.lerp(x45, x50, hop), 0.1 + Math.sin(hop * Math.PI) * 0.36, 0.12);\n      rightSweep.setEndpoints([x45, 0.86, -0.22], [kit.lerp(x45, startX + 13 * gap, u), 0.86, -0.22]);\n      kit.setOpacity(rightSweep, 0.92);\n    } else if (stepIndex >= 2) {\n      frogExplorer.position.set(x50, 0.1, 0.12);\n      rightSweep.setEndpoints([x45, 0.86, -0.22], [x50, 0.86, -0.22]);\n      kit.setOpacity(rightSweep, stepIndex === 3 ? 0.85 : 0.0);\n    } else {\n      frogExplorer.position.set(x45, 0.1, 0.12);\n      kit.setOpacity(rightSweep, 0.0);\n    }\n\n    if (stepIndex === 2) {\n      const hopBack = kit.clamp((u - 0.15) / 0.7, 0, 1);\n      duckExplorer.position.set(kit.lerp(x90, x85, hopBack), 0.1 + Math.sin(hopBack * Math.PI) * 0.36, 0.12);\n      leftSweep.setEndpoints([x90, 0.86, -0.22], [kit.lerp(x90, startX, u), 0.86, -0.22]);\n      kit.setOpacity(leftSweep, 0.92);\n    } else if (stepIndex === 3) {\n      duckExplorer.position.set(x85, 0.1, 0.12);\n      leftSweep.setEndpoints([x90, 0.86, -0.22], [x85, 0.86, -0.22]);\n      kit.setOpacity(leftSweep, 0.85);\n    } else {\n      duckExplorer.position.set(x90, 0.1, 0.12);\n      kit.setOpacity(leftSweep, 0.0);\n    }\n\n    rightHint.setVisible(stepIndex === 1);\n    leftHint.setVisible(stepIndex === 2);\n\n    const fillL = stepIndex > 1 || (stepIndex === 1 && u > 0.6);\n    const fillR = stepIndex > 2 || (stepIndex === 2 && u > 0.6);\n    ansLeft.setText(fillL ? '45 < 50' : '45 < □');\n    ansLeft.setHighlight(stepIndex === 1 || stepIndex === 3);\n    ansRight.setText(fillR ? '90 > 85' : '90 > □');\n    ansRight.setHighlight(stepIndex === 2 || stepIndex === 3);\n  }\n};",
+      "sceneDesignNote": "木质数线尺铁路站台：从35到100共14个刻度站台按5个一数从左向右越来越大排列，小青蛙从45向右跳到50演示45右边的数都比45大，小鸭从90向左跳到85演示90左边的数都比90小。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "35 < 40 < 45 < … < 95 < 100",
+          "narration": "看这条长长的木头数线尺，从35开始，每向右走一格就多5，一直到100，越往右边的数越大！",
+          "title": "认识数线尺从小到大排列"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "45 < 50（50～100 均可）",
+          "narration": "先找45，因为45 < □，我们要找比45大的数！小青蛙往45右边跳，50到100都在右边，比如填50：45 < 50。",
+          "title": "向右找比45大的数"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "90 > 85（35～85 均可）",
+          "narration": "再找90，因为90 > □，我们要找比90小的数！小鸭子往90左边跳，85到35都在左边，比如填85：90 > 85。",
+          "title": "向左找比90小的数"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "45 < 50 ， 90 > 85",
+          "narration": "记住数线尺口诀：右边的数总比左边大！45向右找填50，90向左找填85，搞定啦！",
+          "title": "总结数线尺填数规律"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p051_02",
+      "sceneCode": "kit.box(4.8, 0.05, 3.3, { color: '#f8f9fa', edgeColor: '#ced4da', bottomAtZero: true, pos: [0, 0, 0.05] });\n\nfunction spawnBooth(bx, bz, stageColor, borderColor, titleText) {\n  const grp = new THREE.Group();\n  grp.position.set(bx, 0.05, bz);\n  root.add(grp);\n  kit.cylinder(0.68, 0.72, 0.09, { color: stageColor, edgeColor: borderColor, bottomAtZero: true, pos: [0, 0, 0], parent: grp });\n  const ring = kit.ring(0.64, 0.73, 0.02, { color: borderColor, plane: 'xz', pos: [0, 0.1, 0], parent: grp });\n  const placard = kit.card(titleText, { width: 1.05, depth: 0.42, height: 0.05, bg: '#ffffff', color: '#212529', border: borderColor, pos: [0, 0.22, 0.56], rotation: [kit.deg(58), 0, 0], parent: grp });\n  return { grp, ring, placard };\n}\n\nconst b1 = spawnBooth(-1.62, 0.22, '#d8f3dc', '#2d6a4f', '45 ○ 54');\nkit.abacus(4, 5, { scale: 0.42, pos: [-0.28, 0.09, -0.08], parent: b1.grp });\nkit.abacus(5, 4, { scale: 0.42, pos: [0.28, 0.09, -0.08], parent: b1.grp });\nconst tip1 = kit.label('十位 4 < 5', [0, 0.96, -0.08], { bg: '#d8f3dc', color: '#1b4332', border: '#2d6a4f', scale: 0.65, parent: b1.grp });\n\nconst b2 = spawnBooth(0.0, -0.52, '#caf0f8', '#0077b6', '99 ○ 90');\nkit.abacus(9, 9, { scale: 0.42, pos: [-0.28, 0.09, -0.08], parent: b2.grp });\nkit.abacus(9, 0, { scale: 0.42, pos: [0.28, 0.09, -0.08], parent: b2.grp });\nconst tip2 = kit.label('十位同，个位 9 > 0', [0, 0.96, -0.08], { bg: '#caf0f8', color: '#03045e', border: '#0077b6', scale: 0.65, parent: b2.grp });\n\nconst b3 = spawnBooth(1.62, 0.22, '#ffe5d9', '#e76f51', '100 ○ 99');\nkit.abacus(9, 9, { scale: 0.42, pos: [0.3, 0.09, -0.08], parent: b3.grp });\nconst hundredMini = new THREE.Group();\nhundredMini.position.set(-0.29, 0.09, -0.08);\nb3.grp.add(hundredMini);\nkit.box(0.46, 0.06, 0.22, { color: '#a47148', bottomAtZero: true, pos: [0, 0, 0], parent: hundredMini });\n[-0.14, 0, 0.14].forEach((rx) => {\n  kit.cylinder(0.012, 0.012, 0.56, { color: '#dee2e6', bottomAtZero: true, pos: [rx, 0.06, 0], parent: hundredMini });\n});\nconst topGoldBead = kit.sphere(0.044, { color: '#ffb703', edgeColor: '#d97706', bottomAtZero: true, pos: [-0.14, 0.08, 0], parent: hundredMini });\nkit.label('百', [-0.14, 0.72, 0], { bg: '#fef08a', color: '#713f12', scale: 0.46, parent: hundredMini });\nkit.label('十', [0, 0.72, 0], { bg: '#f1f5f9', color: '#475569', scale: 0.46, parent: hundredMini });\nkit.label('个', [0.14, 0.72, 0], { bg: '#f1f5f9', color: '#475569', scale: 0.46, parent: hundredMini });\nconst tip3 = kit.label('三位数 > 两位数', [0, 0.96, -0.08], { bg: '#ffe5d9', color: '#9b2226', border: '#e76f51', scale: 0.65, parent: b3.grp });\n\nkit.prop('monkey', { scale: 0.62, pos: [-2.18, 0.05, -0.85] });\nkit.prop('sheep', { scale: 0.62, pos: [2.18, 0.05, -0.85] });\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const s = kit.ease(stepProgress);\n    const activePulse = 0.05 + Math.sin(elapsedSec * 4) * 0.02;\n\n    b1.grp.position.y = stepIndex === 0 ? 0.05 + activePulse : 0.05;\n    b2.grp.position.y = stepIndex === 1 ? 0.05 + activePulse : 0.05;\n    b3.grp.position.y = stepIndex === 2 ? 0.05 + activePulse : 0.05;\n\n    const done1 = stepIndex > 0 || (stepIndex === 0 && s > 0.5);\n    const done2 = stepIndex > 1 || (stepIndex === 1 && s > 0.5);\n    const done3 = stepIndex > 2 || (stepIndex === 2 && s > 0.5);\n\n    b1.placard.setText(done1 ? '45 < 54' : '45 ○ 54');\n    b1.placard.setHighlight(stepIndex === 0 || stepIndex === 3);\n    b2.placard.setText(done2 ? '99 > 90' : '99 ○ 90');\n    b2.placard.setHighlight(stepIndex === 1 || stepIndex === 3);\n    b3.placard.setText(done3 ? '100 > 99' : '100 ○ 99');\n    b3.placard.setHighlight(stepIndex === 2 || stepIndex === 3);\n\n    tip1.setVisible(stepIndex === 0);\n    tip2.setVisible(stepIndex === 1);\n    tip3.setVisible(stepIndex === 2);\n\n    topGoldBead.position.y = 0.08 + (stepIndex === 2 ? Math.sin(s * Math.PI) * 0.14 : 0);\n    kit.setOpacity(b1.ring, stepIndex === 0 || stepIndex === 3 ? 0.95 : 0.25);\n    kit.setOpacity(b2.ring, stepIndex === 1 || stepIndex === 3 ? 0.95 : 0.25);\n    kit.setOpacity(b3.ring, stepIndex === 2 || stepIndex === 3 ? 0.95 : 0.25);\n  }\n};",
+      "sceneDesignNote": "三联奇趣计数器嘉年华展台：左绿台展示45与54，中蓝台展示99与90，右橙台展示三档百位计数器100与两档计数器99；每步升起对应展台并点亮光环，逐步比出45<54、99>90、100>99。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "45 < 54",
+          "narration": "先看左边第一组绿展台：左边45、右边54，先比十位上的4和5，4个十小于5个十，所以45 < 54。",
+          "title": "第一组：十位4比5小"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "99 > 90",
+          "narration": "再看中间蓝展台：左边99、右边90，十位都是9一样大，再比个位，9大于0，所以99 > 90。",
+          "title": "第二组：十位相同比个位"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "100 > 99",
+          "narration": "最后看右边橙展台：左边百位有1颗金珠表示100，右边是两位数99，三位数大于两位数，所以100 > 99。",
+          "title": "第三组：三位数大于两位数"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "45 < 54 ； 99 > 90 ； 100 > 99",
+          "narration": "三组计数器比大小全部完成：45 < 54，99 > 90，100 > 99！",
+          "title": "三组结果全部核对完成"
+        }
+      ]
+    },
+    {
+      "id": "bsdb_1b_p051_03",
+      "sceneCode": "kit.box(4.7, 0.05, 3.4, { color: '#e9edc9', edgeColor: '#ccd5ae', bottomAtZero: true, pos: [0, 0, 0] });\nkit.prop('tree', { scale: 0.72, pos: [-2.12, 0.05, -1.35] });\nkit.prop('tree', { scale: 0.72, pos: [2.12, 0.05, -1.35] });\n\nfunction buildGateDock(gx, gz, leftNum, opSym, rightNum, leftUnknown, leftH, rightH, tint) {\n  const dock = new THREE.Group();\n  dock.position.set(gx, 0.05, gz);\n  root.add(dock);\n\n  kit.box(1.88, 0.07, 1.12, { color: '#fefae0', edgeColor: tint, bottomAtZero: true, pos: [0, 0, 0], parent: dock });\n\n  const colL = kit.box(0.42, leftH, 0.36, { color: leftUnknown ? '#ffbe0b' : '#4cc9f0', edgeColor: '#3a0ca3', bottomAtZero: true, pos: [-0.52, 0.07, -0.15], parent: dock });\n  const colR = kit.box(0.42, rightH, 0.36, { color: leftUnknown ? '#4cc9f0' : '#ffbe0b', edgeColor: '#3a0ca3', bottomAtZero: true, pos: [0.52, 0.07, -0.15], parent: dock });\n\n  const mysteryCube = kit.box(0.44, 0.44, 0.44, { color: '#ff9f1c', edgeColor: '#e71d36', bottomAtZero: true, pos: [leftUnknown ? -0.52 : 0.52, 0.07, -0.15], parent: dock });\n  const lblL = kit.label(leftUnknown ? '？' : String(leftNum), [-0.52, (leftUnknown ? 0.65 : leftH + 0.24), -0.15], { bg: '#ffffff', color: '#1d3557', border: tint, scale: 0.72, parent: dock });\n  const lblR = kit.label(leftUnknown ? String(rightNum) : '？', [0.52, (leftUnknown ? rightH + 0.24 : 0.65), -0.15], { bg: '#ffffff', color: '#1d3557', border: tint, scale: 0.72, parent: dock });\n\n  const slopeRod = kit.segment3D([-0.52, 0.07 + leftH, -0.15], [0.52, 0.07 + rightH, -0.15], { radius: 0.022, color: '#e63946', parent: dock });\n  const eqCard = kit.card((leftUnknown ? '□' : leftNum) + ' ' + opSym + ' ' + (leftUnknown ? rightNum : '□'), {\n    width: 1.38, depth: 0.46, height: 0.05, bg: '#ffffff', color: '#2b2d42', border: tint, pos: [0, 0.22, 0.42], rotation: [kit.deg(58), 0, 0], parent: dock\n  });\n\n  return { dock, colL, colR, mysteryCube, lblL, lblR, slopeRod, eqCard, leftNum, opSym, rightNum, leftUnknown, leftH, rightH };\n}\n\nconst gates = [\n  buildGateDock(-1.12, -0.78, 15, '<', 16, false, 0.48, 0.66, '#2a9d8f'),\n  buildGateDock(1.12, -0.78, 90, '>', 89, true, 0.92, 0.74, '#e76f51'),\n  buildGateDock(-1.12, 0.82, 29, '<', 30, true, 0.52, 0.70, '#457b9d'),\n  buildGateDock(1.12, 0.82, 80, '>', 79, false, 0.88, 0.70, '#9b5de5')\n];\n\nreturn {\n  update(stepIndex, stepProgress, totalProgress, elapsedSec) {\n    const f = kit.ease(stepProgress);\n\n    gates.forEach((g, idx) => {\n      const revealed =\n        (idx <= 1 && (stepIndex > 0 || (stepIndex === 0 && f > 0.45))) ||\n        (idx === 2 && (stepIndex > 1 || (stepIndex === 1 && f > 0.45))) ||\n        (idx === 3 && (stepIndex > 2 || (stepIndex === 2 && f > 0.45)));\n\n      const active =\n        (stepIndex === 0 && idx <= 1) ||\n        (stepIndex === 1 && idx === 2) ||\n        (stepIndex === 2 && idx === 3) ||\n        stepIndex === 3;\n\n      const unknownCol = g.leftUnknown ? g.colL : g.colR;\n      const unknownH = g.leftUnknown ? g.leftH : g.rightH;\n      const unknownLbl = g.leftUnknown ? g.lblL : g.lblR;\n      const answerVal = g.leftUnknown ? g.leftNum : g.rightNum;\n\n      g.mysteryCube.visible = !revealed;\n      unknownCol.visible = revealed;\n      unknownCol.scale.y = revealed ? 1 : 0.01;\n      unknownLbl.setText(revealed ? String(answerVal) : '？');\n      unknownLbl.position.y = (revealed ? unknownH + 0.24 : 0.68) + (active ? Math.sin(elapsedSec * 4 + idx) * 0.03 : 0);\n\n      kit.setOpacity(g.slopeRod, revealed ? 0.95 : 0.0);\n      g.eqCard.setText(revealed ? (g.leftNum + ' ' + g.opSym + ' ' + g.rightNum) : ((g.leftUnknown ? '□' : g.leftNum) + ' ' + g.opSym + ' ' + (g.leftUnknown ? g.rightNum : '□')));\n      g.eqCard.setHighlight(active && revealed);\n      g.dock.position.y = 0.05 + (active && stepIndex < 3 ? 0.04 : 0);\n    });\n  }\n};",
+      "sceneDesignNote": "四座彩虹数塔花园广场：四道不等式各占一个彩色石台，未知方框初始为橙色问号盲盒，揭晓后变成按数值高低比例缩放的数字塔柱并用红色斜梁连起塔顶，让大数更高、小数更矮直观呼应“<”与“>”开口方向。",
+      "steps": [
+        {
+          "cameraPreset": "iso_45",
+          "formula": "15 < 16 ， 90 > 89",
+          "narration": "先看后排两座花园石台：15 < □ 要填比15大的数，比如16；□ > 89 要填比89大的数，比如90！越高大塔柱表示数越大。",
+          "title": "填出15<16和90>89"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "29 < 30",
+          "narration": "看左前方的石台：□ < 30，方框在小于号小尖头这边，要填比30小的数，比如29，塔柱比30矮一截！",
+          "title": "填出29<30"
+        },
+        {
+          "cameraPreset": "iso_45",
+          "formula": "80 > 79",
+          "narration": "看右前方的石台：80 > □，大口朝向80，方框里要填比80小的数，比如79，塔柱比80矮一截！",
+          "title": "填出80>79"
+        },
+        {
+          "cameraPreset": "top_ortho",
+          "formula": "15 < 16，90 > 89，29 < 30，80 > 79",
+          "narration": "四座不等式数塔全部点亮：记住大口永远对着更大的数，高塔配大数、矮塔配小数！",
+          "title": "四道不等式全部通关"
+        }
+      ]
+    }
+  ]
+}

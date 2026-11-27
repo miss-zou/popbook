@@ -246,6 +246,11 @@ input[type='range'] {
   }
 }
 
+.whiteboard-tutor-split-wrap {
+  container-type: inline-size;
+  width: 100%;
+}
+
 .whiteboard-tutor-split {
   display: grid;
   grid-template-columns: minmax(225px, 30%) minmax(0, 1fr);
@@ -254,6 +259,12 @@ input[type='range'] {
 }
 
 @media (max-width: 779px) {
+  .whiteboard-tutor-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container (max-width: 640px) {
   .whiteboard-tutor-split {
     grid-template-columns: 1fr;
   }

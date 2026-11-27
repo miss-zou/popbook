@@ -1,0 +1,32 @@
+{
+  "total_items": 3828,
+  "offline_0token_compiled": 1535,
+  "llm_cache_hits": 0,
+  "llm_newly_generated": 0,
+  "llm_failed": 0,
+  "llm_remaining_queued": 2293,
+  "network_aborted": false,
+  "error_counts": {},
+  "llm_input_tokens": 0,
+  "llm_output_tokens": 0,
+  "db_rows_updated": 1535,
+  "db_truth_placeholders_repaired": 5,
+  "db_steps_placeholders_repaired": 0,
+  "catalog_files_updated": 12,
+  "catalog_items_updated": 1535,
+  "catalog_total_mb": 29.69,
+  "post_audit": {
+    "total_db_items": 3828,
+    "with_multimodal_spec": 1535,
+    "coverage_pct": 40.1,
+    "remaining_truth_placeholders": 2110,
+    "remaining_spec_placeholders": 0,
+    "mode_distribution": {
+      "whiteboard_tutor": 1292,
+      "planar_25d": 224,
+      "spatial_3d": 14,
+      "story_cinema": 5
+    }
+  },
+  "elapsed_sec": 1.51
+}

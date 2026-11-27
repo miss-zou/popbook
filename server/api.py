@@ -79,6 +79,12 @@ try:
         TTSResult,
         to_spoken_text_py,
     )
+    from server.multimodal_lesson_schema import (
+        compile_item_to_multimodal_spec,
+        generate_multimodal_spec_via_ark,
+        has_any_placeholder,
+        validate_and_normalize_multimodal_spec,
+    )
     from server.uvdoc_flattener import UVDocFlattener
     from server.vlm_adapter import (
         OUT_OF_SCOPE_PATTERNS,
@@ -118,6 +124,12 @@ except ImportError:  # Support running `python3 server/api.py` directly
         SynthesizeTTSService,
         TTSResult,
         to_spoken_text_py,
+    )
+    from multimodal_lesson_schema import (  # type: ignore
+        compile_item_to_multimodal_spec,
+        generate_multimodal_spec_via_ark,
+        has_any_placeholder,
+        validate_and_normalize_multimodal_spec,
     )
     from uvdoc_flattener import UVDocFlattener  # type: ignore
     from vlm_adapter import (  # type: ignore
@@ -1978,12 +1990,14 @@ class PopbookGatewayService:
         local_ocr_detector: Optional[LocalOCRPageDetector] = None,
         doc_rectifier: Optional[DocumentRectifier] = None,
         uvdoc_flattener: Optional[UVDocFlattener] = None,
+        multimodal_ark_generator: Optional[Callable[..., Any]] = None,
         session_ttl_sec: int = DEFAULT_SCAN_SESSION_TTL_SEC,
         project_root: Optional[Path] = None,
         log_dir: Optional[Path] = None,
     ) -> None:
         self._lock = threading.RLock()
         self.project_root = project_root or Path(__file__).resolve().parent.parent
+        self.multimodal_ark_generator = multimodal_ark_generator
         self.error_logger = RotatingErrorLogger(log_dir=log_dir, project_root=self.project_root)
         self.vlm_adapter = vlm_adapter or DualVLMAdapter()
         self.live_3d_generator = live_3d_generator or Live3DSceneGenerator(
@@ -2328,6 +2342,17 @@ class PopbookGatewayService:
             stem_text=eff_stem,
             title=title_str,
         )
+        decl_mm_spec = self._resolve_or_generate_multimodal_spec(
+            stem_text=eff_stem or title_str,
+            title=title_str,
+            engine_type="UNIVERSAL_MATH_3D",
+            solution=sol_decl,
+            allow_live_ark=False,
+        )
+        norm_p_out = dict(norm_p)
+        sol_decl_out = dict(sol_decl)
+        norm_p_out["multimodalSpec"] = decl_mm_spec
+        sol_decl_out["multimodalSpec"] = decl_mm_spec
         self._bump_route_counter(route_label)
         out_resp: Dict[str, Any] = {
             "status": "OK",
@@ -2339,8 +2364,9 @@ class PopbookGatewayService:
             "stem_text": eff_stem,
             "problem_family": "UNIVERSAL_MATH_3D",
             "confidence": decl_res.confidence,
-            "params": norm_p,
-            "solution": sol_decl,
+            "params": norm_p_out,
+            "solution": sol_decl_out,
+            "multimodal_spec": decl_mm_spec,
             "invariants": inv_decl,
             "telemetry": {
                 "vlm_called": True,
@@ -2764,6 +2790,85 @@ class PopbookGatewayService:
     # Helper: Format Prebuilt Published `LIVE_GEN_3D` Question Bank Hit
     # ------------------------------------------------------------------------
 
+    def _resolve_or_generate_multimodal_spec(
+        self,
+        *,
+        stem_text: str,
+        title: str = "",
+        engine_type: Optional[str] = None,
+        existing_spec: Optional[Any] = None,
+        item: Optional[Dict[str, Any]] = None,
+        solution: Optional[Dict[str, Any]] = None,
+        allow_live_ark: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Resolves the 4-step heuristic `MultimodalLessonSpec` for any bank-hit or wild live problem:
+        1) Reuses precompiled non-placeholder `existing_spec` (0 ms, 0 network calls);
+        2) On wild live problems when `allow_live_ark=True` and a real Ark key (or injected test
+           generator) is configured, attempts fast `doubao-seed-2-1-lite-260915` generation;
+        3) Gracefully falls back to instant local synthesis via `compile_item_to_multimodal_spec`.
+        """
+        if (
+            isinstance(existing_spec, dict)
+            and isinstance(existing_spec.get("thinking_guide"), dict)
+            and not has_any_placeholder(existing_spec)
+        ):
+            try:
+                return validate_and_normalize_multimodal_spec(existing_spec)
+            except Exception:
+                pass
+
+        clean_stem = (stem_text or title or "").strip()
+        if allow_live_ark and clean_stem:
+            sol_dict = solution if isinstance(solution, dict) else {}
+            known_ans = str(sol_dict.get("summaryText") or "").strip() or None
+            known_eqs = sol_dict.get("equationLines") if isinstance(sol_dict.get("equationLines"), list) else None
+            if callable(self.multimodal_ark_generator):
+                try:
+                    spec_gen, _tel = self.multimodal_ark_generator(
+                        clean_stem,
+                        title=title,
+                        known_answer=known_ans,
+                        known_equations=known_eqs,
+                    )
+                    if isinstance(spec_gen, dict) and not has_any_placeholder(spec_gen):
+                        return validate_and_normalize_multimodal_spec(spec_gen)
+                except Exception:
+                    pass
+            else:
+                # Only call live Volcengine Ark when a real non-mock key is active and transport is not mocked
+                live_gen = self.live_3d_generator
+                ark_key = str(getattr(live_gen, "_ark_key", "") or "").strip()
+                is_mock_transport = (
+                    getattr(live_gen, "_chunk_stream_transport", None) is not None
+                    or getattr(live_gen, "_stream_transport", None) != getattr(live_gen, "_default_sse_post", None)
+                )
+                if (
+                    ark_key
+                    and not is_mock_transport
+                    and not ark_key.lower().startswith(("dummy", "test", "mock", "fake"))
+                ):
+                    try:
+                        spec_gen, _tel = generate_multimodal_spec_via_ark(
+                            clean_stem,
+                            title=title,
+                            known_answer=known_ans,
+                            known_equations=known_eqs,
+                            api_key=ark_key,
+                            timeout=8.0,
+                        )
+                        if isinstance(spec_gen, dict) and not spec_gen.get("meta", {}).get("has_placeholder"):
+                            return spec_gen
+                    except Exception:
+                        pass
+
+        synth_item: Dict[str, Any] = dict(item) if isinstance(item, dict) else {}
+        synth_item.setdefault("normalized_stem", clean_stem)
+        synth_item.setdefault("title", title or clean_stem[:18])
+        if engine_type:
+            synth_item.setdefault("engine_type", engine_type)
+        return compile_item_to_multimodal_spec(synth_item, solution=solution)
+
     def _build_bank_live3d_response(
         self,
         *,
@@ -2813,6 +2918,17 @@ class PopbookGatewayService:
             "verified": True,
             "bankHit": True,
         }
+        mm_spec = self._resolve_or_generate_multimodal_spec(
+            stem_text=stem_text,
+            title=title,
+            engine_type=str(item.get("engine_type") or "LIVE_GEN_3D"),
+            existing_spec=spec.get("multimodalSpec"),
+            item=item,
+            solution=solution,
+            allow_live_ark=False,
+        )
+        params["multimodalSpec"] = mm_spec
+        solution["multimodalSpec"] = mm_spec
         inv = verify_scene_invariants("LIVE_GEN_3D", params, solution, stem_text=stem_text)
 
         grade_val = item.get("grade")
@@ -2896,6 +3012,7 @@ class PopbookGatewayService:
             "confidence": round(min(1.0, max(0.95, match_score)), 4),
             "params": params,
             "solution": solution,
+            "multimodal_spec": mm_spec,
             "invariants": inv,
             "textbook_meta": textbook_meta,
             "telemetry": {
@@ -2986,7 +3103,11 @@ class PopbookGatewayService:
                 }
 
             bank_item = self.question_bank.get_by_id(bank_item_id)
-            if bank_item is not None and bank_item.get("engine_type") == "LIVE_GEN_3D":
+            bank_item_scene_spec = bank_item.get("scene_spec") if isinstance(bank_item, dict) else None
+            has_prebuilt_mm = isinstance(bank_item_scene_spec, dict) and isinstance(
+                bank_item_scene_spec.get("multimodalSpec"), dict
+            )
+            if bank_item is not None and (bank_item.get("engine_type") == "LIVE_GEN_3D" or has_prebuilt_mm):
                 return self._build_bank_live3d_response(
                     bank_match={
                         "item": bank_item,
@@ -3261,6 +3382,18 @@ class PopbookGatewayService:
                 )
                 latency_ms = (time.perf_counter() - t0) * 1000.0
                 live_title = str(live_outcome.params.get("title") or "实时 3D 互动讲题")
+                live_params = dict(live_outcome.params) if isinstance(live_outcome.params, dict) else {}
+                live_solution = dict(live_outcome.solution) if isinstance(live_outcome.solution, dict) else {}
+                live_mm_spec = self._resolve_or_generate_multimodal_spec(
+                    stem_text=eff_live_stem or live_title,
+                    title=live_title,
+                    engine_type="LIVE_GEN_3D",
+                    existing_spec=live_params.get("multimodalSpec") or live_solution.get("multimodalSpec"),
+                    solution=live_solution,
+                    allow_live_ark=True,
+                )
+                live_params["multimodalSpec"] = live_mm_spec
+                live_solution["multimodalSpec"] = live_mm_spec
                 self._store_isolated_session(
                     session_id=session_id,
                     client_id=client_id,
@@ -3268,7 +3401,7 @@ class PopbookGatewayService:
                     route_path="LIVE_GEN_3D",
                     img_bytes=img_bytes,
                     problem_family="LIVE_GEN_3D",
-                    params=live_outcome.params,
+                    params=live_params,
                     confidence=0.98,
                     uncertain_field=None,
                     matched_canonical_id=None,
@@ -3291,8 +3424,9 @@ class PopbookGatewayService:
                     "stem_text": eff_live_stem,
                     "problem_family": "LIVE_GEN_3D",
                     "confidence": 0.98,
-                    "params": live_outcome.params,
-                    "solution": live_outcome.solution,
+                    "params": live_params,
+                    "solution": live_solution,
+                    "multimodal_spec": live_mm_spec,
                     "invariants": inv_live,
                     "telemetry": {
                         "vlm_called": True,
@@ -3396,6 +3530,20 @@ class PopbookGatewayService:
                     stem_text=canonical_item["stem_text"],
                     title=canonical_item["title"],
                 )
+                exact_params = dict(canonical_item["params"])
+                exact_sol = dict(sol) if isinstance(sol, dict) else sol
+                exact_mm_spec = self._resolve_or_generate_multimodal_spec(
+                    stem_text=canonical_item["stem_text"],
+                    title=canonical_item["title"],
+                    engine_type=family,
+                    existing_spec=canonical_item.get("multimodalSpec"),
+                    item=canonical_item,
+                    solution=exact_sol if isinstance(exact_sol, dict) else None,
+                    allow_live_ark=False,
+                )
+                exact_params["multimodalSpec"] = exact_mm_spec
+                if isinstance(exact_sol, dict):
+                    exact_sol["multimodalSpec"] = exact_mm_spec
                 self._bump_route_counter("EXACT_HIT")
                 return 200, {
                     "status": "OK",
@@ -3409,8 +3557,9 @@ class PopbookGatewayService:
                     "badge": canonical_item["badge"],
                     "stem_text": canonical_item["stem_text"],
                     "problem_family": family,
-                    "params": canonical_item["params"],
-                    "solution": sol,
+                    "params": exact_params,
+                    "solution": exact_sol,
+                    "multimodal_spec": exact_mm_spec,
                     "invariants": inv,
                     "textbook_meta": canonical_item["textbook_meta"],
                     "telemetry": {
@@ -3666,6 +3815,18 @@ class PopbookGatewayService:
                 stem_text=parsed.stem_text,
                 title=parsed.title,
             )
+            text_params = dict(parsed.params) if isinstance(parsed.params, dict) else {}
+            text_solution = dict(solution) if isinstance(solution, dict) else solution
+            text_mm_spec = self._resolve_or_generate_multimodal_spec(
+                stem_text=parsed.stem_text,
+                title=parsed.title,
+                engine_type=family,
+                solution=text_solution if isinstance(text_solution, dict) else None,
+                allow_live_ark=False,
+            )
+            text_params["multimodalSpec"] = text_mm_spec
+            if isinstance(text_solution, dict):
+                text_solution["multimodalSpec"] = text_mm_spec
             self._bump_route_counter("TEXT_SOLVED")
             return 200, {
                 "status": "OK",
@@ -3678,8 +3839,9 @@ class PopbookGatewayService:
                 "stem_text": parsed.stem_text,
                 "problem_family": family,
                 "confidence": parsed.confidence,
-                "params": parsed.params,
-                "solution": solution,
+                "params": text_params,
+                "solution": text_solution,
+                "multimodal_spec": text_mm_spec,
                 "invariants": invariants,
                 "telemetry": {
                     "vlm_called": False,
@@ -4174,6 +4336,29 @@ class PopbookGatewayService:
             stem_text=effective_stem,
             title=effective_title,
         )
+        vlm_params = dict(effective_params) if isinstance(effective_params, dict) else {}
+        vlm_solution = dict(solution) if isinstance(solution, dict) else solution
+        is_real_vlm_provider = (
+            mock_vlm_payload is None
+            and any(
+                str(vlm_res.provider or "").lower().startswith(p)
+                for p in ("volc", "ark", "doubao", "dashscope", "openai")
+            )
+            and not any(
+                tok in str(vlm_res.provider or "").lower()
+                for tok in ("mock", "stub", "fake", "test")
+            )
+        )
+        vlm_mm_spec = self._resolve_or_generate_multimodal_spec(
+            stem_text=effective_stem or effective_title or "",
+            title=effective_title or "",
+            engine_type=family,
+            solution=vlm_solution if isinstance(vlm_solution, dict) else None,
+            allow_live_ark=is_real_vlm_provider,
+        )
+        vlm_params["multimodalSpec"] = vlm_mm_spec
+        if isinstance(vlm_solution, dict):
+            vlm_solution["multimodalSpec"] = vlm_mm_spec
         self._bump_route_counter("VLM_SOLVED")
         resp_body: Dict[str, Any] = {
             "status": "OK",
@@ -4185,8 +4370,9 @@ class PopbookGatewayService:
             "stem_text": effective_stem,
             "problem_family": family,
             "confidence": effective_confidence,
-            "params": effective_params,
-            "solution": solution,
+            "params": vlm_params,
+            "solution": vlm_solution,
+            "multimodal_spec": vlm_mm_spec,
             "invariants": invariants,
             "telemetry": {
                 "vlm_called": True,
@@ -5127,6 +5313,18 @@ class PopbookGatewayService:
                 self.scan_sessions[session_id]["confidence"] = 1.0
                 self.scan_sessions[session_id]["route_path"] = "CONFIRMED_SOLVED"
 
+        conf_params = dict(updated_params) if isinstance(updated_params, dict) else {}
+        conf_solution = dict(solution) if isinstance(solution, dict) else solution
+        conf_mm_spec = self._resolve_or_generate_multimodal_spec(
+            stem_text=session_stem or session_title or "",
+            title=session_title or "",
+            engine_type=family,
+            solution=conf_solution if isinstance(conf_solution, dict) else None,
+            allow_live_ark=False,
+        )
+        conf_params["multimodalSpec"] = conf_mm_spec
+        if isinstance(conf_solution, dict):
+            conf_solution["multimodalSpec"] = conf_mm_spec
         self._bump_route_counter("CONFIRMED_SOLVED")
         return 200, {
             "status": "OK",
@@ -5137,8 +5335,9 @@ class PopbookGatewayService:
             "stem_text": session_stem,
             "confirmed_field": field_name,
             "confirmed_value": confirmed_value,
-            "params": updated_params,
-            "solution": solution,
+            "params": conf_params,
+            "solution": conf_solution,
+            "multimodal_spec": conf_mm_spec,
             "invariants": invariants,
             "telemetry": {
                 "vlm_called": False,
@@ -5431,7 +5630,9 @@ class PopbookGatewayService:
         if method_up == "GET" and clean_path.startswith("/api/v1/bank/item/"):
             req_item_id = clean_path.split("/api/v1/bank/item/", 1)[1].strip()
             bank_item = self.question_bank.get_by_id(req_item_id)
-            if bank_item is None or bank_item.get("engine_type") != "LIVE_GEN_3D":
+            b_spec = bank_item.get("scene_spec") if isinstance(bank_item, dict) else None
+            has_mm = isinstance(b_spec, dict) and isinstance(b_spec.get("multimodalSpec"), dict)
+            if bank_item is None or (bank_item.get("engine_type") != "LIVE_GEN_3D" and not has_mm):
                 return 404, {"status": "ERROR", "error": f"Published LIVE_GEN_3D bank item not found: {req_item_id}"}
             return self._build_bank_live3d_response(
                 bank_match={"item": bank_item, "hit_method": "BANK_LIVE3D_GET", "match_score": 1.0},

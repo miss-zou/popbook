@@ -21,6 +21,7 @@ export interface FullBookExtractedItem {
   summaryText?: string;
   fullAnswerText?: string;
   solution?: Record<string, unknown>;
+  multimodalSpec?: Record<string, unknown>;
 }
 
 export interface FullBookCatalogPayload {
@@ -204,6 +205,17 @@ function normalizeExtractedItem(
     pickOptionalString(raw.id, raw.problem_id) ??
     `bsdb_${bookId.toLowerCase()}_p${printPage}_q${index + 1}`;
 
+  const rawMultimodalSpec =
+    raw.multimodalSpec && typeof raw.multimodalSpec === 'object' && !Array.isArray(raw.multimodalSpec)
+      ? (raw.multimodalSpec as Record<string, unknown>)
+      : raw.multimodal_spec && typeof raw.multimodal_spec === 'object' && !Array.isArray(raw.multimodal_spec)
+        ? (raw.multimodal_spec as Record<string, unknown>)
+        : solution && solution.multimodalSpec && typeof solution.multimodalSpec === 'object' && !Array.isArray(solution.multimodalSpec)
+          ? (solution.multimodalSpec as Record<string, unknown>)
+          : solution && solution.multimodal_spec && typeof solution.multimodal_spec === 'object' && !Array.isArray(solution.multimodal_spec)
+            ? (solution.multimodal_spec as Record<string, unknown>)
+            : undefined;
+
   return {
     id,
     bookId,
@@ -235,6 +247,7 @@ function normalizeExtractedItem(
       params.fullAnswerText
     ),
     ...(solution ? { solution } : {}),
+    ...(rawMultimodalSpec ? { multimodalSpec: rawMultimodalSpec } : {}),
   };
 }
 
@@ -505,5 +518,6 @@ export function convertExtractedItemToPopbookProblem(
     textbookMeta,
     clueText: entry.summaryText?.trim() || synthesized.clueText,
     fullAnswerText: entry.fullAnswerText?.trim() || synthesized.fullAnswerText,
+    ...(entry.multimodalSpec ? { multimodalSpec: entry.multimodalSpec } : {}),
   };
 }

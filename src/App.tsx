@@ -116,9 +116,11 @@ import {
   PageCornerAdjuster,
 } from './components/PageCornerAdjuster';
 import { TeacherAdminConsole } from './components/TeacherAdminConsole';
+import { resolveMultimodalSpecForProblem } from './core/multimodalSpecAdapter';
 
 const StudioCompareLab = React.lazy(() => import('./components/StudioCompareLab'));
 const MultiModalCaseShowcase = React.lazy(() => import('./components/MultiModalCaseShowcase'));
+const UniversalMultimodalStage = React.lazy(() => import('./engines/UniversalMultimodalStage'));
 
 function hasStudioCompareQueryParam(): boolean {
   if (typeof window === 'undefined') return false;
@@ -422,7 +424,8 @@ const SimulatedHomeworkCropSvg: React.FC = () => (
 export default function App() {
   const [view, setView] = useState<ViewMode>('home');
   const [returnView, setReturnView] = useState<'home' | 'library' | 'scan_modal'>('home');
-  const [tutorMode, setTutorMode] = useState<'explain' | 'explore'>('explore');
+  const [tutorMode, setTutorMode] = useState<'explain' | 'explore'>('explain');
+  const [explainStageKind, setExplainStageKind] = useState<'multimodal' | 'classic_3d'>('multimodal');
   const [explainAutoPlaySeq, setExplainAutoPlaySeq] = useState(0);
   const [explainInitialDelayMs, setExplainInitialDelayMs] = useState(0);
   const [activeItem, setActiveItem] = useState<PopbookProblemItem>(POPBOOK_LIBRARY[0]);
@@ -739,14 +742,13 @@ export default function App() {
     setReSolveStemNotice(null);
     setLive3DPlayerError(null);
 
-    const targetTutorMode =
-      overrideTutorMode ??
-      (item.engineType === 'LIVE_GEN_3D' || effectiveFrom === 'scan_modal' ? 'explain' : 'explore');
+    const targetTutorMode = overrideTutorMode ?? 'explain';
     if (item.engineType === 'LIVE_GEN_3D') {
       setVoiceEnabled(true);
     }
     if (targetTutorMode === 'explain') {
       setTutorMode('explain');
+      setExplainStageKind('multimodal');
       setExplainInitialDelayMs(effectiveFrom === 'scan_modal' ? 650 : 0);
       setExplainAutoPlaySeq((s) => s + 1);
     } else {
@@ -1144,9 +1146,14 @@ export default function App() {
     setSliceParams((prev) => (prev ? { ...prev, ...patch } : prev));
   };
 
+  const activeMultimodalSpec = useMemo(
+    () => resolveMultimodalSpecForProblem(activeItem, null, solutionScript),
+    [activeItem, solutionScript]
+  );
+
   const solutionPlayer = useSolutionPlayer({
     script: solutionScript,
-    active: view === 'player' && tutorMode === 'explain',
+    active: view === 'player' && tutorMode === 'explain' && explainStageKind === 'classic_3d',
     autoPlayRequestSeq: explainAutoPlaySeq,
     initialDelayMs: explainInitialDelayMs,
     voiceEnabled,
@@ -5901,49 +5908,97 @@ export default function App() {
             </div>
           )}
 
-          {/* Segmented Mode Switch: 🎬 动画讲解 | 🧩 自己探究 */}
+          {/* Segmented Mode Switch: 🎓 思路精讲 | 🧊 经典教具台 | 🧩 自己探究 */}
           <div
+            data-testid="player-mode-switch-bar"
             style={{
               padding: '6px 10px',
               background: '#f8fafc',
               borderBottom: '1px solid #e2e8f0',
               display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
+              gridTemplateColumns: '1fr 1fr 1fr',
               gap: 6,
             }}
           >
             <button
               type="button"
+              data-testid="player-mode-multimodal-btn"
               onClick={() => {
-                if (tutorMode !== 'explain') {
-                  setTutorMode('explain');
-                  setExplainInitialDelayMs(0);
-                  setExplainAutoPlaySeq((s) => s + 1);
-                }
+                solutionPlayer.pause();
+                ttsClient.stop();
+                setTutorMode('explain');
+                setExplainStageKind('multimodal');
               }}
               style={{
-                border: tutorMode === 'explain' ? 'none' : '1px solid #cbd5e1',
+                border:
+                  tutorMode === 'explain' && explainStageKind === 'multimodal'
+                    ? 'none'
+                    : '1px solid #cbd5e1',
                 borderRadius: 9,
-                padding: '6px 8px',
+                padding: '6px 6px',
                 fontSize: 12,
                 fontWeight: 800,
                 whiteSpace: 'nowrap',
                 background:
-                  tutorMode === 'explain'
-                    ? 'linear-gradient(135deg, #1d4ed8, #2563eb)'
+                  tutorMode === 'explain' && explainStageKind === 'multimodal'
+                    ? 'linear-gradient(135deg, #ec4899, #db2777)'
                     : '#ffffff',
-                color: tutorMode === 'explain' ? '#ffffff' : '#334155',
+                color:
+                  tutorMode === 'explain' && explainStageKind === 'multimodal'
+                    ? '#ffffff'
+                    : '#334155',
                 cursor: 'pointer',
                 boxShadow:
-                  tutorMode === 'explain' ? '0 3px 10px rgba(37,99,235,0.24)' : 'none',
+                  tutorMode === 'explain' && explainStageKind === 'multimodal'
+                    ? '0 3px 10px rgba(219, 39, 119, 0.24)'
+                    : 'none',
               }}
             >
-              🎬 动画讲解
+              🎓 思路精讲
             </button>
             <button
               type="button"
+              data-testid="player-mode-classic3d-btn"
+              onClick={() => {
+                ttsClient.stop();
+                setTutorMode('explain');
+                setExplainStageKind('classic_3d');
+                setExplainInitialDelayMs(0);
+                setExplainAutoPlaySeq((s) => s + 1);
+              }}
+              style={{
+                border:
+                  tutorMode === 'explain' && explainStageKind === 'classic_3d'
+                    ? 'none'
+                    : '1px solid #cbd5e1',
+                borderRadius: 9,
+                padding: '6px 6px',
+                fontSize: 12,
+                fontWeight: 800,
+                whiteSpace: 'nowrap',
+                background:
+                  tutorMode === 'explain' && explainStageKind === 'classic_3d'
+                    ? 'linear-gradient(135deg, #1d4ed8, #2563eb)'
+                    : '#ffffff',
+                color:
+                  tutorMode === 'explain' && explainStageKind === 'classic_3d'
+                    ? '#ffffff'
+                    : '#334155',
+                cursor: 'pointer',
+                boxShadow:
+                  tutorMode === 'explain' && explainStageKind === 'classic_3d'
+                    ? '0 3px 10px rgba(37,99,235,0.24)'
+                    : 'none',
+              }}
+            >
+              🧊 经典教具台
+            </button>
+            <button
+              type="button"
+              data-testid="player-mode-explore-btn"
               onClick={() => {
                 if (tutorMode !== 'explore') {
+                  ttsClient.stop();
                   solutionPlayer.pause();
                   syncExploreActOnModeSwitch();
                   setTutorMode('explore');
@@ -5952,7 +6007,7 @@ export default function App() {
               style={{
                 border: tutorMode === 'explore' ? 'none' : '1px solid #cbd5e1',
                 borderRadius: 9,
-                padding: '6px 8px',
+                padding: '6px 6px',
                 fontSize: 12,
                 fontWeight: 800,
                 whiteSpace: 'nowrap',
@@ -5965,6 +6020,75 @@ export default function App() {
             </button>
           </div>
 
+          {tutorMode === 'explain' && explainStageKind === 'multimodal' ? (
+            <>
+              <Suspense
+                fallback={
+                  <div
+                    style={{
+                      height: 280,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#64748b',
+                      fontSize: 13,
+                      fontWeight: 700,
+                    }}
+                  >
+                    🎓 正在准备四步思路精讲舞台…
+                  </div>
+                }
+              >
+                <UniversalMultimodalStage
+                  spec={activeMultimodalSpec}
+                  voiceEnabled={voiceEnabled}
+                  onToggleVoice={() =>
+                    setVoiceEnabled((v) => {
+                      if (v) ttsClient.stop();
+                      return !v;
+                    })
+                  }
+                  ttsVoice={ttsVoice}
+                  hasLiveGen3D={activeItem.engineType === 'LIVE_GEN_3D'}
+                  onSwitchToClassic3D={() => {
+                    ttsClient.stop();
+                    setTutorMode('explain');
+                    setExplainStageKind('classic_3d');
+                    setExplainInitialDelayMs(0);
+                    setExplainAutoPlaySeq((s) => s + 1);
+                  }}
+                  onSwitchToExplore={() => {
+                    ttsClient.stop();
+                    solutionPlayer.pause();
+                    syncExploreActOnModeSwitch();
+                    setTutorMode('explore');
+                  }}
+                  onOpenFollowUpQuiz={() => {
+                    setShowQuizModal(true);
+                  }}
+                />
+              </Suspense>
+              {activeItem.commonMisconception && (
+                <div style={{ padding: '0 10px 12px' }}>
+                  <div
+                    style={{
+                      background: '#fffbeb',
+                      border: '1px solid #fde68a',
+                      borderRadius: 10,
+                      padding: '8px 11px',
+                      fontSize: 12,
+                      color: '#92400e',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    <strong>⚠️ 常见误解排雷：</strong>
+                    {activeItem.commonMisconception.replace(/^常见误解：\s*/, '')}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
           {tutorMode === 'explain' ? (
             <SolutionTopBanner
               steps={solutionScript.steps}
@@ -7240,6 +7364,8 @@ export default function App() {
               </div>
             )}
           </div>
+            </>
+          )}
             </>
           )}
 

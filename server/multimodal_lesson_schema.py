@@ -1,31 +1,42 @@
 """
-Unified 4-Mode Multimodal Lesson Schema, Millisecond Router & Compact LLM Prompt Protocol
+Unified 4-Mode Multimodal Lesson Schema, Four-Step Heuristic Thinking Guide,
+Millisecond Router, Compact Gold-Medal Tutor LLM Prompt & Fast Ark Generator
 (`server/multimodal_lesson_schema.py`)
 
-Production backbone for batch-compiling textbook catalogs (0-token offline path) and
-real-time online problem generation (220-450 token compact JSON output):
+Core pedagogical principle ("先帮孩子读懂题、再讲透为什么这么想、再分步算、最后防错总结"):
+Every `MultimodalLessonSpec` (whether 0-token offline compiled or LLM generated) carries a
+standardized top-level `thinking_guide` + `socratic_quiz` alongside its mode-specific payload:
+  - `thinking_guide`:
+      * `key_clues`: 2-4 highlighted clue phrases / numbers / question words from the stem
+      * `step1_understand`: 【① 读懂题意】 plain-language knowns -> target question
+      * `step2_breakthrough`: 【② 破题思路】 WHY to think this way / what to find first (never bare formula!)
+      * `step3_derivation`: 【③ 分步推演】 step-by-step equations each prefixed with real-world meaning
+      * `step4_takeaway`: 【④ 避坑与口诀】 common trap warning + memorable rule + full answer with unit
+  - `socratic_quiz`: `{question, options, answer, explanation, hint}` targeting the main pitfall
 
-1. `whiteboard_tutor`: AI 1-on-1 teacher voice-synced handwriting whiteboard
-   (`clean_items`, `board_steps` with `narration`/`board_line`/`highlight`/`annotation`, `socratic_quiz`)
-2. `planar_25d`: Zero-distortion interactive 2.5D manipulatives
-   (`make_ten` | `break_ten` | `clock_elapsed` | `ruler_measure` | `fraction_shade` | `number_line`)
-3. `spatial_3d`: Crisp-edge 3D interactive studio
-   (`voxel_3view` | `cuboid_volume` | `cube_net` | `scale_balance`, `crisp_edges: True`, `camera_steps`)
-4. `story_cinema`: 4-act temporal micro-cinema for classic word-problem traps
-   (`periodic_climb` | `head_legs_lift` | `meet_chase` | `queue_between`, `acts[4]`, `formula_card`)
+Four presentation engines:
+  1. `whiteboard_tutor`: AI 1-on-1 teacher synced handwriting whiteboard (`clean_items`, 4-step `board_steps`, `socratic_quiz`)
+  2. `planar_25d`: Zero-distortion 2.5D manipulatives (`make_ten` | `break_ten` | `clock_elapsed` | `ruler_measure` | `fraction_shade` | `number_line`)
+  3. `spatial_3d`: Crisp-edge 3D studio (`voxel_3view` | `cuboid_volume` | `cube_net` | `scale_balance`, `crisp_edges: True`, `camera_steps`)
+  4. `story_cinema`: 4-act micro-cinema (`periodic_climb` | `head_legs_lift` | `meet_chase` | `queue_between`, `acts[4]`, `formula_card`)
 """
 
 from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import time
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
+DEFAULT_ARK_ENDPOINT = "https://ark.cn-beijing.volces.com/api/v3/chat/completions"
+DEFAULT_ARK_LITE_MODEL = "doubao-seed-2-1-lite-260915"
 
 RENDER_MODES: Tuple[str, ...] = (
     "whiteboard_tutor",
@@ -87,7 +98,6 @@ RENDER_MODE_META: Dict[str, Dict[str, str]] = {
     },
 }
 
-# Compact JSON Schema definition covering all 4 engines (target output: 220-450 tokens per lesson)
 MULTIMODAL_LESSON_JSON_SCHEMA: Dict[str, Any] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "MultimodalLessonSpec",
@@ -100,6 +110,8 @@ MULTIMODAL_LESSON_JSON_SCHEMA: Dict[str, Any] = {
         "stem",
         "answer",
         "formula_summary",
+        "thinking_guide",
+        "socratic_quiz",
         "payload",
     ],
     "properties": {
@@ -107,12 +119,67 @@ MULTIMODAL_LESSON_JSON_SCHEMA: Dict[str, Any] = {
         "render_mode": {"type": "string", "enum": list(RENDER_MODES)},
         "subtype": {"type": "string"},
         "title": {"type": "string", "maxLength": 48},
-        "stem": {"type": "string", "maxLength": 260},
-        "answer": {"type": "string", "maxLength": 96},
+        "stem": {"type": "string", "maxLength": 240},
+        "answer": {"type": "string", "maxLength": 110},
         "formula_summary": {"type": "string", "maxLength": 120},
+        "thinking_guide": {
+            "type": "object",
+            "required": [
+                "key_clues",
+                "step1_understand",
+                "step2_breakthrough",
+                "step3_derivation",
+                "step4_takeaway",
+            ],
+            "properties": {
+                "key_clues": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 4},
+                "step1_understand": {"type": "string"},
+                "step2_breakthrough": {"type": "string"},
+                "step3_derivation": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+                "step4_takeaway": {"type": "string"},
+            },
+        },
+        "socratic_quiz": {
+            "type": "object",
+            "required": ["question", "options", "answer", "explanation"],
+            "properties": {
+                "question": {"type": "string"},
+                "options": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 4},
+                "answer": {"type": "string"},
+                "explanation": {"type": "string"},
+                "hint": {"type": "string"},
+            },
+        },
         "payload": {"type": "object"},
     },
 }
+
+# Strict detector for legacy hollow boilerplate placeholders (ZERO tolerance in final DB!)
+GENERIC_PLACEHOLDER_RE = re.compile(
+    r"【[^】]{1,30}】\s*(?:结合题干|按题目|紧扣题干|通过观察|根据题意|综合运用|结合生活|按要求)"
+    r"|结合题干条件有序观察|按题目几何/数量要求规范作图|紧扣题干各小题已知条件分步列式核验"
+    r"|规范作图或动手操作核验|有序观察、归纳规律并用完整数学语言表达|按题目要求规范作图"
+)
+
+
+def is_generic_placeholder(text: Any) -> bool:
+    s = str(text or "").strip()
+    if not s:
+        return True
+    return bool(GENERIC_PLACEHOLDER_RE.search(s))
+
+
+def has_any_placeholder(obj: Any) -> bool:
+    """Recursively checks whether a spec/truth dict contains any banned generic placeholder string."""
+    if obj is None:
+        return False
+    if isinstance(obj, str):
+        return bool(GENERIC_PLACEHOLDER_RE.search(obj))
+    if isinstance(obj, dict):
+        return any(has_any_placeholder(v) for v in obj.values())
+    if isinstance(obj, (list, tuple)):
+        return any(has_any_placeholder(v) for v in obj)
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -197,7 +264,6 @@ _WHITEBOARD_TUTOR_RULES: Tuple[_SignalRule, ...] = (
     _SignalRule("口算与算式填空", re.compile(r"口算|算一算|直接写出得数|括号里最大能填|填一填|乘法口诀|口诀"), "fill_blank"),
 )
 
-# Specialized catalog `engineType` -> (render_mode, default_subtype) hints
 _SPECIALIZED_ENGINE_HINTS: Dict[str, Tuple[str, str]] = {
     "VOXEL_CONTAINER_3D": ("spatial_3d", "cuboid_volume"),
     "CUBE_NET_FOLD": ("spatial_3d", "cube_net"),
@@ -227,7 +293,6 @@ def _match_rules(text: str, rules: Sequence[_SignalRule]) -> Tuple[List[str], Op
 
 
 def _refine_subtype(mode: str, text: str, initial_sub: Optional[str]) -> str:
-    """Refines the canonical subtype within the selected render_mode."""
     if mode == "planar_25d":
         if re.search(r"破十|借十|平十法|退位减", text):
             return "break_ten"
@@ -265,7 +330,6 @@ def _refine_subtype(mode: str, text: str, initial_sub: Optional[str]) -> str:
             return "queue_between"
         return initial_sub if initial_sub in MODE_SUBTYPES["story_cinema"] else "periodic_climb"
 
-    # whiteboard_tutor
     if re.search(r"比大小|填上.{0,10}[>＞<＜=＝]|在\s*[○〇()（）]\s*里填", text):
         return "compare_eq"
     if re.search(r"竖式|进位|退位|满十进|借一当十|验算", text):
@@ -283,13 +347,6 @@ def classify_problem_render_mode_py(
 ) -> Dict[str, Any]:
     """
     Millisecond 4-mode router in Python — aligned 1:1 with `src/core/renderModeRouter.ts`.
-
-    `engine_hint` may be:
-      - `None` / `False`: pure text classification (exact parity with frontend `classifyProblemRenderMode`)
-      - `True` / `"3d_diagram"`: upstream 3D solid diagram hint (`has3DDiagramHint=true`)
-      - Textbook catalog `engineType` string (e.g. `"CUBE_NET_FOLD"`, `"VOXEL_CONTAINER_3D"`,
-        `"BALANCE_LOGIC_3D"`, `"CLOCK_TIME_MONEY_3D"`, `"BAR_FRACTION_3D"`, `"MOTION_EXTENDED_3D"`,
-        `"UNIVERSAL_MATH_3D"`, `"LIVE_GEN_3D"`).
     """
     t0 = time.perf_counter()
     normalized = (question_text or "").strip()
@@ -330,37 +387,29 @@ def classify_problem_render_mode_py(
     planar_hits, planar_sub = _match_rules(normalized, _PLANAR_25D_RULES)
     wb_hits, wb_sub = _match_rules(normalized, _WHITEBOARD_TUTOR_RULES)
 
-    # 1) Story cinema (multi-round narrative traps)
     if story_hits and len(story_hits) >= len(spatial_hits):
         return _finish("story_cinema", story_hits, False, story_sub)
 
-    # 2) Spatial 3D geometry / occlusion / folding / balance
     if spatial_hits:
         return _finish("spatial_3d", spatial_hits, False, spatial_sub)
 
-    # 3) Precision 2.5D manipulatives
     if planar_hits:
         return _finish("planar_25d", planar_hits, False, planar_sub)
 
-    # 3.5) Explicit specialized catalog engine hint (e.g. CUBE_NET_FOLD / BALANCE_LOGIC_3D)
-    # takes precedence over generic "填一填" whiteboard text signals.
     if spec_hint is not None:
         return _finish(spec_hint[0], [f"引擎提示:{hint_key}"], False, spec_hint[1])
 
-    # 4) AI 1-on-1 Whiteboard Tutor (comparison ○, vertical arithmetic, clever calc, fill-blank)
     if wb_hits:
         return _finish("whiteboard_tutor", wb_hits, False, wb_sub)
 
-    # 5) Generic 3D diagram hint from OCR/VLM
     if has_3d_hint:
         return _finish("spatial_3d", ["3D 题图结构提示"], False, "cuboid_volume")
 
-    # 6) Universal fallback ace: AI 1-on-1 teacher + handwriting whiteboard
     return _finish("whiteboard_tutor", [], True, "word_board")
 
 
 # ---------------------------------------------------------------------------
-# 3. Schema Validator & Deterministic Normalizer (Strict Number Consistency!)
+# 3. Four-Step Heuristic Thinking Guide + Socratic Quiz + Engine Normalizers
 # ---------------------------------------------------------------------------
 
 def _clip_str(val: Any, max_len: int, default: str = "") -> str:
@@ -386,76 +435,59 @@ def _fmt_num(val: float) -> str:
     return f"{val:.4f}".rstrip("0").rstrip(".")
 
 
-def _normalize_whiteboard_payload(
-    payload: Dict[str, Any],
-    stem: str,
+def extract_key_clues_from_stem(stem: str, title: str = "") -> List[str]:
+    """Extracts 2-4 concrete highlighter clue tokens (quantities + target question phrase) from stem."""
+    clues: List[str] = []
+    seen = set()
+
+    # 1. Numbers with Chinese units / nouns (e.g. "4元", "3包", "10米", "9个头", "26条腿", "8+5")
+    for m in re.finditer(
+        r"(?:\d+(?:\.\d+)?\s*[+\-−×÷/○]\s*\d+(?:\.\d+)?)"
+        r"|(?:\d+(?:\.\d+)?\s*(?:元|角|分|米|厘米|cm|毫米|mm|分米|dm|千米|km|尺|寸|块|个|只|条|支|本|包|袋|盒|棵|人|名|次|天|日|小时|时|分钟|分|秒|克|g|千克|kg|平方厘米|立方厘米|份|格|倍|%)[^，。？！；、]{0,3})",
+        stem,
+    ):
+        tok = m.group(0).strip(" ，。？！；、")
+        if tok and tok not in seen and len(tok) <= 18:
+            seen.add(tok)
+            clues.append(tok)
+        if len(clues) >= 3:
+            break
+
+    # 2. Target question phrase (e.g. "求找回多少元", "一共多少只", "几时几分")
+    m_q = re.search(
+        r"(?:一共|总共|还剩|找回|应付|相差|最多|最少|多少|几[个只条天日时分块次米段]?|体积|表面积|周长|面积|比大小|填上)[^，。？！；]{0,12}",
+        stem,
+    )
+    if m_q:
+        qt = m_q.group(0).strip(" ，。？！；：")
+        if qt and qt not in seen and len(qt) <= 18:
+            seen.add(qt)
+            clues.append(qt)
+
+    if len(clues) < 2 and title:
+        t_clean = title.strip()[:14]
+        if t_clean and t_clean not in seen:
+            clues.append(t_clean)
+            seen.add(t_clean)
+    if len(clues) < 2:
+        for seg in re.split(r"[，。？！；：、\s]+", stem):
+            seg = seg.strip()
+            if 2 <= len(seg) <= 16 and seg not in seen:
+                clues.append(seg)
+                seen.add(seg)
+            if len(clues) >= 2:
+                break
+    return clues[:4] if len(clues) >= 2 else (clues + ["关键条件", "所求问题"])[:2]
+
+
+def _normalize_socratic_quiz(
+    raw_quiz: Any,
     answer: str,
-    formula_summary: str,
+    takeaway: str,
     repairs: List[str],
 ) -> Dict[str, Any]:
-    raw_items = payload.get("clean_items")
-    clean_items: List[str] = []
-    if isinstance(raw_items, list):
-        for it in raw_items:
-            s = _clip_str(it, 52)
-            if s:
-                clean_items.append(s)
-    if not clean_items:
-        clean_items = [_clip_str(formula_summary or stem, 52, "算式整理")]
-        repairs.append("filled_default_clean_items")
-    clean_items = clean_items[:4]
-
-    raw_steps = payload.get("board_steps")
-    board_steps: List[Dict[str, Any]] = []
-    if isinstance(raw_steps, list):
-        for st in raw_steps[:4]:
-            if not isinstance(st, dict):
-                continue
-            nar = _clip_str(st.get("narration"), 58)
-            line = _clip_str(st.get("board_line"), 48)
-            hl = _clip_str(st.get("highlight"), 20)
-            ann_raw = st.get("annotation")
-            if isinstance(ann_raw, dict):
-                ann_type = str(ann_raw.get("type") or "circle").strip().lower()
-                if ann_type not in ("arc", "circle", "underline", "carry", "borrow", "check", "arrow"):
-                    ann_type = "circle"
-                ann = {
-                    "type": ann_type,
-                    "target": _clip_str(ann_raw.get("target"), 24, hl or line[:14]),
-                    "label": _clip_str(ann_raw.get("label"), 16, "重点"),
-                }
-            elif isinstance(ann_raw, str) and ann_raw.strip():
-                ann = {"type": "circle", "target": hl or line[:14], "label": _clip_str(ann_raw, 16)}
-            else:
-                ann = {"type": "underline", "target": hl or line[:14], "label": "关键步骤"}
-            if nar or line:
-                board_steps.append(
-                    {
-                        "narration": nar or f"看这一步：{line}",
-                        "board_line": line or nar[:36],
-                        "highlight": hl or (line.split()[0] if line.split() else ""),
-                        "annotation": ann,
-                    }
-                )
-    if not board_steps:
-        board_steps = [
-            {
-                "narration": f"先读清题目关键条件，把算式写整齐。",
-                "board_line": clean_items[0],
-                "highlight": clean_items[0][:16],
-                "annotation": {"type": "underline", "target": clean_items[0][:16], "label": "审题"},
-            },
-            {
-                "narration": f"一步步算出结果，最终答案是 {answer}。",
-                "board_line": formula_summary or answer,
-                "highlight": answer[:24],
-                "annotation": {"type": "check", "target": answer[:24], "label": "得出答案"},
-            },
-        ]
-        repairs.append("filled_default_board_steps")
-
-    quiz_raw = payload.get("socratic_quiz") if isinstance(payload.get("socratic_quiz"), dict) else {}
-    q_ans = _clip_str(quiz_raw.get("answer"), 48, answer or "正确")
+    quiz_raw = raw_quiz if isinstance(raw_quiz, dict) else {}
+    q_ans = _clip_str(quiz_raw.get("answer"), 48, answer.split("；")[0].split("，")[0][:32] if answer else "正确")
     raw_opts = quiz_raw.get("options") if isinstance(quiz_raw.get("options"), list) else []
     options: List[str] = []
     for opt in raw_opts:
@@ -466,7 +498,6 @@ def _normalize_whiteboard_payload(
         options.insert(0, q_ans)
         repairs.append("inserted_quiz_answer_into_options")
     if len(options) < 2:
-        # Build clean minimal fallback option
         if q_ans in (">", "<", "=", "＞", "＜", "＝"):
             for sym in (">", "<", "="):
                 if sym not in options:
@@ -475,22 +506,181 @@ def _normalize_whiteboard_payload(
             m_num = re.search(r"-?\d+(?:\.\d+)?", q_ans)
             if m_num:
                 base_v = float(m_num.group(0))
-                for delta in (1, -1, 10):
-                    cand = q_ans[: m_num.start()] + _fmt_num(base_v + delta) + q_ans[m_num.end() :]
+                deltas = (1, -1, 10) if abs(base_v) >= 10 else (1, 2, -1)
+                for delta in deltas:
+                    nv = base_v + delta
+                    if nv < 0 and base_v >= 0:
+                        nv = base_v + abs(delta) + 2
+                    cand = q_ans[: m_num.start()] + _fmt_num(nv) + q_ans[m_num.end() :]
                     if cand not in options:
                         options.append(cand)
                     if len(options) >= 3:
                         break
             else:
-                options.append("需要再检查算式")
+                options.append("需要再检查已知条件")
         repairs.append("padded_quiz_options")
 
-    socratic_quiz = {
-        "question": _clip_str(quiz_raw.get("question"), 80, "这一步的结果应该填什么？"),
+    explanation = _clip_str(
+        quiz_raw.get("explanation") or quiz_raw.get("hint"),
+        88,
+        _clip_str(takeaway, 88, f"按破题思路逐步验算，正确答案是 {q_ans}。"),
+    )
+    hint = _clip_str(quiz_raw.get("hint"), 64, explanation[:64])
+    return {
+        "question": _clip_str(quiz_raw.get("question"), 84, "想一想，按刚才的思路，这一步应该选哪一个？"),
         "options": options[:4],
         "answer": q_ans,
-        "hint": _clip_str(quiz_raw.get("hint"), 64, "对照板书高亮步骤再验算一次。"),
+        "explanation": explanation,
+        "hint": hint,
     }
+
+
+def _normalize_thinking_guide(
+    raw_guide: Any,
+    *,
+    stem: str,
+    title: str,
+    answer: str,
+    formula_summary: str,
+    repairs: List[str],
+) -> Dict[str, Any]:
+    g = raw_guide if isinstance(raw_guide, dict) else {}
+    raw_clues = g.get("key_clues") if isinstance(g.get("key_clues"), list) else []
+    clues: List[str] = []
+    for c in raw_clues:
+        s = _clip_str(c, 22)
+        if s and s not in clues:
+            clues.append(s)
+    if len(clues) < 2:
+        for auto_c in extract_key_clues_from_stem(stem, title):
+            if auto_c not in clues:
+                clues.append(auto_c)
+            if len(clues) >= 3:
+                break
+        repairs.append("filled_key_clues")
+    clues = clues[:4]
+
+    step1 = _clip_str(g.get("step1_understand"), 110)
+    if not step1:
+        step1 = f"读题圈出关键信息「{'、'.join(clues[:3])}」，明确已知条件和最后要求的问题。"
+        repairs.append("filled_step1_understand")
+
+    step2 = _clip_str(g.get("step2_breakthrough"), 120)
+    if not step2:
+        step2 = f"先理清数量之间的前后关系，想清楚先求什么、再求什么，最后一步步算出 {answer[:28]}。"
+        repairs.append("filled_step2_breakthrough")
+
+    raw_deriv = g.get("step3_derivation")
+    deriv: List[str] = []
+    if isinstance(raw_deriv, list):
+        for ln in raw_deriv[:6]:
+            s = _clip_str(ln, 96)
+            if s:
+                deriv.append(s)
+    elif isinstance(raw_deriv, str) and raw_deriv.strip():
+        deriv = [_clip_str(raw_deriv, 96)]
+    if not deriv:
+        deriv = [f"① 根据题意列式计算：{formula_summary or answer}"]
+        repairs.append("filled_step3_derivation")
+
+    step4 = _clip_str(g.get("step4_takeaway"), 120)
+    if not step4:
+        step4 = f"做完把得数代回原题检查单位与条件是否全部对上。答：{answer}。"
+        repairs.append("filled_step4_takeaway")
+
+    return {
+        "key_clues": clues,
+        "step1_understand": step1,
+        "step2_breakthrough": step2,
+        "step3_derivation": deriv,
+        "step4_takeaway": step4,
+    }
+
+
+def _normalize_whiteboard_payload(
+    payload: Dict[str, Any],
+    stem: str,
+    answer: str,
+    formula_summary: str,
+    thinking_guide: Dict[str, Any],
+    socratic_quiz: Dict[str, Any],
+    repairs: List[str],
+) -> Dict[str, Any]:
+    raw_items = payload.get("clean_items")
+    clean_items: List[str] = []
+    if isinstance(raw_items, list):
+        for it in raw_items:
+            s = _clip_str(it, 60)
+            if s:
+                clean_items.append(s)
+    if not clean_items:
+        clean_items = [_clip_str(formula_summary or stem, 60, "算式整理")]
+        repairs.append("filled_default_clean_items")
+    clean_items = clean_items[:5]
+
+    raw_steps = payload.get("board_steps")
+    board_steps: List[Dict[str, Any]] = []
+    if isinstance(raw_steps, list):
+        for st in raw_steps[:5]:
+            if not isinstance(st, dict):
+                continue
+            nar = _clip_str(st.get("narration"), 88)
+            line = _clip_str(st.get("board_line"), 64)
+            hl = _clip_str(st.get("highlight"), 24)
+            ann_raw = st.get("annotation")
+            if isinstance(ann_raw, dict):
+                ann_type = str(ann_raw.get("type") or "circle").strip().lower()
+                if ann_type not in ("arc", "circle", "underline", "carry", "borrow", "check", "arrow"):
+                    ann_type = "circle"
+                ann = {
+                    "type": ann_type,
+                    "target": _clip_str(ann_raw.get("target"), 28, hl or line[:16]),
+                    "label": _clip_str(ann_raw.get("label"), 20, "重点"),
+                }
+            elif isinstance(ann_raw, str) and ann_raw.strip():
+                ann = {"type": "circle", "target": hl or line[:16], "label": _clip_str(ann_raw, 20)}
+            else:
+                ann = {"type": "underline", "target": hl or line[:16], "label": "关键步骤"}
+            if nar or line:
+                board_steps.append(
+                    {
+                        "narration": nar or f"看这一步：{line}",
+                        "board_line": line or nar[:44],
+                        "highlight": hl or (line.split()[0] if line.split() else ""),
+                        "annotation": ann,
+                    }
+                )
+    if not board_steps:
+        # Strictly unfold along the 4-step heuristic thinking guide!
+        clues_str = " · ".join(thinking_guide["key_clues"][:3])
+        deriv_line = "；".join(thinking_guide["step3_derivation"][:2])
+        board_steps = [
+            {
+                "narration": thinking_guide["step1_understand"][:88],
+                "board_line": f"① 读题抓条件：{clues_str}"[:64],
+                "highlight": thinking_guide["key_clues"][0][:24],
+                "annotation": {"type": "underline", "target": thinking_guide["key_clues"][0][:24], "label": "① 读懂题意"},
+            },
+            {
+                "narration": thinking_guide["step2_breakthrough"][:88],
+                "board_line": f"② 破题思路：{thinking_guide['step2_breakthrough'][:48]}"[:64],
+                "highlight": "破题思路",
+                "annotation": {"type": "arc", "target": clean_items[0][:24], "label": "② 为什么这么想"},
+            },
+            {
+                "narration": f"按思路分步推演：{deriv_line[:74]}",
+                "board_line": deriv_line[:64],
+                "highlight": answer[:24],
+                "annotation": {"type": "carry", "target": answer[:24], "label": "③ 分步推演"},
+            },
+            {
+                "narration": thinking_guide["step4_takeaway"][:88],
+                "board_line": f"④ 答：{answer}"[:64],
+                "highlight": answer[:24],
+                "annotation": {"type": "check", "target": answer[:24], "label": "④ 避坑与口诀"},
+            },
+        ]
+        repairs.append("built_4step_board_steps_from_thinking_guide")
 
     return {
         "clean_items": clean_items,
@@ -504,44 +694,30 @@ def _normalize_planar_payload(
     payload: Dict[str, Any],
     answer: str,
     formula_summary: str,
+    thinking_guide: Dict[str, Any],
     repairs: List[str],
 ) -> Dict[str, Any]:
     params = dict(payload.get("params")) if isinstance(payload.get("params"), dict) else {}
 
-    # Strict numeric consistency per planar_25d subtype
     if subtype == "make_ten":
-        a = int(round(_safe_num(params.get("a"), 8)))
-        b = int(round(_safe_num(params.get("b"), 5)))
-        a = max(1, min(19, a))
-        b = max(1, min(19, b))
+        a = max(1, min(19, int(round(_safe_num(params.get("a"), 8)))))
+        b = max(1, min(19, int(round(_safe_num(params.get("b"), 5)))))
         need = max(0, 10 - a) if a < 10 else 0
         split_first = min(b, need) if need > 0 else 0
         split_rest = b - split_first
         expected_sum = a + b
         if params.get("sum") is not None and int(round(_safe_num(params.get("sum")))) != expected_sum:
             repairs.append("recomputed_make_ten_sum")
-        params = {
-            "a": a,
-            "b": b,
-            "split_b": [split_first, split_rest],
-            "sum": expected_sum,
-        }
+        params = {"a": a, "b": b, "split_b": [split_first, split_rest], "sum": expected_sum}
     elif subtype == "break_ten":
-        minuend = int(round(_safe_num(params.get("minuend"), 15)))
-        subtrahend = int(round(_safe_num(params.get("subtrahend"), 8)))
-        minuend = max(10, min(99, minuend))
-        subtrahend = max(1, min(minuend, subtrahend))
+        minuend = max(10, min(99, int(round(_safe_num(params.get("minuend"), 15)))))
+        subtrahend = max(1, min(minuend, int(round(_safe_num(params.get("subtrahend"), 8)))))
         ones = minuend % 10
         tens = minuend - ones
         expected_diff = minuend - subtrahend
         if params.get("diff") is not None and int(round(_safe_num(params.get("diff")))) != expected_diff:
             repairs.append("recomputed_break_ten_diff")
-        params = {
-            "minuend": minuend,
-            "subtrahend": subtrahend,
-            "split_minuend": [tens, ones],
-            "diff": expected_diff,
-        }
+        params = {"minuend": minuend, "subtrahend": subtrahend, "split_minuend": [tens, ones], "diff": expected_diff}
     elif subtype == "clock_elapsed":
         sh = int(round(_safe_num(params.get("start_hour"), 7))) % 24
         sm = int(round(_safe_num(params.get("start_min"), 0))) % 60
@@ -554,26 +730,18 @@ def _normalize_planar_payload(
             and (int(round(_safe_num(params.get("end_hour")))) % 24 != eh or int(round(_safe_num(params.get("end_min")))) % 60 != em)
         ):
             repairs.append("recomputed_clock_end_time")
-        params = {
-            "start_hour": sh,
-            "start_min": sm,
-            "elapsed_min": elapsed,
-            "end_hour": eh,
-            "end_min": em,
-        }
+        params = {"start_hour": sh, "start_min": sm, "elapsed_min": elapsed, "end_hour": eh, "end_min": em}
     elif subtype == "ruler_measure":
         start_v = _safe_num(params.get("start_cm"), 0.0)
         end_v = _safe_num(params.get("end_cm"), max(start_v + 1.0, _safe_num(params.get("length"), 5.0)))
         if end_v < start_v:
             start_v, end_v = end_v, start_v
             repairs.append("swapped_ruler_bounds")
-        length = round(end_v - start_v, 4)
-        unit = _clip_str(params.get("unit"), 8, "cm")
         params = {
             "start_cm": round(start_v, 4),
             "end_cm": round(end_v, 4),
-            "length": length,
-            "unit": unit,
+            "length": round(end_v - start_v, 4),
+            "unit": _clip_str(params.get("unit"), 8, "cm"),
         }
     elif subtype == "fraction_shade":
         total_parts = max(1, min(100, int(round(_safe_num(params.get("total_parts"), 4)))))
@@ -582,9 +750,12 @@ def _normalize_planar_payload(
         clean_fracs = []
         for f in fracs[:4]:
             if isinstance(f, dict):
-                num = int(round(_safe_num(f.get("num"), 1)))
-                den = max(1, int(round(_safe_num(f.get("den"), total_parts))))
-                clean_fracs.append({"num": num, "den": den})
+                clean_fracs.append(
+                    {
+                        "num": int(round(_safe_num(f.get("num"), 1))),
+                        "den": max(1, int(round(_safe_num(f.get("den"), total_parts)))),
+                    }
+                )
         if not clean_fracs:
             clean_fracs = [{"num": shaded, "den": total_parts}]
         params = {
@@ -593,7 +764,7 @@ def _normalize_planar_payload(
             "shaded_parts": shaded,
             "result_str": _clip_str(params.get("result_str"), 24, f"{shaded}/{total_parts}"),
         }
-    else:  # number_line
+    else:
         lo = _safe_num(params.get("min"), 0.0)
         hi = _safe_num(params.get("max"), max(lo + 10.0, 20.0))
         if hi <= lo:
@@ -602,16 +773,15 @@ def _normalize_planar_payload(
         raw_pts = params.get("points") if isinstance(params.get("points"), list) else []
         pts = [round(_safe_num(p), 4) for p in raw_pts[:8]]
         raw_jumps = params.get("jumps") if isinstance(params.get("jumps"), list) else []
-        jumps = []
-        for j in raw_jumps[:6]:
-            if isinstance(j, dict):
-                jumps.append(
-                    {
-                        "from": round(_safe_num(j.get("from")), 4),
-                        "to": round(_safe_num(j.get("to")), 4),
-                        "label": _clip_str(j.get("label"), 20),
-                    }
-                )
+        jumps = [
+            {
+                "from": round(_safe_num(j.get("from")), 4),
+                "to": round(_safe_num(j.get("to")), 4),
+                "label": _clip_str(j.get("label"), 20),
+            }
+            for j in raw_jumps[:6]
+            if isinstance(j, dict)
+        ]
         params = {
             "min": round(lo, 4),
             "max": round(hi, 4),
@@ -632,11 +802,9 @@ def _normalize_planar_payload(
                     steps.append({"narration": nar, "action": act, "value_label": val_lbl})
     if not steps:
         steps = [
-            {
-                "narration": f"用 2.5D 平面教具对照刻度与数量：{formula_summary or answer}。",
-                "action": "demonstrate",
-                "value_label": _clip_str(answer, 36),
-            }
+            {"narration": thinking_guide["step1_understand"][:90], "action": "understand", "value_label": "① 读懂题意"},
+            {"narration": thinking_guide["step2_breakthrough"][:90], "action": "breakthrough", "value_label": "② 破题思路"},
+            {"narration": thinking_guide["step3_derivation"][0][:90], "action": "demonstrate", "value_label": _clip_str(answer, 32)},
         ]
         repairs.append("filled_default_planar_steps")
 
@@ -648,14 +816,13 @@ def _normalize_spatial_payload(
     payload: Dict[str, Any],
     answer: str,
     formula_summary: str,
+    thinking_guide: Dict[str, Any],
     repairs: List[str],
 ) -> Dict[str, Any]:
-    # Enforce crisp edges on by default for crystal-clear 3D edge perception
     crisp_edges = payload.get("crisp_edges")
     if crisp_edges is not True:
         crisp_edges = True
-        if "crisp_edges" not in payload or payload.get("crisp_edges") is not True:
-            repairs.append("enforced_crisp_edges_true")
+        repairs.append("enforced_crisp_edges_true")
 
     params = dict(payload.get("params")) if isinstance(payload.get("params"), dict) else {}
 
@@ -691,15 +858,12 @@ def _normalize_spatial_payload(
         if not voxels:
             voxels = [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 0, 1]]
             repairs.append("filled_default_voxels")
-        front_cells = {(x, y) for x, y, _ in voxels}
-        top_cells = {(x, z) for x, _, z in voxels}
-        right_cells = {(z, y) for _, y, z in voxels}
         params = {
             "voxels": voxels,
             "views": {
-                "front": len(front_cells),
-                "top": len(top_cells),
-                "right": len(right_cells),
+                "front": len({(x, y) for x, y, _ in voxels}),
+                "top": len({(x, z) for x, _, z in voxels}),
+                "right": len({(z, y) for _, y, z in voxels}),
             },
             "total_blocks": len(voxels),
         }
@@ -722,18 +886,11 @@ def _normalize_spatial_payload(
                 )
         if len(faces) != 6:
             default_grid = [(1, 0), (0, 1), (1, 1), (2, 1), (3, 1), (1, 2)]
-            faces = [
-                {"id": str(i + 1), "label": str(i + 1), "grid": [gx, gy]}
-                for i, (gx, gy) in enumerate(default_grid)
-            ]
+            faces = [{"id": str(i + 1), "label": str(i + 1), "grid": [gx, gy]} for i, (gx, gy) in enumerate(default_grid)]
             repairs.append("filled_6_cube_net_faces")
         opp = params.get("opposite_pairs") if isinstance(params.get("opposite_pairs"), list) else [["1", "6"], ["2", "4"], ["3", "5"]]
-        params = {
-            "pattern": pattern,
-            "faces": faces,
-            "opposite_pairs": opp[:3],
-        }
-    else:  # scale_balance
+        params = {"pattern": pattern, "faces": faces, "opposite_pairs": opp[:3]}
+    else:
         def _norm_side(raw: Any) -> List[Dict[str, Any]]:
             out = []
             if isinstance(raw, list):
@@ -750,15 +907,11 @@ def _normalize_spatial_payload(
 
         left_items = _norm_side(params.get("left_items")) or [{"label": "左侧物体", "weight": 1.0, "count": 5}]
         right_items = _norm_side(params.get("right_items")) or [{"label": "右侧砝码", "weight": 1.0, "count": 5}]
-        left_w = sum(x["weight"] * x["count"] for x in left_items)
-        right_w = sum(x["weight"] * x["count"] for x in right_items)
-        delta = round(right_w - left_w, 4)
-        params = {
-            "left_items": left_items,
-            "right_items": right_items,
-            "delta": delta,
-            "balanced": abs(delta) < 1e-4,
-        }
+        delta = round(
+            sum(x["weight"] * x["count"] for x in right_items) - sum(x["weight"] * x["count"] for x in left_items),
+            4,
+        )
+        params = {"left_items": left_items, "right_items": right_items, "delta": delta, "balanced": abs(delta) < 1e-4}
 
     raw_cams = payload.get("camera_steps")
     valid_cams = ("iso_45", "front", "top", "right", "explode", "fold", "balance")
@@ -775,16 +928,13 @@ def _normalize_spatial_payload(
                     camera_steps.append({"camera": cam, "narration": nar, "focus": focus})
     if not camera_steps:
         camera_steps = [
-            {"camera": "iso_45", "narration": f"先从立体视角观察整体结构：{formula_summary or answer}。", "focus": "整体轮廓"},
-            {"camera": "front", "narration": f"切换视图并分层核对数据，得出答案 {answer}。", "focus": "核心结论"},
+            {"camera": "iso_45", "narration": thinking_guide["step1_understand"][:90], "focus": "① 读懂题意"},
+            {"camera": "explode", "narration": thinking_guide["step2_breakthrough"][:90], "focus": "② 破题思路"},
+            {"camera": "front", "narration": thinking_guide["step3_derivation"][0][:90], "focus": "③ 分步推演"},
         ]
         repairs.append("filled_default_camera_steps")
 
-    return {
-        "crisp_edges": crisp_edges,
-        "params": params,
-        "camera_steps": camera_steps,
-    }
+    return {"crisp_edges": crisp_edges, "params": params, "camera_steps": camera_steps}
 
 
 def _normalize_story_payload(
@@ -792,6 +942,7 @@ def _normalize_story_payload(
     payload: Dict[str, Any],
     answer: str,
     formula_summary: str,
+    thinking_guide: Dict[str, Any],
     repairs: List[str],
 ) -> Dict[str, Any]:
     params = dict(payload.get("params")) if isinstance(payload.get("params"), dict) else {}
@@ -852,7 +1003,7 @@ def _normalize_story_payload(
             "time": t_val,
             "unit": _clip_str(params.get("unit"), 12, "分钟"),
         }
-    else:  # queue_between
+    else:
         p1 = max(1, int(round(_safe_num(params.get("first_pos"), 3))))
         p2 = max(1, int(round(_safe_num(params.get("second_pos"), 8))))
         if p1 > p2:
@@ -861,17 +1012,17 @@ def _normalize_story_payload(
         total_q = max(p2, int(round(_safe_num(params.get("total"), p2))))
         if params.get("between_count") is not None and int(round(_safe_num(params.get("between_count")))) != between:
             repairs.append("recomputed_queue_between")
-        params = {
-            "first_pos": p1,
-            "second_pos": p2,
-            "between_count": between,
-            "total": total_q,
-        }
+        params = {"first_pos": p1, "second_pos": p2, "between_count": between, "total": total_q}
 
-    # Strictly normalize to 4 acts
     raw_acts = payload.get("acts") if isinstance(payload.get("acts"), list) else []
     acts: List[Dict[str, Any]] = []
-    default_titles = ("第1幕·情境出场", "第2幕·发现陷阱", "第3幕·动态推演", "第4幕·真相揭晓")
+    default_titles = ("第1幕·读懂情境", "第2幕·破题关键", "第3幕·动态推演", "第4幕·避坑收官")
+    default_nars = (
+        thinking_guide["step1_understand"],
+        thinking_guide["step2_breakthrough"],
+        "；".join(thinking_guide["step3_derivation"][:2]),
+        thinking_guide["step4_takeaway"],
+    )
     for idx in range(4):
         src = raw_acts[idx] if idx < len(raw_acts) and isinstance(raw_acts[idx], dict) else {}
         if idx >= len(raw_acts):
@@ -881,45 +1032,35 @@ def _normalize_story_payload(
                 "act": idx + 1,
                 "title": _clip_str(src.get("title"), 24, default_titles[idx]),
                 "visual_cue": _clip_str(src.get("visual_cue"), 48, f"镜头推演第{idx + 1}幕"),
-                "narration": _clip_str(
-                    src.get("narration"),
-                    84,
-                    f"第{idx + 1}幕演示：{formula_summary or answer}。",
-                ),
+                "narration": _clip_str(src.get("narration"), 88, default_nars[idx]),
                 "state": src.get("state") if isinstance(src.get("state"), dict) else {},
             }
         )
 
     fc_raw = payload.get("formula_card") if isinstance(payload.get("formula_card"), dict) else {}
     formula_card = {
-        "title": _clip_str(fc_raw.get("title"), 28, "规律总结卡"),
-        "formula": _clip_str(fc_raw.get("formula"), 80, formula_summary or answer),
-        "trap_warning": _clip_str(fc_raw.get("trap_warning"), 64, "注意边界回合与两头端点，切勿漏减或多算！"),
-        "answer": _clip_str(fc_raw.get("answer"), 48, answer),
+        "title": _clip_str(fc_raw.get("title"), 28, "方法口诀与避坑卡"),
+        "formula": _clip_str(fc_raw.get("formula"), 84, formula_summary or answer),
+        "trap_warning": _clip_str(fc_raw.get("trap_warning"), 76, thinking_guide["step4_takeaway"][:76]),
+        "answer": _clip_str(fc_raw.get("answer"), 56, answer),
     }
 
-    return {
-        "params": params,
-        "acts": acts,
-        "formula_card": formula_card,
-    }
+    return {"params": params, "acts": acts, "formula_card": formula_card}
 
 
 def validate_and_normalize_multimodal_spec(spec: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Validates and deterministically normalizes a `MultimodalLessonSpec` dict (from either
-    offline 0-token compilation or live LLM output):
-    - Enforces valid `render_mode` and mode-specific `subtype`
-    - Enforces strict mathematical consistency across engine parameters
-    - Enforces `crisp_edges: True` for `spatial_3d` and exact 4 acts for `story_cinema`
-    - Computes exact `estimated_tokens` and records any deterministic repairs in `meta`
-    Raises `ValueError` only if `spec` is not a dict or lacks usable text content.
+    Validates and deterministically normalizes a `MultimodalLessonSpec` dict:
+    - Enforces valid `render_mode`, `subtype`, top-level `thinking_guide` (4-step heuristic),
+      top-level `socratic_quiz` (mirrored into `whiteboard_tutor.payload.socratic_quiz`),
+      and strict numeric consistency across all 4 engines.
+    - Flags `meta.has_placeholder` if any banned generic boilerplate string slipped in.
     """
     if not isinstance(spec, dict):
         raise ValueError("MultimodalLessonSpec must be a JSON object (dict)")
 
-    stem = _clip_str(spec.get("stem") or spec.get("question") or spec.get("stemText"), 148)
-    title = _clip_str(spec.get("title"), 32, stem[:16] if stem else "")
+    stem = _clip_str(spec.get("stem") or spec.get("question") or spec.get("stemText"), 220)
+    title = _clip_str(spec.get("title"), 42, stem[:18] if stem else "")
     if not stem and not title:
         raise ValueError("MultimodalLessonSpec requires non-empty 'stem' or 'title'")
     if not stem:
@@ -941,18 +1082,32 @@ def validate_and_normalize_multimodal_spec(spec: Dict[str, Any]) -> Dict[str, An
     else:
         subtype = raw_sub
 
-    answer = _clip_str(spec.get("answer"), 96, "见板书推导")
-    formula_summary = _clip_str(spec.get("formula_summary"), 120, answer)
+    answer = _clip_str(spec.get("answer"), 100, "见分步推导")
+    formula_summary = _clip_str(spec.get("formula_summary"), 110, answer)
     raw_payload = spec.get("payload") if isinstance(spec.get("payload"), dict) else {}
 
+    thinking_guide = _normalize_thinking_guide(
+        spec.get("thinking_guide"),
+        stem=stem,
+        title=title,
+        answer=answer,
+        formula_summary=formula_summary,
+        repairs=repairs,
+    )
+
+    raw_quiz = spec.get("socratic_quiz") if isinstance(spec.get("socratic_quiz"), dict) else raw_payload.get("socratic_quiz")
+    socratic_quiz = _normalize_socratic_quiz(raw_quiz, answer, thinking_guide["step4_takeaway"], repairs)
+
     if render_mode == "whiteboard_tutor":
-        norm_payload = _normalize_whiteboard_payload(raw_payload, stem, answer, formula_summary, repairs)
+        norm_payload = _normalize_whiteboard_payload(
+            raw_payload, stem, answer, formula_summary, thinking_guide, socratic_quiz, repairs
+        )
     elif render_mode == "planar_25d":
-        norm_payload = _normalize_planar_payload(subtype, raw_payload, answer, formula_summary, repairs)
+        norm_payload = _normalize_planar_payload(subtype, raw_payload, answer, formula_summary, thinking_guide, repairs)
     elif render_mode == "spatial_3d":
-        norm_payload = _normalize_spatial_payload(subtype, raw_payload, answer, formula_summary, repairs)
+        norm_payload = _normalize_spatial_payload(subtype, raw_payload, answer, formula_summary, thinking_guide, repairs)
     else:
-        norm_payload = _normalize_story_payload(subtype, raw_payload, answer, formula_summary, repairs)
+        norm_payload = _normalize_story_payload(subtype, raw_payload, answer, formula_summary, thinking_guide, repairs)
 
     existing_meta = dict(spec.get("meta")) if isinstance(spec.get("meta"), dict) else {}
     normalized: Dict[str, Any] = {
@@ -963,10 +1118,13 @@ def validate_and_normalize_multimodal_spec(spec: Dict[str, Any]) -> Dict[str, An
         "stem": stem,
         "answer": answer,
         "formula_summary": formula_summary,
+        "thinking_guide": thinking_guide,
+        "socratic_quiz": socratic_quiz,
         "payload": norm_payload,
     }
     est_tokens = estimate_token_count(normalized)
     existing_meta["estimated_tokens"] = est_tokens
+    existing_meta["has_placeholder"] = has_any_placeholder(normalized)
     if repairs:
         existing_meta["repairs"] = repairs
     normalized["meta"] = existing_meta
@@ -974,41 +1132,56 @@ def validate_and_normalize_multimodal_spec(spec: Dict[str, Any]) -> Dict[str, An
 
 
 # ---------------------------------------------------------------------------
-# 4. Ultra-Compact Mode-Specific LLM System Prompt Builder (220-450 token output)
+# 4. Gold-Medal Elementary Math Tutor Compact LLM Prompt Builder
 # ---------------------------------------------------------------------------
 
-_MODE_JSON_SKELETONS: Dict[str, str] = {
+_COMMON_THINKING_SKELETON = (
+    '"thinking_guide":{'
+    '"key_clues":["关键条件1","关键条件2","问题词"],'
+    '"step1_understand":"用孩子秒懂的大白话说清已知什么→求什么",'
+    '"step2_breakthrough":"讲透看到条件为什么这样想/先求什么再求什么，绝不直接蹦算式",'
+    '"step3_derivation":["① 先算…（含现实含义）：算式 = 结果（单位）","② 再算…：算式 = 结果（单位）"],'
+    '"step4_takeaway":"易错陷阱提醒 + 一句好记口诀 + 完整带单位答语"},'
+    '"socratic_quiz":{"question":"紧扣易错点的互动提问","options":["正确项","干扰项1","干扰项2"],"answer":"正确项","explanation":"<=40字通俗解析"}'
+)
+
+_MODE_PAYLOAD_SKELETONS: Dict[str, str] = {
     "whiteboard_tutor": (
-        '{"schema_version":"1.0","render_mode":"whiteboard_tutor",'
+        '{"schema_version":"1.1","render_mode":"whiteboard_tutor",'
         '"subtype":"compare_eq|vertical_arith|clever_calc|fill_blank|word_board",'
-        '"title":"<=14字","stem":"精简题干","answer":"准确答案","formula_summary":"核心算式",'
-        '"payload":{"clean_items":["净排算式1"],"board_steps":[{"narration":"<=35字口播",'
-        '"board_line":"手写板书","highlight":"高亮词","annotation":{"type":"arc|circle|underline|carry|check",'
-        '"target":"目标","label":"批注"}}],"socratic_quiz":{"question":"<=25字互动问",'
-        '"options":["选项A","选项B","选项C"],"answer":"选项A","hint":"<=20字提示"}}}'
+        '"title":"<=14字","stem":"精简题干","answer":"完整准确答案","formula_summary":"核心算式",'
+        f"{_COMMON_THINKING_SKELETON},"
+        '"payload":{"clean_items":["净排算式或条件"],"board_steps":['
+        '{"narration":"①读懂题意口播","board_line":"圈出已知与所求","highlight":"关键词","annotation":{"type":"underline","target":"关键词","label":"①读懂题意"}},'
+        '{"narration":"②破题思路口播(为什么这么想)","board_line":"先算…再算…","highlight":"思路词","annotation":{"type":"arc","target":"思路词","label":"②破题思路"}},'
+        '{"narration":"③分步推演口播","board_line":"核心算式=结果","highlight":"结果","annotation":{"type":"carry","target":"结果","label":"③分步推演"}},'
+        '{"narration":"④避坑口诀与答语","board_line":"答：完整答案","highlight":"答案","annotation":{"type":"check","target":"答案","label":"④避坑口诀"}}]}}'
     ),
     "planar_25d": (
-        '{"schema_version":"1.0","render_mode":"planar_25d",'
+        '{"schema_version":"1.1","render_mode":"planar_25d",'
         '"subtype":"make_ten|break_ten|clock_elapsed|ruler_measure|fraction_shade|number_line",'
-        '"title":"<=14字","stem":"精简题干","answer":"准确答案","formula_summary":"核心算式",'
-        '"payload":{"params":{"说明":"按subtype填精确数值如a/b/split_b/sum或start_hour/start_min/elapsed_min或start_cm/end_cm/length或fractions/total_parts/shaded_parts或min/max/points/jumps"},'
-        '"steps":[{"narration":"<=35字分步语音","action":"split|move|shade|jump","value_label":"数值标签"}]}}'
+        '"title":"<=14字","stem":"精简题干","answer":"完整准确答案","formula_summary":"核心算式",'
+        f"{_COMMON_THINKING_SKELETON},"
+        '"payload":{"params":{"说明":"填与subtype一致的精确数字如a/b/split_b/sum或start_hour/start_min/elapsed_min或start_cm/end_cm/length或fractions/total_parts/shaded_parts或min/max/points/jumps"},'
+        '"steps":[{"narration":"结合教具讲清思路","action":"split|move|shade|jump|align","value_label":"数值标签"}]}}'
     ),
     "spatial_3d": (
-        '{"schema_version":"1.0","render_mode":"spatial_3d",'
+        '{"schema_version":"1.1","render_mode":"spatial_3d",'
         '"subtype":"voxel_3view|cuboid_volume|cube_net|scale_balance",'
-        '"title":"<=14字","stem":"精简题干","answer":"准确答案","formula_summary":"核心公式",'
+        '"title":"<=14字","stem":"精简题干","answer":"完整准确答案","formula_summary":"核心公式",'
+        f"{_COMMON_THINKING_SKELETON},"
         '"payload":{"crisp_edges":true,'
-        '"params":{"说明":"按subtype填voxels[[x,y,z]]+views或length/width/height/volume或pattern/faces[6]/opposite_pairs或left_items/right_items/delta"},'
-        '"camera_steps":[{"camera":"iso_45|front|top|right|explode|fold|balance","narration":"<=35字解说","focus":"聚焦点"}]}}'
+        '"params":{"说明":"按subtype填voxels[[x,y,z]]或length/width/height/volume或pattern/faces[6]/opposite_pairs或left_items/right_items/delta"},'
+        '"camera_steps":[{"camera":"iso_45|front|top|right|explode|fold|balance","narration":"结合3D视角讲清思路","focus":"聚焦点"}]}}'
     ),
     "story_cinema": (
-        '{"schema_version":"1.0","render_mode":"story_cinema",'
+        '{"schema_version":"1.1","render_mode":"story_cinema",'
         '"subtype":"periodic_climb|head_legs_lift|meet_chase|queue_between",'
-        '"title":"<=14字","stem":"精简题干","answer":"准确答案","formula_summary":"核心公式",'
+        '"title":"<=14字","stem":"精简题干","answer":"完整准确答案","formula_summary":"核心公式",'
+        f"{_COMMON_THINKING_SKELETON},"
         '"payload":{"params":{"说明":"按subtype填精确数值参数并验算闭合"},'
-        '"acts":[{"act":1,"title":"<=10字","visual_cue":"画面动作","narration":"<=30字旁白","state":{}}],'
-        '"formula_card":{"title":"规律总结","formula":"公式","trap_warning":"<=25字避坑提示","answer":"答案"}}}'
+        '"acts":[{"act":1,"title":"<=10字","visual_cue":"画面动作","narration":"<=35字旁白","state":{}}],'
+        '"formula_card":{"title":"口诀总结","formula":"公式","trap_warning":"<=28字避坑","answer":"答案"}}}'
     ),
 }
 
@@ -1016,11 +1189,14 @@ _MODE_JSON_SKELETONS: Dict[str, str] = {
 def build_multimodal_llm_prompt(
     question_text: str,
     routed_mode: Optional[str] = None,
+    *,
+    title: Optional[str] = None,
+    known_answer: Optional[str] = None,
+    known_equations: Optional[Sequence[str]] = None,
 ) -> Dict[str, Any]:
     """
-    Builds an ultra-compact, mode-specific LLM prompt targeting 220-450 output tokens:
-    - Injects ONLY the target mode's JSON skeleton (avoiding 4x schema bloat)
-    - Enforces strict number grounding against the problem stem and JSON-only output
+    Builds a compact, mode-specific Gold-Medal Elementary Math Teacher prompt enforcing
+    the 4-step heuristic `thinking_guide` + `socratic_quiz` + mode payload.
     """
     clean_q = (question_text or "").strip()
     if routed_mode in RENDER_MODES:
@@ -1028,14 +1204,31 @@ def build_multimodal_llm_prompt(
     else:
         mode = classify_problem_render_mode_py(clean_q)["category"]
 
-    skeleton = _MODE_JSON_SKELETONS[mode]
+    skeleton = _MODE_PAYLOAD_SKELETONS[mode]
     system_prompt = (
-        "你是小学数学多模态讲题编译器。只输出单个合法JSON，禁止Markdown与多余解释。\n"
-        "硬红线：1) 所有数字必须与题干严格一致并验算无误；2) 控制在220~450 tokens内，语句简短生动；"
-        "3) 严格遵守以下结构：\n"
+        "你是10年教龄的金牌小学数学名师，专长把题目讲透让孩子真正明白解题思路。"
+        "只输出单个合法JSON，禁止Markdown代码块或多余文字。\n"
+        "硬红线：\n"
+        "1) 必须写透thinking_guide四步：先帮孩子读懂题(step1)，再讲明白看到条件为什么这么想、先求什么再求什么(step2，绝不直接蹦算式)，"
+        "再每步算式前都带现实含义分步推演(step3)，最后点出易错坑+口诀+完整答语(step4)；\n"
+        "2) 严禁出现任何空话套话（如“结合题干条件有序观察”“紧扣题干”“按题目要求规范作图”），每句话必须紧扣本题真实数字与情境；\n"
+        "3) 所有数字、单位与四则运算100%验算准确；socratic_quiz紧扣本题最易错点；\n"
+        "4) 语言亲切简明，严格按以下JSON结构输出：\n"
         f"{skeleton}"
     )
-    user_prompt = f"题目：{clean_q}"
+
+    user_parts = []
+    if title and title.strip():
+        user_parts.append(f"标题：{title.strip()}")
+    user_parts.append(f"题目：{clean_q}")
+    if known_answer and not is_generic_placeholder(known_answer):
+        user_parts.append(f"参考核验答案（如与题意一致请保留）：{known_answer.strip()[:100]}")
+    if known_equations:
+        real_eqs = [str(e).strip() for e in known_equations if str(e).strip() and not is_generic_placeholder(e)]
+        if real_eqs:
+            user_parts.append("参考算式：" + "；".join(real_eqs[:3])[:120])
+    user_prompt = "\n".join(user_parts)
+
     prompt_tokens = estimate_token_count(system_prompt) + estimate_token_count(user_prompt)
     return {
         "routed_mode": mode,
@@ -1044,3 +1237,265 @@ def build_multimodal_llm_prompt(
         "prompt_tokens": prompt_tokens,
         "expected_output_tokens": [220, 450],
     }
+
+
+# ---------------------------------------------------------------------------
+# 5. Fast Ark Live Generator + Local Instant Fallback Compiler (for `server/api.py`)
+# ---------------------------------------------------------------------------
+
+def _extract_json_object_from_text(raw_text: str) -> Optional[Dict[str, Any]]:
+    text = (raw_text or "").strip()
+    if not text:
+        return None
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text).strip()
+    try:
+        parsed = json.loads(text)
+        return parsed if isinstance(parsed, dict) else None
+    except json.JSONDecodeError:
+        pass
+    first = text.find("{")
+    last = text.rfind("}")
+    if first != -1 and last > first:
+        try:
+            parsed = json.loads(text[first : last + 1])
+            return parsed if isinstance(parsed, dict) else None
+        except json.JSONDecodeError:
+            return None
+    return None
+
+
+def generate_multimodal_spec_via_ark(
+    question_text: str,
+    routed_mode: Optional[str] = None,
+    *,
+    title: Optional[str] = None,
+    known_answer: Optional[str] = None,
+    known_equations: Optional[Sequence[str]] = None,
+    api_key: Optional[str] = None,
+    model: Optional[str] = None,
+    endpoint: Optional[str] = None,
+    timeout: float = 18.0,
+    max_tokens: int = 1100,
+) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
+    """
+    Calls Volcengine Ark (`doubao-seed-2-1-lite-260915` with `thinking={"type": "disabled"}`)
+    to generate a validated 4-step heuristic `MultimodalLessonSpec`.
+    Never logs secrets; returns `(spec_or_None, telemetry_dict)`.
+    """
+    t0 = time.perf_counter()
+    key = (api_key or os.environ.get("ARK_API_KEY") or "").strip()
+    if not key:
+        return None, {"ok": False, "error": "missing_ark_api_key", "latency_ms": 0.0}
+
+    mdl = (
+        model
+        or os.environ.get("ARK_VLM_MODEL")
+        or DEFAULT_ARK_LITE_MODEL
+    ).strip()
+    url = (endpoint or os.environ.get("ARK_BASE_URL") or DEFAULT_ARK_ENDPOINT).strip()
+    if url.endswith("/v3"):
+        url = url + "/chat/completions"
+    elif not url.endswith("/chat/completions"):
+        url = url.rstrip("/") + "/chat/completions"
+
+    prompt_pkg = build_multimodal_llm_prompt(
+        question_text,
+        routed_mode=routed_mode,
+        title=title,
+        known_answer=known_answer,
+        known_equations=known_equations,
+    )
+    req_body = {
+        "model": mdl,
+        "messages": [
+            {"role": "system", "content": prompt_pkg["system"]},
+            {"role": "user", "content": prompt_pkg["user"]},
+        ],
+        "temperature": 0.15,
+        "max_tokens": max_tokens,
+        "thinking": {"type": "disabled"},
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(req_body, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {key}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw_bytes = resp.read().decode("utf-8", errors="replace")
+        resp_json = json.loads(raw_bytes)
+        choices = resp_json.get("choices") or []
+        content = ""
+        if choices and isinstance(choices[0], dict):
+            msg = choices[0].get("message") or {}
+            content = str(msg.get("content") or "")
+        usage = resp_json.get("usage") or {}
+        in_tok = int(usage.get("prompt_tokens") or prompt_pkg["prompt_tokens"])
+        out_tok = int(usage.get("completion_tokens") or estimate_token_count(content))
+        parsed = _extract_json_object_from_text(content)
+        if parsed is None:
+            return None, {
+                "ok": False,
+                "error": "invalid_json_output",
+                "model": mdl,
+                "input_tokens": in_tok,
+                "output_tokens": out_tok,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+            }
+        # Anchor original stem & mode if LLM omitted them
+        parsed.setdefault("stem", question_text.strip()[:220])
+        if title and not parsed.get("title"):
+            parsed["title"] = title.strip()[:42]
+        parsed["render_mode"] = prompt_pkg["routed_mode"]
+        parsed.setdefault("meta", {})
+        if isinstance(parsed["meta"], dict):
+            parsed["meta"]["compiler_tier"] = "llm_ark"
+            parsed["meta"]["llm_model"] = mdl
+        spec = validate_and_normalize_multimodal_spec(parsed)
+        if spec["meta"].get("has_placeholder"):
+            return None, {
+                "ok": False,
+                "error": "placeholder_detected_in_llm_output",
+                "model": mdl,
+                "input_tokens": in_tok,
+                "output_tokens": out_tok,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+            }
+        return spec, {
+            "ok": True,
+            "model": mdl,
+            "input_tokens": in_tok,
+            "output_tokens": out_tok,
+            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+    except urllib.error.HTTPError as exc:
+        return None, {
+            "ok": False,
+            "error": f"http_{exc.code}",
+            "model": mdl,
+            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+    except Exception as exc:
+        return None, {
+            "ok": False,
+            "error": type(exc).__name__,
+            "model": mdl,
+            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+
+
+def compile_item_to_multimodal_spec(
+    item: Dict[str, Any],
+    *,
+    solution: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """
+    Fast deterministic local synthesis of a 4-step heuristic `MultimodalLessonSpec` from a
+    bank item or live `solution` dict (0 ms, 0 network calls — safe online fallback whenever
+    an item has no precompiled `multimodalSpec` or Ark API is unconfigured/timed out).
+    """
+    stem = str(
+        item.get("normalized_stem")
+        or item.get("stemText")
+        or item.get("stem_text")
+        or item.get("stem")
+        or ""
+    ).strip()
+    title = str(item.get("title") or (solution or {}).get("title") or stem[:18] or "互动数学讲题").strip()
+    if not stem:
+        stem = title
+
+    engine_hint = item.get("engine_type") or item.get("engineType")
+    decision = classify_problem_render_mode_py(f"{title}：{stem}", engine_hint=engine_hint)
+    mode = decision["category"]
+    subtype = decision["subtype"]
+
+    truth = item.get("solved_truth") if isinstance(item.get("solved_truth"), dict) else {}
+    sol = solution if isinstance(solution, dict) else (item.get("solution") if isinstance(item.get("solution"), dict) else {})
+
+    raw_eqs = truth.get("equationLines") or sol.get("equationLines") or item.get("equationLines") or []
+    real_eqs = [str(e).strip() for e in raw_eqs if str(e).strip() and not is_generic_placeholder(e)]
+
+    summary_cand = str(
+        truth.get("summaryText")
+        or sol.get("summaryText")
+        or item.get("summaryText")
+        or ""
+    ).strip()
+    full_cand = str(
+        truth.get("fullAnswerText")
+        or sol.get("fullAnswerText")
+        or item.get("fullAnswerText")
+        or ""
+    ).strip()
+    answer = (
+        summary_cand
+        if summary_cand and not is_generic_placeholder(summary_cand)
+        else (real_eqs[-1] if real_eqs else (full_cand if full_cand and not is_generic_placeholder(full_cand) else "见分步推导"))
+    )
+    formula_summary = real_eqs[-1] if real_eqs else answer
+
+    clues = extract_key_clues_from_stem(stem, title)
+    raw_steps = sol.get("steps") if isinstance(sol.get("steps"), list) else []
+    clean_steps = [
+        st for st in raw_steps
+        if isinstance(st, dict) and str(st.get("narration") or st.get("text") or "").strip()
+        and not is_generic_placeholder(st.get("narration") or st.get("text"))
+    ]
+
+    if clean_steps:
+        step1_u = _clip_str(clean_steps[0].get("narration") or clean_steps[0].get("text"), 105)
+        step2_b = (
+            _clip_str(clean_steps[1].get("narration") or clean_steps[1].get("text"), 115)
+            if len(clean_steps) >= 2
+            else f"先围绕「{'、'.join(clues[:2])}」理清数量关系，按顺序一步步推导不遗漏。"
+        )
+        deriv = [
+            f"① {st.get('title') or '核心推演'}：{st.get('formula') or st.get('narration') or st.get('text')}"[:92]
+            for st in clean_steps[:3]
+            if (st.get("formula") or st.get("narration") or st.get("text"))
+        ]
+    else:
+        step1_u = f"先读清题目给出的「{'、'.join(clues[:3])}」，明确已知条件和最后要求的问题。"
+        step2_b = f"先想清楚各数量之间是合起来、求相差还是按份算，再逐步列出算式求出 {answer[:28]}。"
+        deriv = [
+            f"① 第{idx + 1}步计算：{eq}"[:92]
+            for idx, eq in enumerate(real_eqs[:3])
+        ] or [f"① 按题意列式求得：{answer[:64]}"]
+
+    step4_t = f"做完把结果代回题目核对数字与单位，避免算错或漏答。答：{answer[:48]}。"
+
+    raw_spec: Dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION,
+        "render_mode": mode,
+        "subtype": subtype,
+        "title": title,
+        "stem": stem,
+        "answer": answer,
+        "formula_summary": formula_summary,
+        "thinking_guide": {
+            "key_clues": clues,
+            "step1_understand": step1_u,
+            "step2_breakthrough": step2_b,
+            "step3_derivation": deriv,
+            "step4_takeaway": step4_t,
+        },
+        "socratic_quiz": {
+            "question": f"按上面的四步思路，这道「{title[:12]}」得出的关键结果是？",
+            "options": [answer.split("；")[0].split("，")[0][:32]],
+            "answer": answer.split("；")[0].split("，")[0][:32],
+            "explanation": f"根据分步推演：{formula_summary[:48]}，所以选 {answer.split('；')[0].split('，')[0][:20]}。",
+        },
+        "payload": {},
+        "meta": {
+            "compiler_tier": "local_fallback",
+            "matched_signals": decision["matched_signals"],
+        },
+    }
+    return validate_and_normalize_multimodal_spec(raw_spec)

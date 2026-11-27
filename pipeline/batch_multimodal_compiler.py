@@ -35,6 +35,9 @@ from server.multimodal_lesson_schema import (  # noqa: E402
     build_multimodal_llm_prompt,
     classify_problem_render_mode_py,
     estimate_token_count,
+    extract_key_clues_from_stem,
+    has_any_placeholder,
+    is_generic_placeholder,
     validate_and_normalize_multimodal_spec,
 )
 
@@ -1021,6 +1024,294 @@ def _compile_story_0token(
 # Unified Single-Item Compiler & Full Catalog Batch Runner
 # ---------------------------------------------------------------------------
 
+def _enrich_offline_thinking_guide(
+    raw_spec: Dict[str, Any],
+    item: Dict[str, Any],
+    real_eqs: List[str],
+    bespoke_steps: List[Dict[str, str]],
+) -> Dict[str, Any]:
+    """
+    Attaches a problem-specific 4-step heuristic `thinking_guide` + `socratic_quiz` (`explanation`)
+    to every deterministic 0-token compiled spec, and aligns `whiteboard_tutor` `board_steps`
+    strictly along ①读懂题意 -> ②破题思路 -> ③分步推演 -> ④避坑与口诀.
+    """
+    mode = str(raw_spec.get("render_mode") or "whiteboard_tutor")
+    subtype = str(raw_spec.get("subtype") or "word_board")
+    stem = str(raw_spec.get("stem") or "").strip()
+    title = str(raw_spec.get("title") or "").strip()
+    ans = str(raw_spec.get("answer") or "").strip()
+    formula = str(raw_spec.get("formula_summary") or ans).strip()
+    payload = raw_spec.get("payload") if isinstance(raw_spec.get("payload"), dict) else {}
+    params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
+
+    clues = extract_key_clues_from_stem(stem, title)
+    clues_txt = "、".join(clues[:3])
+
+    # Build subtype-tailored ① understand, ② breakthrough, ③ derivation, ④ takeaway
+    if mode == "planar_25d" and subtype == "make_ten":
+        a, b = int(params.get("a", 8)), int(params.get("b", 5))
+        sp = params.get("split_b") or [max(0, 10 - a), b - max(0, 10 - a)]
+        s = int(params.get("sum", a + b))
+        step1 = f"题目要算 {a} + {b}，两个一位数加起来超过 10，适合用十格阵凑十来算。"
+        step2 = f"为什么要拆 {b}？因为 {a} 离整十 10 只差 {sp[0]}，先把 {b} 拆出 {sp[0]} 给 {a} 凑满 10，剩下的数加 10 一眼就能口算！"
+        step3 = [
+            f"① 先拆小数凑成 10：把 {b} 拆成 {sp[0]} 和 {sp[1]}，先算 {a} + {sp[0]} = 10",
+            f"② 再把整十和剩下的合起来：10 + {sp[1]} = {s}",
+        ]
+        step4 = f"易错坑：拆完数别忘了加剩下的 {sp[1]}！口诀“看大数、拆小数、凑成十、加剩数”。答：{ans}。"
+        quiz_q = f"用凑十法算 {a} + {b} 时，应该把 {b} 拆成哪两个数？"
+        quiz_ans = f"{sp[0]}和{sp[1]}"
+        quiz_opts = [quiz_ans, f"{max(1, sp[0] - 1)}和{sp[1] + 1}", f"{sp[0] + 1}和{max(0, sp[1] - 1)}"]
+        quiz_exp = f"因为 {a} 差 {sp[0]} 凑满 10，所以要把 {b} 拆成 {sp[0]} 和 {sp[1]}。"
+
+    elif mode == "planar_25d" and subtype == "break_ten":
+        m_v, sub_v = int(params.get("minuend", 13)), int(params.get("subtrahend", 6))
+        ones = m_v % 10
+        diff = m_v - sub_v
+        step1 = f"题目要算退位减法 {m_v} - {sub_v}，个位 {ones} 不够减 {sub_v}。"
+        step2 = f"个位不够减怎么办？把 {m_v} 破开成 10 和 {ones}，先拿整十 10 去减 {sub_v}，再把剩下的加回个位 {ones}！"
+        step3 = [
+            f"① 先破十相减：把 {m_v} 拆成 10 和 {ones}，先算 10 - {sub_v} = {10 - sub_v}",
+            f"② 再加回个位剩下的数：{10 - sub_v} + {ones} = {diff}",
+        ]
+        step4 = f"易错坑：算出 10 - {sub_v} 后千万别漏加个位的 {ones}！口诀“破十先减，余数加个位”。答：{ans}。"
+        quiz_q = f"用破十法算 {m_v} - {sub_v}，第一步算 10 - {sub_v} = {10 - sub_v} 后，还要加几？"
+        quiz_ans = str(ones)
+        quiz_opts = _make_numeric_distractors(quiz_ans)
+        quiz_exp = f"{m_v} 拆成 10 和 {ones}，10 减完 {sub_v} 得 {10 - sub_v}，还要加上个位的 {ones} 得 {diff}。"
+
+    elif mode == "planar_25d" and subtype == "clock_elapsed":
+        sh, sm, el = int(params.get("start_hour", 7)), int(params.get("start_min", 0)), int(params.get("elapsed_min", 0))
+        eh, em = int(params.get("end_hour", sh)), int(params.get("end_min", sm))
+        step1 = f"题目给出起始时刻 {sh}时{sm:02d}分" + (f"，再经过 {el} 分钟，求结束时刻。" if el > 0 else "，要求准确认读钟面时间。")
+        step2 = (
+            f"钟表一圈 60 分钟满 60 就进 1 小时！先把分钟相加 {sm} + {el}，看满不满 60 再确定时针走几格。"
+            if el > 0
+            else f"认读钟面先看短的时针（走过数字 {sh} 就是 {sh} 时多），再看长的分针（指向几就乘 5 分）。"
+        )
+        step3 = (
+            [
+                f"① 先算分钟总和：{sm} + {el} = {sm + el}（分）",
+                f"② 满 60 分向时进 1：{eh}时{em:02d}分（{formula}）",
+            ]
+            if el > 0
+            else [f"① 辨认时针与分针：{formula}", f"② 合起来读出时刻：{ans}"]
+        )
+        step4 = f"易错坑：分钟满 60 要向小时进 1，不要当成满 100！口诀“短针看时，长针看分，满60进1”。答：{ans}。"
+        quiz_q = f"从 {sh}:{sm:02d} " + (f"再过 {el} 分钟是几点？" if el > 0 else "这个钟面表示的时刻是？")
+        quiz_ans = f"{eh}:{em:02d}"
+        quiz_opts = [quiz_ans, f"{(eh + 1) % 24}:{em:02d}", f"{eh}:{(em + 5) % 60:02d}"]
+        quiz_exp = f"时针在 {eh} 时位置、分针对应 {em:02d} 分，所以是 {eh}:{em:02d}。"
+
+    elif mode == "planar_25d" and subtype == "ruler_measure":
+        s_v, e_v, ln_v, unit = params.get("start_cm", 0), params.get("end_cm", 10), params.get("length", 10), params.get("unit", "cm")
+        step1 = f"题目给出一把刻度从 {_fmt_num(float(s_v))} 到 {_fmt_num(float(e_v))} {unit} 的直尺，要求读刻度或算长度。"
+        step2 = f"测量物体长度的关键是看清起点刻度：起点对准 0 就直接读终点；起点不是 0 时，要用终点刻度减去起点刻度！"
+        step3 = [f"① 对齐直尺起止刻度：起点 {_fmt_num(float(s_v))}，终点 {_fmt_num(float(e_v))}", f"② 计算实际跨度：{formula}"]
+        step4 = f"易错坑：别把终点数字当成起点非零时的长度，也别数错小格！口诀“长度 = 大刻度 - 小刻度”。答：{ans}。"
+        quiz_q = f"直尺从 {_fmt_num(float(s_v))} 到 {_fmt_num(float(e_v))} {unit}，中间跨度是多少？"
+        quiz_ans = f"{_fmt_num(float(ln_v))}{unit}"
+        quiz_opts = _make_numeric_distractors(quiz_ans)
+        quiz_exp = f"用终点刻度 {_fmt_num(float(e_v))} 减去起点刻度 {_fmt_num(float(s_v))}，得出 {_fmt_num(float(ln_v))}{unit}。"
+
+    elif mode == "planar_25d" and subtype == "fraction_shade":
+        tp, sp_cnt, r_s = int(params.get("total_parts", 4)), int(params.get("shaded_parts", 1)), str(params.get("result_str", ans))
+        step1 = f"题目把一个整体按分数拆成等份（关键线索：{clues_txt}），求合起来或涂色占几分之几。"
+        step2 = f"分母不同不能直接加减，因为每份大小不一样！必须先通分把整体都平均分成 {tp} 等份，再把涂色份数合起来数。"
+        step3 = [f"① 统一等份（通分）：把整体平均分成 {tp} 份，对应涂色 {sp_cnt} 份", f"② 写出最终分数算式：{formula}"]
+        step4 = f"易错坑：分数相加只能加分子，分母不变，最后记得能约分就约分！口诀“先通分同大小，分子加减分母不动”。答：{ans}。"
+        quiz_q = f"把整体平均分成 {tp} 份并涂色 {sp_cnt} 份，结果对应哪个分数？"
+        quiz_ans = r_s
+        quiz_opts = [r_s, f"{max(1, sp_cnt - 1)}/{tp}", f"{min(tp, sp_cnt + 1)}/{tp}"]
+        quiz_exp = f"分母表示平均分成 {tp} 份，分子表示占了 {sp_cnt} 份，即 {r_s}。"
+
+    elif mode == "spatial_3d" and subtype == "cuboid_volume":
+        L, W, H = float(params.get("length", 3)), float(params.get("width", 2)), float(params.get("height", 2))
+        unit = str(params.get("unit", "cm"))
+        ask_surf = "表面积" in stem and "体积" not in stem
+        step1 = f"题目给出立体图形的长 {_fmt_num(L)}{unit}、宽 {_fmt_num(W)}{unit}、高 {_fmt_num(H)}{unit}，要求{'表面积' if ask_surf else '体积'}。"
+        step2 = (
+            f"长方体有 6 个面，前后、左右、上下两两完全相同！先算前面、上面、右面这 3 个不同面的面积和，再乘 2 就不会漏面。"
+            if ask_surf
+            else f"想求立体体积，先把它一层层切开：底层每层能摆 长×宽 个，再看一共叠了高 {_fmt_num(H)} 层，相乘即得总体积！"
+        )
+        step3 = (
+            [
+                f"① 先算三组不同面的面积：{_fmt_num(L)}×{_fmt_num(W)}={_fmt_num(L*W)}，{_fmt_num(L)}×{_fmt_num(H)}={_fmt_num(L*H)}，{_fmt_num(W)}×{_fmt_num(H)}={_fmt_num(W*H)}",
+                f"② 三面相加再乘 2：{formula}",
+            ]
+            if ask_surf
+            else [
+                f"① 先算底层一层面积：{_fmt_num(L)} × {_fmt_num(W)} = {_fmt_num(L * W)}",
+                f"② 再乘层数（高 {_fmt_num(H)}）：{formula}",
+            ]
+        )
+        step4 = (
+            f"易错坑：别忘了乘 2（漏算背面和底面），表面积单位是平方！口诀“三面相加再乘2”。答：{ans}。"
+            if ask_surf
+            else f"易错坑：体积是三个数连乘，单位是立方不是平方！口诀“先算一层，再乘层数”。答：{ans}。"
+        )
+        quiz_q = f"求长 {_fmt_num(L)}、宽 {_fmt_num(W)}、高 {_fmt_num(H)} 长方体的{'表面积' if ask_surf else '体积'}，结果是？"
+        quiz_ans = _fmt_num(float(params.get("surface_area" if ask_surf else "volume", 0)))
+        quiz_opts = _make_numeric_distractors(quiz_ans)
+        quiz_exp = f"代入公式 {formula}，精确得出 {quiz_ans}。"
+
+    elif mode == "spatial_3d" and subtype == "scale_balance":
+        delta = float(params.get("delta", 0))
+        step1 = f"天平左右两侧托盘放有物体（线索：{clues_txt}），要根据天平倾斜或平衡关系列等式。"
+        step2 = "天平就像数学里的等号“=”：哪边重就往哪边沉，想让天平平衡，就给轻的一边补上差值或从重的一边拿走差值！"
+        step3 = [f"① 比较左右两边重量差：差值为 {_fmt_num(abs(delta))}", f"② 列出平衡等式：{formula}"]
+        step4 = f"易错坑：天平两边同加或同减相同的数才保持平衡！口诀“天平就是等号，两边重量要相等”。答：{ans}。"
+        quiz_q = "要让天平保持平衡，左右两盘的总重量必须满足什么关系？"
+        quiz_ans = "左右两边完全相等"
+        quiz_opts = ["左右两边完全相等", "左边比右边多1", "右边必须放更多"]
+        quiz_exp = f"天平平衡代表左右总重相等，对应算式 {formula}。"
+
+    elif mode == "spatial_3d":
+        step1 = f"题目围绕立体图形结构（{clues_txt}）展开观察与推理，求最终数量或对应面。"
+        step2 = "立体图形有背面和底层遮挡，不能只看一个方向！要结合正面、上面、侧面或沿棱线折叠后逐层核对。"
+        step3 = [f"① 观察各视角/展开面对应关系：{clues_txt}", f"② 汇总得出准确结果：{formula}"]
+        step4 = f"易错坑：数小正方体别漏掉被挡住的底层支撑块，找相对面记住“隔一格相对”！答：{ans}。"
+        quiz_ans = ans.split("；")[0].split("，")[0][:24]
+        quiz_q = f"按立体结构推理，这道「{title[:10]}」的结论是？"
+        quiz_opts = _make_numeric_distractors(quiz_ans)
+        quiz_exp = f"通过清晰棱线与多视角核对，得出 {quiz_ans}。"
+
+    elif mode == "story_cinema" and subtype == "head_legs_lift":
+        h_v, l_v = int(params.get("heads", 5)), int(params.get("legs", 14))
+        c_v, r_v = int(params.get("chickens", 3)), int(params.get("rabbits", 2))
+        step1 = f"笼子里一共有 {h_v} 个头、{l_v} 条腿，每只鸡 2 条腿、每只兔 4 条腿，求鸡和兔各几只。"
+        step2 = f"同时有两个未知数不好直接算，用“抬脚假设法”：先假设 {h_v} 只全是鸡（每人抬起 2 条腿），多出来的腿每 2 条就对应 1 只兔子！"
+        step3 = [
+            f"① 假设全是鸡一共的腿数：{h_v} × 2 = {h_v * 2}（条）",
+            f"② 多出的腿分给兔子（每只兔多 2 条）：({l_v} - {h_v * 2}) ÷ (4 - 2) = {r_v}（只兔）",
+            f"③ 总头数减兔得鸡：{h_v} - {r_v} = {c_v}（只鸡）",
+        ]
+        step4 = f"易错坑：假设全是鸡，先算出来的其实是兔子而不是鸡！口诀“假设全是鸡，多腿除二得兔子”。答：鸡 {c_v} 只，兔 {r_v} 只。"
+        quiz_q = f"假设 {h_v} 只动物全是鸡后，多出的 {l_v - h_v * 2} 条腿除以 2，算出来的是谁的只数？"
+        quiz_ans = f"兔（{r_v}只）"
+        quiz_opts = [quiz_ans, f"鸡（{c_v}只）", f"鸡和兔总数（{h_v}只）"]
+        quiz_exp = f"每只兔比鸡多 2 条腿，所以多出的腿除以 2 算出来的是兔子（{r_v}只）。"
+
+    elif mode == "story_cinema" and subtype == "meet_chase":
+        va, vb, dist, t_v = params.get("speed_a", 5), params.get("speed_b", 10), params.get("distance", 90), params.get("time", 6)
+        unit = str(params.get("unit", "日"))
+        step1 = f"双方速度分别是 {_fmt_num(float(va))} 和 {_fmt_num(float(vb))}，面对面同时推进（线索：{clues_txt}）。"
+        step2 = "相遇问题不用分开各算各的！先统一长度单位，把两人的速度合在一起算出“每单位时间一共拉近多少”，一步就能求出相遇时间或总路程！"
+        step3 = [
+            f"① 先统一单位并求速度和：{_fmt_num(float(va))} + {_fmt_num(float(vb))} = {_fmt_num(float(va) + float(vb))}",
+            f"② 用总路程、速度和、时间关系计算：{formula}",
+        ]
+        step4 = f"易错坑：题目里出现不同单位（如尺和寸、千米和米）必须先统一再算！口诀“相遇先求速度和”。答：{ans}。"
+        quiz_q = f"两人相向而行，速度分别为 {_fmt_num(float(va))} 和 {_fmt_num(float(vb))}，合速度是多少？"
+        quiz_ans = _fmt_num(float(va) + float(vb))
+        quiz_opts = _make_numeric_distractors(quiz_ans)
+        quiz_exp = f"相向而行每一单位时间共同走完两速度之和：{_fmt_num(float(va))}+{_fmt_num(float(vb))}={quiz_ans}。"
+
+    elif mode == "story_cinema":
+        fc = payload.get("formula_card") if isinstance(payload.get("formula_card"), dict) else {}
+        trap = str(fc.get("trap_warning") or "注意最后一次或两端边界，别多算也别漏减！")
+        step1 = f"题目是动态变化/排队周期类情境题（线索：{clues_txt}），求最终天数、段数或人数。"
+        step2 = f"这类题最容易掉进“两头端点/最后一天”陷阱！先把变化过程分幕演一遍，想清边界条件再列算式。"
+        step3 = [f"① 按情境拆解关键变化关系：{formula}", f"② 验算边界条件得出结果：{ans}"]
+        step4 = f"易错坑：{trap} 答：{ans}。"
+        quiz_ans = ans.split("；")[0].split("，")[0][:24]
+        quiz_q = f"避开边界陷阱后，这道「{title[:10]}」的正确答案是？"
+        quiz_opts = _make_numeric_distractors(quiz_ans)
+        quiz_exp = f"套用规律 {formula} 并核对端点条件，得出 {quiz_ans}。"
+
+    else:
+        # whiteboard_tutor or planar_25d number_line
+        if bespoke_steps:
+            step1 = bespoke_steps[0]["narration"][:100]
+            step2 = (
+                bespoke_steps[1]["narration"][:110]
+                if len(bespoke_steps) >= 2
+                else f"围绕关键条件「{clues_txt}」，按顺序观察并列式，不遗漏也不重复。"
+            )
+            step3 = [
+                f"{'①②③'[i]} {st['title'] or '分步推演'}：{st['formula'] or st['narration'][:42]}"
+                for i, st in enumerate(bespoke_steps[:3])
+            ]
+        else:
+            step1 = f"先读题圈出关键条件「{clues_txt}」，明确题目已知什么、要求什么。"
+            if subtype == "compare_eq":
+                step2 = "比大小不要瞎猜！先看左右算式有没有巧算规律（如交换律、同减数比被减数），没有就先分别算出两边得数再比较。"
+            elif subtype == "vertical_arith":
+                step2 = "竖式或进退位计算要相同数位对齐、从个位算起：满十向前一位进 1，不够减就向十位借 1 当 10。"
+            elif subtype == "clever_calc":
+                step2 = "观察算式里的数字特征，灵活运用交换律、结合律或凑整技巧，先凑出整十整百再算最不容易错！"
+            else:
+                step2 = f"先理清已知数量之间是求和、求差还是份数关系，确定先算哪一步、再算哪一步，就能稳稳算出 {ans[:24]}。"
+            step3 = [f"{'①②③'[i]} 按思路计算第{i+1}步：{eq}" for i, eq in enumerate(real_eqs[:3])] or [f"① 核心列式计算：{formula}"]
+
+        trap_hint = {
+            "compare_eq": "别看错大于号“>”和小于号“<”的开口方向，开口永远朝大数！",
+            "vertical_arith": "进位的小 1 别忘加，退位点上小圆点别忘减 1！",
+            "clever_calc": "凑整拆数后要检查等号两边总大小完全不变！",
+        }.get(subtype, "算完把答案代回原题检查数字和单位是否全部对上！")
+        step4 = f"易错坑：{trap_hint} 答：{ans}。"
+
+        existing_quiz = payload.get("socratic_quiz") if isinstance(payload.get("socratic_quiz"), dict) else {}
+        quiz_ans = str(existing_quiz.get("answer") or ans.split("；")[0].split("，")[0][:24])
+        quiz_q = str(existing_quiz.get("question") or f"按四步思路算一算，这道「{title[:10]}」的关键答案是？")
+        quiz_opts = existing_quiz.get("options") if isinstance(existing_quiz.get("options"), list) else _make_numeric_distractors(quiz_ans)
+        quiz_exp = f"根据分步推演 {formula[:44]}，所以正确答案是 {quiz_ans}。"
+
+    thinking_guide = {
+        "key_clues": clues,
+        "step1_understand": step1,
+        "step2_breakthrough": step2,
+        "step3_derivation": step3,
+        "step4_takeaway": step4,
+    }
+    socratic_quiz = {
+        "question": quiz_q,
+        "options": quiz_opts,
+        "answer": quiz_ans,
+        "explanation": quiz_exp,
+        "hint": quiz_exp[:56],
+    }
+
+    raw_spec["thinking_guide"] = thinking_guide
+    raw_spec["socratic_quiz"] = socratic_quiz
+
+    # Ensure `whiteboard_tutor` `board_steps` strictly unfold along the 4 heuristic steps!
+    if mode == "whiteboard_tutor":
+        clean_items = payload.get("clean_items") or [formula[:52]]
+        deriv_summary = "；".join(step3[:2])
+        payload["board_steps"] = [
+            {
+                "narration": step1[:84],
+                "board_line": f"① 抓条件：{clues_txt}"[:60],
+                "highlight": clues[0][:22],
+                "annotation": {"type": "underline", "target": clues[0][:22], "label": "① 读懂题意"},
+            },
+            {
+                "narration": step2[:84],
+                "board_line": f"② 思路：{step2[:48]}"[:60],
+                "highlight": "破题思路",
+                "annotation": {"type": "arc", "target": clean_items[0][:22], "label": "② 破题思路"},
+            },
+            {
+                "narration": f"分步推演：{deriv_summary[:74]}",
+                "board_line": formula[:60],
+                "highlight": quiz_ans[:22],
+                "annotation": {"type": "carry", "target": quiz_ans[:22], "label": "③ 分步推演"},
+            },
+            {
+                "narration": step4[:84],
+                "board_line": f"④ 答：{ans}"[:60],
+                "highlight": ans[:22],
+                "annotation": {"type": "check", "target": ans[:22], "label": "④ 避坑与口诀"},
+            },
+        ]
+        payload["socratic_quiz"] = socratic_quiz
+        raw_spec["payload"] = payload
+
+    return raw_spec
+
+
 def compile_catalog_item(item: Dict[str, Any]) -> Dict[str, Any]:
     """
     Classifies and attempts strict deterministic 0-token compilation for a single textbook item.
@@ -1063,10 +1354,14 @@ def compile_catalog_item(item: Dict[str, Any]) -> Dict[str, Any]:
 
     compiled_spec: Optional[Dict[str, Any]] = None
     if raw_spec is not None:
+        raw_spec = _enrich_offline_thinking_guide(raw_spec, item, real_eqs, bespoke_steps)
         raw_spec.setdefault("meta", {})["source_item_id"] = str(item.get("id") or "")
         raw_spec["meta"]["book_id"] = str(item.get("bookId") or "")
         raw_spec["meta"]["matched_signals"] = decision["matched_signals"]
-        compiled_spec = validate_and_normalize_multimodal_spec(raw_spec)
+        candidate_spec = validate_and_normalize_multimodal_spec(raw_spec)
+        # Zero-placeholder iron gate: never accept an offline spec if any placeholder slipped through
+        if not candidate_spec["meta"].get("has_placeholder"):
+            compiled_spec = candidate_spec
 
     compile_ms = round((time.perf_counter() - t_c0) * 1000.0, 3)
 

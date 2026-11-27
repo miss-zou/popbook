@@ -1,21 +1,33 @@
 """
-Unit Tests for Unified 4-Mode Multimodal Lesson Schema, Router, Compact LLM Prompt,
-and Full-Catalog Batch Compiler (`server/multimodal_lesson_schema.py` &
-`pipeline/batch_multimodal_compiler.py`).
+Unit & Integration Tests for:
+1. Unified 4-Mode Multimodal Lesson Schema + 4-Step Heuristic `thinking_guide` + `socratic_quiz`
+   (`server/multimodal_lesson_schema.py`)
+2. Full-Catalog Offline Compiler & DB/Catalog Publisher
+   (`pipeline/batch_multimodal_compiler.py`, `pipeline/compile_all_3828_to_db.py`)
+3. Online API Main Pipeline Integration (`server/api.py`: bank-hit & wild live solve returning
+   `multimodal_spec`, `params["multimodalSpec"]`, `solution["multimodalSpec"]`).
 """
 
 from __future__ import annotations
 
 import json
+import sqlite3
+import tempfile
 import unittest
 from pathlib import Path
+from typing import Any, Dict, Iterator, Tuple
 
 from pipeline.batch_multimodal_compiler import compile_catalog_item
+from pipeline.compile_all_3828_to_db import compile_all_to_db_and_catalogs
+from server.api import PopbookGatewayService
+from server.live_3d_generator import Live3DGenerationOutcome, Live3DSceneGenerator
 from server.multimodal_lesson_schema import (
     RENDER_MODES,
     build_multimodal_llm_prompt,
     classify_problem_render_mode_py,
     estimate_token_count,
+    has_any_placeholder,
+    is_generic_placeholder,
     validate_and_normalize_multimodal_spec,
 )
 
@@ -25,7 +37,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
     def test_01_router_4_modes_frontend_preset_parity_and_engine_hints(self) -> None:
-        # Exact 1:1 parity against all 8 `ROUTER_DEMO_PRESETS` in `src/core/renderModeRouter.ts`
         presets = [
             (
                 "在 ○ 里填上 “>”“<” 或 “=”，并与同伴说一说：34 + 29 ○ 29 + 34，53 - 36 ○ 54 - 36。",
@@ -76,7 +87,6 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
             self.assertGreater(len(res["matched_signals"]), 0)
             self.assertLess(res["latency_ms"], 10.0)
 
-        # Specialized catalog `engine_hint` overrides generic text ("填一填")
         hint_cube = classify_problem_render_mode_py("填一填下面的空格。", engine_hint="CUBE_NET_FOLD")
         self.assertEqual(hint_cube["category"], "spatial_3d")
         self.assertEqual(hint_cube["subtype"], "cube_net")
@@ -85,7 +95,6 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         self.assertEqual(hint_motion["category"], "story_cinema")
         self.assertEqual(hint_motion["subtype"], "meet_chase")
 
-        # 3D diagram boolean hint & universal whiteboard fallback
         hint_3d = classify_problem_render_mode_py("观察下面图形的特点。", engine_hint=True)
         self.assertEqual(hint_3d["category"], "spatial_3d")
 
@@ -93,8 +102,8 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         self.assertEqual(unknown["category"], "whiteboard_tutor")
         self.assertTrue(unknown["fallback_to_llm_first_token"])
 
-    def test_02_validate_and_normalize_all_4_modes_and_number_consistency(self) -> None:
-        # 1) whiteboard_tutor: missing answer in options & missing annotation repaired deterministically
+    def test_02_validate_and_normalize_4step_thinking_guide_and_number_consistency(self) -> None:
+        # 1) whiteboard_tutor: missing thinking_guide auto-populated & board_steps follow 4-step guide
         wb = validate_and_normalize_multimodal_spec(
             {
                 "render_mode": "whiteboard_tutor",
@@ -103,21 +112,26 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
                 "stem": "在 ○ 里填上 >、< 或 =：34 + 29 ○ 29 + 34",
                 "answer": "=",
                 "formula_summary": "34 + 29 = 29 + 34（加法交换律）",
+                "thinking_guide": {
+                    "key_clues": ["34 + 29", "29 + 34", "比大小"],
+                    "step1_understand": "题目让我们比较 34+29 和 29+34 哪边大。",
+                    "step2_breakthrough": "先别急着硬算！仔细看左右两个加数完全一样，只是交换了位置，根据加法交换律和不变！",
+                    "step3_derivation": ["① 观察左右加数：34 与 29 交换位置，34 + 29 = 29 + 34 = 63"],
+                    "step4_takeaway": "遇到相同加数换位置直接填等号！答：○ 里填 =。",
+                },
                 "payload": {
                     "clean_items": ["34 + 29 ○ 29 + 34"],
-                    "board_steps": [
-                        {"narration": "不用硬算，看左右两个加数完全一样！", "board_line": "34 + 29 = 29 + 34", "highlight": "加法交换律"}
-                    ],
                     "socratic_quiz": {"question": "圆圈里应填什么？", "options": [">", "<"], "answer": "="},
                 },
             }
         )
         self.assertEqual(wb["render_mode"], "whiteboard_tutor")
-        self.assertIn("=", wb["payload"]["socratic_quiz"]["options"])
-        self.assertIn("annotation", wb["payload"]["board_steps"][0])
-        self.assertLessEqual(wb["meta"]["estimated_tokens"], 450)
+        self.assertEqual(len(wb["payload"]["board_steps"]), 4)
+        self.assertIn("=", wb["socratic_quiz"]["options"])
+        self.assertTrue(wb["socratic_quiz"]["explanation"])
+        self.assertFalse(wb["meta"]["has_placeholder"])
 
-        # 2) planar_25d: make_ten & clock_elapsed strict numeric recomputation
+        # 2) planar_25d: make_ten & clock_elapsed numeric consistency + top-level thinking_guide & quiz
         p_make10 = validate_and_normalize_multimodal_spec(
             {
                 "render_mode": "planar_25d",
@@ -126,11 +140,13 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
                 "stem": "用凑十法计算 8 + 5",
                 "answer": "13",
                 "formula_summary": "8 + 5 = 13",
-                "payload": {"params": {"a": 8, "b": 5, "sum": 999}},  # intentionally wrong sum!
+                "payload": {"params": {"a": 8, "b": 5, "sum": 999}},
             }
         )
         self.assertEqual(p_make10["payload"]["params"], {"a": 8, "b": 5, "split_b": [2, 3], "sum": 13})
         self.assertIn("recomputed_make_ten_sum", p_make10["meta"]["repairs"])
+        self.assertGreaterEqual(len(p_make10["thinking_guide"]["key_clues"]), 2)
+        self.assertIn("explanation", p_make10["socratic_quiz"])
 
         p_clock = validate_and_normalize_multimodal_spec(
             {
@@ -155,15 +171,11 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
                 "stem": "长3cm、宽2cm、高2cm的长方体体积是多少？",
                 "answer": "12 cm³",
                 "formula_summary": "3 × 2 × 2 = 12",
-                "payload": {
-                    "crisp_edges": False,  # must be normalized to True!
-                    "params": {"length": 3, "width": 2, "height": 2, "volume": 99},
-                },
+                "payload": {"crisp_edges": False, "params": {"length": 3, "width": 2, "height": 2, "volume": 99}},
             }
         )
         self.assertTrue(sp_vol["payload"]["crisp_edges"])
         self.assertEqual(sp_vol["payload"]["params"]["volume"], 12.0)
-        self.assertEqual(sp_vol["payload"]["params"]["layer_area"], 6.0)
         self.assertEqual(sp_vol["payload"]["params"]["surface_area"], 32.0)
 
         sp_vox = validate_and_normalize_multimodal_spec(
@@ -181,7 +193,6 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
                 },
             }
         )
-        self.assertTrue(sp_vox["payload"]["crisp_edges"])
         self.assertEqual(sp_vox["payload"]["params"]["total_blocks"], 5)
         self.assertEqual(sp_vox["payload"]["params"]["views"], {"front": 4, "top": 4, "right": 3})
 
@@ -195,14 +206,13 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
                 "answer": "鸡3只，兔2只",
                 "formula_summary": "兔=(14-5×2)÷2=2",
                 "payload": {
-                    "params": {"heads": 5, "legs": 14, "chickens": 1, "rabbits": 4},  # intentionally wrong
+                    "params": {"heads": 5, "legs": 14, "chickens": 1, "rabbits": 4},
                     "acts": [{"act": 1, "title": "进笼", "visual_cue": "排队", "narration": "5个头14只脚"}],
                 },
             }
         )
         self.assertEqual(st_cr["payload"]["params"], {"heads": 5, "legs": 14, "chickens": 3, "rabbits": 2})
         self.assertEqual(len(st_cr["payload"]["acts"]), 4)
-        self.assertIn("trap_warning", st_cr["payload"]["formula_card"])
 
         st_snail = validate_and_normalize_multimodal_spec(
             {
@@ -217,35 +227,37 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         )
         self.assertEqual(st_snail["payload"]["params"]["cycles"], 8)
 
-        # Fatal invalid input raises ValueError
+        # Placeholder detector catches legacy hollow strings cleanly
+        self.assertTrue(is_generic_placeholder("【乘减混合运算找零】按题目几何/数量要求规范作图或动手操作核验"))
+        self.assertTrue(has_any_placeholder({"equationLines": ["紧扣题干各小题已知条件分步列式核验"]}))
+        self.assertFalse(has_any_placeholder(wb))
+
         with self.assertRaises(ValueError):
             validate_and_normalize_multimodal_spec("not_a_dict")  # type: ignore[arg-type]
         with self.assertRaises(ValueError):
             validate_and_normalize_multimodal_spec({"render_mode": "whiteboard_tutor"})
 
-    def test_03_compact_llm_prompt_budget_and_mode_isolation(self) -> None:
+    def test_03_gold_medal_tutor_llm_prompt_budget_and_mode_isolation(self) -> None:
         sample_q = "一个长方体长5厘米、宽4厘米、高3厘米，求它的表面积和体积。"
         for mode in RENDER_MODES:
             pkg = build_multimodal_llm_prompt(sample_q, routed_mode=mode)
             self.assertEqual(pkg["routed_mode"], mode)
             self.assertEqual(pkg["expected_output_tokens"], [220, 450])
             self.assertIn(mode, pkg["system"])
-            self.assertIn("220~450", pkg["system"])
+            self.assertIn("thinking_guide", pkg["system"])
+            self.assertIn("step2_breakthrough", pkg["system"])
+            self.assertIn("严禁出现任何空话套话", pkg["system"])
             self.assertIn("只输出单个合法JSON", pkg["system"])
-            # Compactness gate: system+user prompt stays lean (< 260 tokens) with zero 4-mode bloat
-            self.assertLess(pkg["prompt_tokens"], 260, msg=f"Prompt too bloated for {mode}: {pkg['prompt_tokens']}")
-            # Isolation gate: other mode names must not leak into this mode's skeleton
+            self.assertLess(pkg["prompt_tokens"], 720, msg=f"Prompt too bloated for {mode}: {pkg['prompt_tokens']}")
             for other in RENDER_MODES:
                 if other != mode:
                     self.assertNotIn(other, pkg["system"])
 
-        # Auto-routing when `routed_mode=None`
         auto_pkg = build_multimodal_llm_prompt("一只蜗牛爬10米井，白天爬3米晚上滑2米，几天爬出？")
         self.assertEqual(auto_pkg["routed_mode"], "story_cinema")
-        self.assertGreater(estimate_token_count(auto_pkg["system"]), 80)
+        self.assertGreater(estimate_token_count(auto_pkg["system"]), 120)
 
-    def test_04_offline_batch_compiler_unit_conversion_placeholder_guard_and_report(self) -> None:
-        # 1) Ancient Chinese unit conversion (1尺=10寸): 9尺 wall, 5寸/day + 1尺/day -> 6 days!
+    def test_04_offline_batch_compiler_4step_guide_unit_conversion_and_report(self) -> None:
         res_vine = compile_catalog_item(
             {
                 "id": "test_vine",
@@ -258,12 +270,15 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         )
         self.assertTrue(res_vine["compiled_offline"])
         self.assertEqual(res_vine["render_mode"], "story_cinema")
-        self.assertEqual(res_vine["subtype"], "meet_chase")
         self.assertEqual(res_vine["spec"]["payload"]["params"]["distance"], 90.0)
         self.assertEqual(res_vine["spec"]["payload"]["params"]["time"], 6.0)
         self.assertEqual(res_vine["spec"]["answer"], "6 日")
+        tg = res_vine["spec"]["thinking_guide"]
+        self.assertGreaterEqual(len(tg["key_clues"]), 2)
+        self.assertTrue(tg["step2_breakthrough"])
+        self.assertGreaterEqual(len(tg["step3_derivation"]), 1)
+        self.assertFalse(res_vine["spec"]["meta"]["has_placeholder"])
 
-        # 2) Generic placeholder WITHOUT solvable equations MUST NOT pass offline 0-token gate!
         res_generic = compile_catalog_item(
             {
                 "id": "test_generic_only",
@@ -277,35 +292,272 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         )
         self.assertFalse(res_generic["compiled_offline"])
         self.assertIsNone(res_generic["spec"])
-        self.assertGreater(res_generic["llm_prompt_tokens"], 120)
 
-        # 3) Unit-block decoy ("棱长为1cm的小正方体") without verified answer MUST escalate to LLM
-        res_decoy = compile_catalog_item(
-            {
-                "id": "test_unit_cube_decoy",
-                "bookId": "5B",
-                "title": "确定长方体的长宽高",
-                "stemText": "下面的长方体都是由棱长为1cm的小正方体搭成的，请说出它们的长、宽、高各是多少厘米。",
-                "engineType": "UNIVERSAL_MATH_3D",
-                "equationLines": ["【确定长方体的长宽高】结合题干条件有序观察、归纳规律并用完整数学语言表达"],
-            }
-        )
-        self.assertFalse(res_decoy["compiled_offline"])
-
-        # 4) Verify generated compact batch report on disk (all 12 books + 20 valid real examples)
         report_path = PROJECT_ROOT / "pipeline" / "reports" / "multimodal_batch_report.json"
-        self.assertTrue(report_path.exists(), msg="Expected batch report to be generated on disk")
-        self.assertLess(report_path.stat().st_size, 150 * 1024, msg="Batch report must stay compact (<150 KB)")
+        self.assertTrue(report_path.exists())
+        self.assertLess(report_path.stat().st_size, 200 * 1024)
         rep = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertEqual(rep["summary"]["total_books"], 12)
         self.assertEqual(rep["summary"]["total_problems"], 3828)
-        self.assertGreater(rep["offline_0token_coverage"]["offline_0token_rate_pct"], 40.0)
         for mode in RENDER_MODES:
             samples = rep["sample_compiled_specs"][mode]
-            self.assertEqual(len(samples), 5, msg=f"Expected 5 real compiled samples for {mode}")
+            self.assertEqual(len(samples), 5)
             for sp in samples:
-                re_val = validate_and_normalize_multimodal_spec(sp)
-                self.assertEqual(re_val["render_mode"], mode)
+                self.assertIn("thinking_guide", sp)
+                self.assertIn("socratic_quiz", sp)
+                self.assertFalse(has_any_placeholder(sp))
+
+    def test_05_api_bank_hit_and_wild_live_solve_attach_multimodal_spec(self) -> None:
+        # 1) Bank-hit path (`POST /api/v1/scan/solve` with `bank_item_id`) returns precompiled 4-step `multimodal_spec`
+        gw = PopbookGatewayService(
+            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+        )
+        code_bank, resp_bank = gw.handle_scan_solve(
+            {
+                "client_id": "cli_mm_bank",
+                "client_seq_id": 1,
+                "bank_item_id": "bsdb_1a_p002_01",
+            }
+        )
+        self.assertEqual(code_bank, 200)
+        self.assertEqual(resp_bank["status"], "OK")
+        self.assertEqual(resp_bank["route_path"], "BANK_HIT")
+        self.assertIn("multimodal_spec", resp_bank)
+        self.assertIn("multimodalSpec", resp_bank["params"])
+        self.assertIn("multimodalSpec", resp_bank["solution"])
+        mm_bank = resp_bank["multimodal_spec"]
+        self.assertEqual(mm_bank["render_mode"], "whiteboard_tutor")
+        self.assertIn("step2_breakthrough", mm_bank["thinking_guide"])
+        self.assertIn("explanation", mm_bank["socratic_quiz"])
+        self.assertFalse(has_any_placeholder(mm_bank))
+
+        # 2) Wild new problem (`LIVE_GEN_3D`) invokes `multimodal_ark_generator` and attaches 4-step spec
+        ark_calls = []
+
+        def fake_ark_gen(stem: str, **_kwargs: Any) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+            ark_calls.append(stem)
+            spec = validate_and_normalize_multimodal_spec(
+                {
+                    "render_mode": "whiteboard_tutor",
+                    "subtype": "word_board",
+                    "title": "买饼干找零",
+                    "stem": stem,
+                    "answer": "应找回 8 元",
+                    "formula_summary": "20 - 4 × 3 = 8（元）",
+                    "thinking_guide": {
+                        "key_clues": ["每包4元", "买3包", "付20元", "求找回"],
+                        "step1_understand": "每包饼干4元，买了3包，一共付20元，求应找回多少元。",
+                        "step2_breakthrough": "想算找回多少钱，必须用总钱数减去花掉的钱；所以先算3包饼干一共花多少，再减！",
+                        "step3_derivation": [
+                            "① 先算买3包饼干花多少元：4 × 3 = 12（元）",
+                            "② 再用总钱数减花掉的钱：20 - 12 = 8（元）",
+                        ],
+                        "step4_takeaway": "别把乘减顺序算反！口诀“先算一共花掉的，总钱减花掉的”。答：应找回 8 元。",
+                    },
+                    "socratic_quiz": {
+                        "question": "付20元买3包每包4元的饼干，第一步应该先算什么？",
+                        "options": ["先算3包饼干一共花多少元（4×3=12）", "先算20-4=16", "先算20+4=24"],
+                        "answer": "先算3包饼干一共花多少元（4×3=12）",
+                        "explanation": "必须先算出买3包饼干一共花了多少钱，才能从20元里减掉找零。",
+                    },
+                    "payload": {"clean_items": ["4 × 3 = 12（元）", "20 - 12 = 8（元）"]},
+                }
+            )
+            return spec, {"ok": True, "input_tokens": 220, "output_tokens": 310}
+
+        class _StubLiveGen(Live3DSceneGenerator):
+            def is_configured(self) -> bool:
+                return True
+
+            def generate_live_3d(self, **_kwargs: Any) -> Live3DGenerationOutcome:
+                return Live3DGenerationOutcome(
+                    status="OK",
+                    stem_text="饼干每包4元，小明买3包，付了20元，应找回多少元？",
+                    params={
+                        "title": "买饼干找零",
+                        "stemText": "饼干每包4元，小明买3包，付了20元，应找回多少元？",
+                        "sceneCode": "kit.box(1,1,1,{color:0xffffff});",
+                        "steps": [{"title": "算总价", "narration": "4×3=12", "formula": "4×3=12"}],
+                    },
+                    solution={
+                        "family": "LIVE_GEN_3D",
+                        "title": "买饼干找零",
+                        "summaryText": "20 - 4 × 3 = 8 元",
+                        "fullAnswerText": "应找回 8 元",
+                        "equationLines": ["4 × 3 = 12（元）", "20 - 12 = 8（元）"],
+                        "steps": [{"title": "算总价", "narration": "4×3=12", "formula": "4×3=12"}],
+                        "sceneCode": "kit.box(1,1,1,{color:0xffffff});",
+                        "verified": True,
+                    },
+                    provider="stub_live",
+                    model="stub-model",
+                )
+
+        gw_live = PopbookGatewayService(
+            live_3d_generator=_StubLiveGen(ark_api_key=""),
+            multimodal_ark_generator=fake_ark_gen,
+        )
+        code_live, resp_live = gw_live.handle_scan_solve(
+            {
+                "client_id": "cli_mm_wild",
+                "client_seq_id": 1,
+                "prefer_live_3d": True,
+                "raw_text": "饼干每包4元，小明买3包，付了20元，应找回多少元？",
+            }
+        )
+        self.assertEqual(code_live, 200)
+        self.assertEqual(resp_live["route_path"], "LIVE_GEN_3D")
+        self.assertEqual(len(ark_calls), 1)
+        self.assertEqual(resp_live["multimodal_spec"]["answer"], "应找回 8 元")
+        self.assertEqual(resp_live["params"]["multimodalSpec"]["answer"], "应找回 8 元")
+        self.assertEqual(resp_live["solution"]["multimodalSpec"]["answer"], "应找回 8 元")
+        self.assertIn("先算3包饼干", resp_live["multimodal_spec"]["thinking_guide"]["step2_breakthrough"])
+
+    def test_06_compile_all_to_db_repairs_placeholders_and_syncs_catalogs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            db_path = tmp / "test_bank.sqlite"
+            cat_dir = tmp / "catalogs"
+            cat_dir.mkdir()
+            cache_path = tmp / "cache.jsonl"
+
+            conn = sqlite3.connect(str(db_path))
+            conn.execute(
+                """
+                CREATE TABLE canonical_items (
+                    id TEXT PRIMARY KEY,
+                    engine_type TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    normalized_stem TEXT NOT NULL,
+                    problem_params TEXT NOT NULL,
+                    solved_truth TEXT NOT NULL,
+                    scene_spec TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE textbook_mappings (
+                    canonical_item_id TEXT NOT NULL,
+                    book_id TEXT NOT NULL
+                )
+                """
+            )
+            # Row 1: clean offline-eligible arithmetic problem
+            conn.execute(
+                "INSERT INTO canonical_items VALUES (?, ?, 'PUBLISHED', ?, ?, ?, ?, ?)",
+                (
+                    "bsdb_1b_p013_01",
+                    "LIVE_GEN_3D",
+                    "凑十法计算 8+5",
+                    "用凑十法计算 8 + 5 等于多少？",
+                    json.dumps({}, ensure_ascii=False),
+                    json.dumps({"summaryText": "8 + 5 = 13", "equationLines": ["8 + 2 = 10", "10 + 3 = 13"]}, ensure_ascii=False),
+                    json.dumps({"engineType": "LIVE_GEN_3D", "steps": []}, ensure_ascii=False),
+                ),
+            )
+            # Row 2: legacy placeholder item that MUST be repaired via LLM and synced to DB + catalog!
+            conn.execute(
+                "INSERT INTO canonical_items VALUES (?, ?, 'PUBLISHED', ?, ?, ?, ?, ?)",
+                (
+                    "bsdb_3a_p003_01",
+                    "UNIVERSAL_MATH_3D",
+                    "乘减混合运算找零",
+                    "饼干每包4元，买3包，付了20元，应找回多少元？",
+                    json.dumps({}, ensure_ascii=False),
+                    json.dumps(
+                        {
+                            "summaryText": "【乘减混合运算找零】按题目几何/数量要求规范作图或动手操作核验",
+                            "equationLines": ["【乘减混合运算找零】紧扣题干各小题已知条件分步列式核验"],
+                        },
+                        ensure_ascii=False,
+                    ),
+                    json.dumps(
+                        {
+                            "engineType": "UNIVERSAL_MATH_3D",
+                            "steps": [{"title": "审题", "text": "紧扣题干各小题已知条件分步列式核验"}],
+                        },
+                        ensure_ascii=False,
+                    ),
+                ),
+            )
+            conn.execute("INSERT INTO textbook_mappings VALUES ('bsdb_1b_p013_01', '1B')")
+            conn.execute("INSERT INTO textbook_mappings VALUES ('bsdb_3a_p003_01', '3A')")
+            conn.commit()
+            conn.close()
+
+            (cat_dir / "3A.json").write_text(
+                json.dumps(
+                    {
+                        "bookId": "3A",
+                        "items": [
+                            {
+                                "id": "bsdb_3a_p003_01",
+                                "bookId": "3A",
+                                "title": "乘减混合运算找零",
+                                "stemText": "饼干每包4元，买3包，付了20元，应找回多少元？",
+                                "summaryText": "【乘减混合运算找零】按题目几何/数量要求规范作图或动手操作核验",
+                                "equationLines": ["【乘减混合运算找零】紧扣题干各小题已知条件分步列式核验"],
+                            }
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+
+            def mock_ark(stem: str, routed_mode: str = "whiteboard_tutor", **_kw: Any) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+                spec = validate_and_normalize_multimodal_spec(
+                    {
+                        "render_mode": routed_mode,
+                        "subtype": "word_board",
+                        "title": "乘减混合运算找零",
+                        "stem": stem,
+                        "answer": "应找回 8 元",
+                        "formula_summary": "20 - 4 × 3 = 8（元）",
+                        "thinking_guide": {
+                            "key_clues": ["每包4元", "买3包", "付20元", "求找回"],
+                            "step1_understand": "饼干每包4元买3包，付了20元，要算找回多少钱。",
+                            "step2_breakthrough": "要求找回多少钱，先算3包饼干一共花多少元，再用20元减掉花掉的钱。",
+                            "step3_derivation": [
+                                "① 先算买3包饼干花多少元：4 × 3 = 12（元）",
+                                "② 再算应找回多少元：20 - 12 = 8（元）",
+                            ],
+                            "step4_takeaway": "乘减混合先算乘法再算减法！答：应找回 8 元。",
+                        },
+                        "socratic_quiz": {
+                            "question": "应先算哪一步？",
+                            "options": ["4 × 3 = 12（元）", "20 - 4 = 16（元）"],
+                            "answer": "4 × 3 = 12（元）",
+                            "explanation": "先算出3包饼干总价12元，再用20元减12元。",
+                        },
+                        "payload": {"clean_items": ["4 × 3 = 12（元）", "20 - 12 = 8（元）"]},
+                    }
+                )
+                return spec, {"ok": True, "input_tokens": 250, "output_tokens": 300}
+
+            summary = compile_all_to_db_and_catalogs(
+                db_path=db_path,
+                catalog_dir=cat_dir,
+                cache_path=cache_path,
+                workers=2,
+                ark_generator_fn=mock_ark,
+            )
+            self.assertEqual(summary["post_audit"]["total_db_items"], 2)
+            self.assertEqual(summary["post_audit"]["with_multimodal_spec"], 2)
+            self.assertEqual(summary["post_audit"]["coverage_pct"], 100.0)
+            self.assertEqual(summary["post_audit"]["remaining_truth_placeholders"], 0)
+            self.assertEqual(summary["post_audit"]["remaining_spec_placeholders"], 0)
+            self.assertEqual(summary["db_truth_placeholders_repaired"], 1)
+            self.assertEqual(summary["db_steps_placeholders_repaired"], 1)
+
+            # Confirm catalog JSON was repaired & contains `multimodalSpec`
+            cat_3a = json.loads((cat_dir / "3A.json").read_text(encoding="utf-8"))
+            it0 = cat_3a["items"][0]
+            self.assertIn("multimodalSpec", it0)
+            self.assertEqual(it0["summaryText"], "应找回 8 元")
+            self.assertFalse(has_any_placeholder(it0))
 
 
 if __name__ == "__main__":

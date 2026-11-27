@@ -1,0 +1,228 @@
+import { describe, expect, it } from 'vitest';
+import {
+  extractKeyCluesFromStem,
+  resolveMultimodalSpecForProblem,
+} from './multimodalSpecAdapter';
+import { PopbookProblemItem } from './schema';
+
+function makeMinimalItem(overrides: Partial<PopbookProblemItem>): PopbookProblemItem {
+  return {
+    id: 'test_item',
+    title: '测试题',
+    badge: '测试',
+    stemText: '',
+    engineType: 'UNIVERSAL_MATH_3D',
+    acts: [],
+    clueText: '',
+    fullAnswerText: '',
+    followUpQuiz: {
+      prompt: '',
+      options: [],
+      correctIndex: 0,
+      retryHint: '',
+      explanation: '',
+    },
+    ...overrides,
+  };
+}
+
+describe('multimodalSpecAdapter — Unified 4-Step Heuristic Spec Resolver', () => {
+  it('hydrates backend snake_case multimodal_spec faithfully and preserves source=backend', () => {
+    const item = makeMinimalItem({
+      title: '后端下发进位加法',
+      stemText: '用竖式计算 46 + 28 = ?',
+      multimodalSpec: {
+        render_mode: 'whiteboard_tutor',
+        subtype: 'vertical_arith',
+        title: '进位加法 46 + 28',
+        stem: '用竖式计算 46 + 28',
+        answer: '74',
+        formula_summary: '46 + 28 = 74',
+        thinking_guide: {
+          key_clues: ['46', '28', '竖式计算'],
+          step1_understand: '已知两个两位数 46 和 28，求它们的和。',
+          step2_breakthrough: '相同数位对齐，从个位加起，6+8=14 满十向十位进 1！',
+          step3_derivation: ['① 个位 6+8=14，写 4 进 1', '② 十位 4+2+1=7，得 74'],
+          step4_takeaway: '记住进位小 1，答案是 74。',
+        },
+        quiz: {
+          prompt: '个位 6+8=14，向十位进几？',
+          options: ['1', '4', '10'],
+          correct_index: 0,
+        },
+        payload: { a: 46, b: 28, op: '+', result: 74, hasCarryOrBorrow: true },
+      },
+    });
+
+    const spec = resolveMultimodalSpecForProblem(item);
+    expect(spec.source).toBe('backend');
+    expect(spec.render_mode).toBe('whiteboard_tutor');
+    expect(spec.subtype).toBe('vertical_arith');
+    expect(spec.answer).toBe('74');
+    expect(spec.thinking_guide.key_clues).toEqual(['46', '28', '竖式计算']);
+    expect(spec.thinking_guide.step2_breakthrough).toContain('满十向十位进 1');
+    expect(spec.thinking_guide.step3_derivation).toHaveLength(2);
+    expect(spec.quiz.correct_index).toBe(0);
+    expect(spec.payload.result).toBe(74);
+  });
+
+  it('normalizes camelCase multimodalSpec nested inside solution and backfills omitted fields', () => {
+    const item = makeMinimalItem({
+      title: '目录驼峰兼容',
+      stemText: '长方体长 4 厘米、宽 3 厘米、高 2 厘米，体积是多少立方厘米？',
+      engineType: 'VOXEL_CONTAINER_3D',
+    });
+
+    const spec = resolveMultimodalSpecForProblem(item, {
+      multimodalSpec: {
+        renderMode: 'spatial_3d',
+        subtype: 'cuboid_volume',
+        formulaSummary: '4 × 3 × 2 = 24 (cm³)',
+        thinkingGuide: {
+          keyClues: ['长 4 厘米', '宽 3 厘米', '高 2 厘米'],
+          step1Understand: '已知长 4、宽 3、高 2，求体积。',
+          step2Breakthrough: '底层 4×3=12 块，叠 2 层共 24 块！',
+        },
+      },
+    });
+
+    expect(spec.source).toBe('backend');
+    expect(spec.render_mode).toBe('spatial_3d');
+    expect(spec.subtype).toBe('cuboid_volume');
+    expect(spec.formula_summary).toBe('4 × 3 × 2 = 24 (cm³)');
+    expect(spec.thinking_guide.step1_understand).toContain('长 4');
+    // Omitted step3 & step4 are defensively backfilled from local exact synthesis!
+    expect(spec.thinking_guide.step3_derivation.length).toBeGreaterThanOrEqual(2);
+    expect(spec.thinking_guide.step4_takeaway.length).toBeGreaterThan(5);
+    expect(spec.payload.volume).toBe(24);
+  });
+
+  it('synthesizes exact whiteboard_tutor specs for compare_eq and vertical_arith when backend spec is missing', () => {
+    const compareSpec = resolveMultimodalSpecForProblem(
+      makeMinimalItem({
+        stemText: '在 ○ 里填上 > < 或 =：34 + 29 ○ 29 + 34，53 - 36 ○ 54 - 36',
+      })
+    );
+    expect(compareSpec.source).toBe('synthesized');
+    expect(compareSpec.render_mode).toBe('whiteboard_tutor');
+    expect(compareSpec.subtype).toBe('compare_eq');
+    const items = compareSpec.payload.items as Array<{ symbol: string }>;
+    expect(items).toHaveLength(2);
+    expect(items[0].symbol).toBe('=');
+    expect(items[1].symbol).toBe('<');
+
+    const vertSpec = resolveMultimodalSpecForProblem(
+      makeMinimalItem({
+        stemText: '用竖式计算两位数进位加法：38 + 27 = ?',
+      })
+    );
+    expect(vertSpec.render_mode).toBe('whiteboard_tutor');
+    expect(vertSpec.subtype).toBe('vertical_arith');
+    expect(vertSpec.payload.result).toBe(65);
+    expect(vertSpec.payload.hasCarryOrBorrow).toBe(true);
+    expect(vertSpec.quiz.options[vertSpec.quiz.correct_index]).toBe('55');
+  });
+
+  it('synthesizes exact planar_25d payloads for make_ten, clock_elapsed, ruler_measure, and fraction_shade', () => {
+    const make10 = resolveMultimodalSpecForProblem(
+      makeMinimalItem({ stemText: '用凑十法计算 8 + 5 等于多少？' })
+    );
+    expect(make10.render_mode).toBe('planar_25d');
+    expect(make10.subtype).toBe('make_ten');
+    expect(make10.payload).toMatchObject({ a: 8, b: 5, need: 2, rest: 3, result: 13 });
+
+    const clock = resolveMultimodalSpecForProblem(
+      makeMinimalItem({ stemText: '小明 7:45 出发，经过 35 分钟到达学校，到达时间是几时几分？' })
+    );
+    expect(clock.render_mode).toBe('planar_25d');
+    expect(clock.subtype).toBe('clock_elapsed');
+    expect(clock.payload).toMatchObject({
+      startHour: 7,
+      startMin: 45,
+      deltaMin: 35,
+      endHour: 8,
+      endMin: 20,
+      toWhole: 15,
+      afterWhole: 20,
+    });
+
+    const ruler = resolveMultimodalSpecForProblem(
+      makeMinimalItem({ stemText: '用直尺量一支铅笔，从刻度 2 到刻度 9，铅笔长几厘米？' })
+    );
+    expect(ruler.render_mode).toBe('planar_25d');
+    expect(ruler.subtype).toBe('ruler_measure');
+    expect(ruler.payload).toMatchObject({ startCm: 2, endCm: 9, length: 7 });
+
+    const frac = resolveMultimodalSpecForProblem(
+      makeMinimalItem({ stemText: '把一个蛋糕平均分，涂色部分占 3/4，还剩几分之几？' })
+    );
+    expect(frac.render_mode).toBe('planar_25d');
+    expect(frac.subtype).toBe('fraction_shade');
+    expect(frac.payload).toMatchObject({ numerator: 3, denominator: 4 });
+  });
+
+  it('synthesizes exact spatial_3d and story_cinema specs across classic traps', () => {
+    const vol = resolveMultimodalSpecForProblem(
+      makeMinimalItem({
+        stemText: '一个长方体木箱长 5 厘米、宽 3 厘米、高 2 厘米，它的体积是多少？',
+      })
+    );
+    expect(vol.render_mode).toBe('spatial_3d');
+    expect(vol.subtype).toBe('cuboid_volume');
+    expect(vol.payload.volume).toBe(30);
+
+    const snail = resolveMultimodalSpecForProblem(
+      makeMinimalItem({
+        stemText: '一只蜗牛掉进 10 米深的深井，白天爬 3 米，晚上滑 2 米，第几天能爬出井口？',
+      })
+    );
+    expect(snail.render_mode).toBe('story_cinema');
+    expect(snail.subtype).toBe('periodic_climb');
+    expect(snail.payload.days).toBe(8);
+
+    const cr = resolveMultimodalSpecForProblem(
+      makeMinimalItem({
+        stemText: '鸡兔同笼，共有 5 个头，14 只脚，鸡和兔各有多少只？',
+      })
+    );
+    expect(cr.render_mode).toBe('story_cinema');
+    expect(cr.subtype).toBe('head_legs_lift');
+    expect(cr.payload).toMatchObject({ heads: 5, legs: 14, chickens: 3, rabbits: 2 });
+
+    const queue = resolveMultimodalSpecForProblem(
+      makeMinimalItem({
+        stemText: '同学们排队做操，小明排第 3 个，小红排第 9 个，他们之间有几人？',
+      })
+    );
+    expect(queue.render_mode).toBe('story_cinema');
+    expect(queue.subtype).toBe('queue_between');
+    expect(queue.payload).toMatchObject({ posA: 3, posB: 9, between: 5 });
+
+    const meet = resolveMultimodalSpecForProblem(
+      makeMinimalItem({
+        stemText: '甲乙两人相距 600 米同时相向而行，甲每分钟走 70 米，乙每分钟走 50 米，几分钟相遇？',
+      })
+    );
+    expect(meet.render_mode).toBe('story_cinema');
+    expect(meet.subtype).toBe('meet_chase');
+    expect(meet.payload).toMatchObject({ mode: 'meet', distance: 600, relSpeed: 120, eventTime: 5 });
+  });
+
+  it('extracts meaningful stem clues and guarantees non-empty 4-step guide even for minimal inputs', () => {
+    const clues = extractKeyCluesFromStem(
+      '小明 7:45 出发，经过 35 分钟到达学校，一共走了 600 米，问到达时间是多少？'
+    );
+    expect(clues.length).toBeGreaterThanOrEqual(3);
+    expect(clues.some((c) => c.includes('7:45'))).toBe(true);
+    expect(clues.some((c) => c.includes('35'))).toBe(true);
+
+    const emptySafe = resolveMultimodalSpecForProblem(null);
+    expect(emptySafe.thinking_guide.step1_understand.length).toBeGreaterThan(0);
+    expect(emptySafe.thinking_guide.step2_breakthrough.length).toBeGreaterThan(0);
+    expect(emptySafe.thinking_guide.step3_derivation.length).toBeGreaterThan(0);
+    expect(emptySafe.thinking_guide.step4_takeaway.length).toBeGreaterThan(0);
+    expect(emptySafe.quiz.options.length).toBeGreaterThanOrEqual(2);
+    expect(emptySafe.quiz.correct_index).toBeGreaterThanOrEqual(0);
+    expect(emptySafe.quiz.correct_index).toBeLessThan(emptySafe.quiz.options.length);
+  });
+});

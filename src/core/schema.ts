@@ -370,6 +370,8 @@ export interface PopbookProblemItem {
   protractorShadow?: ProtractorShadowParams;
   piePigeonhole?: PiePigeonholeParams;
   liveGen3D?: LiveGen3DParams;
+  /** Unified 4-mode heuristic multimodal spec attached by backend / catalog (optional, normalized via multimodalSpecAdapter) */
+  multimodalSpec?: Record<string, unknown>;
   commonMisconception?: string;
   acts: ActDefinition[];
   clueText: string;

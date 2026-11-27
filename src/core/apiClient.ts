@@ -361,6 +361,7 @@ export interface CloudScanSolveResult {
   draft_params?: Record<string, unknown>;
   uncertain_field?: CloudUncertainField | null;
   solution?: Record<string, unknown> | null;
+  multimodal_spec?: Record<string, unknown> | null;
   invariants?: {
     passed: boolean;
     violations: string[];
@@ -5070,7 +5071,16 @@ async function solveScanViaCloudInternal(
           return pausedByClient;
         }
 
-        const problemItem =
+        const rawMultimodalSpec =
+          (data.multimodal_spec as Record<string, unknown> | undefined) ??
+          (data.multimodalSpec as Record<string, unknown> | undefined) ??
+          ((data.solution as Record<string, unknown> | null)?.multimodalSpec as Record<string, unknown> | undefined) ??
+          ((data.solution as Record<string, unknown> | null)?.multimodal_spec as Record<string, unknown> | undefined) ??
+          (mergedParams?.multimodalSpec as Record<string, unknown> | undefined) ??
+          (mergedParams?.multimodal_spec as Record<string, unknown> | undefined) ??
+          null;
+
+        const baseProblemItem =
           serverStatus === 'OK'
             ? synthesizeProblemItemFromResponse(
                 {
@@ -5087,6 +5097,10 @@ async function solveScanViaCloudInternal(
                 serverStemText ?? input.rawText
               )
             : null;
+        const problemItem =
+          baseProblemItem && rawMultimodalSpec && typeof rawMultimodalSpec === 'object'
+            ? { ...baseProblemItem, multimodalSpec: rawMultimodalSpec }
+            : baseProblemItem;
 
         const rawServerCourse = data.recommended_course as CloudRecommendedCourse | undefined;
         const shouldRefineFoldFallback =
@@ -5125,6 +5139,7 @@ async function solveScanViaCloudInternal(
           draft_params: (data.draft_params as Record<string, unknown> | undefined),
           uncertain_field: uncertainField,
           solution: (data.solution as Record<string, unknown> | null) ?? null,
+          multimodal_spec: rawMultimodalSpec,
           invariants: data.invariants as CloudScanSolveResult['invariants'],
           textbook_meta: data.textbook_meta as TextbookMeta | undefined,
           out_of_scope_reason: data.out_of_scope_reason
@@ -5472,7 +5487,16 @@ async function confirmScanViaCloudInternal(
             ? data.stem_text.trim()
             : cached?.stemText ?? cached?.rawText;
 
-        const problemItem =
+        const confirmedMultimodalSpec =
+          (data.multimodal_spec as Record<string, unknown> | undefined) ??
+          (data.multimodalSpec as Record<string, unknown> | undefined) ??
+          ((data.solution as Record<string, unknown> | null)?.multimodalSpec as Record<string, unknown> | undefined) ??
+          ((data.solution as Record<string, unknown> | null)?.multimodal_spec as Record<string, unknown> | undefined) ??
+          (params?.multimodalSpec as Record<string, unknown> | undefined) ??
+          (params?.multimodal_spec as Record<string, unknown> | undefined) ??
+          null;
+
+        const baseConfirmedItem =
           serverStatus === 'OK'
             ? synthesizeProblemItemFromResponse(
                 {
@@ -5488,6 +5512,10 @@ async function confirmScanViaCloudInternal(
                 confirmedStem
               )
             : null;
+        const problemItem =
+          baseConfirmedItem && confirmedMultimodalSpec && typeof confirmedMultimodalSpec === 'object'
+            ? { ...baseConfirmedItem, multimodalSpec: confirmedMultimodalSpec }
+            : baseConfirmedItem;
 
         const result: CloudScanSolveResult = {
           status: serverStatus,
@@ -5502,6 +5530,7 @@ async function confirmScanViaCloudInternal(
           problem_family: problemFamily,
           params,
           solution: (data.solution as Record<string, unknown> | null) ?? null,
+          multimodal_spec: confirmedMultimodalSpec,
           invariants: data.invariants as CloudScanSolveResult['invariants'],
           pause_reason: data.pause_reason ? String(data.pause_reason) : undefined,
           out_of_scope_reason: data.out_of_scope_reason

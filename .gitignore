@@ -22,6 +22,7 @@ cv_venv/
 eval/models/*.onnx
 eval/models/*.data
 data/*.sqlite*
+data/multimodal_llm_cache.jsonl
 data/cloud_migrations/*.sql
 
 # Pipeline build caches & backups

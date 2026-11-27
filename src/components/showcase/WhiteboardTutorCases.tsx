@@ -329,6 +329,12 @@ interface HandwrittenNoteEntry {
 const HANDWRITING_FONT =
   '"Kaiti SC", "STKaiti", "KaiTi", "DFKai-SB", "PingFang SC", cursive, serif';
 
+/**
+ * Brisk-yet-readable handwriting pace: 95 ms / char (~10.5 chars/sec, ~1.9 s for a 20-char line).
+ * Faster than human handwriting so lessons feel lively, never flashing in all at once.
+ */
+const HANDWRITE_CHAR_MS = 95;
+
 const StreamingHandwrittenLine: React.FC<{
   entry: HandwrittenNoteEntry;
   revealedChars: number;
@@ -384,10 +390,9 @@ const StreamingHandwrittenLine: React.FC<{
         {isCurrentlyWriting && clamped < fullText.length && (
           <span
             aria-hidden="true"
+            className="pb-pen-wiggle"
             style={{
-              display: 'inline-block',
-              marginLeft: 2,
-              transform: 'translateY(-1px)',
+              marginLeft: 3,
               fontSize: 15,
             }}
           >
@@ -482,14 +487,25 @@ const W1_STEPS: readonly W1StepSpec[] = [
 
 export const WhiteboardCaseW1Compare: React.FC = () => {
   const [stepIdx, setStepIdx] = useState<number>(1);
+  const [writeRunNonce, setWriteRunNonce] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [isPaused, setIsPaused] = useState<boolean>(false);
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(false);
-  const [revealedChars, setRevealedChars] = useState<number>(999);
+  const [revealedChars, setRevealedChars] = useState<number>(0);
   const [quizSolved, setQuizSolved] = useState<boolean>(false);
   const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
   const [mood, setMood] = useState<TutorMood>('speaking');
 
   const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isPlayingRef = useRef<boolean>(isPlaying);
+  const isPausedRef = useRef<boolean>(isPaused);
+  const voiceEnabledRef = useRef<boolean>(voiceEnabled);
+  const revealedRef = useRef<number>(revealedChars);
+
+  isPlayingRef.current = isPlaying;
+  isPausedRef.current = isPaused;
+  voiceEnabledRef.current = voiceEnabled;
+  revealedRef.current = revealedChars;
 
   const clearTimers = () => {
     if (autoAdvanceTimerRef.current) {
@@ -511,7 +527,8 @@ export const WhiteboardCaseW1Compare: React.FC = () => {
     (activeSpec.note.highlight?.length ?? 0) +
     (activeSpec.note.suffix?.length ?? 0);
 
-  // Trigger streaming handwriting typewriter + optional voice narration when entering a step
+  // Trigger streaming handwriting (95 ms/char) whenever entering a new step, solving the quiz, or restarting.
+  // Toggling mute or pause/resume uses refs so writing progress is NEVER wiped out!
   useEffect(() => {
     clearTimers();
     const spec = W1_STEPS[stepIdx];
@@ -520,15 +537,15 @@ export const WhiteboardCaseW1Compare: React.FC = () => {
     if (shouldHideNoteUntilQuiz) {
       setMood('waiting_answer');
       setRevealedChars(0);
-      if (voiceEnabled) {
+      if (voiceEnabledRef.current) {
         ttsClient.speak(spec.spoken, { voice: 'xiaoxiao' });
       }
       return;
     }
 
-    setMood(stepIdx === W1_STEPS.length - 1 && !isPlaying ? 'done' : 'speaking');
+    setMood('speaking');
     setRevealedChars(0);
-    if (voiceEnabled && isPlaying) {
+    if (voiceEnabledRef.current && (isPlayingRef.current || writeRunNonce > 0)) {
       ttsClient.speak(spec.spoken, { voice: 'xiaoxiao' });
     }
 
@@ -537,47 +554,92 @@ export const WhiteboardCaseW1Compare: React.FC = () => {
       (spec.note.highlight?.length ?? 0) +
       (spec.note.suffix?.length ?? 0);
     let current = 0;
+
     const typeInterval = setInterval(() => {
+      if (isPausedRef.current) return;
       current += 1;
       setRevealedChars(current);
       if (current >= totalLen) {
         clearInterval(typeInterval);
-        if (isPlaying && stepIdx < W1_STEPS.length - 1) {
+        if (isPlayingRef.current && stepIdx < W1_STEPS.length - 1) {
           autoAdvanceTimerRef.current = setTimeout(() => {
-            setStepIdx((prev) => Math.min(W1_STEPS.length - 1, prev + 1));
+            if (!isPausedRef.current && isPlayingRef.current) {
+              setStepIdx((prev) => Math.min(W1_STEPS.length - 1, prev + 1));
+            }
           }, 1550);
         } else if (stepIdx === W1_STEPS.length - 1) {
           setIsPlaying(false);
           setMood('done');
+        } else if (!isPlayingRef.current) {
+          setMood('idle');
         }
       }
-    }, 36);
+    }, HANDWRITE_CHAR_MS);
 
     return () => {
       clearInterval(typeInterval);
       clearTimers();
     };
-  }, [stepIdx, isPlaying, quizSolved, voiceEnabled]);
+  }, [stepIdx, quizSolved, writeRunNonce]);
 
   const handleStart1v1 = () => {
+    clearTimers();
     ttsClient.stop();
     setQuizSolved(false);
     setQuizFeedback(null);
-    setStepIdx(0);
+    setIsPaused(false);
+    isPausedRef.current = false;
     setIsPlaying(true);
+    isPlayingRef.current = true;
     setVoiceEnabled(true);
-    ttsClient.speak(W1_STEPS[0].spoken, { voice: 'xiaoxiao' });
+    voiceEnabledRef.current = true;
+    setStepIdx(0);
+    setWriteRunNonce((n) => n + 1);
+  };
+
+  const handleTogglePauseResume = () => {
+    if (!isPaused && (isPlaying || revealedRef.current < activeFullLen)) {
+      clearTimers();
+      setIsPaused(true);
+      isPausedRef.current = true;
+      ttsClient.stop();
+      setMood('idle');
+    } else {
+      setIsPaused(false);
+      isPausedRef.current = false;
+      setIsPlaying(true);
+      isPlayingRef.current = true;
+      setMood('speaking');
+      // If current line already finished writing, smoothly advance to next step
+      if (revealedRef.current >= activeFullLen && stepIdx < W1_STEPS.length - 1 && !isWaitingQuiz) {
+        setStepIdx((prev) => Math.min(W1_STEPS.length - 1, prev + 1));
+      }
+    }
+  };
+
+  const handleNextStep = () => {
+    clearTimers();
+    ttsClient.stop();
+    setIsPlaying(false);
+    isPlayingRef.current = false;
+    setIsPaused(false);
+    isPausedRef.current = false;
+    setQuizFeedback(null);
+    setStepIdx((s) => Math.min(W1_STEPS.length - 1, s + 1));
+    setWriteRunNonce((n) => n + 1);
   };
 
   const handleReset = () => {
     clearTimers();
     ttsClient.stop();
     setIsPlaying(false);
+    isPlayingRef.current = false;
+    setIsPaused(false);
+    isPausedRef.current = false;
     setQuizSolved(false);
     setQuizFeedback(null);
     setStepIdx(0);
-    setRevealedChars(999);
-    setMood('idle');
+    setWriteRunNonce((n) => n + 1);
   };
 
   const handleQuizAnswer = (sym: '>' | '<' | '=') => {
@@ -585,8 +647,11 @@ export const WhiteboardCaseW1Compare: React.FC = () => {
       setQuizSolved(true);
       setQuizFeedback('✅ 答对啦！49 减 37 减得多、剩得少，所以 49 - 37 < 49 - 36！');
       setMood('praising');
+      setIsPaused(false);
+      isPausedRef.current = false;
       setIsPlaying(true);
-      if (voiceEnabled) {
+      isPlayingRef.current = true;
+      if (voiceEnabledRef.current) {
         ttsClient.speak('太棒啦！答对了！49 减 37 减得越多剩得越少，所以填小于号！', {
           voice: 'xiaoxiao',
         });
@@ -597,7 +662,7 @@ export const WhiteboardCaseW1Compare: React.FC = () => {
           ? '💡 再想一想哦：都是从 49 里往外拿，拿走 37 个比拿走 36 个拿得更多，剩下的会更少还是更多呢？'
           : '💡 仔细看数字：一个是减 37，一个是减 36，减去的数不一样，结果不会相等哦，再选一次！'
       );
-      if (voiceEnabled) {
+      if (voiceEnabledRef.current) {
         ttsClient.speak('再想一想哦，同一个数 49，减去的数越大，剩下的就越少！', {
           voice: 'xiaoxiao',
         });
@@ -606,10 +671,10 @@ export const WhiteboardCaseW1Compare: React.FC = () => {
   };
 
   const filledAns = {
-    1: stepIdx >= 1 ? '=' : '',
-    2: stepIdx >= 2 ? '<' : '',
+    1: stepIdx > 1 || (stepIdx === 1 && revealedChars >= Math.max(12, activeFullLen - 6)) ? '=' : '',
+    2: stepIdx > 2 || (stepIdx === 2 && revealedChars >= Math.max(14, activeFullLen - 6)) ? '<' : '',
     3: stepIdx > 3 || (stepIdx === 3 && quizSolved) ? '<' : '',
-    4: stepIdx >= 4 && revealedChars >= activeFullLen - 4 ? '>' : '',
+    4: stepIdx >= 4 && revealedChars >= Math.max(14, activeFullLen - 6) ? '>' : '',
   };
 
   const isWaitingQuiz = stepIdx === 3 && !quizSolved;
@@ -620,6 +685,8 @@ export const WhiteboardCaseW1Compare: React.FC = () => {
   const speechDisplay = quizFeedback
     ? quizFeedback
     : activeSpec.spoken;
+
+  const isActivelyWriting = !isPaused && (isPlaying || revealedChars < activeFullLen);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -647,15 +714,7 @@ export const WhiteboardCaseW1Compare: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (isPlaying) {
-                setIsPlaying(false);
-                ttsClient.stop();
-                setMood('idle');
-              } else {
-                setIsPlaying(true);
-              }
-            }}
+            onClick={handleTogglePauseResume}
             style={{
               border: '1px solid #cbd5e1',
               background: '#ffffff',
@@ -668,17 +727,13 @@ export const WhiteboardCaseW1Compare: React.FC = () => {
               fontFamily: 'inherit',
             }}
           >
-            {isPlaying ? '⏸ 暂停' : '▶ 继续'}
+            {isActivelyWriting ? '⏸ 暂停' : '▶ 继续'}
           </button>
           <button
             type="button"
             data-testid="casew1-next-btn"
             disabled={stepIdx >= W1_STEPS.length - 1 || isWaitingQuiz}
-            onClick={() => {
-              setIsPlaying(false);
-              setQuizFeedback(null);
-              setStepIdx((s) => Math.min(W1_STEPS.length - 1, s + 1));
-            }}
+            onClick={handleNextStep}
             style={{
               border: '1px solid #cbd5e1',
               background: '#ffffff',
@@ -810,16 +865,18 @@ export const WhiteboardCaseW1Compare: React.FC = () => {
                         overflow: 'visible',
                       }}
                     >
-                      {/* Coral arc connecting 34 <-> 34 (symmetric outer endpoints) */}
+                      {/* Coral arc connecting 34 <-> 34 (symmetric outer endpoints, 480ms stroke draw) */}
                       <path
+                        className="pb-arc-draw"
                         d="M 11 21 Q 90 -7 169 21"
                         fill="none"
                         stroke="#f43f5e"
                         strokeWidth="2.3"
                         strokeLinecap="round"
                       />
-                      {/* Sky arc connecting 29 <-> 29 (symmetric inner endpoints) */}
+                      {/* Sky arc connecting 29 <-> 29 (symmetric inner endpoints, staggered 450ms stroke draw) */}
                       <path
+                        className="pb-arc-draw-delay"
                         d="M 55 21 Q 90 4 125 21"
                         fill="none"
                         stroke="#0ea5e9"
@@ -1198,14 +1255,25 @@ const W2_STEPS: readonly W2StepSpec[] = [
 
 export const WhiteboardCaseW2Vertical: React.FC = () => {
   const [stepIdx, setStepIdx] = useState<number>(1);
+  const [writeRunNonce, setWriteRunNonce] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [isPaused, setIsPaused] = useState<boolean>(false);
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(false);
-  const [revealedChars, setRevealedChars] = useState<number>(999);
+  const [revealedChars, setRevealedChars] = useState<number>(0);
   const [quizSolved, setQuizSolved] = useState<boolean>(false);
   const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
   const [mood, setMood] = useState<TutorMood>('speaking');
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isPlayingRef = useRef<boolean>(isPlaying);
+  const isPausedRef = useRef<boolean>(isPaused);
+  const voiceEnabledRef = useRef<boolean>(voiceEnabled);
+  const revealedRef = useRef<number>(revealedChars);
+
+  isPlayingRef.current = isPlaying;
+  isPausedRef.current = isPaused;
+  voiceEnabledRef.current = voiceEnabled;
+  revealedRef.current = revealedChars;
 
   const clearTimers = () => {
     if (timerRef.current) {
@@ -1222,6 +1290,10 @@ export const WhiteboardCaseW2Vertical: React.FC = () => {
   }, []);
 
   const activeSpec = W2_STEPS[Math.min(W2_STEPS.length - 1, Math.max(0, stepIdx))];
+  const activeFullLen =
+    activeSpec.note.prefix.length +
+    (activeSpec.note.highlight?.length ?? 0) +
+    (activeSpec.note.suffix?.length ?? 0);
   const isWaitingQuiz = stepIdx === 2 && !quizSolved;
 
   useEffect(() => {
@@ -1230,15 +1302,15 @@ export const WhiteboardCaseW2Vertical: React.FC = () => {
     if (spec.requiresQuiz && !quizSolved) {
       setMood('waiting_answer');
       setRevealedChars(0);
-      if (voiceEnabled) {
+      if (voiceEnabledRef.current) {
         ttsClient.speak(spec.spoken, { voice: 'xiaoxiao' });
       }
       return;
     }
 
-    setMood(stepIdx === W2_STEPS.length - 1 && !isPlaying ? 'done' : 'speaking');
+    setMood('speaking');
     setRevealedChars(0);
-    if (voiceEnabled && isPlaying) {
+    if (voiceEnabledRef.current && (isPlayingRef.current || writeRunNonce > 0)) {
       ttsClient.speak(spec.spoken, { voice: 'xiaoxiao' });
     }
 
@@ -1248,35 +1320,76 @@ export const WhiteboardCaseW2Vertical: React.FC = () => {
       (spec.note.suffix?.length ?? 0);
     let cur = 0;
     const iv = setInterval(() => {
+      if (isPausedRef.current) return;
       cur += 1;
       setRevealedChars(cur);
       if (cur >= totalLen) {
         clearInterval(iv);
-        if (isPlaying && stepIdx < W2_STEPS.length - 1) {
+        if (isPlayingRef.current && stepIdx < W2_STEPS.length - 1) {
           timerRef.current = setTimeout(() => {
-            setStepIdx((prev) => Math.min(W2_STEPS.length - 1, prev + 1));
-          }, 1500);
+            if (!isPausedRef.current && isPlayingRef.current) {
+              setStepIdx((prev) => Math.min(W2_STEPS.length - 1, prev + 1));
+            }
+          }, 1550);
         } else if (stepIdx === W2_STEPS.length - 1) {
           setIsPlaying(false);
           setMood('done');
+        } else if (!isPlayingRef.current) {
+          setMood('idle');
         }
       }
-    }, 36);
+    }, HANDWRITE_CHAR_MS);
 
     return () => {
       clearInterval(iv);
       clearTimers();
     };
-  }, [stepIdx, isPlaying, quizSolved, voiceEnabled]);
+  }, [stepIdx, quizSolved, writeRunNonce]);
 
   const handleStart = () => {
+    clearTimers();
     ttsClient.stop();
     setQuizSolved(false);
     setQuizFeedback(null);
-    setStepIdx(0);
+    setIsPaused(false);
+    isPausedRef.current = false;
     setIsPlaying(true);
+    isPlayingRef.current = true;
     setVoiceEnabled(true);
-    ttsClient.speak(W2_STEPS[0].spoken, { voice: 'xiaoxiao' });
+    voiceEnabledRef.current = true;
+    setStepIdx(0);
+    setWriteRunNonce((n) => n + 1);
+  };
+
+  const handleTogglePauseResume = () => {
+    if (!isPaused && (isPlaying || revealedRef.current < activeFullLen)) {
+      clearTimers();
+      setIsPaused(true);
+      isPausedRef.current = true;
+      ttsClient.stop();
+      setMood('idle');
+    } else {
+      setIsPaused(false);
+      isPausedRef.current = false;
+      setIsPlaying(true);
+      isPlayingRef.current = true;
+      setMood('speaking');
+      if (revealedRef.current >= activeFullLen && stepIdx < W2_STEPS.length - 1 && !isWaitingQuiz) {
+        setStepIdx((prev) => Math.min(W2_STEPS.length - 1, prev + 1));
+      }
+    }
+  };
+
+  const handleNextStep = () => {
+    clearTimers();
+    ttsClient.stop();
+    setIsPlaying(false);
+    isPlayingRef.current = false;
+    setIsPaused(false);
+    isPausedRef.current = false;
+    setQuizFeedback(null);
+    setStepIdx((s) => Math.min(W2_STEPS.length - 1, s + 1));
+    setWriteRunNonce((n) => n + 1);
   };
 
   const handleQuizPick = (val: number) => {
@@ -1284,8 +1397,11 @@ export const WhiteboardCaseW2Vertical: React.FC = () => {
       setQuizSolved(true);
       setQuizFeedback('✅ 火眼金睛！漏掉进位 1 就会误算成 55，加上进位 1 才是 65！');
       setMood('praising');
+      setIsPaused(false);
+      isPausedRef.current = false;
       setIsPlaying(true);
-      if (voiceEnabled) {
+      isPlayingRef.current = true;
+      if (voiceEnabledRef.current) {
         ttsClient.speak('太敏锐啦！忘了加进位 1 就会错算成 55，加上进位 1 才是 65！', {
           voice: 'xiaoxiao',
         });
@@ -1294,6 +1410,11 @@ export const WhiteboardCaseW2Vertical: React.FC = () => {
       setQuizFeedback('💡 算算十位：3 加 2 等于 5，如果漏加红小 1，十位就写成 5、个位是 5，合起来会错算成几呢？');
     }
   };
+
+  const showOnesAndCarry = stepIdx > 1 || (stepIdx === 1 && revealedChars >= 10);
+  const showTensSum = stepIdx >= 3 && revealedChars >= 14;
+  const showTopAnswer = stepIdx >= 3 && revealedChars >= Math.max(18, activeFullLen - 4);
+  const isActivelyWriting = !isPaused && (isPlaying || revealedChars < activeFullLen);
 
   const visibleNotes = W2_STEPS.filter(
     (s) => s.stepIndex < stepIdx || (s.stepIndex === stepIdx && !isWaitingQuiz)
@@ -1336,12 +1457,26 @@ export const WhiteboardCaseW2Vertical: React.FC = () => {
           </button>
           <button
             type="button"
-            disabled={stepIdx >= W2_STEPS.length - 1 || isWaitingQuiz}
-            onClick={() => {
-              setIsPlaying(false);
-              setQuizFeedback(null);
-              setStepIdx((s) => Math.min(W2_STEPS.length - 1, s + 1));
+            onClick={handleTogglePauseResume}
+            style={{
+              border: '1px solid #cbd5e1',
+              background: '#ffffff',
+              color: '#334155',
+              borderRadius: 10,
+              padding: '7px 11px',
+              fontSize: 12.5,
+              fontWeight: 800,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
             }}
+          >
+            {isActivelyWriting ? '⏸ 暂停' : '▶ 继续'}
+          </button>
+          <button
+            type="button"
+            data-testid="casew2-next-btn"
+            disabled={stepIdx >= W2_STEPS.length - 1 || isWaitingQuiz}
+            onClick={handleNextStep}
             style={{
               border: '1px solid #cbd5e1',
               background: '#ffffff',
@@ -1362,11 +1497,13 @@ export const WhiteboardCaseW2Vertical: React.FC = () => {
               clearTimers();
               ttsClient.stop();
               setIsPlaying(false);
+              isPlayingRef.current = false;
+              setIsPaused(false);
+              isPausedRef.current = false;
               setQuizSolved(false);
               setQuizFeedback(null);
               setStepIdx(0);
-              setRevealedChars(999);
-              setMood('idle');
+              setWriteRunNonce((n) => n + 1);
             }}
             style={{
               border: '1px solid #cbd5e1',
@@ -1449,7 +1586,7 @@ export const WhiteboardCaseW2Vertical: React.FC = () => {
                   fontSize: 20,
                 }}
               >
-                {stepIdx >= 3 ? '65' : '  '}
+                {showTopAnswer ? <span className="pb-ink-pop">65</span> : '  '}
               </span>
             </span>
             <span style={{ fontSize: 11.5, color: '#64748b', fontWeight: 700 }}>
@@ -1538,7 +1675,7 @@ export const WhiteboardCaseW2Vertical: React.FC = () => {
                   }}
                 >
                   2
-                  {stepIdx >= 1 && (
+                  {showOnesAndCarry && (
                     <span
                       data-testid="w2-carry-one"
                       className="pb-carry-fly"
@@ -1595,7 +1732,7 @@ export const WhiteboardCaseW2Vertical: React.FC = () => {
                     fontSize: 34,
                   }}
                 >
-                  {stepIdx >= 3 && <span className="pb-ink-pop">6</span>}
+                  {showTensSum && <span className="pb-ink-pop">6</span>}
                 </div>
                 <div
                   data-testid="w2-sum-ones"
@@ -1606,7 +1743,7 @@ export const WhiteboardCaseW2Vertical: React.FC = () => {
                     fontSize: 34,
                   }}
                 >
-                  {stepIdx >= 1 && <span className="pb-ink-pop">5</span>}
+                  {showOnesAndCarry && <span className="pb-ink-pop">5</span>}
                 </div>
               </div>
             </div>

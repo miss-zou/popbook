@@ -290,18 +290,59 @@ input[type='range'] {
 @keyframes pbInkPop {
   0% {
     opacity: 0;
-    transform: scale(0.55) rotate(-10deg);
+    transform: scale(0.62) rotate(-8deg);
+    clip-path: inset(0 100% 0 0);
   }
-  70% {
+  65% {
     opacity: 1;
-    transform: scale(1.16) rotate(3deg);
+    transform: scale(1.1) rotate(2deg);
+    clip-path: inset(0 0% 0 0);
   }
   100% {
     opacity: 1;
     transform: scale(1) rotate(0deg);
+    clip-path: inset(0 0% 0 0);
   }
 }
 
 .pb-ink-pop {
-  animation: pbInkPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  display: inline-block;
+  animation: pbInkPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pbArcDraw {
+  from {
+    stroke-dashoffset: 260;
+    opacity: 0.25;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.pb-arc-draw {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: pbArcDraw 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pb-arc-draw-delay {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: pbArcDraw 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.16s forwards;
+}
+
+@keyframes pbPenWiggle {
+  0%, 100% {
+    transform: translate(0, -1px) rotate(-4deg);
+  }
+  50% {
+    transform: translate(1.5px, -3px) rotate(6deg);
+  }
+}
+
+.pb-pen-wiggle {
+  display: inline-block;
+  animation: pbPenWiggle 0.34s ease-in-out infinite;
 }

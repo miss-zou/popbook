@@ -1313,10 +1313,10 @@ export const StudioCompareLab: React.FC<StudioCompareLabProps> = ({
                       target={[0, 0.8, 0]}
                     />
                     <Lightformer
-                      form="ring"
-                      intensity={2.1}
+                      form="rect"
+                      intensity={1.75}
                       color="#ffedd5"
-                      scale={[6, 6, 1]}
+                      scale={[10, 4.5, 1]}
                       position={[0, 5.2, -6]}
                       target={[0, 0.8, 0]}
                     />

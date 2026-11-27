@@ -75,7 +75,7 @@ export const SHOWCASE_CASES: readonly ShowcaseCaseMeta[] = [
     category: 'spatial_3d',
     gradeTag: '五年级 · 长方体体积',
     title: '案例 1B · 长方体体积分层拆解（3×2×2 = 12 cm³）',
-    subtitle: '真实 Blender 亚克力 Draco GLB + 四步弹簧铺块 + 双层悬浮透视计数。',
+    subtitle: '清透棱线玻璃外盒 + 12 块锐边圆角积木 + 四步弹簧铺块 + 双层悬浮透视计数。',
     cognitiveWhy: '理解「长×宽×高 = 每行×行数×层数」需要三维逐层组装与悬浮拆层观察。',
   },
   {

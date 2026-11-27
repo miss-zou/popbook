@@ -1,18 +1,123 @@
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   ContactShadows,
+  Edges,
   Environment,
   Lightformer,
+  Line,
   OrbitControls,
   RoundedBox,
-  useGLTF,
 } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { isFloorGlbObject } from '../StudioCompareLab';
 
-useGLTF.setDecoderPath('/draco/');
+/* ============================================================================
+ * Crisp Rounded-Cube Contour Outline Helper
+ *
+ * Generates exact 12 bevel-ridge edges + 8 smooth spherical corner arcs hugging
+ * any <RoundedBox> surface at `radius + 0.003` — zero clipping, zero floating
+ * corners, zero chamfer triangulation noise, fat WebGL Line2 width!
+ * ============================================================================ */
+
+function buildRoundedCubeOutlinePoints(
+  width: number,
+  height: number,
+  depth: number,
+  radius: number,
+  offset = 0.003
+): Array<[number, number, number]> {
+  const ax = Math.max(0.001, width / 2 - radius);
+  const ay = Math.max(0.001, height / 2 - radius);
+  const az = Math.max(0.001, depth / 2 - radius);
+  const R = radius + offset;
+  const diag2 = R * Math.SQRT1_2;
+  const diag3 = R / Math.sqrt(3);
+
+  const pts: Array<[number, number, number]> = [];
+  const pushSeg = (p1: [number, number, number], p2: [number, number, number]) => {
+    pts.push(p1, p2);
+  };
+
+  // 12 bevel-ridge straight edges
+  for (const sy of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      pushSeg([-ax, sy * (ay + diag2), sz * (az + diag2)], [ax, sy * (ay + diag2), sz * (az + diag2)]);
+    }
+  }
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      pushSeg([sx * (ax + diag2), -ay, sz * (az + diag2)], [sx * (ax + diag2), ay, sz * (az + diag2)]);
+    }
+  }
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      pushSeg([sx * (ax + diag2), sy * (ay + diag2), -az], [sx * (ax + diag2), sy * (ay + diag2), az]);
+    }
+  }
+
+  // 8 spherical corners: connect each of the 3 arriving ridge endpoints to corner apex via smooth spherical arcs
+  const ARC_STEPS = 4;
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const cx = sx * ax;
+        const cy = sy * ay;
+        const cz = sz * az;
+        const apex: [number, number, number] = [sx * diag3, sy * diag3, sz * diag3];
+        const ridgeOffsets: Array<[number, number, number]> = [
+          [0, sy * diag2, sz * diag2],
+          [sx * diag2, 0, sz * diag2],
+          [sx * diag2, sy * diag2, 0],
+        ];
+        for (const startOff of ridgeOffsets) {
+          let prev: [number, number, number] = [cx + startOff[0], cy + startOff[1], cz + startOff[2]];
+          for (let s = 1; s <= ARC_STEPS; s += 1) {
+            const u = s / ARC_STEPS;
+            const vx = startOff[0] * (1 - u) + apex[0] * u;
+            const vy = startOff[1] * (1 - u) + apex[1] * u;
+            const vz = startOff[2] * (1 - u) + apex[2] * u;
+            const len = Math.hypot(vx, vy, vz) || 1;
+            const next: [number, number, number] = [
+              cx + (vx / len) * R,
+              cy + (vy / len) * R,
+              cz + (vz / len) * R,
+            ];
+            pushSeg(prev, next);
+            prev = next;
+          }
+        }
+      }
+    }
+  }
+
+  return pts;
+}
+
+const RoundedCubeOutline: React.FC<{
+  width: number;
+  height: number;
+  depth: number;
+  radius: number;
+  color: string;
+  lineWidth?: number;
+  opacity?: number;
+}> = ({ width, height, depth, radius, color, lineWidth = 1.65, opacity = 0.88 }) => {
+  const points = useMemo(
+    () => buildRoundedCubeOutlinePoints(width, height, depth, radius),
+    [width, height, depth, radius]
+  );
+  return (
+    <Line
+      points={points}
+      segments
+      color={color}
+      lineWidth={lineWidth}
+      transparent={opacity < 1}
+      opacity={opacity}
+    />
+  );
+};
 
 /* ============================================================================
  * Shared Pixar Warm Cream Softbox Studio Rig & Error Boundary
@@ -101,10 +206,10 @@ const PixarStudioLights: React.FC = () => (
         target={[0, 0.8, 0]}
       />
       <Lightformer
-        form="ring"
-        intensity={2.05}
+        form="rect"
+        intensity={1.75}
         color="#ffedd5"
-        scale={[6, 6, 1]}
+        scale={[10, 4.5, 1]}
         position={[0, 5.2, -6]}
         target={[0, 0.8, 0]}
       />
@@ -275,16 +380,26 @@ const SevenBlocksScene: React.FC<{ mode: BlocksViewMode }> = ({ mode }) => {
   return (
     <group>
       {/* Warm bevelled oak wooden grid base */}
-      <RoundedBox
-        args={[3.15, 0.14, 2.25]}
-        radius={0.05}
-        smoothness={4}
-        position={[0, 0.07, -0.43]}
-        receiveShadow
-        castShadow
-      >
-        <meshPhysicalMaterial color="#e5c79e" roughness={0.48} clearcoat={0.18} />
-      </RoundedBox>
+      <group position={[0, 0.07, -0.43]}>
+        <RoundedBox
+          args={[3.15, 0.14, 2.25]}
+          radius={0.05}
+          smoothness={4}
+          receiveShadow
+          castShadow
+        >
+          <meshPhysicalMaterial color="#e5c79e" roughness={0.48} clearcoat={0.18} />
+        </RoundedBox>
+        <RoundedCubeOutline
+          width={3.15}
+          height={0.14}
+          depth={2.25}
+          radius={0.05}
+          color="#92400e"
+          lineWidth={1.35}
+          opacity={0.48}
+        />
+      </group>
 
       {/* Glowing golden beacon ring around the hidden 7th block (0, 0, -1) in Reveal mode */}
       <mesh
@@ -319,6 +434,15 @@ const SevenBlocksScene: React.FC<{ mode: BlocksViewMode }> = ({ mode }) => {
                 clearcoatRoughness={0.18}
               />
             </RoundedBox>
+            <RoundedCubeOutline
+              width={0.82}
+              height={0.82}
+              depth={0.82}
+              radius={0.09}
+              color={b.isHidden && isReveal ? '#7c2d12' : '#334155'}
+              lineWidth={1.65}
+              opacity={0.82}
+            />
             {b.hasCuteFace && (
               <group position={[0, 0.02, 0.415]}>
                 {/* Left & Right glossy Pixar eyes */}
@@ -533,121 +657,83 @@ export const SpatialCase1ABlocks: React.FC = () => {
 
 /* ============================================================================
  * Case 1B: Grade-5 Volume Layer Dissection (3 x 2 x 2 = 12 cm³)
- * Loads real Blender Draco GLB `/models/pixar_bench/p5_volume_3x2x2.glb`
- * with interactive step-by-step spring layering + hover explode!
+ *
+ * High-clarity architectural glass prism (opacity 0.06 + crisp 12 outer edges
+ * + 3×2 floor grid) enclosing 12 sharp-contoured RoundedBox unit cubes
+ * (Layer 1 sky blue `#38bdf8`, Layer 2 warm amber `#fbbf24`) with juicy
+ * 4-step spring layering + hover explode!
  * ============================================================================ */
 
 type VolumeStep = 'row' | 'base' | 'full' | 'hover';
 
-interface VolumeBlockEntry {
-  obj: THREE.Object3D;
-  basePos: THREE.Vector3;
-  baseScale: THREE.Vector3;
+interface ParametricVolumeCube {
+  id: string;
+  baseX: number;
+  baseY: number;
+  baseZ: number;
   layer: 1 | 2;
   orderInLayer: number;
 }
 
-const VolumeGlbInteractive: React.FC<{ step: VolumeStep; stepNonce: number }> = ({
+const VOL_CELL = 0.64;
+const VOL_CUBE = 0.60;
+const VOL_RADIUS = 0.055;
+const VOL_PAD = 0.04;
+const VOL_BOX_W = 3 * VOL_CELL + VOL_PAD * 2; // 2.00
+const VOL_BOX_H = 2 * VOL_CELL + VOL_PAD * 2; // 1.36
+const VOL_BOX_D = 2 * VOL_CELL + VOL_PAD * 2; // 1.36
+
+const VOLUME_CUBES_12: readonly ParametricVolumeCube[] = (() => {
+  const list: ParametricVolumeCube[] = [];
+  for (const layer of [1, 2] as const) {
+    let order = 0;
+    // Front row (z = +CELL/2) first (order 0,1,2), then back row (z = -CELL/2) (order 3,4,5)
+    for (const zRow of [0, 1]) {
+      const z = (0.5 - zRow) * VOL_CELL;
+      for (let xCol = 0; xCol < 3; xCol += 1) {
+        const x = (xCol - 1) * VOL_CELL;
+        const y = VOL_PAD + (layer - 0.5) * VOL_CELL;
+        list.push({
+          id: `v-l${layer}-r${zRow}-c${xCol}`,
+          baseX: x,
+          baseY: y,
+          baseZ: z,
+          layer,
+          orderInLayer: order,
+        });
+        order += 1;
+      }
+    }
+  }
+  return list;
+})();
+
+const VolumePrismInteractive: React.FC<{ step: VolumeStep; stepNonce: number }> = ({
   step,
   stepNonce,
 }) => {
-  const gltf = useGLTF('/models/pixar_bench/p5_volume_3x2x2.glb', '/draco/');
+  const cubeRefs = useRef<Array<THREE.Group | null>>([]);
+  const containerRef = useRef<THREE.Group | null>(null);
   const stepStartRef = useRef<number | null>(null);
 
-  const prepared = useMemo(() => {
-    const cloned = gltf.scene.clone(true);
-    const acrylicObjs: THREE.Object3D[] = [];
-    const acrylicBaseScale = new THREE.Vector3(1, 1, 1);
-    const layer1Raw: THREE.Object3D[] = [];
-    const layer2Raw: THREE.Object3D[] = [];
-
-    cloned.traverse((child) => {
-      if (isFloorGlbObject(child)) {
-        child.visible = false;
-        return;
-      }
-      const mesh = child as THREE.Mesh;
-      if (mesh.isMesh) {
-        const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-        const matName = mat?.name || '';
-        if (/acrylic/i.test(matName)) {
-          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-          mats.forEach((m) => {
-            m.transparent = true;
-            m.depthWrite = false;
-          });
-          mesh.castShadow = false;
-          mesh.receiveShadow = false;
-          mesh.renderOrder = 2;
-          acrylicObjs.push(child);
-          acrylicBaseScale.copy(child.scale);
-        } else {
-          mesh.castShadow = true;
-          mesh.receiveShadow = true;
-          if (/layer2/i.test(matName)) {
-            layer2Raw.push(child);
-          } else {
-            layer1Raw.push(child);
-          }
-        }
-      }
-    });
-
-    cloned.updateMatrixWorld(true);
-
-    // Measure bounding boxes of individual blocks so we sort cleanly by (z, x) for Row 1 (3 blocks) -> Row 2 (3 blocks)
-    const getMeshCenter = (obj: THREE.Object3D) => {
-      const b = new THREE.Box3().setFromObject(obj);
-      const c = new THREE.Vector3();
-      b.getCenter(c);
-      return c;
-    };
-
-    const sortRowCol = (arr: THREE.Object3D[]) =>
-      arr
-        .map((obj) => ({ obj, c: getMeshCenter(obj) }))
-        .sort((a, b) => (Math.abs(a.c.z - b.c.z) > 0.15 ? b.c.z - a.c.z : a.c.x - b.c.x))
-        .map((item) => item.obj);
-
-    const blocks: VolumeBlockEntry[] = [
-      ...sortRowCol(layer1Raw).map((obj, idx) => ({
-        obj,
-        basePos: obj.position.clone(),
-        baseScale: obj.scale.clone(),
-        layer: 1 as const,
-        orderInLayer: idx,
-      })),
-      ...sortRowCol(layer2Raw).map((obj, idx) => ({
-        obj,
-        basePos: obj.position.clone(),
-        baseScale: obj.scale.clone(),
-        layer: 2 as const,
-        orderInLayer: idx,
-      })),
-    ];
-
-    const fullBox = new THREE.Box3();
-    cloned.traverse((child) => {
-      const m = child as THREE.Mesh;
-      if (m.isMesh && m.visible) {
-        fullBox.expandByObject(m);
-      }
-    });
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    fullBox.getSize(size);
-    fullBox.getCenter(center);
-    const maxSpan = Math.max(size.x, size.y * 1.15, size.z, 0.5);
-    const normScale = 3.25 / maxSpan;
-    const offset: [number, number, number] = [
-      -center.x * normScale,
-      -fullBox.min.y * normScale,
-      -center.z * normScale,
-    ];
-
-    const acrylicObj: THREE.Object3D | null = acrylicObjs[0] ?? null;
-    return { cloned, blocks, acrylicObj, acrylicBaseScale, normScale, offset };
-  }, [gltf.scene]);
+  // Crisp 3x2 bottom floor grid lines inside the glass prism
+  const floorGridPoints = useMemo<Array<[number, number, number]>>(() => {
+    const y = 0.015;
+    const halfW = (3 * VOL_CELL) / 2;
+    const halfD = (2 * VOL_CELL) / 2;
+    const pts: Array<[number, number, number]> = [];
+    // Vertical dividers along X (4 lines -> 3 columns)
+    for (let i = 0; i <= 3; i += 1) {
+      const x = -halfW + i * VOL_CELL;
+      pts.push([x, y, -halfD], [x, y, halfD]);
+    }
+    // Horizontal dividers along Z (3 lines -> 2 rows)
+    for (let j = 0; j <= 2; j += 1) {
+      const z = -halfD + j * VOL_CELL;
+      pts.push([-halfW, y, z], [halfW, y, z]);
+    }
+    return pts;
+  }, []);
 
   useEffect(() => {
     stepStartRef.current = null;
@@ -661,7 +747,10 @@ const VolumeGlbInteractive: React.FC<{ step: VolumeStep; stepNonce: number }> = 
     const dt = Math.min(0.05, rawDelta);
     const k = 1 - Math.exp(-8.0 * dt);
 
-    for (const blk of prepared.blocks) {
+    VOLUME_CUBES_12.forEach((blk, i) => {
+      const grp = cubeRefs.current[i];
+      if (!grp) return;
+
       const shouldShow =
         step === 'row'
           ? blk.layer === 1 && blk.orderInLayer < 3
@@ -670,12 +759,11 @@ const VolumeGlbInteractive: React.FC<{ step: VolumeStep; stepNonce: number }> = 
             : true;
 
       if (!shouldShow) {
-        blk.obj.visible = false;
-        continue;
+        grp.visible = false;
+        return;
       }
-      blk.obj.visible = true;
+      grp.visible = true;
 
-      // Determine whether this block is freshly entering on the current step for juicy spring bounce
       const isFresh =
         (step === 'row' && blk.layer === 1 && blk.orderInLayer < 3) ||
         (step === 'base' && blk.layer === 1 && blk.orderInLayer >= 3) ||
@@ -683,49 +771,122 @@ const VolumeGlbInteractive: React.FC<{ step: VolumeStep; stepNonce: number }> = 
 
       if (step === 'hover') {
         const hoverY =
-          blk.layer === 2 ? blk.basePos.y + 0.68 + 0.04 * Math.sin(clock.elapsedTime * 2.4 + blk.orderInLayer) : blk.basePos.y;
-        blk.obj.position.y = THREE.MathUtils.lerp(blk.obj.position.y, hoverY, k);
-        blk.obj.scale.lerp(blk.baseScale, k);
+          blk.layer === 2
+            ? blk.baseY + 0.56 + 0.035 * Math.sin(clock.elapsedTime * 2.4 + blk.orderInLayer)
+            : blk.baseY;
+        grp.position.x = THREE.MathUtils.lerp(grp.position.x, blk.baseX, k);
+        grp.position.y = THREE.MathUtils.lerp(grp.position.y, hoverY, k);
+        grp.position.z = THREE.MathUtils.lerp(grp.position.z, blk.baseZ, k);
+        grp.scale.lerp(new THREE.Vector3(1, 1, 1), k);
       } else if (isFresh) {
         const idx = step === 'base' ? blk.orderInLayer - 3 : blk.orderInLayer;
         const localT = elapsed - idx * 0.09;
         if (localT <= 0) {
-          blk.obj.position.set(blk.basePos.x, blk.basePos.y + 0.85, blk.basePos.z);
-          blk.obj.scale.set(0.001, 0.001, 0.001);
+          grp.position.set(blk.baseX, blk.baseY + 0.85, blk.baseZ);
+          grp.scale.set(0.001, 0.001, 0.001);
         } else if (localT < 0.28) {
           const u = localT / 0.28;
-          blk.obj.position.set(blk.basePos.x, blk.basePos.y + 0.85 * (1 - u * u), blk.basePos.z);
+          grp.position.set(blk.baseX, blk.baseY + 0.85 * (1 - u * u), blk.baseZ);
           const s = Math.min(1, u * 1.9);
-          blk.obj.scale.set(blk.baseScale.x * s, blk.baseScale.y * s, blk.baseScale.z * s);
+          grp.scale.set(s, s, s);
         } else {
           const tAfter = localT - 0.28;
-          const squash = 1 - 0.2 * Math.exp(-6.5 * tAfter) * Math.sin(tAfter * 18);
-          const xz = 1 / Math.sqrt(Math.max(0.7, squash));
-          blk.obj.position.set(blk.basePos.x, blk.basePos.y, blk.basePos.z);
-          blk.obj.scale.set(
-            blk.baseScale.x * xz,
-            blk.baseScale.y * squash,
-            blk.baseScale.z * xz
-          );
+          const squash = 1 - 0.18 * Math.exp(-6.5 * tAfter) * Math.sin(tAfter * 18);
+          const xz = 1 / Math.sqrt(Math.max(0.72, squash));
+          grp.position.set(blk.baseX, blk.baseY, blk.baseZ);
+          grp.scale.set(xz, squash, xz);
         }
       } else {
-        blk.obj.position.lerp(blk.basePos, k);
-        blk.obj.scale.lerp(blk.baseScale, k);
+        grp.position.x = THREE.MathUtils.lerp(grp.position.x, blk.baseX, k);
+        grp.position.y = THREE.MathUtils.lerp(grp.position.y, blk.baseY, k);
+        grp.position.z = THREE.MathUtils.lerp(grp.position.z, blk.baseZ, k);
+        grp.scale.lerp(new THREE.Vector3(1, 1, 1), k);
       }
-    }
+    });
 
-    if (prepared.acrylicObj) {
-      const targetScaleY = step === 'hover' ? prepared.acrylicBaseScale.y * 1.38 : prepared.acrylicBaseScale.y;
-      const targetScaleXZ = step === 'hover' ? prepared.acrylicBaseScale.x * 1.04 : prepared.acrylicBaseScale.x;
-      prepared.acrylicObj.scale.x = THREE.MathUtils.lerp(prepared.acrylicObj.scale.x, targetScaleXZ, k);
-      prepared.acrylicObj.scale.y = THREE.MathUtils.lerp(prepared.acrylicObj.scale.y, targetScaleY, k);
-      prepared.acrylicObj.scale.z = THREE.MathUtils.lerp(prepared.acrylicObj.scale.z, targetScaleXZ, k);
+    if (containerRef.current) {
+      const targetScaleY = step === 'hover' ? 1.44 : 1.0;
+      const targetScaleXZ = step === 'hover' ? 1.03 : 1.0;
+      containerRef.current.scale.x = THREE.MathUtils.lerp(containerRef.current.scale.x, targetScaleXZ, k);
+      containerRef.current.scale.y = THREE.MathUtils.lerp(containerRef.current.scale.y, targetScaleY, k);
+      containerRef.current.scale.z = THREE.MathUtils.lerp(containerRef.current.scale.z, targetScaleXZ, k);
     }
   });
 
   return (
-    <group position={prepared.offset} scale={prepared.normScale}>
-      <primitive object={prepared.cloned} />
+    <group scale={1.42}>
+      {/* Floor 3×2 unit-square grid glued to base so kids see all 6 bottom slots */}
+      <Line
+        points={floorGridPoints}
+        segments
+        color="#475569"
+        lineWidth={1.55}
+        transparent
+        opacity={0.78}
+      />
+
+      {/* 12 Precision Rounded Unit Cubes with Crisp Contour Outlines */}
+      {VOLUME_CUBES_12.map((blk, i) => {
+        const isTop = blk.layer === 2;
+        return (
+          <group
+            key={blk.id}
+            ref={(el) => {
+              cubeRefs.current[i] = el;
+            }}
+            position={[blk.baseX, blk.baseY, blk.baseZ]}
+          >
+            <RoundedBox
+              args={[VOL_CUBE, VOL_CUBE, VOL_CUBE]}
+              radius={VOL_RADIUS}
+              smoothness={4}
+              castShadow
+              receiveShadow
+            >
+              <meshPhysicalMaterial
+                color={isTop ? '#fbbf24' : '#38bdf8'}
+                roughness={0.28}
+                clearcoat={0.38}
+                clearcoatRoughness={0.2}
+              />
+            </RoundedBox>
+            <RoundedCubeOutline
+              width={VOL_CUBE}
+              height={VOL_CUBE}
+              depth={VOL_CUBE}
+              radius={VOL_RADIUS}
+              color={isTop ? '#78350f' : '#0c4a6e'}
+              lineWidth={1.75}
+              opacity={0.92}
+            />
+          </group>
+        );
+      })}
+
+      {/* Ultra-Clear Architectural Glass Outer Prism + 12 Razor-Sharp Outer Edges */}
+      <group ref={containerRef} position={[0, 0, 0]}>
+        <RoundedBox
+          args={[VOL_BOX_W, VOL_BOX_H, VOL_BOX_D]}
+          radius={0.025}
+          smoothness={2}
+          position={[0, VOL_BOX_H / 2, 0]}
+          renderOrder={2}
+        >
+          <meshPhysicalMaterial
+            color="#e0f2fe"
+            transparent
+            opacity={0.06}
+            depthWrite={false}
+            roughness={0.08}
+            clearcoat={0.45}
+          />
+        </RoundedBox>
+        <mesh position={[0, VOL_BOX_H / 2, 0]} renderOrder={3}>
+          <boxGeometry args={[VOL_BOX_W, VOL_BOX_H, VOL_BOX_D]} />
+          <meshBasicMaterial visible={false} />
+          <Edges threshold={15} color="#334155" lineWidth={2.35} />
+        </mesh>
+      </group>
     </group>
   );
 };
@@ -803,9 +964,7 @@ export const SpatialCase1BVolume: React.FC = () => {
             }}
           >
             <PixarStudioLights />
-            <Suspense fallback={null}>
-              <VolumeGlbInteractive step={step} stepNonce={stepNonce} />
-            </Suspense>
+            <VolumePrismInteractive step={step} stepNonce={stepNonce} />
             <OrbitControls
               enableDamping
               dampingFactor={0.07}

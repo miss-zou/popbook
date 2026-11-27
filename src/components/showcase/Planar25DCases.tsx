@@ -317,19 +317,19 @@ export const PlanarCase2AMake10: React.FC = () => {
       ctx.strokeStyle = allLanded ? '#10b981' : '#d97706';
       ctx.stroke();
 
-      // Top badge on Ten-Frame
-      drawRoundedRect(ctx, 42, 16, allLanded ? 186 : 210, 32, 16);
+      // Top badge on Ten-Frame (dynamic width measured from text + 36px padding so "左" never clips)
+      const leftBadgeText = allLanded
+        ? '✨ 已凑满整 10 啦！'
+        : `左盘十格阵（已有 ${preset.a}，差 ${need} 凑 10）`;
+      ctx.font = '800 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const leftBadgeW = Math.ceil(ctx.measureText(leftBadgeText).width) + 36;
+      drawRoundedRect(ctx, 42, 16, leftBadgeW, 32, 16);
       ctx.fillStyle = allLanded ? '#10b981' : '#f59e0b';
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(
-        allLanded ? '✨ 已凑满整 10 啦！' : `左盘十格阵（已有 ${preset.a}，差 ${need} 凑 10）`,
-        42 + (allLanded ? 93 : 105),
-        32
-      );
+      ctx.fillText(leftBadgeText, 42 + leftBadgeW / 2, 32);
 
       // Draw 10 slots
       for (let i = 0; i < 10; i += 1) {
@@ -376,18 +376,16 @@ export const PlanarCase2AMake10: React.FC = () => {
       ctx.strokeStyle = '#60a5fa';
       ctx.stroke();
 
-      drawRoundedRect(ctx, 520, 16, 174, 32, 16);
+      const rightBadgeText = step >= 2 ? `右盘余下 ${rest} 颗蓝莓` : `右盘有 ${preset.b} 颗蓝莓`;
+      ctx.font = '800 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const rightBadgeW = Math.ceil(ctx.measureText(rightBadgeText).width) + 36;
+      drawRoundedRect(ctx, 520, 16, rightBadgeW, 32, 16);
       ctx.fillStyle = '#3b82f6';
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(
-        step >= 2 ? `右盘余下 ${rest} 颗蓝莓` : `右盘有 ${preset.b} 颗蓝莓`,
-        520 + 87,
-        32
-      );
+      ctx.fillText(rightBadgeText, 520 + rightBadgeW / 2, 32);
 
       // Draw blueberries (first `need` jump into left ten-frame on Step 2+, remaining `rest` stay right)
       for (let i = 0; i < preset.b; i += 1) {

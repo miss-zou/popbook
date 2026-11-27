@@ -1,0 +1,1457 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-11-27T10:23:24Z",
+  "summary": {
+    "total_books": 12,
+    "total_problems": 3828,
+    "total_elapsed_ms": 467.71,
+    "avg_ms_per_problem": 0.122,
+    "pure_routing_elapsed_ms": 84.82,
+    "pure_compile_elapsed_ms": 164.42
+  },
+  "offline_0token_coverage": {
+    "offline_0token_count": 1712,
+    "offline_0token_rate_pct": 44.72,
+    "llm_longtail_count": 2116,
+    "llm_longtail_rate_pct": 55.28,
+    "compiled_spec_tokens_avg": 374.8,
+    "compiled_spec_tokens_p50": 374,
+    "compiled_spec_tokens_p95": 559,
+    "compiled_spec_tokens_max": 722
+  },
+  "llm_longtail_budget_estimate": {
+    "remaining_problems": 2116,
+    "total_prompt_input_tokens": 593730,
+    "avg_prompt_input_tokens": 280.6,
+    "estimated_output_tokens_range": [
+      465520,
+      952200
+    ],
+    "estimated_output_tokens_avg": 677120,
+    "estimated_total_tokens_avg": 1270850,
+    "estimated_cost_rmb_standard_model": 1.83,
+    "estimated_cost_rmb_lite_model": 0.58,
+    "pricing_basis": "standard=¥0.0008/1K_in+¥0.002/1K_out; lite=¥0.0003/1K_in+¥0.0006/1K_out"
+  },
+  "mode_distribution": {
+    "whiteboard_tutor": {
+      "count": 2405,
+      "share_pct": 62.83,
+      "offline_0token_count": 1419,
+      "offline_0token_rate_pct": 59.0,
+      "llm_longtail_count": 986,
+      "avg_compiled_tokens": 405.1,
+      "subtypes": {
+        "word_board": 2042,
+        "fill_blank": 190,
+        "vertical_arith": 120,
+        "compare_eq": 29,
+        "clever_calc": 24
+      }
+    },
+    "planar_25d": {
+      "count": 986,
+      "share_pct": 25.76,
+      "offline_0token_count": 240,
+      "offline_0token_rate_pct": 24.34,
+      "llm_longtail_count": 746,
+      "avg_compiled_tokens": 218.5,
+      "subtypes": {
+        "fraction_shade": 523,
+        "ruler_measure": 257,
+        "number_line": 148,
+        "clock_elapsed": 49,
+        "make_ten": 8,
+        "break_ten": 1
+      }
+    },
+    "spatial_3d": {
+      "count": 385,
+      "share_pct": 10.06,
+      "offline_0token_count": 45,
+      "offline_0token_rate_pct": 11.69,
+      "llm_longtail_count": 340,
+      "avg_compiled_tokens": 257.2,
+      "subtypes": {
+        "cuboid_volume": 264,
+        "cube_net": 45,
+        "scale_balance": 41,
+        "voxel_3view": 35
+      }
+    },
+    "story_cinema": {
+      "count": 52,
+      "share_pct": 1.36,
+      "offline_0token_count": 8,
+      "offline_0token_rate_pct": 15.38,
+      "llm_longtail_count": 44,
+      "avg_compiled_tokens": 362.6,
+      "subtypes": {
+        "periodic_climb": 26,
+        "meet_chase": 19,
+        "head_legs_lift": 6,
+        "queue_between": 1
+      }
+    }
+  },
+  "per_book_breakdown": {
+    "1A": {
+      "total": 231,
+      "offline_0token": 200,
+      "offline_0token_rate_pct": 86.6,
+      "modes": {
+        "whiteboard_tutor": 187,
+        "planar_25d": 23,
+        "spatial_3d": 19,
+        "story_cinema": 2
+      }
+    },
+    "1B": {
+      "total": 275,
+      "offline_0token": 258,
+      "offline_0token_rate_pct": 93.8,
+      "modes": {
+        "whiteboard_tutor": 245,
+        "planar_25d": 18,
+        "spatial_3d": 11,
+        "story_cinema": 1
+      }
+    },
+    "2A": {
+      "total": 318,
+      "offline_0token": 308,
+      "offline_0token_rate_pct": 96.9,
+      "modes": {
+        "whiteboard_tutor": 267,
+        "planar_25d": 48,
+        "spatial_3d": 1,
+        "story_cinema": 2
+      }
+    },
+    "2B": {
+      "total": 230,
+      "offline_0token": 212,
+      "offline_0token_rate_pct": 92.2,
+      "modes": {
+        "whiteboard_tutor": 199,
+        "planar_25d": 16,
+        "spatial_3d": 12,
+        "story_cinema": 3
+      }
+    },
+    "3A": {
+      "total": 313,
+      "offline_0token": 103,
+      "offline_0token_rate_pct": 32.9,
+      "modes": {
+        "whiteboard_tutor": 257,
+        "planar_25d": 51,
+        "spatial_3d": 3,
+        "story_cinema": 2
+      }
+    },
+    "3B": {
+      "total": 275,
+      "offline_0token": 109,
+      "offline_0token_rate_pct": 39.6,
+      "modes": {
+        "whiteboard_tutor": 178,
+        "planar_25d": 81,
+        "spatial_3d": 13,
+        "story_cinema": 3
+      }
+    },
+    "4A": {
+      "total": 302,
+      "offline_0token": 121,
+      "offline_0token_rate_pct": 40.1,
+      "modes": {
+        "whiteboard_tutor": 233,
+        "planar_25d": 42,
+        "spatial_3d": 20,
+        "story_cinema": 7
+      }
+    },
+    "4B": {
+      "total": 388,
+      "offline_0token": 112,
+      "offline_0token_rate_pct": 28.9,
+      "modes": {
+        "whiteboard_tutor": 229,
+        "planar_25d": 101,
+        "spatial_3d": 56,
+        "story_cinema": 2
+      }
+    },
+    "5A": {
+      "total": 347,
+      "offline_0token": 76,
+      "offline_0token_rate_pct": 21.9,
+      "modes": {
+        "whiteboard_tutor": 210,
+        "planar_25d": 116,
+        "spatial_3d": 14,
+        "story_cinema": 7
+      }
+    },
+    "5B": {
+      "total": 379,
+      "offline_0token": 92,
+      "offline_0token_rate_pct": 24.3,
+      "modes": {
+        "whiteboard_tutor": 47,
+        "planar_25d": 200,
+        "spatial_3d": 121,
+        "story_cinema": 11
+      }
+    },
+    "6A": {
+      "total": 341,
+      "offline_0token": 58,
+      "offline_0token_rate_pct": 17.0,
+      "modes": {
+        "whiteboard_tutor": 147,
+        "planar_25d": 160,
+        "spatial_3d": 26,
+        "story_cinema": 8
+      }
+    },
+    "6B": {
+      "total": 429,
+      "offline_0token": 63,
+      "offline_0token_rate_pct": 14.7,
+      "modes": {
+        "whiteboard_tutor": 206,
+        "planar_25d": 130,
+        "spatial_3d": 89,
+        "story_cinema": 4
+      }
+    }
+  },
+  "sample_compiled_specs": {
+    "whiteboard_tutor": [
+      {
+        "schema_version": "1.0",
+        "render_mode": "whiteboard_tutor",
+        "subtype": "word_board",
+        "title": "数小兔",
+        "stem": "可爱的校园门口，草地上一共有2只小兔，数一数，有几只小兔？",
+        "answer": "草地上共有 2 只小兔",
+        "formula_summary": "草地上共有 2 只小兔",
+        "payload": {
+          "clean_items": [
+            "草地上共有 2 只小兔"
+          ],
+          "board_steps": [
+            {
+              "narration": "清晨的校园大门缓缓打开，绿油油的草地旁开着小花，快看看草地上来了几只可爱的小白兔？",
+              "board_line": "观察校园门口的草地",
+              "highlight": "观察校园门口的草地",
+              "annotation": {
+                "type": "underline",
+                "target": "观察校园门口的草地",
+                "label": "观察校园门口草地"
+              }
+            },
+            {
+              "narration": "我们用点数的方法从左往右数：第 1 只小兔跳起来，数 1；第 2 只小兔跳起来，数 2！",
+              "board_line": "1 → 2（点数一一对应）",
+              "highlight": "1 → 2（点数一一对应）",
+              "annotation": {
+                "type": "circle",
+                "target": "1 → 2（点数一一对应）",
+                "label": "一只一只点数小兔"
+              }
+            },
+            {
+              "narration": "数到最后是 2，所以草地上一共有 2 只小兔，用数字 2 来表示。",
+              "board_line": "草地上共有 2 只小兔",
+              "highlight": "草地上共有 2 只小兔",
+              "annotation": {
+                "type": "check",
+                "target": "草地上共有 2 只小兔",
+                "label": "得出小兔的总数"
+              }
+            }
+          ],
+          "socratic_quiz": {
+            "question": "「数小兔」的关键结论是？",
+            "options": [
+              "草地上共有 2 只小兔",
+              "草地上共有 3 只小兔",
+              "草地上共有 4 只小兔"
+            ],
+            "answer": "草地上共有 2 只小兔",
+            "hint": "看高亮：草地上共有 2 只小兔"
+          }
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_1a_p002_01",
+          "book_id": "1A",
+          "matched_signals": [],
+          "estimated_tokens": 400
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "whiteboard_tutor",
+        "subtype": "compare_eq",
+        "title": "填一填比较大小",
+        "stem": "在○里填上“>”“<”或“=”，在□里填上合适的数：7○3，2>□，3○3，7=□，□<5。",
+        "answer": "7 ＞ 3；3 ＝ 3",
+        "formula_summary": "7 ＞ 3；3 ＝ 3",
+        "payload": {
+          "clean_items": [
+            "7 ○ 3",
+            "3 ○ 3"
+          ],
+          "board_steps": [
+            {
+              "narration": "欢迎来到松果天平广场，左天平放着7颗和3颗松果，右天平两边各放了3颗红果。",
+              "board_line": "左边 7 ○ 3，右边 3 ○ 3",
+              "highlight": "左边 7 ○ 3，右边 3 ○",
+              "annotation": {
+                "type": "underline",
+                "target": "左边 7 ○ 3，右边 3 ○",
+                "label": "观察天平两端的果子数量"
+              }
+            },
+            {
+              "narration": "左天平7颗比3颗多，天平向左边沉下去，圆圈里填上“＞”，7大于3。",
+              "board_line": "7 ＞ 3",
+              "highlight": "7 ＞ 3",
+              "annotation": {
+                "type": "circle",
+                "target": "7 ＞ 3",
+                "label": "比较7和3天平倾斜"
+              }
+            },
+            {
+              "narration": "右天平两边都是3颗果子，一样重保持平衡，圆圈里填上“＝”，3等于3。",
+              "board_line": "3 ＝ 3",
+              "highlight": "3 ＝ 3",
+              "annotation": {
+                "type": "check",
+                "target": "3 ＝ 3",
+                "label": "比较3和3保持平衡"
+              }
+            }
+          ],
+          "socratic_quiz": {
+            "question": "算一算：7 ○ 3 应填？",
+            "options": [
+              ">",
+              "<",
+              "="
+            ],
+            "answer": ">",
+            "hint": "看高亮：3 ＝ 3"
+          }
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_1a_p026_04",
+          "book_id": "1A",
+          "matched_signals": [
+            "算式比大小填空",
+            "口算与算式填空"
+          ],
+          "estimated_tokens": 329
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "whiteboard_tutor",
+        "subtype": "fill_blank",
+        "title": "画一画，算一算",
+        "stem": "第一幅图：左边有1个桃子，右边有3个桃子，下方对应画出1个圆圈和3个圆圈，算式为1+3=□；第二幅图：左边有2朵红花，右边有2朵红花，需要先画出对应数量的圆圈，再填写算式2+□=□；第三幅图：左边有4只小黄鸭，右边有1只小黄鸭，需要先画出对应数量的圆圈，再填写算式□+□=□。",
+        "answer": "图1：1+3=4；图2：2+2=4；图3：4+1=5",
+        "formula_summary": "4 + 1 = 5",
+        "payload": {
+          "clean_items": [
+            "1 + 3 = ?"
+          ],
+          "board_steps": [
+            {
+              "narration": "先看第一块画板：左边1个桃子、右边3个桃子，画笔画出1个和3个圆圈，算式是 1 + 3 = 4。",
+              "board_line": "1 + 3 = 4",
+              "highlight": "1 + 3 = 4",
+              "annotation": {
+                "type": "underline",
+                "target": "1 + 3 = 4",
+                "label": "图一画圆圈算桃子"
+              }
+            },
+            {
+              "narration": "再看中间画板：左边2朵红花、右边2朵红花，画出2个和2个圆圈，合起来 2 + 2 = 4。",
+              "board_line": "2 + 2 = 4",
+              "highlight": "2 + 2 = 4",
+              "annotation": {
+                "type": "circle",
+                "target": "2 + 2 = 4",
+                "label": "图二画圆圈算红花"
+              }
+            },
+            {
+              "narration": "最后看右边画板：左边4只小黄鸭、右边1只小黄鸭，画出4个和1个圆圈，算式 4 + 1 = 5。",
+              "board_line": "4 + 1 = 5",
+              "highlight": "4 + 1 = 5",
+              "annotation": {
+                "type": "check",
+                "target": "4 + 1 = 5",
+                "label": "图三画圆圈算黄鸭"
+              }
+            }
+          ],
+          "socratic_quiz": {
+            "question": "算一算：1 + 3 = ? 应填？",
+            "options": [
+              "4",
+              "5",
+              "6"
+            ],
+            "answer": "4",
+            "hint": "看高亮：4 + 1 = 5"
+          }
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_1a_p030_01",
+          "book_id": "1A",
+          "matched_signals": [
+            "口算与算式填空"
+          ],
+          "estimated_tokens": 405
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "whiteboard_tutor",
+        "subtype": "vertical_arith",
+        "title": "计算20以内退位减法找规律",
+        "stem": "计算下列算式，说一说你发现了什么规律：第一列：13-9=，14-9=，15-9=；第二列：14-8=，15-8=，16-8=；第三列：17-7=，17-8=，17-9=。",
+        "answer": "13 - 9 = 4；14 - 9 = 5；15 - 9 = 6；14 - 8 = 6；15 - 8 = 7；16 - 8 =",
+        "formula_summary": "13 - 9 = 4；14 - 9 = 5；15 - 9 = 6；14 - 8 = 6；15 - 8 = 7；16 - 8 = 8；17 - 7",
+        "payload": {
+          "clean_items": [
+            "13 - 9 = ?",
+            "14 - 9 = ?",
+            "15 - 9 = ?",
+            "14 - 8 = ?"
+          ],
+          "board_steps": [
+            {
+              "narration": "三列退位减法灯箱整齐排好队，我们先观察每一列算式的特点。",
+              "board_line": "第一列：13-9,14-9,15-9；第二列：14-8,15-8,16-8；第三列：17",
+              "highlight": "第一列：13-9,14-9,15",
+              "annotation": {
+                "type": "underline",
+                "target": "第一列：13-9,14-9,15",
+                "label": "观察三列算式排列"
+              }
+            },
+            {
+              "narration": "前两列积木柱从低到高像爬楼梯！减数不变，被减数每加1，得数也跟着加1。",
+              "board_line": "13-9=4，14-9=5，15-9=6；14-8=6，15-8=7，16-8=8",
+              "highlight": "13-9=4，14-9=5，15",
+              "annotation": {
+                "type": "circle",
+                "target": "13-9=4，14-9=5，15",
+                "label": "计算前两列看上升规律"
+              }
+            },
+            {
+              "narration": "第三列积木柱却从高往低走！被减数17不变，减数每多减1，得数反而少1。",
+              "board_line": "17-7=10，17-8=9，17-9=8",
+              "highlight": "17-7=10，17-8=9，1",
+              "annotation": {
+                "type": "check",
+                "target": "17-7=10，17-8=9，1",
+                "label": "计算第三列看下降规律"
+              }
+            }
+          ],
+          "socratic_quiz": {
+            "question": "算一算：13 - 9 = ? 应填？",
+            "options": [
+              "4",
+              "5",
+              "6"
+            ],
+            "answer": "4",
+            "hint": "看高亮：17-7=10，17-8=9，17-9=8"
+          }
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_1b_p032_03",
+          "book_id": "1B",
+          "matched_signals": [
+            "竖式进退位计算"
+          ],
+          "estimated_tokens": 446
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "whiteboard_tutor",
+        "subtype": "clever_calc",
+        "title": "生活事例解释乘法交换律",
+        "stem": "椅子排列图显示，横着看每排6把，有5排；竖着看每列5把，有6列，椅子的总数量是一样的，写出对应的等式。",
+        "answer": "6 × 5 = 30 把",
+        "formula_summary": "6 × 5 = 30（把）",
+        "payload": {
+          "clean_items": [
+            "列式：6 × 5",
+            "6 × 5 = 30（把）"
+          ],
+          "board_steps": [
+            {
+              "narration": "第1步：列式：6 × 5。",
+              "board_line": "列式：6 × 5",
+              "highlight": "列式：6 × 5",
+              "annotation": {
+                "type": "underline",
+                "target": "列式：6 × 5",
+                "label": "列式核验"
+              }
+            },
+            {
+              "narration": "第2步：6 × 5 = 30（把）。",
+              "board_line": "6 × 5 = 30（把）",
+              "highlight": "30（把）",
+              "annotation": {
+                "type": "check",
+                "target": "30（把）",
+                "label": "算出结论"
+              }
+            }
+          ],
+          "socratic_quiz": {
+            "question": "「生活事例解释乘法交换」的关键结论是？",
+            "options": [
+              "6 × 5 = 30 把",
+              "7 × 5 = 30 把",
+              "8 × 5 = 30 把"
+            ],
+            "answer": "6 × 5 = 30 把",
+            "hint": "看高亮：6 × 5 = 30（把）"
+          }
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_4a_p066_04",
+          "book_id": "4A",
+          "matched_signals": [
+            "递等式与巧算"
+          ],
+          "estimated_tokens": 270
+        }
+      }
+    ],
+    "planar_25d": [
+      {
+        "schema_version": "1.0",
+        "render_mode": "planar_25d",
+        "subtype": "clock_elapsed",
+        "title": "认读8时半上课的钟面",
+        "stem": "图中展示淘气8时半在书桌前写字的场景，对应钟表时针在8和9之间，分针指向6，认读该钟面的时刻。",
+        "answer": "钟面时刻：8:30（8 时 30 分）",
+        "formula_summary": "时针指8、分针指6 → 8:30",
+        "payload": {
+          "params": {
+            "start_hour": 8,
+            "start_min": 30,
+            "elapsed_min": 0,
+            "end_hour": 8,
+            "end_min": 30
+          },
+          "steps": [
+            {
+              "narration": "先定位起始时刻 8 时 30 分，分针指向 6。",
+              "action": "set_hands",
+              "value_label": "8:30"
+            },
+            {
+              "narration": "合起来读作 8 时 30 分（钟面时刻：8:30（8 时 30 分））。",
+              "action": "read_clock",
+              "value_label": "8:30"
+            }
+          ]
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_1a_p078_02",
+          "book_id": "1A",
+          "matched_signals": [
+            "钟表经过时间"
+          ],
+          "estimated_tokens": 187
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "planar_25d",
+        "subtype": "number_line",
+        "title": "数轴填数计算",
+        "stem": "数轴上从7开始，第一次向右跳3格到10，第二次再向右跳3格到13，填写算式7+□=□。",
+        "answer": "7 + 6 = 13",
+        "formula_summary": "7 + 6 = 13（跳 3 + 3 = 6 格）",
+        "payload": {
+          "params": {
+            "min": 0.0,
+            "max": 15.0,
+            "points": [
+              7.0,
+              3.0,
+              10.0,
+              3.0,
+              13.0
+            ],
+            "jumps": [
+              {
+                "from": 7.0,
+                "to": 3.0,
+                "label": "标定 3"
+              }
+            ],
+            "unit": ""
+          },
+          "steps": [
+            {
+              "narration": "在数轴上标出关键数值：7、3、10、3。",
+              "action": "plot_points",
+              "value_label": "7 + 6 = 13"
+            },
+            {
+              "narration": "对照数轴方向得出结论：7 + 6 = 13。",
+              "action": "highlight",
+              "value_label": "7 + 6 = 13"
+            }
+          ]
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_1b_p011_03",
+          "book_id": "1B",
+          "matched_signals": [
+            "线段图与数轴"
+          ],
+          "estimated_tokens": 180
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "planar_25d",
+        "subtype": "make_ten",
+        "title": "凑十法计算加法",
+        "stem": "用凑十法计算加法，先拆分第二个数凑出10再计算：8+4，将4拆为2和6，先算8+2=10，再算10+6；9+3，将3拆为两个数凑出10；7+4，将4拆为两个数凑出10；5+6，将6拆为两个数凑出10，填写所有拆分的数与最终计算结果。",
+        "answer": "8 + 4 = 12；10 + 6 = 16；9 + 3 = 12；7 + 4 = 11；5 + 6 = 11",
+        "formula_summary": "8 + 4 = 8 + 2 + 2 = 10 + 2 = 12",
+        "payload": {
+          "params": {
+            "a": 8,
+            "b": 4,
+            "split_b": [
+              2,
+              2
+            ],
+            "sum": 12
+          },
+          "steps": [
+            {
+              "narration": "十格阵左边已有 8 个，还差 2 个就能凑成 10。",
+              "action": "highlight",
+              "value_label": "8 缺 2 凑 10"
+            },
+            {
+              "narration": "把 4 拆成 2 和 2，先移 2 个填满十格阵。",
+              "action": "split",
+              "value_label": "4 = 2 + 2"
+            },
+            {
+              "narration": "10 加上剩下的 2，一共有 12 个！",
+              "action": "merge",
+              "value_label": "10 + 2 = 12"
+            }
+          ]
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_1b_p013_01",
+          "book_id": "1B",
+          "matched_signals": [
+            "凑十破十十格阵"
+          ],
+          "estimated_tokens": 246
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "planar_25d",
+        "subtype": "break_ten",
+        "title": "破十法拆分计算退位减法",
+        "stem": "用破十法拆分计算下列算式，先把被减数拆成10和几，再计算结果：13-6=□，11-6=□，12-5=□，15-7=□。",
+        "answer": "13 - 6 = 7；11 - 6 = 5；12 - 5 = 7；15 - 7 = 8",
+        "formula_summary": "13 - 6 = (10 - 6) + 3 = 4 + 3 = 7",
+        "payload": {
+          "params": {
+            "minuend": 13,
+            "subtrahend": 6,
+            "split_minuend": [
+              10,
+              3
+            ],
+            "diff": 7
+          },
+          "steps": [
+            {
+              "narration": "把 13 拆成整十的 10 和个位的 3。",
+              "action": "split",
+              "value_label": "13 = 10 + 3"
+            },
+            {
+              "narration": "先从 10 里拿走 6，还剩 4。",
+              "action": "take",
+              "value_label": "10 - 6 = 4"
+            },
+            {
+              "narration": "再把 4 和 3 合起来，结果是 7。",
+              "action": "merge",
+              "value_label": "4 + 3 = 7"
+            }
+          ]
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_1b_p032_02",
+          "book_id": "1B",
+          "matched_signals": [
+            "凑十破十十格阵"
+          ],
+          "estimated_tokens": 204
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "planar_25d",
+        "subtype": "ruler_measure",
+        "title": "认识厘米刻度尺",
+        "stem": "观察量程为0到10厘米的刻度尺，刻度从0开始依次标注1cm、2、3、4、5、6、7、8、9、10，每1厘米之间有10个小格。厘米是常用的长度单位，也可写作cm。",
+        "answer": "刻度尺量程为 0 到 10 厘米，共有 10 个 1 厘米大格；每 1 厘米之间有 10 个小格，全尺共 100 个小格。厘米是常用的长度单位，写作 cm。",
+        "formula_summary": "0 到 10 厘米 = 10 个大格 = 100 个小格",
+        "payload": {
+          "params": {
+            "start_cm": 0.0,
+            "end_cm": 10.0,
+            "length": 10.0,
+            "unit": "cm"
+          },
+          "steps": [
+            {
+              "narration": "直尺刻度零畸变对齐：起点在 0，终点在 10。",
+              "action": "align_ruler",
+              "value_label": "0→10"
+            },
+            {
+              "narration": "大刻度减小刻度，实际长度是 10 cm。",
+              "action": "measure_span",
+              "value_label": "10 cm"
+            }
+          ]
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_2a_p022_02",
+          "book_id": "2A",
+          "matched_signals": [
+            "直尺长度测量"
+          ],
+          "estimated_tokens": 231
+        }
+      }
+    ],
+    "spatial_3d": [
+      {
+        "schema_version": "1.0",
+        "render_mode": "spatial_3d",
+        "subtype": "scale_balance",
+        "title": "天平平衡",
+        "stem": "天平左侧托盘上有5块积木，右侧托盘上有6块积木，天平向右侧倾斜，想一想，尝试用算式表示天平怎样才能平衡。",
+        "answer": "左边加 1 块：5 + 1 = 6（或右边拿走 1 块：5 = 6 - 1）",
+        "formula_summary": "5 + 1 = 6",
+        "payload": {
+          "crisp_edges": true,
+          "params": {
+            "left_items": [
+              {
+                "label": "左侧托盘",
+                "weight": 1.0,
+                "count": 5
+              }
+            ],
+            "right_items": [
+              {
+                "label": "右侧托盘",
+                "weight": 1.0,
+                "count": 6
+              }
+            ],
+            "delta": 1.0,
+            "balanced": false
+          },
+          "camera_steps": [
+            {
+              "camera": "iso_45",
+              "narration": "天平左边 5、右边 6，观察横梁倾斜方向。",
+              "focus": "天平初始态"
+            },
+            {
+              "camera": "balance",
+              "narration": "用等量代换调平天平：5 + 1 = 6。",
+              "focus": "平衡归零"
+            }
+          ]
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_1a_p061_04",
+          "book_id": "1A",
+          "matched_signals": [
+            "实物天平等量"
+          ],
+          "estimated_tokens": 211
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "spatial_3d",
+        "subtype": "cuboid_volume",
+        "title": "推导长方体表面积计算方法",
+        "stem": "怎样计算这个长7cm、宽5cm、高3cm的长方体包装盒的表面积？想一想，填一填：分别计算前、后两面的面积和，左、右两面的面积和，上、下两面的面积和，再求出长方体的表面积，思考是否有其他计算方法。",
+        "answer": "表面积 = 142 cm²",
+        "formula_summary": "S = 2×(7×5 + 7×3 + 5×3) = 142",
+        "payload": {
+          "crisp_edges": true,
+          "params": {
+            "length": 7.0,
+            "width": 5.0,
+            "height": 3.0,
+            "unit": "cm",
+            "layer_area": 35.0,
+            "volume": 105.0,
+            "surface_area": 142.0
+          },
+          "camera_steps": [
+            {
+              "camera": "iso_45",
+              "narration": "观察立体长 7、宽 5、高 3 cm，清晰棱线标出三条棱。",
+              "focus": "长宽高棱线"
+            },
+            {
+              "camera": "explode",
+              "narration": "先算底层每层 7×5 = 35，共叠 3 层。",
+              "focus": "悬浮分层"
+            },
+            {
+              "camera": "top",
+              "narration": "汇总结果：S = 2×(7×5 + 7×3 + 5×3) = 142。",
+              "focus": "体积与表面积"
+            }
+          ]
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_5b_p016_02",
+          "book_id": "5B",
+          "matched_signals": [
+            "立体几何体",
+            "立体体积表面积"
+          ],
+          "estimated_tokens": 260
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "spatial_3d",
+        "subtype": "cube_net",
+        "title": "长方体展开图标注与表面积推导",
+        "stem": "已知长方体的长为15cm、宽为12cm、高为3cm，在对应的长方体展开图上，先把相对的面涂上相同的颜色，再标出每个面的长和宽，说一说如何得到这个长方体的表面积。",
+        "answer": "(15 × 12 + 15 × 3 + 12 × 3) × 2 = 522 平方厘米",
+        "formula_summary": "261 × 2 = 522（平方厘米）",
+        "payload": {
+          "crisp_edges": true,
+          "params": {
+            "pattern": "1-4-1",
+            "faces": [
+              {
+                "id": "1",
+                "label": "1",
+                "grid": [
+                  1,
+                  0
+                ]
+              },
+              {
+                "id": "2",
+                "label": "2",
+                "grid": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "id": "3",
+                "label": "3",
+                "grid": [
+                  1,
+                  1
+                ]
+              },
+              {
+                "id": "4",
+                "label": "4",
+                "grid": [
+                  2,
+                  1
+                ]
+              },
+              {
+                "id": "5",
+                "label": "5",
+                "grid": [
+                  3,
+                  1
+                ]
+              },
+              {
+                "id": "6",
+                "label": "6",
+                "grid": [
+                  1,
+                  2
+                ]
+              }
+            ],
+            "opposite_pairs": [
+              [
+                "1",
+                "6"
+              ],
+              [
+                "2",
+                "4"
+              ],
+              [
+                "3",
+                "5"
+              ]
+            ]
+          },
+          "camera_steps": [
+            {
+              "camera": "top",
+              "narration": "俯视 1-4-1 正方体展开图，先标出中心底面。",
+              "focus": "平面展开图"
+            },
+            {
+              "camera": "fold",
+              "narration": "沿清晰棱线慢速折起侧面，确认相对面：(15 × 12 + 15 × 3 + 12 × 3) × 2 = 52。",
+              "focus": "90°折叠合拢"
+            },
+            {
+              "camera": "iso_45",
+              "narration": "旋转检查六个面，结论完全吻合。",
+              "focus": "立体成型"
+            }
+          ]
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_5b_p017_01",
+          "book_id": "5B",
+          "matched_signals": [
+            "立体几何体",
+            "展开与折叠",
+            "立体体积表面积"
+          ],
+          "estimated_tokens": 315
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "spatial_3d",
+        "subtype": "voxel_3view",
+        "title": "根据三视图搭出立体图形",
+        "stem": "下图是从三个不同的方向看到的立体图形的形状：正面看是左侧列2层、右侧列底层1个的L形，左面看是2行2列共4个小正方形组成的田字形，上面看是左侧列2层、右侧列底层1个的L形，请你搭出这个立体图形。",
+        "answer": "底层前排左1右1、后排左1（或左列前后各2块、右列1块），共需 5 块小正方体",
+        "formula_summary": "底层前排左1右1、后排左1（或左列前后各2块、右列1块），共需 5 块小正方体",
+        "payload": {
+          "crisp_edges": true,
+          "params": {
+            "voxels": [
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "views": {
+              "front": 1,
+              "top": 1,
+              "right": 1
+            },
+            "total_blocks": 1
+          },
+          "camera_steps": [
+            {
+              "camera": "iso_45",
+              "narration": "三维柔光棚摆出 1 块清晰棱线积木，先看整体轮廓。",
+              "focus": "立体原型"
+            },
+            {
+              "camera": "front",
+              "narration": "切换正面正交视图，核对每一列最高层数。",
+              "focus": "正面视图"
+            },
+            {
+              "camera": "top",
+              "narration": "再切俯视与侧面核对遮挡盲区，得出 底层前排左1右1、后排左1（或左列前后各2块、右列1块），共需 。",
+              "focus": "三视图校验"
+            }
+          ]
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_6a_p112_05",
+          "book_id": "6A",
+          "matched_signals": [
+            "立体几何体",
+            "搭积木三视图"
+          ],
+          "estimated_tokens": 307
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "spatial_3d",
+        "subtype": "scale_balance",
+        "title": "天平列方程",
+        "stem": "天平处于平衡状态，左侧托盘放置xg的砝码和20g的砝码，右侧托盘放置50g的砝码和20g的砝码，先说一说图中的等量关系，再列出方程。",
+        "answer": "相差 30",
+        "formula_summary": "20 + 30 = 50",
+        "payload": {
+          "crisp_edges": true,
+          "params": {
+            "left_items": [
+              {
+                "label": "左侧托盘",
+                "weight": 1.0,
+                "count": 20
+              }
+            ],
+            "right_items": [
+              {
+                "label": "右侧托盘",
+                "weight": 1.0,
+                "count": 50
+              }
+            ],
+            "delta": 30.0,
+            "balanced": false
+          },
+          "camera_steps": [
+            {
+              "camera": "iso_45",
+              "narration": "天平左边 20、右边 50，观察横梁倾斜方向。",
+              "focus": "天平初始态"
+            },
+            {
+              "camera": "balance",
+              "narration": "用等量代换调平天平：20 + 30 = 50。",
+              "focus": "平衡归零"
+            }
+          ]
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_4b_p067_01",
+          "book_id": "4B",
+          "matched_signals": [
+            "实物天平等量"
+          ],
+          "estimated_tokens": 207
+        }
+      }
+    ],
+    "story_cinema": [
+      {
+        "schema_version": "1.0",
+        "render_mode": "story_cinema",
+        "subtype": "meet_chase",
+        "title": "两蔓相遇问题",
+        "stem": "一墙高9尺，瓜蔓从上往下爬，每日长5寸，葫芦蔓从下往上爬，每日长1尺，尺和寸是我国古代的长度单位，1尺=10寸，问：两蔓几日相遇？",
+        "answer": "6 日",
+        "formula_summary": "90 ÷ (5 + 10) = 6日",
+        "payload": {
+          "params": {
+            "distance": 90.0,
+            "speed_a": 5.0,
+            "speed_b": 10.0,
+            "mode": "meet",
+            "time": 6.0,
+            "unit": "日"
+          },
+          "acts": [
+            {
+              "act": 1,
+              "title": "两端出发",
+              "visual_cue": "双方站在两端起跑线",
+              "narration": "统一单位后双方速度为 5 和 10，同时出发！",
+              "state": {
+                "va": 5.0,
+                "vb": 10.0
+              }
+            },
+            {
+              "act": 2,
+              "title": "速度合成",
+              "visual_cue": "路程合体进度条",
+              "narration": "每过1个单位时间，两人共同缩短 15 的距离。",
+              "state": {
+                "v_sum": 15.0
+              }
+            },
+            {
+              "act": 3,
+              "title": "迎面相遇",
+              "visual_cue": "第6日击掌",
+              "narration": "推进到 6 日恰好碰面，全程 90寸！",
+              "state": {
+                "time": 6.0,
+                "dist": 90.0
+              }
+            },
+            {
+              "act": 4,
+              "title": "公式定格",
+              "visual_cue": "弹出行程公式卡",
+              "narration": "牢记相遇关系：90 ÷ (5 + 10) = 6日。",
+              "state": {
+                "answer": "6 日"
+              }
+            }
+          ],
+          "formula_card": {
+            "title": "相遇追及时间轴",
+            "formula": "90 ÷ (5 + 10) = 6日",
+            "trap_warning": "先统一长度和时间单位（如 1尺=10寸），再做速度和！",
+            "answer": "6 日"
+          }
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_4a_p092_01",
+          "book_id": "4A",
+          "matched_signals": [
+            "行程相遇追及"
+          ],
+          "estimated_tokens": 344
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "story_cinema",
+        "subtype": "head_legs_lift",
+        "title": "鸡兔同笼基础问题",
+        "stem": "鸡兔同笼，共有9个头，26条腿，鸡和兔各有几只？",
+        "answer": "鸡 5 只，兔 4 只",
+        "formula_summary": "兔 = (26 - 9×2) ÷ 2 = 4 只；鸡 = 9 - 4 = 5 只",
+        "payload": {
+          "params": {
+            "heads": 9,
+            "legs": 26,
+            "chickens": 5,
+            "rabbits": 4
+          },
+          "acts": [
+            {
+              "act": 1,
+              "title": "动物进笼",
+              "visual_cue": "9只动物站一排",
+              "narration": "笼子里共有 9 个头、26 条腿，先吹哨让它们排好队！",
+              "state": {
+                "heads": 9,
+                "legs": 26
+              }
+            },
+            {
+              "act": 2,
+              "title": "统一抬两脚",
+              "visual_cue": "全体抬起2条腿",
+              "narration": "假设全是鸡，全体抬起2条腿，空中共有 18 条腿！",
+              "state": {
+                "lifted": 18
+              }
+            },
+            {
+              "act": 3,
+              "title": "露出真身",
+              "visual_cue": "地上剩8条腿",
+              "narration": "地上还剩 8 条腿全是兔子的后腿，每只兔剩2条，算出 4 只兔！",
+              "state": {
+                "rabbits": 4
+              }
+            },
+            {
+              "act": 4,
+              "title": "验算收官",
+              "visual_cue": "鸡5兔4齐欢呼",
+              "narration": "鸡有 5 只，验算 5×2+4×4=26，完全正确！",
+              "state": {
+                "chickens": 5,
+                "rabbits": 4
+              }
+            }
+          ],
+          "formula_card": {
+            "title": "抬脚法秒解鸡兔同笼",
+            "formula": "兔 = (26 - 9×2) ÷ 2 = 4 只；鸡 = 9 - 4 = 5 只",
+            "trap_warning": "剩余的腿数要除以 (4-2)=2，才是兔子只数！",
+            "answer": "鸡 5 只，兔 4 只"
+          }
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_5a_p080_01",
+          "book_id": "5A",
+          "matched_signals": [
+            "鸡兔同笼"
+          ],
+          "estimated_tokens": 342
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "story_cinema",
+        "subtype": "meet_chase",
+        "title": "瓜蔓与葫芦蔓爬墙相遇问题",
+        "stem": "瓜蔓每天向上爬5寸，葫芦蔓每天向上爬10寸，二者从墙的两端同时相向爬行，经过6日相遇，求这面墙的总高度。",
+        "answer": "(5 + 10) × 6 = 90 寸",
+        "formula_summary": "(5 + 10) × 6 = 90寸",
+        "payload": {
+          "params": {
+            "distance": 90.0,
+            "speed_a": 5.0,
+            "speed_b": 10.0,
+            "mode": "meet",
+            "time": 6.0,
+            "unit": "日"
+          },
+          "acts": [
+            {
+              "act": 1,
+              "title": "两端出发",
+              "visual_cue": "双方站在两端起跑线",
+              "narration": "统一单位后双方速度为 5 和 10，同时出发！",
+              "state": {
+                "va": 5.0,
+                "vb": 10.0
+              }
+            },
+            {
+              "act": 2,
+              "title": "速度合成",
+              "visual_cue": "路程合体进度条",
+              "narration": "每过1个单位时间，两人共同缩短 15 的距离。",
+              "state": {
+                "v_sum": 15.0
+              }
+            },
+            {
+              "act": 3,
+              "title": "迎面相遇",
+              "visual_cue": "第6日击掌",
+              "narration": "推进到 6 日恰好碰面，全程 90寸！",
+              "state": {
+                "time": 6.0,
+                "dist": 90.0
+              }
+            },
+            {
+              "act": 4,
+              "title": "公式定格",
+              "visual_cue": "弹出行程公式卡",
+              "narration": "牢记相遇关系：(5 + 10) × 6 = 90寸。",
+              "state": {
+                "answer": "(5 + 10) × 6 = 90 寸"
+              }
+            }
+          ],
+          "formula_card": {
+            "title": "相遇追及时间轴",
+            "formula": "(5 + 10) × 6 = 90寸",
+            "trap_warning": "先统一长度和时间单位（如 1尺=10寸），再做速度和！",
+            "answer": "(5 + 10) × 6 = 90 寸"
+          }
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_4a_p093_01",
+          "book_id": "4A",
+          "matched_signals": [
+            "行程相遇追及"
+          ],
+          "estimated_tokens": 354
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "story_cinema",
+        "subtype": "meet_chase",
+        "title": "10日相遇求墙高",
+        "stem": "瓜蔓每天向上爬5寸，葫芦蔓每天向上爬10寸，二者从墙的两端同时相向爬行，经过10日相遇，求这面墙的总高度。",
+        "answer": "(5 + 10) × 10 = 150 寸",
+        "formula_summary": "(5 + 10) × 10 = 150寸",
+        "payload": {
+          "params": {
+            "distance": 150.0,
+            "speed_a": 5.0,
+            "speed_b": 10.0,
+            "mode": "meet",
+            "time": 10.0,
+            "unit": "日"
+          },
+          "acts": [
+            {
+              "act": 1,
+              "title": "两端出发",
+              "visual_cue": "双方站在两端起跑线",
+              "narration": "统一单位后双方速度为 5 和 10，同时出发！",
+              "state": {
+                "va": 5.0,
+                "vb": 10.0
+              }
+            },
+            {
+              "act": 2,
+              "title": "速度合成",
+              "visual_cue": "路程合体进度条",
+              "narration": "每过1个单位时间，两人共同缩短 15 的距离。",
+              "state": {
+                "v_sum": 15.0
+              }
+            },
+            {
+              "act": 3,
+              "title": "迎面相遇",
+              "visual_cue": "第10日击掌",
+              "narration": "推进到 10 日恰好碰面，全程 150寸！",
+              "state": {
+                "time": 10.0,
+                "dist": 150.0
+              }
+            },
+            {
+              "act": 4,
+              "title": "公式定格",
+              "visual_cue": "弹出行程公式卡",
+              "narration": "牢记相遇关系：(5 + 10) × 10 = 150寸。",
+              "state": {
+                "answer": "(5 + 10) × 10 = 150 寸"
+              }
+            }
+          ],
+          "formula_card": {
+            "title": "相遇追及时间轴",
+            "formula": "(5 + 10) × 10 = 150寸",
+            "trap_warning": "先统一长度和时间单位（如 1尺=10寸），再做速度和！",
+            "answer": "(5 + 10) × 10 = 150 寸"
+          }
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_4a_p093_02",
+          "book_id": "4A",
+          "matched_signals": [
+            "行程相遇追及"
+          ],
+          "estimated_tokens": 356
+        }
+      },
+      {
+        "schema_version": "1.0",
+        "render_mode": "story_cinema",
+        "subtype": "head_legs_lift",
+        "title": "《孙子算经》鸡兔同笼原题",
+        "stem": "《孙子算经》中的原题是：“今有雉兔同笼，上有三十五头，下有九十四足，问雉兔各几何？”鸡兔同笼，从上面数一共有35个头，从下面数一共有94条腿，鸡有2条腿，兔有4条腿，尝试解决这个问题，求出鸡和兔分别有多少只。",
+        "answer": "鸡 23 只，兔 12 只",
+        "formula_summary": "兔 = (94 - 35×2) ÷ 2 = 12 只；鸡 = 35 - 12 = 23 只",
+        "payload": {
+          "params": {
+            "heads": 35,
+            "legs": 94,
+            "chickens": 23,
+            "rabbits": 12
+          },
+          "acts": [
+            {
+              "act": 1,
+              "title": "动物进笼",
+              "visual_cue": "35只动物站一排",
+              "narration": "笼子里共有 35 个头、94 条腿，先吹哨让它们排好队！",
+              "state": {
+                "heads": 35,
+                "legs": 94
+              }
+            },
+            {
+              "act": 2,
+              "title": "统一抬两脚",
+              "visual_cue": "全体抬起2条腿",
+              "narration": "假设全是鸡，全体抬起2条腿，空中共有 70 条腿！",
+              "state": {
+                "lifted": 70
+              }
+            },
+            {
+              "act": 3,
+              "title": "露出真身",
+              "visual_cue": "地上剩24条腿",
+              "narration": "地上还剩 24 条腿全是兔子的后腿，每只兔剩2条，算出 12 只兔！",
+              "state": {
+                "rabbits": 12
+              }
+            },
+            {
+              "act": 4,
+              "title": "验算收官",
+              "visual_cue": "鸡23兔12齐欢呼",
+              "narration": "鸡有 23 只，验算 23×2+12×4=94，完全正确！",
+              "state": {
+                "chickens": 23,
+                "rabbits": 12
+              }
+            }
+          ],
+          "formula_card": {
+            "title": "抬脚法秒解鸡兔同笼",
+            "formula": "兔 = (94 - 35×2) ÷ 2 = 12 只；鸡 = 35 - 12 = 23 只",
+            "trap_warning": "剩余的腿数要除以 (4-2)=2，才是兔子只数！",
+            "answer": "鸡 23 只，兔 12 只"
+          }
+        },
+        "meta": {
+          "compiler_tier": "offline_0token",
+          "source_item_id": "bsdb_5a_p081_01",
+          "book_id": "5A",
+          "matched_signals": [
+            "鸡兔同笼"
+          ],
+          "estimated_tokens": 409
+        }
+      }
+    ]
+  }
+}

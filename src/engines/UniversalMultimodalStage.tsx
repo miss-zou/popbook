@@ -217,8 +217,12 @@ export function createMultimodalAutoPlayController(init: {
   const scheduleFallbackVisualTimerIfNeeded = (expectedRunSeq: number) => {
     clearVisualFallbackTimer();
     if (!started || !snapshot.isPlaying || snapshot.activeStep >= 3) return;
+    const isCallbackDrivenPlanar =
+      currentSpec.render_mode === 'planar_25d' &&
+      (currentSpec.subtype === 'group_multiples' || currentSpec.subtype === 'object_action');
     const needsFallbackTimer =
-      currentSpec.render_mode === 'planar_25d' || currentSpec.render_mode === 'spatial_3d';
+      (currentSpec.render_mode === 'planar_25d' && !isCallbackDrivenPlanar) ||
+      currentSpec.render_mode === 'spatial_3d';
     if (!needsFallbackTimer) return;
 
     visualFallbackTimer = setTimeout(() => {
@@ -796,9 +800,11 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
           spec={spec}
           activeStep={activeStep}
           stepRunNonce={stepRunNonce}
+          isPlaying={isPlaying}
           quizSolved={quizSolved}
           onQuizSolved={controller.markQuizSolved}
           onQuizAttempt={controller.handleQuizAttempt}
+          onStepVisualDone={controller.notifyVisualDone}
           voiceEnabled={voiceEnabled}
           ttsStatus={ttsStatus}
           audioDurationMs={audioDurationMs}

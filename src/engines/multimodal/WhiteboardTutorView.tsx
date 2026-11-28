@@ -147,6 +147,133 @@ const EmbeddedVerticalGrid: React.FC<{
 };
 
 /* ============================================================================
+ * 1b. Compact Dynamic Equation Highlight Strip (For Pure Formula / Clever Calc)
+ * ============================================================================ */
+
+function parseHighlightEquation(
+  formulaSummary: string,
+  stem: string,
+  answer: string
+): { tokens: string[]; resultText: string } | null {
+  const sources = [formulaSummary, stem, answer];
+  const eqRe =
+    /(\d+(?:\.\d+)?(?:\s*[+\-×÷*/]\s*\d+(?:\.\d+)?)+)\s*(?:=\s*(\d+(?:\.\d+)?))?/;
+  for (const src of sources) {
+    if (!src) continue;
+    const m = src.match(eqRe);
+    if (m) {
+      const expr = m[1].replace(/\*/g, '×').replace(/\//g, '÷');
+      const parts = expr.split(/(\s*[+\-×÷]\s*)/).map((t) => t.trim()).filter(Boolean);
+      const ansFromMatch = m[2] || (answer.match(/\d+(?:\.\d+)?/)?.[0] ?? '');
+      if (parts.length >= 3 && parts.length <= 7) {
+        return { tokens: parts, resultText: ansFromMatch || '?' };
+      }
+    }
+  }
+  return null;
+}
+
+const AnimatedEquationStrip: React.FC<{
+  tokens: string[];
+  resultText: string;
+  activeStep: number;
+}> = ({ tokens, resultText, activeStep }) => {
+  const revealResult = activeStep >= 2;
+  return (
+    <div
+      data-testid="whiteboard-animated-equation"
+      style={{
+        background: 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)',
+        border: '1px solid #bfdbfe',
+        borderRadius: 12,
+        padding: '10px 12px',
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 7,
+      }}
+    >
+      {tokens.map((tok, idx) => {
+        const isOp = /^[+\-×÷]$/.test(tok);
+        const lit = activeStep >= 1;
+        return (
+          <span
+            key={`${tok}-${idx}`}
+            className={activeStep === 0 && !isOp ? 'pb-clue-mark' : undefined}
+            style={{
+              minWidth: isOp ? 26 : 38,
+              height: 36,
+              padding: isOp ? '0 4px' : '0 10px',
+              borderRadius: isOp ? 999 : 10,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: isOp ? 18 : 19,
+              fontWeight: 900,
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              background: isOp
+                ? lit
+                  ? '#fef3c7'
+                  : '#f1f5f9'
+                : lit
+                  ? '#ffffff'
+                  : '#eff6ff',
+              color: isOp ? '#d97706' : '#1e3a8a',
+              border: isOp
+                ? lit
+                  ? '1.5px solid #f59e0b'
+                  : '1px solid #cbd5e1'
+                : lit
+                  ? '1.5px solid #60a5fa'
+                  : '1px solid #bfdbfe',
+              boxShadow: lit ? '0 2px 6px rgba(37, 99, 235, 0.12)' : 'none',
+              transition: 'all 0.28s ease',
+            }}
+          >
+            {tok}
+          </span>
+        );
+      })}
+      <span
+        style={{
+          fontSize: 19,
+          fontWeight: 900,
+          color: '#64748b',
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        }}
+      >
+        =
+      </span>
+      <span
+        key={revealResult ? 'revealed' : 'hidden'}
+        className={revealResult ? 'pb-ink-pop' : undefined}
+        style={{
+          minWidth: 48,
+          height: 36,
+          padding: '0 12px',
+          borderRadius: 10,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: 20,
+          fontWeight: 900,
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+          background: revealResult
+            ? 'linear-gradient(135deg, #059669 0%, #10b981 100%)'
+            : '#fef3c7',
+          color: revealResult ? '#ffffff' : '#b45309',
+          border: revealResult ? 'none' : '1.5px dashed #f59e0b',
+          boxShadow: revealResult ? '0 3px 10px rgba(5, 150, 105, 0.28)' : 'none',
+        }}
+      >
+        {revealResult ? resultText : '?'}
+      </span>
+    </div>
+  );
+};
+
+/* ============================================================================
  * 2. Clean Single-Column Dynamic Whiteboard (85%+ Above-the-Fold Focus!)
  *    No giant SVG avatar, no thick orange box, no duplicate speech bubble!
  * ============================================================================ */
@@ -370,6 +497,14 @@ export const WhiteboardTutorView: React.FC<WhiteboardTutorViewProps> = ({
       ? (p.items as Array<{ left: string; right: string; symbol: string; reason?: string }>)
       : null;
 
+  const animatedEq = useMemo(
+    () =>
+      !verticalData && (!compareItems || compareItems.length === 0)
+        ? parseHighlightEquation(spec.formula_summary, spec.stem, spec.answer)
+        : null,
+    [verticalData, compareItems, spec.formula_summary, spec.stem, spec.answer]
+  );
+
   return (
     <div
       data-testid="universal-whiteboard-canvas"
@@ -395,6 +530,15 @@ export const WhiteboardTutorView: React.FC<WhiteboardTutorViewProps> = ({
         staggerReveal={activeStep === 0}
         stepRunNonce={stepRunNonce}
       />
+
+      {/* Dynamic Equation Highlight Strip for pure arithmetic / clever calc problems */}
+      {animatedEq && (
+        <AnimatedEquationStrip
+          tokens={animatedEq.tokens}
+          resultText={animatedEq.resultText}
+          activeStep={activeStep}
+        />
+      )}
 
       {/* Embedded Compare Equations Strip (if subtype === 'compare_eq') */}
       {compareItems && compareItems.length > 0 && (

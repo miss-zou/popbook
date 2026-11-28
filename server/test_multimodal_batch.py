@@ -926,6 +926,129 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
                 for op, cl in (("（", "）"), ("(", ")"), ("「", "」"), ("【", "】")):
                     self.assertEqual(opt.count(op), opt.count(cl), msg=f"Unclosed {op}{cl} in {cid} opt={opt!r}")
 
+    def test_10_planar_25d_group_multiples_and_object_action_routing_and_payload(self) -> None:
+        """Verifies new planar_25d animation subtypes (`group_multiples`, `object_action`, `bar_compare`), routing, prompt & payload preservation."""
+        from server.multimodal_lesson_schema import SUBTYPES_BY_MODE
+
+        self.assertIn("group_multiples", SUBTYPES_BY_MODE["planar_25d"])
+        self.assertIn("object_action", SUBTYPES_BY_MODE["planar_25d"])
+        self.assertIn("bar_compare", SUBTYPES_BY_MODE["planar_25d"])
+
+        # 1) Multiples & equal-groups routing -> planar_25d / group_multiples
+        q_mult = "松鼠2只，小鸡4个2只；松鼠2只，鹅3个2只；孔雀1只，猴子3个1只。求倍数关系。"
+        r_mult = classify_problem_render_mode_py(q_mult)
+        self.assertEqual(r_mult["category"], "planar_25d")
+        self.assertEqual(r_mult["subtype"], "group_multiples")
+        self.assertFalse(r_mult["fallback_to_llm_first_token"])
+
+        q_mult_paren = "松鼠有2只，小鸡有(4)个2只，鹅有(3)个(2)只，孔雀1只，猴子3个1只"
+        r_mult_p = classify_problem_render_mode_py(q_mult_paren)
+        self.assertEqual(r_mult_p["category"], "planar_25d")
+        self.assertEqual(r_mult_p["subtype"], "group_multiples")
+
+        q_pen = "张老师买了 4 盒钢笔，每盒 6 支，一共花了 120 元，每支钢笔多少元？"
+        r_pen = classify_problem_render_mode_py(q_pen)
+        self.assertEqual(r_pen["category"], "planar_25d")
+        self.assertEqual(r_pen["subtype"], "group_multiples")
+
+        # 2) Object action routing -> planar_25d / object_action
+        q_act = "小红有12支铅笔，送给小明4支，还剩几支？"
+        r_act = classify_problem_render_mode_py(q_act)
+        self.assertEqual(r_act["category"], "planar_25d")
+        self.assertEqual(r_act["subtype"], "object_action")
+        self.assertFalse(r_act["fallback_to_llm_first_token"])
+
+        # 3) `validate_and_normalize_multimodal_spec` preserves `payload.pairs` (and equal_groups) & `payload.actionKind`!
+        norm_pairs = validate_and_normalize_multimodal_spec(
+            {
+                "render_mode": "planar_25d",
+                "subtype": "group_multiples",
+                "title": "小动物倍数圈一圈",
+                "stem": q_mult,
+                "answer": "小鸡是松鼠的4倍，鹅是松鼠的3倍，猴子是孔雀的3倍",
+                "formula_summary": "8÷2=4倍，6÷2=3倍，3÷1=3倍",
+                "payload": {
+                    "pairs": [
+                        {"baseLabel": "松鼠", "baseCount": 2, "targetLabel": "小鸡", "targetCount": 8, "groupSize": 2, "groups": 4, "unit": "只"},
+                        {"baseLabel": "松鼠", "baseCount": 2, "targetLabel": "鹅", "targetCount": 6, "groupSize": 2, "groups": 3, "unit": "只"},
+                        {"baseLabel": "孔雀", "baseCount": 1, "targetLabel": "猴子", "targetCount": 3, "groupSize": 1, "groups": 3, "unit": "只"},
+                    ]
+                },
+            }
+        )
+        self.assertEqual(norm_pairs["render_mode"], "planar_25d")
+        self.assertEqual(norm_pairs["subtype"], "group_multiples")
+        self.assertEqual(len(norm_pairs["payload"]["pairs"]), 3)
+        self.assertEqual(norm_pairs["payload"]["pairs"][0]["baseLabel"], "松鼠")
+        self.assertEqual(norm_pairs["payload"]["pairs"][0]["groups"], 4)
+        self.assertEqual(norm_pairs["payload"]["pairs"][2]["targetLabel"], "猴子")
+        self.assertEqual(norm_pairs["payload"]["params"]["pairs"], norm_pairs["payload"]["pairs"])
+
+        norm_eq = validate_and_normalize_multimodal_spec(
+            {
+                "render_mode": "planar_25d",
+                "subtype": "group_multiples",
+                "title": "连除求每支钢笔价钱",
+                "stem": q_pen,
+                "answer": "每支钢笔 5 元",
+                "formula_summary": "120 ÷ (4 × 6) = 5 元",
+                "payload": {
+                    "mode": "equal_groups",
+                    "groupCount": 4,
+                    "groupSize": 6,
+                    "itemLabel": "钢笔",
+                    "containerLabel": "盒",
+                    "unit": "支",
+                    "total": 24,
+                    "isDivision": True,
+                    "formula": "120 ÷ (4 × 6) = 5 元",
+                },
+            }
+        )
+        self.assertEqual(norm_eq["payload"]["mode"], "equal_groups")
+        self.assertEqual(norm_eq["payload"]["groupCount"], 4)
+        self.assertEqual(norm_eq["payload"]["groupSize"], 6)
+        self.assertTrue(norm_eq["payload"]["isDivision"])
+        self.assertEqual(norm_eq["payload"]["total"], 24)
+
+        norm_act = validate_and_normalize_multimodal_spec(
+            {
+                "render_mode": "planar_25d",
+                "subtype": "object_action",
+                "title": "铅笔送人求还剩",
+                "stem": q_act,
+                "answer": "还剩 8 支",
+                "formula_summary": "12 - 4 = 8（支）",
+                "payload": {
+                    "actionKind": "sub",
+                    "itemLabel": "铅笔",
+                    "countA": 12,
+                    "countB": 4,
+                    "unit": "支",
+                    "result": 8,
+                    "formula": "12 - 4 = 8",
+                },
+            }
+        )
+        self.assertEqual(norm_act["render_mode"], "planar_25d")
+        self.assertEqual(norm_act["subtype"], "object_action")
+        self.assertEqual(norm_act["payload"]["actionKind"], "sub")
+        self.assertEqual(norm_act["payload"]["itemLabel"], "铅笔")
+        self.assertEqual(norm_act["payload"]["countA"], 12)
+        self.assertEqual(norm_act["payload"]["countB"], 4)
+        self.assertEqual(norm_act["payload"]["result"], 8)
+        self.assertEqual(norm_act["payload"]["params"]["actionKind"], "sub")
+
+        # 4) Prompt enforces concise kid-friendly animated style & includes new planar_25d payload schemas
+        pkg = build_multimodal_llm_prompt(q_mult)
+        self.assertEqual(pkg["routed_mode"], "planar_25d")
+        self.assertIn("严禁写长篇大论纯文字", pkg["system"])
+        self.assertIn("group_multiples", pkg["system"])
+        self.assertIn("object_action", pkg["system"])
+        self.assertIn("actionKind", pkg["system"])
+        self.assertIn("baseLabel", pkg["system"])
+        self.assertLess(pkg["prompt_tokens"], 720)
+
 
 if __name__ == "__main__":
     unittest.main()

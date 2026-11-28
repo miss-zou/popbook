@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   extractKeyCluesFromStem,
+  parseGroupMultiplesFromStem,
+  parseObjectActionFromStem,
   pickOptimalStageKind,
   resolveMultimodalSpecForProblem,
 } from './multimodalSpecAdapter';
+import { pickVisualEmoji } from '../engines/multimodal/PlanarObjectAnimations';
 import { PopbookProblemItem } from './schema';
 
 function makeMinimalItem(overrides: Partial<PopbookProblemItem>): PopbookProblemItem {
@@ -273,5 +276,189 @@ describe('multimodalSpecAdapter — Unified 4-Step Heuristic Spec Resolver', () 
 
     expect(pickOptimalStageKind(makeMinimalItem({ engineType: 'UNIVERSAL_MATH_3D' }))).toBe('multimodal');
     expect(pickOptimalStageKind(makeMinimalItem({ engineType: 'CLOCK_TIME_MONEY_3D' }))).toBe('multimodal');
+  });
+
+  it('parseGroupMultiplesFromStem accurately parses user multi-pair multiples problem & equal-groups mul/div', () => {
+    const userPhotoStem =
+      '松鼠有2只，小鸡有(4)个2只，小鸡的只数是松鼠的(4)倍。松鼠有(2)只，鹅有(3)个(2)只，孔雀1只，猴子3个1只。求倍数关系。';
+    const parsed = parseGroupMultiplesFromStem(userPhotoStem);
+    expect(parsed).not.toBeNull();
+    expect(parsed?.mode).toBe('multiples_pairs');
+    if (parsed?.mode === 'multiples_pairs') {
+      expect(parsed.pairs).toHaveLength(3);
+      expect(parsed.pairs[0]).toMatchObject({
+        baseLabel: '松鼠',
+        baseCount: 2,
+        targetLabel: '小鸡',
+        targetCount: 8,
+        groupSize: 2,
+        groups: 4,
+        unit: '只',
+      });
+      expect(parsed.pairs[1]).toMatchObject({
+        baseLabel: '松鼠',
+        baseCount: 2,
+        targetLabel: '鹅',
+        targetCount: 6,
+        groupSize: 2,
+        groups: 3,
+        unit: '只',
+      });
+      expect(parsed.pairs[2]).toMatchObject({
+        baseLabel: '孔雀',
+        baseCount: 1,
+        targetLabel: '猴子',
+        targetCount: 3,
+        groupSize: 1,
+        groups: 3,
+        unit: '只',
+      });
+    }
+
+    // Equal-groups multiplication: 4 盒钢笔 × 6 支 = 24 支
+    const mul = parseGroupMultiplesFromStem('4 盒钢笔，每盒 6 支，一共有多少支？');
+    expect(mul).toMatchObject({
+      mode: 'equal_groups',
+      groupCount: 4,
+      groupSize: 6,
+      itemLabel: '钢笔',
+      containerLabel: '盒',
+      unit: '支',
+      total: 24,
+      isDivision: false,
+    });
+
+    // Equal-groups division: 12 个苹果平均分给 3 个盘子
+    const div = parseGroupMultiplesFromStem('12 个苹果平均分给 3 个盘子，每盘放几个？');
+    expect(div).toMatchObject({
+      mode: 'equal_groups',
+      groupCount: 3,
+      groupSize: 4,
+      itemLabel: '苹果',
+      unit: '个',
+      total: 12,
+      isDivision: true,
+    });
+  });
+
+  it('parseObjectActionFromStem parses count, add, sub, and compare accurately', () => {
+    const count = parseObjectActionFromStem('数一数，草地上有几只小兔？', '数小兔', '草地上有 2 只小兔');
+    expect(count).toMatchObject({
+      actionKind: 'count',
+      itemLabel: '小兔',
+      countA: 2,
+      unit: '只',
+      result: 2,
+    });
+
+    const sub = parseObjectActionFromStem('5 个苹果吃掉 2 个，还剩几个？');
+    expect(sub).toMatchObject({
+      actionKind: 'sub',
+      itemLabel: '苹果',
+      countA: 5,
+      countB: 2,
+      unit: '个',
+      result: 3,
+      formula: '5 - 2 = 3',
+    });
+
+    const subMissing = parseObjectActionFromStem('小红有 12 颗糖，给了弟弟一些后还剩 7 颗，给了几颗？');
+    expect(subMissing).toMatchObject({
+      actionKind: 'sub',
+      itemLabel: '糖',
+      countA: 12,
+      countB: 5,
+      result: 5,
+      formula: '12 - 7 = 5',
+      askTaken: true,
+    });
+
+    const add = parseObjectActionFromStem('左边有 3 朵花，右边有 4 朵花，一共有几朵花？');
+    expect(add).toMatchObject({
+      actionKind: 'add',
+      itemLabel: '花',
+      countA: 3,
+      countB: 4,
+      unit: '朵',
+      result: 7,
+      formula: '3 + 4 = 7',
+    });
+
+    const cmp = parseObjectActionFromStem('红花有 9 朵，黄花有 5 朵，红花比黄花多几朵？');
+    expect(cmp).toMatchObject({
+      actionKind: 'compare',
+      itemLabel: '红花',
+      itemLabelB: '黄花',
+      countA: 9,
+      countB: 5,
+      unit: '朵',
+      result: 4,
+      formula: '9 - 5 = 4',
+    });
+  });
+
+  it('auto-upgrades legacy text-only whiteboard_tutor specs to animated planar_25d while preserving thinking_guide & quiz', () => {
+    // 1) Legacy whiteboard_tutor backend spec for user's multiples photo -> upgrades to group_multiples!
+    const multiplesItem = makeMinimalItem({
+      title: '动物倍数关系',
+      stemText:
+        '松鼠有2只，小鸡有(4)个2只，小鸡的只数是松鼠的(4)倍。松鼠有(2)只，鹅有(3)个(2)只，孔雀1只，猴子3个1只。求倍数关系。',
+      multimodalSpec: {
+        render_mode: 'whiteboard_tutor',
+        subtype: 'word_board',
+        thinking_guide: {
+          step1_understand: '后端精编审题文案',
+          step2_breakthrough: '后端精编倍数圈组思路',
+          step3_derivation: ['8 ÷ 2 = 4', '6 ÷ 2 = 3', '3 ÷ 1 = 3'],
+          step4_takeaway: '后端精编口诀',
+        },
+        quiz: {
+          prompt: '小鸡是松鼠的几倍？',
+          options: ['4 倍', '3 倍', '2 倍'],
+          correct_index: 0,
+        },
+      },
+    });
+    const upgradedMult = resolveMultimodalSpecForProblem(multiplesItem);
+    expect(upgradedMult.render_mode).toBe('planar_25d');
+    expect(upgradedMult.subtype).toBe('group_multiples');
+    expect(upgradedMult.thinking_guide.step1_understand).toBe('后端精编审题文案');
+    expect(upgradedMult.quiz.prompt).toBe('小鸡是松鼠的几倍？');
+    expect((upgradedMult.payload.pairs as unknown[]).length).toBe(3);
+
+    // 2) Legacy whiteboard_tutor catalog spec for《数小兔》-> upgrades to object_action count!
+    const rabbitItem = makeMinimalItem({
+      title: '数小兔',
+      stemText: '数一数，图中有几只小兔？',
+      fullAnswerText: '图中有 2 只小兔',
+      multimodalSpec: {
+        render_mode: 'whiteboard_tutor',
+        subtype: 'fill_blank',
+        answer: '2只',
+        thinking_guide: {
+          step1_understand: '数清图中有几只小兔。',
+          step2_breakthrough: '一个一个按顺序点数！',
+          step3_derivation: ['第 1 只、第 2 只，一共 2 只。'],
+          step4_takeaway: '数到 2 就是 2 只小兔！',
+        },
+      },
+    });
+    const upgradedRabbit = resolveMultimodalSpecForProblem(rabbitItem);
+    expect(upgradedRabbit.render_mode).toBe('planar_25d');
+    expect(upgradedRabbit.subtype).toBe('object_action');
+    expect(upgradedRabbit.payload).toMatchObject({ actionKind: 'count', itemLabel: '小兔', countA: 2 });
+    expect(upgradedRabbit.thinking_guide.step2_breakthrough).toBe('一个一个按顺序点数！');
+  });
+
+  it('pickVisualEmoji maps elementary math object labels to vivid icons with safe default', () => {
+    expect(pickVisualEmoji('松鼠')).toBe('🐿️');
+    expect(pickVisualEmoji('小鸡')).toBe('🐥');
+    expect(pickVisualEmoji('鹅')).toBe('🦆');
+    expect(pickVisualEmoji('孔雀')).toBe('🦚');
+    expect(pickVisualEmoji('猴子')).toBe('🐒');
+    expect(pickVisualEmoji('小兔')).toBe('🐰');
+    expect(pickVisualEmoji('苹果')).toBe('🍎');
+    expect(pickVisualEmoji('钢笔')).toBe('✏️');
+    expect(pickVisualEmoji('未知对象')).toBe('🔵');
   });
 });

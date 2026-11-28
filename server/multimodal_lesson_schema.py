@@ -70,6 +70,9 @@ MODE_SUBTYPES: Dict[str, Tuple[str, ...]] = {
         "ruler_measure",
         "fraction_shade",
         "number_line",
+        "group_multiples",
+        "object_action",
+        "bar_compare",
     ),
     "spatial_3d": (
         "voxel_3view",
@@ -84,6 +87,7 @@ MODE_SUBTYPES: Dict[str, Tuple[str, ...]] = {
         "queue_between",
     ),
 }
+SUBTYPES_BY_MODE: Dict[str, Tuple[str, ...]] = MODE_SUBTYPES
 
 RENDER_MODE_META: Dict[str, Dict[str, str]] = {
     "whiteboard_tutor": {
@@ -252,12 +256,21 @@ _SPATIAL_3D_RULES: Tuple[_SignalRule, ...] = (
     _SignalRule("实物天平等量", re.compile(r"天平|砝码|翘翘板.{0,10}(?:西瓜|苹果|一样重)"), "scale_balance"),
 )
 
+_GROUP_MULTIPLES_RE = re.compile(
+    r"几倍|倍数|的\s*[（(]?\d*[)）]?\s*倍|[（(]?\d+[)）]?\s*个\s*[（(]?\d+[)）]?\s*[只个根支条朵棵份]|平均分|每(?:盒|盘|组|排|行|份|袋|箱|人)\s*\d+"
+)
+_OBJECT_ACTION_RE = re.compile(
+    r"数一数|一共有|还剩|飞走|吃掉|送给|拿走|划掉|又来|比.{1,10}(?:多|少)"
+)
+
 _PLANAR_25D_RULES: Tuple[_SignalRule, ...] = (
     _SignalRule("凑十破十十格阵", re.compile(r"凑十|破十|借十|平十法|十格阵"), "make_ten"),
     _SignalRule("钟表经过时间", re.compile(r"钟面|钟表|几时几分|经过多少分|过\s*\d+\s*分钟|分针|时针"), "clock_elapsed"),
     _SignalRule("直尺长度测量", re.compile(r"直尺|刻度|厘米|毫米|量一量|测量长度"), "ruler_measure"),
     _SignalRule("线段图与数轴", re.compile(r"线段图|数轴|跳一跳"), "number_line"),
     _SignalRule("分数与涂色", re.compile(r"分数|几分之几|涂色|平均分成\s*\d+\s*份|\d+\s*/\s*\d+"), "fraction_shade"),
+    _SignalRule("倍数与分组乘除", _GROUP_MULTIPLES_RE, "group_multiples"),
+    _SignalRule("实物点数增减比多少", _OBJECT_ACTION_RE, "object_action"),
     _SignalRule("平面图形变换", re.compile(r"轴对称|对称轴|平移|旋转\s*\d+\s*度|周长|面积"), "fraction_shade"),
     _SignalRule("统计图表", re.compile(r"统计图|条形图|折线图|统计表"), "number_line"),
     _SignalRule("元角分换算", re.compile(r"元角分|找回.{0,8}元|付了.{0,8}元"), "number_line"),
@@ -316,6 +329,10 @@ def _refine_subtype(mode: str, text: str, initial_sub: Optional[str]) -> str:
             return "ruler_measure"
         if re.search(r"分数|几分之几|涂色|平均分成\s*\d+\s*份|\d+\s*/\s*\d+|轴对称|对称轴|平移|面积", text):
             return "fraction_shade"
+        if _GROUP_MULTIPLES_RE.search(text):
+            return "group_multiples"
+        if _OBJECT_ACTION_RE.search(text):
+            return "object_action"
         if re.search(r"统计图|条形图|折线图|统计表|元角分|找回|付了", text):
             return "number_line"
         return initial_sub if initial_sub in MODE_SUBTYPES["planar_25d"] else "number_line"
@@ -708,6 +725,12 @@ def _normalize_whiteboard_payload(
     }
 
 
+def _clean_num_val(val: float) -> Any:
+    if abs(val - round(val)) < 1e-6:
+        return int(round(val))
+    return round(val, 4)
+
+
 def _normalize_planar_payload(
     subtype: str,
     payload: Dict[str, Any],
@@ -717,6 +740,7 @@ def _normalize_planar_payload(
     repairs: List[str],
 ) -> Dict[str, Any]:
     params = dict(payload.get("params")) if isinstance(payload.get("params"), dict) else {}
+    top_extras: Dict[str, Any] = {}
 
     if subtype == "make_ten":
         a = max(1, min(19, int(round(_safe_num(params.get("a"), 8)))))
@@ -783,6 +807,123 @@ def _normalize_planar_payload(
             "shaded_parts": shaded,
             "result_str": _clip_str(params.get("result_str"), 24, f"{shaded}/{total_parts}"),
         }
+    elif subtype == "group_multiples":
+        src = dict(params)
+        for k, v in payload.items():
+            if k not in ("params", "steps"):
+                src.setdefault(k, v)
+        raw_pairs = src.get("pairs")
+        if isinstance(raw_pairs, list) and len(raw_pairs) > 0:
+            norm_pairs: List[Dict[str, Any]] = []
+            for item in raw_pairs[:3]:
+                if not isinstance(item, dict):
+                    continue
+                base_c = max(1, int(round(_safe_num(item.get("baseCount", item.get("base_count")), 2))))
+                group_sz = max(1, int(round(_safe_num(item.get("groupSize", item.get("group_size")), base_c))))
+                raw_target = item.get("targetCount", item.get("target_count"))
+                raw_groups = item.get("groups", item.get("multiple"))
+                if raw_groups is not None:
+                    groups = max(1, int(round(_safe_num(raw_groups, 2))))
+                elif raw_target is not None:
+                    groups = max(1, int(round(_safe_num(raw_target, group_sz * 2) / max(1, group_sz))))
+                else:
+                    groups = 2
+                target_c = max(1, int(round(_safe_num(raw_target, group_sz * groups))))
+                norm_pairs.append(
+                    {
+                        "baseLabel": _clip_str(item.get("baseLabel") or item.get("base_label"), 14, "标准量"),
+                        "baseCount": base_c,
+                        "targetLabel": _clip_str(item.get("targetLabel") or item.get("target_label"), 14, "比较量"),
+                        "targetCount": target_c,
+                        "groupSize": group_sz,
+                        "groups": groups,
+                        "unit": _clip_str(item.get("unit"), 8, "个"),
+                    }
+                )
+            if not norm_pairs:
+                norm_pairs = [
+                    {
+                        "baseLabel": "1份",
+                        "baseCount": 2,
+                        "targetLabel": "多份",
+                        "targetCount": 6,
+                        "groupSize": 2,
+                        "groups": 3,
+                        "unit": "个",
+                    }
+                ]
+            params = {"pairs": norm_pairs}
+            top_extras = {"pairs": norm_pairs}
+        else:
+            g_cnt = max(1, int(round(_safe_num(src.get("groupCount", src.get("group_count")), 3))))
+            g_sz = max(1, int(round(_safe_num(src.get("groupSize", src.get("group_size")), 4))))
+            tot_v = _clean_num_val(max(1.0, _safe_num(src.get("total"), float(g_cnt * g_sz))))
+            is_div_raw = src.get("isDivision") if "isDivision" in src else src.get("is_division", False)
+            norm_eq = {
+                "mode": _clip_str(src.get("mode"), 24, "equal_groups"),
+                "groupCount": g_cnt,
+                "groupSize": g_sz,
+                "itemLabel": _clip_str(src.get("itemLabel") or src.get("item_label"), 14, "物品"),
+                "containerLabel": _clip_str(src.get("containerLabel") or src.get("container_label"), 12, "组"),
+                "unit": _clip_str(src.get("unit"), 8, "个"),
+                "total": tot_v,
+                "isDivision": bool(is_div_raw),
+                "formula": _clip_str(src.get("formula"), 64, formula_summary or answer),
+            }
+            params = dict(norm_eq)
+            top_extras = dict(norm_eq)
+    elif subtype == "object_action":
+        src = dict(params)
+        for k, v in payload.items():
+            if k not in ("params", "steps"):
+                src.setdefault(k, v)
+        kind = str(src.get("actionKind") or src.get("action_kind") or "count").strip().lower()
+        if kind not in ("count", "add", "sub", "compare"):
+            kind = "count"
+        cnt_a = _clean_num_val(max(0.0, _safe_num(src.get("countA", src.get("count_a")), 5.0)))
+        cnt_b = _clean_num_val(max(0.0, _safe_num(src.get("countB", src.get("count_b")), 0.0)))
+        if kind == "add":
+            default_res = float(cnt_a) + float(cnt_b)
+        elif kind == "sub":
+            default_res = max(0.0, float(cnt_a) - float(cnt_b))
+        elif kind == "compare":
+            default_res = abs(float(cnt_a) - float(cnt_b))
+        else:
+            default_res = float(cnt_a)
+        res_v = _clean_num_val(_safe_num(src.get("result"), default_res))
+        norm_act: Dict[str, Any] = {
+            "actionKind": kind,
+            "itemLabel": _clip_str(src.get("itemLabel") or src.get("item_label"), 14, "物品"),
+            "countA": cnt_a,
+            "countB": cnt_b,
+            "unit": _clip_str(src.get("unit"), 8, "个"),
+            "result": res_v,
+            "formula": _clip_str(src.get("formula"), 64, formula_summary or answer),
+        }
+        lbl_b = _clip_str(src.get("itemLabelB") or src.get("item_label_b"), 14, "")
+        if lbl_b:
+            norm_act["itemLabelB"] = lbl_b
+        params = dict(norm_act)
+        top_extras = dict(norm_act)
+    elif subtype == "bar_compare":
+        src = dict(params)
+        for k, v in payload.items():
+            if k not in ("params", "steps"):
+                src.setdefault(k, v)
+        raw_bars = src.get("bars") if isinstance(src.get("bars"), list) else []
+        norm_bars: List[Dict[str, Any]] = []
+        for idx, b in enumerate(raw_bars[:5]):
+            if isinstance(b, dict):
+                norm_bars.append(
+                    {
+                        "label": _clip_str(b.get("label") or b.get("name"), 16, f"数量{idx + 1}"),
+                        "value": _clean_num_val(max(0.0, _safe_num(b.get("value"), 1.0))),
+                    }
+                )
+        if not norm_bars:
+            norm_bars = [{"label": "数量A", "value": 8}, {"label": "数量B", "value": 5}]
+        params = {"bars": norm_bars, "unit": _clip_str(src.get("unit"), 10, "")}
+        top_extras = {"bars": norm_bars, "unit": params["unit"]}
     else:
         lo = _safe_num(params.get("min"), 0.0)
         hi = _safe_num(params.get("max"), max(lo + 10.0, 20.0))
@@ -827,7 +968,10 @@ def _normalize_planar_payload(
         ]
         repairs.append("filled_default_planar_steps")
 
-    return {"params": params, "steps": steps}
+    out: Dict[str, Any] = {"params": params, "steps": steps}
+    if top_extras:
+        out.update(top_extras)
+    return out
 
 
 def _normalize_spatial_payload(
@@ -1157,11 +1301,11 @@ def validate_and_normalize_multimodal_spec(spec: Dict[str, Any]) -> Dict[str, An
 _COMMON_THINKING_SKELETON = (
     '"thinking_guide":{'
     '"key_clues":["关键条件1","关键条件2","问题词"],'
-    '"step1_understand":"用孩子秒懂的大白话说清已知什么→求什么",'
-    '"step2_breakthrough":"讲透看到条件为什么这样想/先求什么再求什么，绝不直接蹦算式",'
-    '"step3_derivation":["① 先算…（含现实含义）：算式 = 结果（单位）","② 再算…：算式 = 结果（单位）"],'
-    '"step4_takeaway":"易错陷阱提醒 + 一句好记口诀 + 完整带单位答语"},'
-    '"socratic_quiz":{"question":"紧扣易错点的互动提问","options":["正确项","干扰项1","干扰项2"],"answer":"正确项","explanation":"<=40字通俗解析"}'
+    '"step1_understand":"<=36字，1句大白话说清已知和所求",'
+    '"step2_breakthrough":"<=48字，1句点破核心思路，绝不啰嗦",'
+    '"step3_derivation":["① <=36字分步算式+含义","② <=36字分步算式+含义"],'
+    '"step4_takeaway":"<=42字，1句口诀+带单位答案"},'
+    '"socratic_quiz":{"question":"紧扣易错点的简短提问","options":["正确项","干扰项1","干扰项2"],"answer":"正确项","explanation":"<=32字口语解析"}'
 )
 
 _MODE_PAYLOAD_SKELETONS: Dict[str, str] = {
@@ -1178,11 +1322,11 @@ _MODE_PAYLOAD_SKELETONS: Dict[str, str] = {
     ),
     "planar_25d": (
         '{"schema_version":"1.1","render_mode":"planar_25d",'
-        '"subtype":"make_ten|break_ten|clock_elapsed|ruler_measure|fraction_shade|number_line",'
+        '"subtype":"make_ten|break_ten|clock_elapsed|ruler_measure|fraction_shade|number_line|group_multiples|object_action|bar_compare",'
         '"title":"<=14字","stem":"精简题干","answer":"完整准确答案","formula_summary":"核心算式",'
         f"{_COMMON_THINKING_SKELETON},"
-        '"payload":{"params":{"说明":"填与subtype一致的精确数字如a/b/split_b/sum或start_hour/start_min/elapsed_min或start_cm/end_cm/length或fractions/total_parts/shaded_parts或min/max/points/jumps"},'
-        '"steps":[{"narration":"结合教具讲清思路","action":"split|move|shade|jump|align","value_label":"数值标签"}]}}'
+        '"payload":{"说明":"按subtype填精确动画参数(见下方格式)",'
+        '"steps":[{"narration":"<=36字口播","action":"split|group|move|shade|jump","value_label":"数值标签"}]}}'
     ),
     "spatial_3d": (
         '{"schema_version":"1.1","render_mode":"spatial_3d",'
@@ -1204,6 +1348,14 @@ _MODE_PAYLOAD_SKELETONS: Dict[str, str] = {
     ),
 }
 
+_PLANAR_25D_EXTRA_SPEC = (
+    "\n5) 动画payload必填格式（严禁留空）：\n"
+    '- subtype="group_multiples" 倍数对照：{"pairs":[{"baseLabel":"松鼠","baseCount":2,"targetLabel":"小鸡","targetCount":8,"groupSize":2,"groups":4,"unit":"只"}]}（多组全放pairs，最多3组）；'
+    '乘除/均分/盒装：{"mode":"equal_groups","groupCount":4,"groupSize":6,"itemLabel":"钢笔","containerLabel":"盒","unit":"支","total":24,"isDivision":true,"formula":"120 ÷ (4 × 6) = 5 元"}。\n'
+    '- subtype="object_action"（点数/加减/比多少）：{"actionKind":"count|add|sub|compare","itemLabel":"苹果","itemLabelB":"梨","countA":9,"countB":5,"unit":"个","result":4,"formula":"9 - 5 = 4"}。\n'
+    '- 其他subtype在payload.params填精确数值(a/b/sum、start_hour/elapsed_min、start_cm/end_cm、total_parts/shaded_parts或bars)。'
+)
+
 
 def build_multimodal_llm_prompt(
     question_text: str,
@@ -1215,7 +1367,7 @@ def build_multimodal_llm_prompt(
 ) -> Dict[str, Any]:
     """
     Builds a compact, mode-specific Gold-Medal Elementary Math Teacher prompt enforcing
-    the 4-step heuristic `thinking_guide` + `socratic_quiz` + mode payload.
+    concise kid-friendly animated pedagogy (`thinking_guide` + `socratic_quiz` + mode payload).
     """
     clean_q = (question_text or "").strip()
     if routed_mode in RENDER_MODES:
@@ -1224,16 +1376,18 @@ def build_multimodal_llm_prompt(
         mode = classify_problem_render_mode_py(clean_q)["category"]
 
     skeleton = _MODE_PAYLOAD_SKELETONS[mode]
+    extra_spec = _PLANAR_25D_EXTRA_SPEC if mode == "planar_25d" else ""
     system_prompt = (
-        "你是10年教龄的金牌小学数学名师，专长把题目讲透让孩子真正明白解题思路。"
+        "你是10年教龄的金牌小学数学动画讲题名师。这是给小学生看的动画讲题，严禁写长篇大论纯文字！每步讲解必须短小精炼、口语好听。"
         "只输出单个合法JSON，禁止Markdown代码块或多余文字。\n"
         "硬红线：\n"
-        "1) 必须写透thinking_guide四步：先帮孩子读懂题(step1)，再讲明白看到条件为什么这么想、先求什么再求什么(step2，绝不直接蹦算式)，"
-        "再每步算式前都带现实含义分步推演(step3)，最后点出易错坑+口诀+完整答语(step4)；\n"
-        "2) 严禁出现任何空话套话（如“结合题干条件有序观察”“紧扣题干”“按题目要求规范作图”），每句话必须紧扣本题真实数字与情境；\n"
-        "3) 所有数字、单位与四则运算100%验算准确；socratic_quiz紧扣本题最易错点；\n"
-        "4) 语言亲切简明，严格按以下JSON结构输出：\n"
+        "1) thinking_guide四步短小精炼：step1_understand<=36字(1句讲清已知和所求)，step2_breakthrough<=48字(1句点破核心思路，不要啰嗦)，"
+        "step3_derivation 2~3条极简分步每条<=36字，step4_takeaway<=42字(1句口诀+答案)；\n"
+        "2) 严禁出现任何空话套话，每句话必须紧扣本题真实数字与情境；\n"
+        "3) 数字、单位与四则运算100%验算准确；socratic_quiz紧扣最易错点；\n"
+        "4) 严格按以下JSON结构输出：\n"
         f"{skeleton}"
+        f"{extra_spec}"
     )
 
     user_parts = []

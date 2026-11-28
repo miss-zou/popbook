@@ -2,6 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { MultimodalLessonSpec } from '../../core/multimodalSpecAdapter';
 import { TtsPlaybackStatus } from '../../core/ttsClient';
 import { ThinkingStepInsightCard } from './HighlightedStemBanner';
+import {
+  GroupMultiplesCanvas,
+  ObjectActionCanvas,
+  pickVisualEmoji,
+} from './PlanarObjectAnimations';
+
+export { pickVisualEmoji };
 
 const AUDIO_START_FALLBACK_MS = 2200;
 
@@ -987,9 +994,11 @@ export interface Planar25DViewProps {
   spec: MultimodalLessonSpec;
   activeStep: number;
   stepRunNonce: number;
+  isPlaying?: boolean;
   quizSolved: boolean;
   onQuizSolved: () => void;
   onQuizAttempt?: (correct: boolean, feedback: string) => void;
+  onStepVisualDone?: () => void;
   voiceEnabled: boolean;
   ttsStatus: TtsPlaybackStatus;
   audioDurationMs: number | null;
@@ -1000,9 +1009,11 @@ export const Planar25DView: React.FC<Planar25DViewProps> = ({
   spec,
   activeStep,
   stepRunNonce,
+  isPlaying = true,
   quizSolved,
   onQuizSolved,
   onQuizAttempt,
+  onStepVisualDone,
   voiceEnabled,
   ttsStatus,
   audioStarted,
@@ -1011,6 +1022,30 @@ export const Planar25DView: React.FC<Planar25DViewProps> = ({
   const p = spec.payload;
 
   const renderVisual = () => {
+    if (spec.subtype === 'group_multiples') {
+      return (
+        <GroupMultiplesCanvas
+          payload={p}
+          activeStep={activeStep}
+          stepRunNonce={stepRunNonce}
+          animReady={animReady}
+          isPlaying={isPlaying}
+          onStepVisualDone={onStepVisualDone}
+        />
+      );
+    }
+    if (spec.subtype === 'object_action') {
+      return (
+        <ObjectActionCanvas
+          payload={p}
+          activeStep={activeStep}
+          stepRunNonce={stepRunNonce}
+          animReady={animReady}
+          isPlaying={isPlaying}
+          onStepVisualDone={onStepVisualDone}
+        />
+      );
+    }
     if (spec.subtype === 'make_ten' || spec.subtype === 'break_ten') {
       const a = typeof p.a === 'number' ? p.a : spec.subtype === 'make_ten' ? 8 : 13;
       const b = typeof p.b === 'number' ? p.b : 5;

@@ -98,8 +98,23 @@ describe('renderModeRouter — 小学数学多模态呈现四分类路由引擎�
     expect(hinted.matchedSignals).toContain('3D 题图结构提示');
     expect(hinted.fallbackToLlmFirstToken).toBe(false);
 
-    // Generic text without keywords -> universal whiteboard_tutor ace + LLM first-token refinement flag
-    const fallback = classifyProblemRenderMode('小红有 12 颗糖，给了弟弟一些后还剩 7 颗，给了几颗？', false);
+    // Multiples / equal-groups & concrete object count/add/sub/compare -> planar_25d animation!
+    const multiples = classifyProblemRenderMode(
+      '松鼠有2只，小鸡有(4)个2只，小鸡的只数是松鼠的(4)倍。求倍数关系。',
+      false
+    );
+    expect(multiples.category).toBe('planar_25d');
+    expect(multiples.matchedSignals).toContain('倍数与分组乘除');
+
+    const objectSub = classifyProblemRenderMode(
+      '小红有 12 颗糖，给了弟弟一些后还剩 7 颗，给了几颗？',
+      false
+    );
+    expect(objectSub.category).toBe('planar_25d');
+    expect(objectSub.matchedSignals).toContain('实物点数增减比多少');
+
+    // Truly abstract text without visual keywords -> universal whiteboard_tutor ace + LLM first-token refinement flag
+    const fallback = classifyProblemRenderMode('已知甲数与乙数的和是一个两位数，请根据条件推理答案。', false);
     expect(fallback.category).toBe('whiteboard_tutor');
     expect(fallback.matchedSignals).toEqual([]);
     expect(fallback.fallbackToLlmFirstToken).toBe(true);

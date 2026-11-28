@@ -203,6 +203,15 @@ const PLANAR_25D_RULES: readonly SignalRule[] = [
   { label: '直尺长度测量', pattern: /直尺|刻度|厘米|毫米|量一量|测量长度/ },
   { label: '线段图与数轴', pattern: /线段图|数轴|跳一跳/ },
   { label: '分数与涂色', pattern: /分数|几分之几|涂色|平均分成\s*\d+\s*份|\d+\s*\/\s*\d+/ },
+  {
+    label: '倍数与分组乘除',
+    pattern:
+      /几倍|倍数|的\s*[（(]?\d*[)）]?\s*倍|\d+\s*个\s*\d+\s*[只个根支条朵棵份]|平均分|每(?:盒|盘|组|排|行|份|袋|箱|人)\s*\d+/,
+  },
+  {
+    label: '实物点数增减比多少',
+    pattern: /数一数|一共有|还剩|飞走|吃掉|送给|拿走|划掉|又来|比.{1,10}(?:多|少)/,
+  },
   { label: '平面图形变换', pattern: /轴对称|对称轴|平移|旋转\s*\d+\s*度|周长|面积/ },
   { label: '统计图表', pattern: /统计图|条形图|折线图|统计表/ },
   { label: '元角分换算', pattern: /元角分|找回.{0,8}元|付了.{0,8}元/ },
@@ -297,8 +306,16 @@ export function classifyProblemRenderMode(
     return buildDecision('spatial_3d', spatialHits, false, t0);
   }
 
-  // 3) Precision 2.5D manipulatives (make-10 ten-frame, clock, ruler, fractions, symmetry)
+  // 3) Precision 2.5D manipulatives (make-10, clock, ruler, fractions, multiples/groups, object actions)
+  //    Preserve explicit 3D diagram hint when the only planar hit is generic counting ("数一数一共有几个").
   if (planarHits.length > 0) {
+    if (
+      has3DDiagramHint &&
+      planarHits.length === 1 &&
+      planarHits[0] === '实物点数增减比多少'
+    ) {
+      return buildDecision('spatial_3d', ['3D 题图结构提示'], false, t0);
+    }
     return buildDecision('planar_25d', planarHits, false, t0);
   }
 

@@ -38,6 +38,8 @@ export type MultimodalSubtype =
   | 'clock_elapsed'
   | 'ruler_measure'
   | 'fraction_shade'
+  | 'group_multiples'
+  | 'object_action'
   | 'number_line'
   | 'bar_compare'
   // spatial_3d
@@ -364,7 +366,7 @@ export function normalizeMultimodalSpec(
 
   const quiz = normalizeQuiz(raw.quiz ?? raw.socratic_quiz ?? raw.socraticQuiz, fallback.quiz);
 
-  return {
+  const hydrated: MultimodalLessonSpec = {
     render_mode: renderMode,
     subtype,
     title,
@@ -376,6 +378,8 @@ export function normalizeMultimodalSpec(
     payload,
     source: 'backend',
   };
+
+  return upgradeWhiteboardSpecToAnimation(hydrated);
 }
 
 /* ============================================================================
@@ -615,6 +619,626 @@ function parseQueueBetweenProblem(stem: string): { posA: number; posB: number; b
   return { posA, posB, between: posB - posA - 1 };
 }
 
+/* ============================================================================
+ * 4b. Structured Visual Parsers: Group Multiples & Concrete Object Actions
+ * ============================================================================ */
+
+export interface GroupMultiplePair {
+  baseLabel: string;
+  baseCount: number;
+  targetLabel: string;
+  targetCount: number;
+  groupSize: number;
+  groups: number;
+  unit: string;
+}
+
+export type GroupMultiplesPayload =
+  | {
+      mode: 'multiples_pairs';
+      pairs: GroupMultiplePair[];
+    }
+  | {
+      mode: 'equal_groups';
+      groupCount: number;
+      groupSize: number;
+      itemLabel: string;
+      containerLabel?: string;
+      unit: string;
+      total: number;
+      isDivision?: boolean;
+      formula?: string;
+    };
+
+export interface ObjectActionPayload {
+  actionKind: 'count' | 'add' | 'sub' | 'compare';
+  itemLabel: string;
+  itemLabelB?: string;
+  countA: number;
+  countB: number;
+  unit: string;
+  result: number;
+  formula?: string;
+  /** True for "原有 a，拿走一些后还剩 b，拿走几个" so canvas highlights taken items as the asked result */
+  askTaken?: boolean;
+}
+
+const KNOWN_OBJECT_NOUNS: readonly string[] = [
+  '松鼠', '小鸡', '小鸭', '孔雀', '猴子', '小兔', '兔子', '白兔', '灰兔',
+  '小猫', '小狗', '小鸟', '小熊', '小鱼', '青蛙', '蝴蝶', '蜜蜂',
+  '苹果', '桃子', '草莓', '橘子', '橙子', '香蕉', '西瓜',
+  '钢笔', '铅笔', '彩笔', '书本', '故事书', '红花', '黄花', '蓝花', '小花', '花朵',
+  '小树', '星星', '气球', '小汽车', '汽车', '飞机', '足球', '篮球', '皮球',
+  '糖果', '蛋糕', '杯子', '盒子', '小棒', '小朋友', '同学', '萝卜', '松果', '铅笔盒',
+  '鹅', '鸭', '鸡', '猴', '兔', '猫', '狗', '鸟', '熊', '鱼',
+  '桃', '梨', '花', '树', '星', '车', '球', '糖', '笔', '书',
+];
+
+const ENTITY_STOPWORDS = new Set([
+  '一共', '共有', '还剩', '剩下', '原来', '现在', '答案', '题目', '问题',
+  '它们', '其中', '如果', '已经', '左边', '右边', '上面', '下面', '这里',
+  '小计', '合计', '总共', '求', '问', '几', '多少', '全部', '所有',
+]);
+
+const MEASURE_UNITS = '只个根支条朵棵把盆排块辆颗本张枚架头匹串束包粒';
+
+function cleanEntityLabel(raw: string): string {
+  let s = (raw || '')
+    .trim()
+    .replace(/^[，,。.;；:：!！?？\s]+|[，,。.;；:：!！?？\s]+$/g, '')
+    .replace(/^(?:图中有|草地上有|池塘里有|树上有|原来有|一共有|桌上有|篮子里有|盘子里有|教室里有|动物园里有|公园里有|商店里有|手里有|左边有|右边有|现在有|还有|已知|其中|并且|而且|如果|那么|但是|可是|接着|然后|又|共|和|与|有|是|把|给|买|画|数|的)/, '')
+    .replace(/(?:的只数|的个数|的数量|的朵数|的支数|的棵数|的条数|的颗数|有|是)$/, '')
+    .trim();
+
+  // Prefer the rightmost-ending, longest concrete noun if embedded inside a longer phrase
+  let bestNoun = '';
+  let bestEnd = -1;
+  for (const noun of KNOWN_OBJECT_NOUNS) {
+    const idx = s.lastIndexOf(noun);
+    if (idx >= 0) {
+      const end = idx + noun.length;
+      if (end > bestEnd || (end === bestEnd && noun.length > bestNoun.length)) {
+        bestEnd = end;
+        bestNoun = noun;
+      }
+    }
+  }
+  if (bestNoun) return bestNoun;
+  if (!s || ENTITY_STOPWORDS.has(s)) return '';
+  return s.slice(0, 4);
+}
+
+const PERSON_OWNER_RE = /^(?:小[明红华刚丽芳军强兰芳芳亮芳芳宇]|爸爸|妈妈|爷爷|奶奶|哥哥|弟弟|姐姐|妹妹|老师|阿姨|叔叔|同学|小红|小明)$/;
+
+function isKnownConcreteNoun(label: string): boolean {
+  return KNOWN_OBJECT_NOUNS.includes(label);
+}
+
+function findConcreteNounInText(text: string, fallback = '物体'): string {
+  for (const noun of KNOWN_OBJECT_NOUNS) {
+    if (text.includes(noun)) return noun;
+  }
+  const m = text.match(new RegExp(`\\d+\\s*[${MEASURE_UNITS}]([\\u4e00-\\u9fa5]{1,3})`));
+  if (m && m[1]) {
+    const cleaned = cleanEntityLabel(m[1]);
+    if (cleaned) return cleaned;
+  }
+  return fallback;
+}
+
+interface EntityCountHit {
+  label: string;
+  count: number;
+  unit: string;
+  index: number;
+}
+
+function extractEntityCounts(stem: string): EntityCountHit[] {
+  const hits: EntityCountHit[] = [];
+  const usedIndices = new Set<number>();
+
+  // Pattern A: "松鼠有 2 只" / "红花 9 朵" / "孔雀1只" / "小红有 12 颗糖"
+  const reBefore = new RegExp(
+    `([\\u4e00-\\u9fa5]{1,5}?)(?:有|共有|买了|摘了|画了|养了|种了|是)?\\s*[（(]?(\\d+)[)）]?\\s*([${MEASURE_UNITS}])([\\u4e00-\\u9fa5]{0,4})`,
+    'g'
+  );
+  let m: RegExpExecArray | null;
+  while ((m = reBefore.exec(stem)) !== null) {
+    const beforeLabel = cleanEntityLabel(m[1]);
+    const afterLabel = m[4] ? cleanEntityLabel(m[4]) : '';
+    const count = parseInt(m[2], 10);
+    const unit = m[3];
+    // Prefer concrete object noun right after measure word (e.g. "小红有 12 颗糖" -> "糖")
+    const label =
+      afterLabel && isKnownConcreteNoun(afterLabel) && (!beforeLabel || !isKnownConcreteNoun(beforeLabel) || PERSON_OWNER_RE.test(beforeLabel))
+        ? afterLabel
+        : beforeLabel || afterLabel;
+    if (!label || !Number.isFinite(count) || count <= 0 || count > 200) continue;
+    // Skip "(4)个2只" middle fragment where m[1] is empty or "个"
+    if (m[1].endsWith('个') && /^\d/.test(stem.slice(m.index + m[0].length))) continue;
+    hits.push({ label, count, unit, index: m.index });
+    usedIndices.add(m.index);
+  }
+
+  // Pattern B: "5 个苹果" / "2 只小兔"
+  const reAfter = new RegExp(
+    `(\\d+)\\s*([${MEASURE_UNITS}])([\\u4e00-\\u9fa5]{1,4})`,
+    'g'
+  );
+  while ((m = reAfter.exec(stem)) !== null) {
+    const count = parseInt(m[1], 10);
+    const unit = m[2];
+    const label = cleanEntityLabel(m[3]);
+    if (!label || !Number.isFinite(count) || count <= 0 || count > 200) continue;
+    // Avoid duplicating an overlapping Pattern A hit
+    const overlaps = Array.from(usedIndices).some((idx) => Math.abs(idx - m!.index) <= 4);
+    if (overlaps) continue;
+    hits.push({ label, count, unit, index: m.index });
+  }
+
+  hits.sort((a, b) => a.index - b.index);
+  return hits;
+}
+
+/**
+ * Parses multiples pairs (including multi-pair problems like
+ * "松鼠有2只，小鸡有(4)个2只... 松鼠有(2)只，鹅有(3)个(2)只，孔雀1只，猴子3个1只")
+ * and equal-groups multiplication / division problems into `GroupMultiplesPayload`.
+ */
+export function parseGroupMultiplesFromStem(stem: string): GroupMultiplesPayload | null {
+  const s = (stem || '').trim();
+  if (!s) return null;
+
+  // Never hijack explicit fraction shading problems ("平均分成 4 份，涂色部分占 3/4")
+  if (/分数|几分之几|涂色|\d+\s*\/\s*\d+/.test(s) && !/倍|\d+\s*个\s*\d+/.test(s)) {
+    return null;
+  }
+
+  // 1) Multi-pair or single-pair "A有m只，B有(n)个m只" structure
+  const multiPairRe = new RegExp(
+    `([\\u4e00-\\u9fa5]{1,5}?)(?:有|是)?\\s*[（(]?(\\d+)[)）]?\\s*([${MEASURE_UNITS}])[，,、；;：:\\s]+([\\u4e00-\\u9fa5]{1,5}?)(?:有|是)?\\s*[（(]?(\\d+)[)）]?\\s*个\\s*[（(]?(\\d+)[)）]?\\s*([${MEASURE_UNITS}])?`,
+    'g'
+  );
+  const pairs: GroupMultiplePair[] = [];
+  const seenKeys = new Set<string>();
+  let pm: RegExpExecArray | null;
+  while ((pm = multiPairRe.exec(s)) !== null) {
+    const baseLabel = cleanEntityLabel(pm[1]) || '标准量';
+    const baseCount = parseInt(pm[2], 10);
+    const unit = pm[7] || pm[3] || '个';
+    const targetLabel = cleanEntityLabel(pm[4]) || '比较量';
+    const groups = parseInt(pm[5], 10);
+    const groupSize = parseInt(pm[6], 10);
+    if (
+      baseCount >= 1 &&
+      baseCount <= 20 &&
+      groups >= 1 &&
+      groups <= 15 &&
+      groupSize >= 1 &&
+      groupSize <= 20
+    ) {
+      const targetCount = groups * groupSize;
+      const key = `${baseLabel}|${targetLabel}|${baseCount}|${groups}|${groupSize}`;
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        pairs.push({
+          baseLabel,
+          baseCount,
+          targetLabel,
+          targetCount,
+          groupSize,
+          groups,
+          unit,
+        });
+      }
+    }
+  }
+  if (pairs.length > 0) {
+    return { mode: 'multiples_pairs', pairs: pairs.slice(0, 3) };
+  }
+
+  // 2) Direct multiples comparison: "松鼠有 2 只，小鸡有 8 只，小鸡是松鼠的几倍？"
+  if (/几倍|倍数|的\s*[（(]?\d*[)）]?\s*倍/.test(s)) {
+    const entities = extractEntityCounts(s);
+    if (entities.length >= 2) {
+      const a = entities[0];
+      const b = entities[1];
+      const base = a.count <= b.count ? a : b;
+      const target = a.count <= b.count ? b : a;
+      if (
+        base.count >= 1 &&
+        target.count >= base.count &&
+        target.count % base.count === 0 &&
+        target.count / base.count <= 12
+      ) {
+        const groups = target.count / base.count;
+        return {
+          mode: 'multiples_pairs',
+          pairs: [
+            {
+              baseLabel: base.label,
+              baseCount: base.count,
+              targetLabel: target.label,
+              targetCount: target.count,
+              groupSize: base.count,
+              groups,
+              unit: target.unit || base.unit || '个',
+            },
+          ],
+        };
+      }
+    }
+
+    // 2b) Base count + "是它的 N 倍": "苹果有 3 个，梨的个数是苹果的 4 倍"
+    const multM = s.match(/([一-龥]{1,5}?)(?:的[\u4e00-\u9fa5]{1,3})?是.{1,8}?的\s*[（(]?(\d+)[)）]?\s*倍/);
+    if (entities.length >= 1 && multM) {
+      const base = entities[0];
+      const groups = parseInt(multM[2], 10);
+      const targetLabel = cleanEntityLabel(multM[1]) || '另一组';
+      if (base.count >= 1 && base.count <= 20 && groups >= 2 && groups <= 12) {
+        return {
+          mode: 'multiples_pairs',
+          pairs: [
+            {
+              baseLabel: base.label,
+              baseCount: base.count,
+              targetLabel: targetLabel !== base.label ? targetLabel : '目标量',
+              targetCount: base.count * groups,
+              groupSize: base.count,
+              groups,
+              unit: base.unit || '个',
+            },
+          ],
+        };
+      }
+    }
+  }
+
+  // 3) Equal-groups Division ("12 个苹果平均分给 3 个盘子" / "15 颗糖平均分成 3 份")
+  const divByGroupsRe = new RegExp(
+    `(\\d+)\\s*([${MEASURE_UNITS}])([\\u4e00-\\u9fa5]{0,4}).{0,10}?平均分(?:给|成|到|在)?\\s*(\\d+)\\s*(?:个)?(盘子|盒子|小组|袋子|小朋友|同学|盘|组|份|盒|袋|箱|排|行|人)`
+  );
+  const divM = s.match(divByGroupsRe);
+  if (divM) {
+    const total = parseInt(divM[1], 10);
+    const unit = divM[2] || '个';
+    const itemLabel = cleanEntityLabel(divM[3]) || findConcreteNounInText(s, '物品');
+    const groupCount = parseInt(divM[4], 10);
+    const containerLabel = divM[5].replace(/子$/, '') || '份';
+    if (
+      total >= 2 &&
+      total <= 96 &&
+      groupCount >= 2 &&
+      groupCount <= 9 &&
+      total % groupCount === 0
+    ) {
+      const groupSize = total / groupCount;
+      return {
+        mode: 'equal_groups',
+        groupCount,
+        groupSize,
+        itemLabel,
+        containerLabel,
+        unit,
+        total,
+        isDivision: true,
+        formula: `${total} ÷ ${groupCount} = ${groupSize}`,
+      };
+    }
+  }
+
+  // 3b) Division by group size ("12 个苹果，每 3 个放一盘")
+  const divBySizeRe = new RegExp(
+    `(\\d+)\\s*([${MEASURE_UNITS}])([\\u4e00-\\u9fa5]{0,4}).{0,10}?每\\s*(\\d+)\\s*[${MEASURE_UNITS}].{0,6}?(?:放|装|分|摆|扎)一(盘|盒|袋|组|捆|份|箱)`
+  );
+  const divSizeM = s.match(divBySizeRe);
+  if (divSizeM) {
+    const total = parseInt(divSizeM[1], 10);
+    const unit = divSizeM[2] || '个';
+    const itemLabel = cleanEntityLabel(divSizeM[3]) || findConcreteNounInText(s, '物品');
+    const groupSize = parseInt(divSizeM[4], 10);
+    const containerLabel = divSizeM[5] || '份';
+    if (
+      total >= 2 &&
+      total <= 96 &&
+      groupSize >= 1 &&
+      groupSize <= 16 &&
+      total % groupSize === 0 &&
+      total / groupSize <= 9
+    ) {
+      const groupCount = total / groupSize;
+      return {
+        mode: 'equal_groups',
+        groupCount,
+        groupSize,
+        itemLabel,
+        containerLabel,
+        unit,
+        total,
+        isDivision: true,
+        formula: `${total} ÷ ${groupSize} = ${groupCount}`,
+      };
+    }
+  }
+
+  // 4) Equal-groups Multiplication ("4 盒钢笔，每盒 6 支" / "每盘 4 个苹果，3 盘一共几个")
+  const mulForwardRe = new RegExp(
+    `(\\d+)\\s*(?:个)?(盒|盘|组|排|行|袋|箱|篮|筐|串|束|包|桌|队)([\\u4e00-\\u9fa5]{0,4}).{0,10}?每(?:盒|盘|组|排|行|袋|箱|篮|筐|串|束|包|桌|队|份|个)[^\\d]{0,5}?(\\d+)\\s*([${MEASURE_UNITS}])?`
+  );
+  const mulFM = s.match(mulForwardRe);
+  if (mulFM) {
+    const groupCount = parseInt(mulFM[1], 10);
+    const containerLabel = mulFM[2];
+    const itemLabel = cleanEntityLabel(mulFM[3]) || findConcreteNounInText(s, '物品');
+    const groupSize = parseInt(mulFM[4], 10);
+    const unit = mulFM[5] || '个';
+    if (groupCount >= 1 && groupCount <= 9 && groupSize >= 1 && groupSize <= 16) {
+      const total = groupCount * groupSize;
+      return {
+        mode: 'equal_groups',
+        groupCount,
+        groupSize,
+        itemLabel,
+        containerLabel,
+        unit,
+        total,
+        isDivision: false,
+        formula: `${groupCount} × ${groupSize} = ${total}`,
+      };
+    }
+  }
+
+  const mulReverseRe = new RegExp(
+    `每(盒|盘|组|排|行|袋|箱|篮|筐|份)[^\\d]{0,5}?(\\d+)\\s*([${MEASURE_UNITS}])([\\u4e00-\\u9fa5]{0,4}).{0,12}?(\\d+)\\s*(?:个)?(?:盒|盘|组|排|行|袋|箱|篮|筐|份)`
+  );
+  const mulRM = s.match(mulReverseRe);
+  if (mulRM) {
+    const containerLabel = mulRM[1];
+    const groupSize = parseInt(mulRM[2], 10);
+    const unit = mulRM[3] || '个';
+    const itemLabel = cleanEntityLabel(mulRM[4]) || findConcreteNounInText(s, '物品');
+    const groupCount = parseInt(mulRM[5], 10);
+    if (groupCount >= 1 && groupCount <= 9 && groupSize >= 1 && groupSize <= 16) {
+      const total = groupCount * groupSize;
+      return {
+        mode: 'equal_groups',
+        groupCount,
+        groupSize,
+        itemLabel,
+        containerLabel,
+        unit,
+        total,
+        isDivision: false,
+        formula: `${groupCount} × ${groupSize} = ${total}`,
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Parses concrete object counting, addition (combining), subtraction (take-away/fly-away),
+ * and one-to-one comparison problems into `ObjectActionPayload`.
+ */
+export function parseObjectActionFromStem(
+  stem: string,
+  title = '',
+  answer = ''
+): ObjectActionPayload | null {
+  const s = (stem || '').trim();
+  const combined = `${title} ${s}`.trim();
+  if (!combined) return null;
+
+  // Guard out dedicated precision manipulatives / pure symbol tasks
+  if (/钟面|几时几分|直尺|刻度|几分之几|分数|\d+\s*\/\s*\d+|正方体|长方体|圆柱|展开图|天平|蜗牛|鸡兔同笼|竖式|在\s*[○〇]\s*里填/.test(s)) {
+    return null;
+  }
+
+  const entities = extractEntityCounts(s);
+  const rawNums = (s.match(/\d+/g) || []).map((n) => parseInt(n, 10)).filter((n) => n > 0 && n <= 90);
+  const defaultNoun = findConcreteNounInText(combined, '物体');
+  const defaultUnit =
+    entities[0]?.unit ||
+    (s.match(new RegExp(`\\d+\\s*([${MEASURE_UNITS}])`))?.[1] ?? '个');
+
+  // 1) One-to-one comparison ("红花有9朵，黄花有5朵，红花比黄花多几朵")
+  if (/比.{1,10}(?:多|少)/.test(s) && !/几倍|倍数|条形图|统计图/.test(s)) {
+    // Case 1a: Two explicit counts compared ("红花 9 朵，黄花 5 朵，多几朵")
+    if (entities.length >= 2 && /多几|少几|多多少|少多少|相差/.test(s)) {
+      const a = entities[0];
+      const b = entities[1];
+      if (a.count !== b.count && a.count <= 60 && b.count <= 60) {
+        const hi = a.count >= b.count ? a : b;
+        const lo = a.count >= b.count ? b : a;
+        const diff = hi.count - lo.count;
+        return {
+          actionKind: 'compare',
+          itemLabel: hi.label,
+          itemLabelB: lo.label !== hi.label ? lo.label : '另一组',
+          countA: hi.count,
+          countB: lo.count,
+          unit: hi.unit || defaultUnit,
+          result: diff,
+          formula: `${hi.count} - ${lo.count} = ${diff}`,
+        };
+      }
+    }
+    // Case 1b: Two numbers without full entity tags + "多几/少几"
+    if (rawNums.length >= 2 && /多几|少几|多多少|少多少|相差/.test(s)) {
+      const a = rawNums[0];
+      const b = rawNums[1];
+      if (a !== b && a <= 60 && b <= 60) {
+        const hi = Math.max(a, b);
+        const lo = Math.min(a, b);
+        return {
+          actionKind: 'compare',
+          itemLabel: entities[0]?.label || defaultNoun,
+          itemLabelB: entities[1]?.label || '另一组',
+          countA: hi,
+          countB: lo,
+          unit: defaultUnit,
+          result: hi - lo,
+          formula: `${hi} - ${lo} = ${hi - lo}`,
+        };
+      }
+    }
+    // Case 1c: "A 有 X，B 比 A 多/少 Y，求 B"
+    const deltaM = s.match(/比.{1,8}?(多|少)\s*(\d+)/);
+    if (deltaM && rawNums.length >= 2) {
+      const baseVal = rawNums[0];
+      const delta = parseInt(deltaM[2], 10);
+      const isMore = deltaM[1] === '多';
+      const targetVal = isMore ? baseVal + delta : baseVal - delta;
+      if (targetVal > 0 && targetVal <= 60 && baseVal <= 60 && delta > 0) {
+        return {
+          actionKind: 'compare',
+          itemLabel: isMore ? '较多的一组' : entities[0]?.label || defaultNoun,
+          itemLabelB: isMore ? entities[0]?.label || defaultNoun : '较少的一组',
+          countA: Math.max(baseVal, targetVal),
+          countB: Math.min(baseVal, targetVal),
+          unit: defaultUnit,
+          result: targetVal,
+          formula: isMore
+            ? `${baseVal} + ${delta} = ${targetVal}`
+            : `${baseVal} - ${delta} = ${targetVal}`,
+        };
+      }
+    }
+  }
+
+  // 2) Subtraction / take-away / fly-away ("5个苹果吃掉2个还剩几个" / "12颗糖给弟弟一些还剩7颗")
+  if (/飞走|吃掉|吃了|拿走|送给|给了|划掉|卖掉|卖出|剪掉|用去|用了|游走|跑走|摘走|借走|还剩|剩下/.test(s)) {
+    // Case 2a: "原有 a，给/拿走一些后还剩 rem，问给了多少"
+    const remM = s.match(/(?:还剩|剩下)\s*(\d+)/);
+    if (remM && /一些|若干|几个|几颗|几只|几朵|几支|几本/.test(s) && rawNums.length >= 2) {
+      const total = rawNums[0];
+      const rem = parseInt(remM[1], 10);
+      if (total > rem && rem > 0 && total <= 80) {
+        const taken = total - rem;
+        return {
+          actionKind: 'sub',
+          itemLabel: entities[0]?.label || defaultNoun,
+          countA: total,
+          countB: taken,
+          unit: defaultUnit,
+          result: taken,
+          formula: `${total} - ${rem} = ${taken}`,
+          askTaken: true,
+        };
+      }
+    }
+    // Case 2b: "原有 a，吃掉/飞走/拿走 b，还剩多少"
+    if (rawNums.length >= 2) {
+      const a = rawNums[0];
+      const b = rawNums[1];
+      if (a > b && b > 0 && a <= 80) {
+        const res = a - b;
+        return {
+          actionKind: 'sub',
+          itemLabel: entities[0]?.label || defaultNoun,
+          countA: a,
+          countB: b,
+          unit: defaultUnit,
+          result: res,
+          formula: `${a} - ${b} = ${res}`,
+        };
+      }
+    }
+  }
+
+  // 3) Addition / combining ("左边3朵右边4朵一共" / "原来6只又跑来3只")
+  if (/一共有|一共|合起来|又来|又跑来|又飞来|又买|又摘|又画|又游来|左边.{1,10}右边/.test(s)) {
+    if (rawNums.length >= 2) {
+      const a = rawNums[0];
+      const b = rawNums[1];
+      if (a > 0 && b > 0 && a + b <= 80) {
+        return {
+          actionKind: 'add',
+          itemLabel: entities[0]?.label || defaultNoun,
+          itemLabelB:
+            entities[1]?.label && entities[1].label !== entities[0]?.label
+              ? entities[1].label
+              : undefined,
+          countA: a,
+          countB: b,
+          unit: defaultUnit,
+          result: a + b,
+          formula: `${a} + ${b} = ${a + b}`,
+        };
+      }
+    }
+  }
+
+  // 4) Counting ("数小兔 2 只" / "数一数图中有几只小兔" with answer "2只")
+  const isCountingIntent =
+    /数一数|点数|图中有几|草地上有几|共有几[只个根支条朵棵把块辆颗本]/.test(s) ||
+    /^数[\u4e00-\u9fa5]{1,4}/.test(title.trim());
+
+  if (isCountingIntent) {
+    let countVal: number | null = rawNums.length === 1 ? rawNums[0] : null;
+    if (countVal === null && answer) {
+      const ansM = answer.match(/(\d+)/);
+      if (ansM) countVal = parseInt(ansM[1], 10);
+    }
+    if (countVal !== null && countVal >= 1 && countVal <= 30) {
+      const noun =
+        entities[0]?.label ||
+        findConcreteNounInText(combined, title.replace(/^数/, '').trim() || '小动物');
+      const unitFromAns = answer.match(new RegExp(`\\d+\\s*([${MEASURE_UNITS}])`))?.[1];
+      const unit = entities[0]?.unit || unitFromAns || defaultUnit;
+      return {
+        actionKind: 'count',
+        itemLabel: noun,
+        countA: countVal,
+        countB: 0,
+        unit,
+        result: countVal,
+        formula: `一共有 ${countVal} ${unit}${noun}`,
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Automatically upgrades text-only `whiteboard_tutor` specs (e.g. legacy word_board /
+ * fill_blank / general_whiteboard) into tactile `planar_25d` object animations while
+ * preserving curated `thinking_guide`, `quiz`, and `source` intact!
+ */
+export function upgradeWhiteboardSpecToAnimation(
+  spec: MultimodalLessonSpec
+): MultimodalLessonSpec {
+  if (spec.render_mode !== 'whiteboard_tutor') return spec;
+  if (spec.subtype === 'vertical_arith' || spec.subtype === 'compare_eq') return spec;
+  if (/比大小|在\s*[○〇]\s*里填|竖式|递等式|脱式|巧算|简便计算/.test(spec.stem)) {
+    return spec;
+  }
+
+  const gm = parseGroupMultiplesFromStem(spec.stem);
+  if (gm) {
+    return {
+      ...spec,
+      render_mode: 'planar_25d',
+      subtype: 'group_multiples',
+      payload: { ...spec.payload, ...gm },
+    };
+  }
+
+  const oa = parseObjectActionFromStem(spec.stem, spec.title, spec.answer);
+  if (oa) {
+    return {
+      ...spec,
+      render_mode: 'planar_25d',
+      subtype: 'object_action',
+      payload: { ...spec.payload, ...oa },
+    };
+  }
+
+  return spec;
+}
+
 function buildFallbackQuiz(
   item: PopbookProblemItem | null | undefined,
   answer: string,
@@ -815,6 +1439,8 @@ export function resolveMultimodalSpecForProblem(
     const clk = parseClockProblem(stem, item ?? undefined);
     const ruler = parseRulerProblem(stem);
     const frac = parseFractionProblem(stem, item ?? undefined);
+    const groupMult = parseGroupMultiplesFromStem(stem);
+    const objAction = parseObjectActionFromStem(stem, title, answer);
     if (mb && (mb.kind === 'make_ten' || /凑十|破十/.test(stem) || engine === 'COUNTERS_BLOCKS_3D')) {
       subtype = mb.kind;
       const need = mb.kind === 'make_ten' ? 10 - mb.a : mb.b;
@@ -934,6 +1560,83 @@ export function resolveMultimodalSpecForProblem(
         feedback_correct: `✅ 太棒了！1 - ${frac.numerator}/${frac.denominator} = ${frac.denominator - frac.numerator}/${frac.denominator}！`,
         feedback_retry: `💡 总共 ${frac.denominator} 份，已经涂了 ${frac.numerator} 份，数数还有几份白色的！`,
       };
+    } else if (groupMult) {
+      subtype = 'group_multiples';
+      payload = { ...groupMult };
+      if (groupMult.mode === 'multiples_pairs') {
+        const p0 = groupMult.pairs[0];
+        step1Understand =
+          groupMult.pairs.length > 1
+            ? `题目给出了 ${groupMult.pairs.length} 组数量对比：先看第 1 组，${p0.baseLabel}有 ${p0.baseCount}${p0.unit}，${p0.targetLabel}有 ${p0.groups} 个 ${p0.groupSize}${p0.unit}（共 ${p0.targetCount}${p0.unit}），求它们之间的倍数关系。`
+            : `已知${p0.baseLabel}有 ${p0.baseCount}${p0.unit}，${p0.targetLabel}有 ${p0.targetCount}${p0.unit}，求${p0.targetLabel}是${p0.baseLabel}的几倍。`;
+        step2Breakthrough = `理解「倍」的核心方法就是圈一圈！把数量少的${p0.baseLabel}（${p0.baseCount}${p0.unit}）看作 1 份标准量，再把${p0.targetLabel}每 ${p0.groupSize}${p0.unit} 圈成 1 份，数一数一共能圈出几份！`;
+        step3Derivation = groupMult.pairs.map(
+          (pr, i) =>
+            `${i + 1}. ${pr.baseLabel}有 ${pr.baseCount}${pr.unit}（1 份标准量），${pr.targetLabel}每 ${pr.groupSize}${pr.unit} 圈 1 份，圈出 ${pr.groups} 份 → ${pr.targetCount} ÷ ${pr.baseCount} = ${pr.groups}，是 ${pr.groups} 倍！`
+        );
+        step4Takeaway = `求一个数是另一个数的几倍，就是看大数里面有几个小数，用除法计算（${p0.targetCount} ÷ ${p0.baseCount} = ${p0.groups}），记住“倍”不是单位哦！`;
+        quiz = {
+          prompt: `把${p0.baseLabel}的 ${p0.baseCount}${p0.unit} 看成 1 份，${p0.targetLabel}圈出了 ${p0.groups} 份，所以${p0.targetLabel}是${p0.baseLabel}的几倍？`,
+          options: [`${p0.groups} 倍`, `${p0.groups + 1} 倍`, `${p0.baseCount} 倍`],
+          correct_index: 0,
+          feedback_correct: `✅ 太棒啦！有 ${p0.groups} 个 ${p0.groupSize}${p0.unit}，就是 ${p0.groups} 倍！`,
+          feedback_retry: `💡 数一数上面第二排一共圈出了几个彩色圆圈哦！`,
+        };
+      } else {
+        step1Understand = groupMult.isDivision
+          ? `一共有 ${groupMult.total}${groupMult.unit}${groupMult.itemLabel}，要平均分到 ${groupMult.groupCount}${groupMult.containerLabel || '份'}里，看看每份有几${groupMult.unit}。`
+          : `一共有 ${groupMult.groupCount}${groupMult.containerLabel || '组'}${groupMult.itemLabel}，每${groupMult.containerLabel || '组'}有 ${groupMult.groupSize}${groupMult.unit}，求一共是多少${groupMult.unit}。`;
+        step2Breakthrough = groupMult.isDivision
+          ? `「平均分」就是每份分得同样多！把 ${groupMult.total}${groupMult.unit} 依次装进 ${groupMult.groupCount} 个${groupMult.containerLabel || '份'}里，用除法算最清楚。`
+          : `每${groupMult.containerLabel || '组'}数量完全一样，求 ${groupMult.groupCount} 个 ${groupMult.groupSize} 合起来是多少，用乘法又快又准！`;
+        step3Derivation = [
+          `① 先数清组数和每组数量：共 ${groupMult.groupCount}${groupMult.containerLabel || '组'}，每${groupMult.containerLabel || '组'} ${groupMult.groupSize}${groupMult.unit}`,
+          `② 列出算式：${groupMult.formula || `${groupMult.groupCount} × ${groupMult.groupSize} = ${groupMult.total}`}`,
+        ];
+        step4Takeaway = groupMult.isDivision
+          ? `平均分用除法，记住算式 ${groupMult.formula}！`
+          : `求几个相同加数的和用乘法，记住 ${groupMult.formula}！`;
+      }
+    } else if (objAction) {
+      subtype = 'object_action';
+      payload = { ...objAction };
+      if (objAction.actionKind === 'count') {
+        step1Understand = `请仔细看画面上的${objAction.itemLabel}，一个一个按顺序数清楚一共有多少${objAction.unit}。`;
+        step2Breakthrough = `点数不重不漏的小窍门：从左到右按顺序指一个、数一个，聚光圈点到谁就大声数出它的编号！`;
+        step3Derivation = [
+          `① 从第 1 ${objAction.unit}开始顺着点数，一共点到第 ${objAction.result} ${objAction.unit}`,
+          `② 核对总数：一共有 ${objAction.result} ${objAction.unit}${objAction.itemLabel}`,
+        ];
+        step4Takeaway = `按顺序点一个数一个，数到最后一个数就是总数：${objAction.result} ${objAction.unit}！`;
+      } else if (objAction.actionKind === 'add') {
+        step1Understand = `一边有 ${objAction.countA}${objAction.unit}${objAction.itemLabel}，另一边有 ${objAction.countB}${objAction.unit}，问合起来一共有多少${objAction.unit}。`;
+        step2Breakthrough = `把两部分合起来求总数，要用加法！把右边的${objAction.itemLabel}移过来和左边合并，就能一眼看出总数。`;
+        step3Derivation = [
+          `① 找出两部分数量：${objAction.countA}${objAction.unit} 和 ${objAction.countB}${objAction.unit}`,
+          `② 合起来列加法算式：${objAction.formula}`,
+        ];
+        step4Takeaway = `合起来求一共用加法，${objAction.formula}！`;
+      } else if (objAction.actionKind === 'sub') {
+        step1Understand = objAction.askTaken
+          ? `原来一共有 ${objAction.countA}${objAction.unit}${objAction.itemLabel}，分出去一些后还剩 ${objAction.countA - objAction.countB}${objAction.unit}，求分出去了几${objAction.unit}。`
+          : `原来有 ${objAction.countA}${objAction.unit}${objAction.itemLabel}，拿走或飞走了 ${objAction.countB}${objAction.unit}，问还剩几${objAction.unit}。`;
+        step2Breakthrough = objAction.askTaken
+          ? `用原来的总数减去剩下的数量，剩下的差就是拿走的那一部分！`
+          : `从总数里去掉拿走的部分，求还剩多少要用减法！`;
+        step3Derivation = [
+          `① 确定原来总数是 ${objAction.countA}${objAction.unit}`,
+          `② 列减法算式：${objAction.formula}`,
+        ];
+        step4Takeaway = `求去掉或剩下的部分用减法，${objAction.formula}！`;
+      } else {
+        step1Understand = `把${objAction.itemLabel}（${objAction.countA}${objAction.unit}）和${objAction.itemLabelB || '另一组'}（${objAction.countB}${objAction.unit}）上下排成两排，比一比谁多、多出几${objAction.unit}。`;
+        step2Breakthrough = `比多少最清楚的方法是「一一对应」！把两排手拉手一对一连起来，多出来的尾巴一眼就能看出来！`;
+        step3Derivation = [
+          `① 一一对应连线：相同部分对齐的各有 ${Math.min(objAction.countA, objAction.countB)}${objAction.unit}`,
+          `② 算出相差结果：${objAction.formula}`,
+        ];
+        step4Takeaway = `比多比少先一一对应，大数减小数算相差：${objAction.formula}！`;
+      }
     } else if (/数轴|跳格|青蛙跳/.test(stem)) {
       subtype = 'number_line';
       const nums = (stem.match(/\d+/g) || []).map(Number);
@@ -1168,5 +1871,5 @@ export function resolveMultimodalSpecForProblem(
   if (rawSpec) {
     return normalizeMultimodalSpec(rawSpec, synthesized);
   }
-  return synthesized;
+  return upgradeWhiteboardSpecToAnimation(synthesized);
 }

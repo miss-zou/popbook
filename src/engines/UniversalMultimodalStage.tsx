@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { MultimodalLessonSpec } from '../core/multimodalSpecAdapter';
-import { ttsClient, TtsPlaybackStatus, TtsVoice } from '../core/ttsClient';
+import { SpeakOptions, ttsClient, TtsPlaybackStatus, TtsVoice } from '../core/ttsClient';
 import { WhiteboardTutorView } from './multimodal/WhiteboardTutorView';
 import { Planar25DView } from './multimodal/Planar25DView';
 import { Spatial3DView } from './multimodal/Spatial3DView';
@@ -14,6 +14,9 @@ const FOUR_STEP_TABS = [
 ] as const;
 
 export const DEFAULT_MULTIMODAL_TTS_VOICE: TtsVoice = 'xiaohe';
+export const AUTO_ADVANCE_VOICED_PAUSE_MS = 850;
+export const AUTO_ADVANCE_MUTED_PAUSE_MS = 1500;
+export const DEFAULT_VISUAL_SETTLE_MS = 2200;
 
 export function buildStepSpeechText(
   spec: MultimodalLessonSpec,
@@ -29,40 +32,475 @@ export function buildStepSpeechText(
     : `现在老师考考你，${spec.quiz.prompt}`;
 }
 
+export function getAutoAdvanceDelayMs(params: {
+  isPlaying: boolean;
+  activeStep: number;
+  voiceEnabled: boolean;
+  audioEnded: boolean;
+  visualDone: boolean;
+}): number | null {
+  if (!params.isPlaying || params.activeStep >= 3) return null;
+  if (!params.visualDone) return null;
+  if (params.voiceEnabled) {
+    return params.audioEnded ? AUTO_ADVANCE_VOICED_PAUSE_MS : null;
+  }
+  return AUTO_ADVANCE_MUTED_PAUSE_MS;
+}
+
+export function resolveMiniTeacherStatus(params: {
+  activeStep: number;
+  isPlaying: boolean;
+  isAdvancingSoon: boolean;
+  voiceEnabled: boolean;
+  ttsStatus: TtsPlaybackStatus;
+  audioEnded: boolean;
+}): string {
+  const stepCircled = FOUR_STEP_TABS[Math.min(3, Math.max(0, params.activeStep))].circled;
+  if (!params.isPlaying && params.activeStep < 3) {
+    return '已暂停 · 点下方继续';
+  }
+  if (params.isAdvancingSoon) {
+    return '即将进入下一步…';
+  }
+  if (!params.voiceEnabled) {
+    return '已静音 · 点右上角开启';
+  }
+  if (params.ttsStatus === 'loading') {
+    return '准备语音…';
+  }
+  if (params.ttsStatus === 'playing') {
+    return `正在讲第 ${stepCircled} 步…`;
+  }
+  if (params.audioEnded) {
+    return '本步讲完';
+  }
+  return `第 ${stepCircled} 步就绪`;
+}
+
 /* ============================================================================
- * Sleek 42px Horizontal Mini AI Teacher Bar (Shared Across All 4 Modes)
+ * Continuous Auto-Play State Machine (Single Source of Truth for Runtime & Tests)
+ * ============================================================================ */
+
+export interface MultimodalTtsAdapter {
+  speak: (rawText: string, options?: SpeakOptions) => void;
+  stop: () => void;
+  prefetch: (rawText: string, voice?: TtsVoice) => Promise<void>;
+}
+
+export interface MultimodalAutoPlaySnapshot {
+  activeStep: number;
+  stepRunNonce: number;
+  isPlaying: boolean;
+  quizSolved: boolean;
+  visualDone: boolean;
+  audioDurationMs: number | null;
+  audioStarted: boolean;
+  audioEnded: boolean;
+  isAdvancingSoon: boolean;
+}
+
+export interface MultimodalAutoPlayController {
+  getSnapshot: () => MultimodalAutoPlaySnapshot;
+  subscribe: (listener: () => void) => () => void;
+  start: () => void;
+  dispose: () => void;
+  syncProps: (next: {
+    spec: MultimodalLessonSpec;
+    voiceEnabled: boolean;
+    ttsVoice: TtsVoice;
+  }) => void;
+  notifyVisualDone: () => void;
+  pause: () => void;
+  resume: () => void;
+  togglePlayPause: () => void;
+  replayFromStart: () => void;
+  replayCurrentStep: () => void;
+  goStep: (nextIdx: number) => void;
+  markQuizSolved: () => void;
+  handleQuizAttempt: (correct: boolean, feedback: string) => void;
+}
+
+function makeSpecKey(spec: MultimodalLessonSpec): string {
+  return `${spec.render_mode}|${spec.title}|${spec.stem}`;
+}
+
+export function createMultimodalAutoPlayController(init: {
+  spec: MultimodalLessonSpec;
+  voiceEnabled: boolean;
+  ttsVoice: TtsVoice;
+  tts?: MultimodalTtsAdapter;
+}): MultimodalAutoPlayController {
+  const tts: MultimodalTtsAdapter = init.tts ?? ttsClient;
+
+  let currentSpec = init.spec;
+  let currentSpecKey = makeSpecKey(init.spec);
+  let currentVoiceEnabled = init.voiceEnabled;
+  let currentTtsVoice = init.ttsVoice;
+
+  let snapshot: MultimodalAutoPlaySnapshot = {
+    activeStep: 0,
+    stepRunNonce: 0,
+    isPlaying: true,
+    quizSolved: false,
+    visualDone: false,
+    audioDurationMs: null,
+    audioStarted: false,
+    audioEnded: false,
+    isAdvancingSoon: false,
+  };
+
+  let started = false;
+  let runSeq = 0;
+  let autoAdvanceTimer: ReturnType<typeof setTimeout> | null = null;
+  let visualFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+  const listeners = new Set<() => void>();
+
+  const emit = () => {
+    listeners.forEach((fn) => fn());
+  };
+
+  const updateSnapshot = (patch: Partial<MultimodalAutoPlaySnapshot>) => {
+    snapshot = { ...snapshot, ...patch };
+    emit();
+  };
+
+  const clearAutoAdvanceTimer = () => {
+    if (autoAdvanceTimer !== null) {
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = null;
+    }
+  };
+
+  const clearVisualFallbackTimer = () => {
+    if (visualFallbackTimer !== null) {
+      clearTimeout(visualFallbackTimer);
+      visualFallbackTimer = null;
+    }
+  };
+
+  const clearAllTimers = () => {
+    clearAutoAdvanceTimer();
+    clearVisualFallbackTimer();
+  };
+
+  const evaluateAutoAdvance = (expectedRunSeq: number) => {
+    if (!started || expectedRunSeq !== runSeq) return;
+    const delayMs = getAutoAdvanceDelayMs({
+      isPlaying: snapshot.isPlaying,
+      activeStep: snapshot.activeStep,
+      voiceEnabled: currentVoiceEnabled,
+      audioEnded: snapshot.audioEnded,
+      visualDone: snapshot.visualDone,
+    });
+
+    if (delayMs === null) {
+      clearAutoAdvanceTimer();
+      if (snapshot.isAdvancingSoon) {
+        updateSnapshot({ isAdvancingSoon: false });
+      }
+      return;
+    }
+
+    if (autoAdvanceTimer !== null) return;
+    updateSnapshot({ isAdvancingSoon: true });
+    autoAdvanceTimer = setTimeout(() => {
+      autoAdvanceTimer = null;
+      if (!started || expectedRunSeq !== runSeq) return;
+      if (!snapshot.isPlaying || snapshot.activeStep >= 3) {
+        updateSnapshot({ isAdvancingSoon: false });
+        return;
+      }
+      enterStep(snapshot.activeStep + 1, false);
+    }, delayMs);
+  };
+
+  const scheduleFallbackVisualTimerIfNeeded = (expectedRunSeq: number) => {
+    clearVisualFallbackTimer();
+    if (!started || !snapshot.isPlaying || snapshot.activeStep >= 3) return;
+    const needsFallbackTimer =
+      currentSpec.render_mode === 'planar_25d' || currentSpec.render_mode === 'spatial_3d';
+    if (!needsFallbackTimer) return;
+
+    visualFallbackTimer = setTimeout(() => {
+      visualFallbackTimer = null;
+      if (!started || expectedRunSeq !== runSeq || !snapshot.isPlaying) return;
+      if (!snapshot.visualDone) {
+        updateSnapshot({ visualDone: true });
+      }
+      evaluateAutoAdvance(expectedRunSeq);
+    }, DEFAULT_VISUAL_SETTLE_MS);
+  };
+
+  const startStepVoiceAndPrefetch = (expectedRunSeq: number) => {
+    if (!started) return;
+    if (!currentVoiceEnabled || !snapshot.isPlaying) {
+      tts.stop();
+      return;
+    }
+
+    const activeSpeech = buildStepSpeechText(
+      currentSpec,
+      snapshot.activeStep,
+      snapshot.quizSolved
+    );
+    const nextSpeech =
+      snapshot.activeStep < 3
+        ? buildStepSpeechText(currentSpec, snapshot.activeStep + 1, false)
+        : '';
+
+    tts.speak(activeSpeech, {
+      voice: currentTtsVoice,
+      onStart: (meta) => {
+        if (!started || expectedRunSeq !== runSeq) return;
+        updateSnapshot({
+          audioStarted: true,
+          audioDurationMs: meta.durationMs !== null ? meta.durationMs : snapshot.audioDurationMs,
+        });
+      },
+      onDuration: (durationMs) => {
+        if (!started || expectedRunSeq !== runSeq) return;
+        updateSnapshot({ audioDurationMs: durationMs });
+      },
+      onEnd: () => {
+        if (!started || expectedRunSeq !== runSeq) return;
+        updateSnapshot({ audioEnded: true });
+        evaluateAutoAdvance(expectedRunSeq);
+      },
+    });
+
+    if (nextSpeech) {
+      void tts.prefetch(nextSpeech, currentTtsVoice);
+    }
+  };
+
+  const enterStep = (nextStepIdx: number, forcePlaying: boolean) => {
+    clearAllTimers();
+    runSeq += 1;
+    const mySeq = runSeq;
+    const clamped = Math.max(0, Math.min(3, nextStepIdx));
+    const nextPlaying = forcePlaying ? true : snapshot.isPlaying;
+
+    updateSnapshot({
+      activeStep: clamped,
+      stepRunNonce: snapshot.stepRunNonce + 1,
+      isPlaying: nextPlaying,
+      visualDone: false,
+      audioDurationMs: null,
+      audioStarted: false,
+      audioEnded: false,
+      isAdvancingSoon: false,
+    });
+
+    if (started) {
+      startStepVoiceAndPrefetch(mySeq);
+      scheduleFallbackVisualTimerIfNeeded(mySeq);
+    }
+  };
+
+  const controller: MultimodalAutoPlayController = {
+    getSnapshot: () => snapshot,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    start: () => {
+      if (started) return;
+      started = true;
+      runSeq += 1;
+      const mySeq = runSeq;
+      startStepVoiceAndPrefetch(mySeq);
+      scheduleFallbackVisualTimerIfNeeded(mySeq);
+    },
+    dispose: () => {
+      started = false;
+      runSeq += 1;
+      clearAllTimers();
+      tts.stop();
+    },
+    syncProps: ({ spec, voiceEnabled, ttsVoice }) => {
+      const nextKey = makeSpecKey(spec);
+      const specChanged = nextKey !== currentSpecKey;
+      const voiceChanged = voiceEnabled !== currentVoiceEnabled;
+      const voiceModelChanged = ttsVoice !== currentTtsVoice;
+
+      currentSpec = spec;
+      currentSpecKey = nextKey;
+      currentVoiceEnabled = voiceEnabled;
+      currentTtsVoice = ttsVoice;
+
+      if (specChanged) {
+        clearAllTimers();
+        runSeq += 1;
+        const mySeq = runSeq;
+        updateSnapshot({
+          activeStep: 0,
+          stepRunNonce: snapshot.stepRunNonce + 1,
+          isPlaying: true,
+          quizSolved: false,
+          visualDone: false,
+          audioDurationMs: null,
+          audioStarted: false,
+          audioEnded: false,
+          isAdvancingSoon: false,
+        });
+        if (started) {
+          startStepVoiceAndPrefetch(mySeq);
+          scheduleFallbackVisualTimerIfNeeded(mySeq);
+        }
+        return;
+      }
+
+      if (!started) return;
+
+      if (voiceChanged) {
+        clearAutoAdvanceTimer();
+        runSeq += 1;
+        const mySeq = runSeq;
+        updateSnapshot({
+          audioDurationMs: null,
+          audioStarted: false,
+          audioEnded: false,
+          isAdvancingSoon: false,
+        });
+        if (!currentVoiceEnabled) {
+          tts.stop();
+          scheduleFallbackVisualTimerIfNeeded(mySeq);
+          evaluateAutoAdvance(mySeq);
+        } else if (snapshot.isPlaying) {
+          startStepVoiceAndPrefetch(mySeq);
+          scheduleFallbackVisualTimerIfNeeded(mySeq);
+        }
+        return;
+      }
+
+      if (voiceModelChanged && currentVoiceEnabled && snapshot.isPlaying) {
+        clearAutoAdvanceTimer();
+        runSeq += 1;
+        const mySeq = runSeq;
+        updateSnapshot({
+          audioDurationMs: null,
+          audioStarted: false,
+          audioEnded: false,
+          isAdvancingSoon: false,
+        });
+        startStepVoiceAndPrefetch(mySeq);
+        scheduleFallbackVisualTimerIfNeeded(mySeq);
+      }
+    },
+    notifyVisualDone: () => {
+      if (!started || !snapshot.isPlaying) return;
+      if (!snapshot.visualDone) {
+        updateSnapshot({ visualDone: true });
+      }
+      evaluateAutoAdvance(runSeq);
+    },
+    pause: () => {
+      clearAllTimers();
+      runSeq += 1;
+      tts.stop();
+      updateSnapshot({
+        isPlaying: false,
+        isAdvancingSoon: false,
+      });
+    },
+    resume: () => {
+      enterStep(snapshot.activeStep, true);
+    },
+    togglePlayPause: () => {
+      if (snapshot.activeStep >= 3) {
+        enterStep(0, true);
+        return;
+      }
+      if (snapshot.isPlaying) {
+        controller.pause();
+      } else {
+        controller.resume();
+      }
+    },
+    replayFromStart: () => {
+      enterStep(0, true);
+    },
+    replayCurrentStep: () => {
+      enterStep(snapshot.activeStep, true);
+    },
+    goStep: (nextIdx) => {
+      enterStep(nextIdx, false);
+    },
+    markQuizSolved: () => {
+      clearAutoAdvanceTimer();
+      runSeq += 1;
+      const mySeq = runSeq;
+      updateSnapshot({
+        quizSolved: true,
+        isPlaying: true,
+        audioDurationMs: null,
+        audioStarted: false,
+        audioEnded: false,
+        isAdvancingSoon: false,
+      });
+      if (started && currentVoiceEnabled) {
+        startStepVoiceAndPrefetch(mySeq);
+      }
+    },
+    handleQuizAttempt: (correct, feedback) => {
+      // On correct answer, markQuizSolved() immediately speaks the warm takeaway口诀;
+      // on wrong attempt, gently read the retry hint without duplicating calls.
+      if (!correct && currentVoiceEnabled) {
+        tts.speak(feedback, { voice: currentTtsVoice });
+      }
+    },
+  };
+
+  return controller;
+}
+
+/* ============================================================================
+ * Sleek 44px Horizontal Mini AI Teacher Bar (Shared Across All 4 Modes)
  * ============================================================================ */
 
 const MiniTeacherBar: React.FC<{
   activeStep: number;
+  isPlaying: boolean;
+  isAdvancingSoon: boolean;
   voiceEnabled: boolean;
   ttsStatus: TtsPlaybackStatus;
   audioEnded: boolean;
   onReplayStep: () => void;
-}> = ({ activeStep, voiceEnabled, ttsStatus, audioEnded, onReplayStep }) => {
-  const isPlaying = voiceEnabled && ttsStatus === 'playing';
-  const isLoading = voiceEnabled && ttsStatus === 'loading';
-  const stepCircled = FOUR_STEP_TABS[Math.min(3, Math.max(0, activeStep))].circled;
-
-  const statusText = !voiceEnabled
-    ? '已静音 · 点右上角开启'
-    : isLoading
-      ? '准备语音…'
-      : isPlaying
-        ? `正在讲第 ${stepCircled} 步…`
-        : audioEnded
-          ? '本步讲完'
-          : `第 ${stepCircled} 步就绪`;
+}> = ({
+  activeStep,
+  isPlaying,
+  isAdvancingSoon,
+  voiceEnabled,
+  ttsStatus,
+  audioEnded,
+  onReplayStep,
+}) => {
+  const isSpeakingNow = isPlaying && voiceEnabled && ttsStatus === 'playing';
+  const isLoading = isPlaying && voiceEnabled && ttsStatus === 'loading';
+  const statusText = resolveMiniTeacherStatus({
+    activeStep,
+    isPlaying,
+    isAdvancingSoon,
+    voiceEnabled,
+    ttsStatus,
+    audioEnded,
+  });
 
   return (
     <div
       data-testid="mini-teacher-bar"
-      data-speaking={isPlaying ? 'true' : 'false'}
+      data-speaking={isSpeakingNow ? 'true' : 'false'}
       style={{
         height: 44,
         background: '#ffffff',
         borderRadius: 12,
-        border: isPlaying ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+        border: isSpeakingNow
+          ? '1px solid #bfdbfe'
+          : isAdvancingSoon
+            ? '1px solid #93c5fd'
+            : '1px solid #e2e8f0',
         padding: '0 10px',
         display: 'flex',
         alignItems: 'center',
@@ -74,13 +512,13 @@ const MiniTeacherBar: React.FC<{
       {/* Left: 32x32 Minimal Modern Teacher Avatar + Name */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
         <div
-          className={isPlaying ? 'pb-mini-halo' : undefined}
+          className={isSpeakingNow ? 'pb-mini-halo' : undefined}
           style={{
             width: 32,
             height: 32,
             borderRadius: '50%',
             background: 'linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%)',
-            border: isPlaying ? '1.5px solid #2563eb' : '1px solid #fdba74',
+            border: isSpeakingNow ? '1.5px solid #2563eb' : '1px solid #fdba74',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -143,11 +581,17 @@ const MiniTeacherBar: React.FC<{
               key={i}
               style={{
                 width: 2.5,
-                height: isPlaying ? `${Math.round(h * 13)}px` : '4px',
+                height: isSpeakingNow ? `${Math.round(h * 13)}px` : '4px',
                 borderRadius: 999,
-                background: isPlaying ? '#2563eb' : isLoading ? '#f59e0b' : '#cbd5e1',
+                background: isSpeakingNow
+                  ? '#2563eb'
+                  : isLoading
+                    ? '#f59e0b'
+                    : isAdvancingSoon
+                      ? '#3b82f6'
+                      : '#cbd5e1',
                 transition: 'height 0.2s ease, background-color 0.2s ease',
-                animation: isPlaying
+                animation: isSpeakingNow
                   ? `pbTutorWaveBar ${0.44 + i * 0.11}s ease-in-out infinite`
                   : 'none',
               }}
@@ -159,7 +603,14 @@ const MiniTeacherBar: React.FC<{
           style={{
             fontSize: 12,
             fontWeight: 700,
-            color: isPlaying ? '#1d4ed8' : isLoading ? '#b45309' : '#64748b',
+            color:
+              !isPlaying && activeStep < 3
+                ? '#b45309'
+                : isSpeakingNow || isAdvancingSoon
+                  ? '#1d4ed8'
+                  : isLoading
+                    ? '#b45309'
+                    : '#64748b',
             whiteSpace: 'nowrap',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -195,7 +646,7 @@ const MiniTeacherBar: React.FC<{
 };
 
 /* ============================================================================
- * Main Minimalist 4-Step Heuristic Multimodal Stage
+ * Main Minimalist 4-Step Heuristic Multimodal Stage (Default Hands-Free Auto-Play)
  * ============================================================================ */
 
 export interface UniversalMultimodalStageProps {
@@ -211,13 +662,19 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
   ttsVoice = DEFAULT_MULTIMODAL_TTS_VOICE,
   onOpenFollowUpQuiz,
 }) => {
-  const [activeStep, setActiveStep] = useState<number>(0);
-  const [stepRunNonce, setStepRunNonce] = useState<number>(0);
-  const [quizSolved, setQuizSolved] = useState<boolean>(false);
+  const [controller] = useState<MultimodalAutoPlayController>(() =>
+    createMultimodalAutoPlayController({
+      spec,
+      voiceEnabled,
+      ttsVoice,
+    })
+  );
 
-  const [audioDurationMs, setAudioDurationMs] = useState<number | null>(null);
-  const [audioStarted, setAudioStarted] = useState<boolean>(false);
-  const [audioEnded, setAudioEnded] = useState<boolean>(false);
+  const state = useSyncExternalStore(
+    controller.subscribe,
+    controller.getSnapshot,
+    controller.getSnapshot
+  );
 
   const ttsStatus = useSyncExternalStore(
     ttsClient.subscribe,
@@ -225,106 +682,32 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
     ttsClient.getStatus
   );
 
-  const specKey = `${spec.render_mode}|${spec.title}|${spec.stem}`;
-  const prevSpecKeyRef = useRef<string>(specKey);
-
-  // Reset cleanly only when switching to another problem (avoid double-triggering on initial mount!)
   useEffect(() => {
-    if (prevSpecKeyRef.current === specKey) return;
-    prevSpecKeyRef.current = specKey;
-    setActiveStep(0);
-    setQuizSolved(false);
-    setAudioDurationMs(null);
-    setAudioStarted(false);
-    setAudioEnded(false);
-    setStepRunNonce((n) => n + 1);
-  }, [specKey]);
+    controller.start();
+    return () => controller.dispose();
+  }, [controller]);
 
-  const activeStepSpeech = useMemo(
-    () => buildStepSpeechText(spec, activeStep, quizSolved),
-    [spec, activeStep, quizSolved]
-  );
-
-  const nextStepSpeech = useMemo(
-    () => (activeStep < 3 ? buildStepSpeechText(spec, activeStep + 1, false) : ''),
-    [spec, activeStep]
-  );
-
-  // Warm Step 1 (index 1) immediately on first open when voiceEnabled is true for 0ms step transition
   useEffect(() => {
-    if (!voiceEnabled || activeStep !== 0) return;
-    const step1Speech = buildStepSpeechText(spec, 1, false);
-    if (step1Speech) {
-      void ttsClient.prefetch(step1Speech, ttsVoice);
-    }
-  }, [voiceEnabled, activeStep, spec, ttsVoice]);
+    controller.syncProps({ spec, voiceEnabled, ttsVoice });
+  }, [controller, spec, voiceEnabled, ttsVoice]);
 
-  // Lockstep voice narration + prefetch next step
-  useEffect(() => {
-    setAudioDurationMs(null);
-    setAudioStarted(false);
-    setAudioEnded(false);
-
-    if (!voiceEnabled) {
-      ttsClient.stop();
-      return;
-    }
-
-    let cancelled = false;
-    ttsClient.speak(activeStepSpeech, {
-      voice: ttsVoice,
-      onStart: (meta) => {
-        if (cancelled) return;
-        setAudioStarted(true);
-        if (meta.durationMs !== null) {
-          setAudioDurationMs(meta.durationMs);
-        }
-      },
-      onDuration: (durationMs) => {
-        if (cancelled) return;
-        setAudioDurationMs(durationMs);
-      },
-      onEnd: () => {
-        if (cancelled) return;
-        setAudioEnded(true);
-      },
-    });
-
-    if (nextStepSpeech) {
-      void ttsClient.prefetch(nextStepSpeech, ttsVoice);
-    }
-
-    return () => {
-      cancelled = true;
-      ttsClient.stop();
-    };
-  }, [voiceEnabled, activeStepSpeech, nextStepSpeech, stepRunNonce, ttsVoice]);
-
-  const goStep = useCallback((nextIdx: number) => {
-    const clamped = Math.max(0, Math.min(3, nextIdx));
-    setActiveStep(clamped);
-    setStepRunNonce((n) => n + 1);
-  }, []);
-
-  /** Replays ONLY the current step (resets current step animation/handwriting + voice in lockstep!) */
-  const handleReplayCurrentStep = useCallback(() => {
-    setStepRunNonce((n) => n + 1);
-  }, []);
-
-  const handleQuizAttempt = useCallback(
-    (_correct: boolean, feedback: string) => {
-      if (voiceEnabled) {
-        ttsClient.speak(feedback, { voice: ttsVoice });
-      }
-    },
-    [voiceEnabled, ttsVoice]
-  );
+  const {
+    activeStep,
+    stepRunNonce,
+    isPlaying,
+    quizSolved,
+    audioDurationMs,
+    audioStarted,
+    audioEnded,
+    isAdvancingSoon,
+  } = state;
 
   return (
     <div
       data-testid="universal-multimodal-stage"
       data-render-mode={spec.render_mode}
       data-tts-status={ttsStatus}
+      data-playing={isPlaying ? 'true' : 'false'}
       style={{
         padding: '10px 12px 14px',
         display: 'flex',
@@ -357,7 +740,7 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
               role="tab"
               aria-selected={active}
               data-testid={`thinking-step-pill-${st.idx}`}
-              onClick={() => goStep(st.idx)}
+              onClick={() => controller.goStep(st.idx)}
               style={{
                 border: 'none',
                 background: active ? '#ffffff' : 'transparent',
@@ -379,13 +762,15 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
         })}
       </div>
 
-      {/* 2. Unified Sleek 42px Mini AI Teacher Bar (Shared Across All 4 Modes) */}
+      {/* 2. Unified Sleek 44px Mini AI Teacher Bar (Shared Across All 4 Modes) */}
       <MiniTeacherBar
         activeStep={activeStep}
+        isPlaying={isPlaying}
+        isAdvancingSoon={isAdvancingSoon}
         voiceEnabled={voiceEnabled}
         ttsStatus={ttsStatus}
         audioEnded={audioEnded}
-        onReplayStep={handleReplayCurrentStep}
+        onReplayStep={controller.replayCurrentStep}
       />
 
       {/* 3. Single Optimal Mode Stage (No Redundant Mode Switching!) */}
@@ -394,9 +779,11 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
           spec={spec}
           activeStep={activeStep}
           stepRunNonce={stepRunNonce}
+          isPlaying={isPlaying}
           quizSolved={quizSolved}
-          onQuizSolved={() => setQuizSolved(true)}
-          onQuizAttempt={handleQuizAttempt}
+          onQuizSolved={controller.markQuizSolved}
+          onQuizAttempt={controller.handleQuizAttempt}
+          onStepVisualDone={controller.notifyVisualDone}
           voiceEnabled={voiceEnabled}
           ttsStatus={ttsStatus}
           audioDurationMs={audioDurationMs}
@@ -410,8 +797,8 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
           activeStep={activeStep}
           stepRunNonce={stepRunNonce}
           quizSolved={quizSolved}
-          onQuizSolved={() => setQuizSolved(true)}
-          onQuizAttempt={handleQuizAttempt}
+          onQuizSolved={controller.markQuizSolved}
+          onQuizAttempt={controller.handleQuizAttempt}
           voiceEnabled={voiceEnabled}
           ttsStatus={ttsStatus}
           audioDurationMs={audioDurationMs}
@@ -425,8 +812,8 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
           activeStep={activeStep}
           stepRunNonce={stepRunNonce}
           quizSolved={quizSolved}
-          onQuizSolved={() => setQuizSolved(true)}
-          onQuizAttempt={handleQuizAttempt}
+          onQuizSolved={controller.markQuizSolved}
+          onQuizAttempt={controller.handleQuizAttempt}
           voiceEnabled={voiceEnabled}
           ttsStatus={ttsStatus}
           audioDurationMs={audioDurationMs}
@@ -439,18 +826,20 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
           spec={spec}
           activeStep={activeStep}
           stepRunNonce={stepRunNonce}
+          isPlaying={isPlaying}
           quizSolved={quizSolved}
-          onQuizSolved={() => setQuizSolved(true)}
-          onQuizAttempt={handleQuizAttempt}
+          onQuizSolved={controller.markQuizSolved}
+          onQuizAttempt={controller.handleQuizAttempt}
+          onStepVisualDone={controller.notifyVisualDone}
           voiceEnabled={voiceEnabled}
           ttsStatus={ttsStatus}
           audioDurationMs={audioDurationMs}
           audioStarted={audioStarted}
-          onRequestStepChange={goStep}
+          onRequestStepChange={controller.goStep}
         />
       )}
 
-      {/* 4. Minimal Bottom Bar: Only Left "重播本步" + Right Primary CTA */}
+      {/* 4. Minimal 2-Button Bottom Bar: Left Pause/Resume/Restart + Right Next/Follow-up */}
       <div
         style={{
           display: 'flex',
@@ -462,42 +851,49 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
       >
         <button
           type="button"
-          data-testid="multimodal-replay-step-btn"
-          onClick={handleReplayCurrentStep}
+          data-testid="multimodal-play-pause-btn"
+          onClick={controller.togglePlayPause}
           style={{
-            border: '1px solid #cbd5e1',
-            background: '#ffffff',
-            color: '#475569',
+            border:
+              activeStep < 3 && !isPlaying ? 'none' : '1px solid #cbd5e1',
+            background:
+              activeStep < 3 && !isPlaying
+                ? 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)'
+                : '#ffffff',
+            color: activeStep < 3 && !isPlaying ? '#ffffff' : '#334155',
             borderRadius: 10,
-            padding: '8px 13px',
+            padding: '8px 15px',
             fontSize: 12.5,
-            fontWeight: 700,
+            fontWeight: 800,
             cursor: 'pointer',
             fontFamily: 'inherit',
+            boxShadow:
+              activeStep < 3 && !isPlaying
+                ? '0 4px 12px rgba(37, 99, 235, 0.22)'
+                : 'none',
           }}
         >
-          ↺ 重播本步
+          {activeStep >= 3 ? '↺ 从头再看' : isPlaying ? '⏸ 暂停' : '▶ 继续'}
         </button>
 
         {activeStep < 3 ? (
           <button
             type="button"
             data-testid="multimodal-continue-btn"
-            onClick={() => goStep(activeStep + 1)}
+            onClick={() => controller.goStep(activeStep + 1)}
             style={{
-              border: 'none',
-              background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
-              color: '#ffffff',
+              border: '1px solid #bfdbfe',
+              background: '#eff6ff',
+              color: '#1d4ed8',
               borderRadius: 10,
-              padding: '9px 18px',
-              fontSize: 13,
+              padding: '8px 15px',
+              fontSize: 12.5,
               fontWeight: 800,
               cursor: 'pointer',
               fontFamily: 'inherit',
-              boxShadow: '0 4px 12px rgba(37, 99, 235, 0.22)',
             }}
           >
-            继续第 {activeStep + 2} 步 →
+            下一步 →
           </button>
         ) : (
           onOpenFollowUpQuiz && (
@@ -510,7 +906,7 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
                 background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
                 color: '#ffffff',
                 borderRadius: 10,
-                padding: '9px 18px',
+                padding: '9px 16px',
                 fontSize: 13,
                 fontWeight: 800,
                 cursor: 'pointer',
@@ -518,7 +914,7 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
                 boxShadow: '0 4px 12px rgba(5, 150, 105, 0.22)',
               }}
             >
-              🏆 巩固一题
+              🏆 做一道同类巩固题
             </button>
           )
         )}

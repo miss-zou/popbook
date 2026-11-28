@@ -1386,9 +1386,8 @@ def resolve_non_volcengine_solver_config(
             ds_model = str(
                 model
                 or os.environ.get("DASHSCOPE_SOLVER_MODEL")
-                or os.environ.get("DASHSCOPE_VLM_MODEL")
-                or "qwen-plus"
-            ).strip()
+                or "qwen3.8-flash"
+            ).strip() or "qwen3.8-flash"
             return {"provider": "dashscope", "api_key": ds_key, "base_url": ds_url, "model": ds_model}
 
     # 4) DeepSeek (`DEEPSEEK_API_KEY`)
@@ -1470,6 +1469,8 @@ def generate_multimodal_spec_via_llm(
         "max_tokens": max_tokens,
         "response_format": {"type": "json_object"},
     }
+    if "dashscope.aliyuncs.com" in url.lower():
+        req_body["enable_thinking"] = False
 
     def _post_llm(body_dict: Dict[str, Any]) -> str:
         r = urllib.request.Request(
@@ -1488,9 +1489,10 @@ def generate_multimodal_spec_via_llm(
         try:
             raw_bytes = _post_llm(req_body)
         except urllib.error.HTTPError as http_exc:
-            if http_exc.code == 400 and "response_format" in req_body:
+            if http_exc.code == 400 and ("response_format" in req_body or "enable_thinking" in req_body):
                 plain_body = dict(req_body)
                 plain_body.pop("response_format", None)
+                plain_body.pop("enable_thinking", None)
                 raw_bytes = _post_llm(plain_body)
             else:
                 raise

@@ -2959,7 +2959,7 @@ class PopbookGatewayService:
                             api_key=solver_cfg["api_key"],
                             model=solver_cfg["model"],
                             endpoint=solver_cfg["base_url"],
-                            timeout=12.0,
+                            timeout=18.0,
                         )
                         if isinstance(spec_gen, dict) and not spec_gen.get("meta", {}).get("has_placeholder"):
                             spec_gen.setdefault("meta", {})["compiler_tier"] = "llm_solver"

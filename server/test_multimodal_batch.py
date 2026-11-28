@@ -796,8 +796,11 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
             "usage": {"prompt_tokens": 310, "completion_tokens": 280},
         }
 
+        captured_bodies: List[Dict[str, Any]] = []
+
         def fake_urlopen(req: Any, timeout: float = 10.0) -> _FakeHTTPResp:
             captured_urls.append(str(req.full_url))
+            captured_bodies.append(json.loads(req.data.decode("utf-8")))
             return _FakeHTTPResp(json.dumps(fake_llm_payload, ensure_ascii=False).encode("utf-8"))
 
         with mock.patch.dict(os.environ, valid_env), mock.patch.object(urllib.request, "urlopen", side_effect=fake_urlopen):
@@ -813,6 +816,39 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
             self.assertEqual(len(captured_urls), 1)
             self.assertIn("dashscope.aliyuncs.com", captured_urls[0])
             self.assertNotIn("volces.com", captured_urls[0])
+            self.assertIs(captured_bodies[0].get("enable_thinking"), False)
+
+        # 4b) DashScope defaults to fast `qwen3.8-flash` & retries cleanly on HTTP 400 stripping enable_thinking + response_format
+        ds_only_env = dict(ark_only_env)
+        ds_only_env["DASHSCOPE_API_KEY"] = "sk-dashscope-fast-default"
+        ds_only_env["DASHSCOPE_SOLVER_MODEL"] = ""
+        ds_only_env["DASHSCOPE_VLM_MODEL"] = "qwen3-vl-plus"
+        ds_bodies: List[Dict[str, Any]] = []
+
+        def fake_ds_400_retry(req: Any, timeout: float = 10.0) -> _FakeHTTPResp:
+            body = json.loads(req.data.decode("utf-8"))
+            ds_bodies.append(body)
+            if len(ds_bodies) == 1:
+                raise urllib.error.HTTPError(
+                    str(req.full_url), 400, "Bad Request", hdrs=None, fp=None
+                )
+            return _FakeHTTPResp(json.dumps(fake_llm_payload, ensure_ascii=False).encode("utf-8"))
+
+        with mock.patch.dict(os.environ, ds_only_env), mock.patch.object(
+            urllib.request, "urlopen", side_effect=fake_ds_400_retry
+        ):
+            ds_cfg = resolve_non_volcengine_solver_config()
+            self.assertIsNotNone(ds_cfg)
+            assert ds_cfg is not None
+            self.assertEqual(ds_cfg["model"], "qwen3.8-flash")
+            spec_ds, tel_ds = generate_multimodal_spec_via_llm("妈妈带了50元去超市，买了4盒牛奶，每盒8元，还剩多少元？")
+            self.assertIsNotNone(spec_ds)
+            self.assertTrue(tel_ds["ok"])
+            self.assertEqual(len(ds_bodies), 2)
+            self.assertIs(ds_bodies[0].get("enable_thinking"), False)
+            self.assertIn("response_format", ds_bodies[0])
+            self.assertNotIn("enable_thinking", ds_bodies[1])
+            self.assertNotIn("response_format", ds_bodies[1])
 
         # 5) `handle_scan_solve(prefer_live_3d=True)` with default Volcengine `Live3DSceneGenerator`
         #    MUST block Volcengine API and fall through cleanly to deterministic `TEXT_SOLVED` (0 volces.com calls!)

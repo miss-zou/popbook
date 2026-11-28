@@ -164,9 +164,11 @@ export interface WhiteboardTutorViewProps {
   spec: MultimodalLessonSpec;
   activeStep: number; // 0 | 1 | 2 | 3
   stepRunNonce: number;
+  isPlaying?: boolean;
   quizSolved: boolean;
   onQuizSolved: () => void;
   onQuizAttempt?: (correct: boolean, feedback: string) => void;
+  onStepVisualDone?: () => void;
   voiceEnabled: boolean;
   ttsStatus: TtsPlaybackStatus;
   audioDurationMs: number | null;
@@ -177,9 +179,11 @@ export const WhiteboardTutorView: React.FC<WhiteboardTutorViewProps> = ({
   spec,
   activeStep,
   stepRunNonce,
+  isPlaying = true,
   quizSolved,
   onQuizSolved,
   onQuizAttempt,
+  onStepVisualDone,
   voiceEnabled,
   ttsStatus,
   audioDurationMs,
@@ -190,6 +194,11 @@ export const WhiteboardTutorView: React.FC<WhiteboardTutorViewProps> = ({
   const [writingReady, setWritingReady] = useState<boolean>(false);
 
   const charMsRef = useRef<number>(DEFAULT_HANDWRITE_CHAR_MS);
+  const revealedCharsRef = useRef<number>(0);
+  const onStepVisualDoneRef = useRef(onStepVisualDone);
+  const reportedVisualDoneKeyRef = useRef<string>('');
+  revealedCharsRef.current = revealedChars;
+  onStepVisualDoneRef.current = onStepVisualDone;
 
   const allLines = useMemo<BoardLineSpec[]>(() => {
     const g = spec.thinking_guide;
@@ -261,6 +270,8 @@ export const WhiteboardTutorView: React.FC<WhiteboardTutorViewProps> = ({
   // Reset writing state whenever entering a step / replaying / unlocking quiz summary
   useEffect(() => {
     setRevealedChars(0);
+    revealedCharsRef.current = 0;
+    reportedVisualDoneKeyRef.current = '';
     if (waitingOnQuiz) {
       setWritingReady(false);
       return;
@@ -283,18 +294,20 @@ export const WhiteboardTutorView: React.FC<WhiteboardTutorViewProps> = ({
     }
   }, [waitingOnQuiz, writingReady, voiceEnabled, ttsStatus, audioStarted]);
 
-  // Adaptive recursive-timeout streaming handwriting
+  // Adaptive recursive-timeout streaming handwriting (freezes cleanly when paused!)
   useEffect(() => {
-    if (waitingOnQuiz || !writingReady) return;
+    if (waitingOnQuiz || !writingReady || !isPlaying) return;
 
     let cancelled = false;
-    let cur = 0;
+    let cur = revealedCharsRef.current;
     const total = Math.max(1, currentStepTotalChars);
+    if (cur >= total) return;
     let timerId: ReturnType<typeof setTimeout> | null = null;
 
     const tick = () => {
       if (cancelled) return;
       cur += 1;
+      revealedCharsRef.current = cur;
       setRevealedChars(cur);
       if (cur >= total) return;
       timerId = setTimeout(tick, charMsRef.current);
@@ -306,7 +319,19 @@ export const WhiteboardTutorView: React.FC<WhiteboardTutorViewProps> = ({
       cancelled = true;
       if (timerId !== null) clearTimeout(timerId);
     };
-  }, [activeStep, stepRunNonce, waitingOnQuiz, writingReady, currentStepTotalChars]);
+  }, [activeStep, stepRunNonce, waitingOnQuiz, writingReady, isPlaying, currentStepTotalChars]);
+
+  const isDoneWritingCurrent =
+    !waitingOnQuiz && writingReady && revealedChars >= Math.max(1, currentStepTotalChars);
+
+  // Notify parent stage once current step handwriting completes
+  useEffect(() => {
+    const doneKey = `${activeStep}|${stepRunNonce}|${waitingOnQuiz ? 'q' : 'w'}`;
+    if (isDoneWritingCurrent && isPlaying && reportedVisualDoneKeyRef.current !== doneKey) {
+      reportedVisualDoneKeyRef.current = doneKey;
+      onStepVisualDoneRef.current?.();
+    }
+  }, [isDoneWritingCurrent, isPlaying, activeStep, stepRunNonce, waitingOnQuiz]);
 
   const historyLines = useMemo(
     () => allLines.filter((l) => l.stepIndex < activeStep),
@@ -489,7 +514,7 @@ export const WhiteboardTutorView: React.FC<WhiteboardTutorViewProps> = ({
             </div>
           ))}
 
-          {!waitingOnQuiz && !writingReady && (
+          {!waitingOnQuiz && !writingReady && isPlaying && (
             <div style={{ fontSize: 12.5, fontWeight: 600, color: '#94a3b8' }}>
               ⏳ 正在同步语音起笔…
             </div>
@@ -497,7 +522,7 @@ export const WhiteboardTutorView: React.FC<WhiteboardTutorViewProps> = ({
 
           {renderedCurrentLines.map(({ line, showCount }, idx) => {
             const isWritingThisLine =
-              showCount < line.text.length && idx === renderedCurrentLines.length - 1;
+              isPlaying && showCount < line.text.length && idx === renderedCurrentLines.length - 1;
             return (
               <div
                 key={line.id}

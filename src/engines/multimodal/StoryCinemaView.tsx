@@ -28,9 +28,11 @@ export interface StoryCinemaViewProps {
   spec: MultimodalLessonSpec;
   activeStep: number; // 0..3 maps strictly to Acts 0..3
   stepRunNonce: number;
+  isPlaying?: boolean;
   quizSolved: boolean;
   onQuizSolved: () => void;
   onQuizAttempt?: (correct: boolean, feedback: string) => void;
+  onStepVisualDone?: () => void;
   voiceEnabled: boolean;
   ttsStatus: TtsPlaybackStatus;
   audioDurationMs: number | null;
@@ -42,9 +44,11 @@ export const StoryCinemaView: React.FC<StoryCinemaViewProps> = ({
   spec,
   activeStep,
   stepRunNonce,
+  isPlaying: parentIsPlaying = true,
   quizSolved,
   onQuizSolved,
   onQuizAttempt,
+  onStepVisualDone,
   voiceEnabled,
   ttsStatus,
   audioDurationMs,
@@ -61,6 +65,9 @@ export const StoryCinemaView: React.FC<StoryCinemaViewProps> = ({
   const progressRef = useRef<number>(activeStep * 0.25);
   const lastReportedActRef = useRef<number>(activeStep);
   const actDurationMsRef = useRef<number>(DEFAULT_ACT_DURATION_MS);
+  const onStepVisualDoneRef = useRef(onStepVisualDone);
+  const reportedVisualDoneKeyRef = useRef<string>('');
+  onStepVisualDoneRef.current = onStepVisualDone;
 
   progressRef.current = progress;
 
@@ -76,6 +83,7 @@ export const StoryCinemaView: React.FC<StoryCinemaViewProps> = ({
   // Reset to current act start on step change / replay / new problem (strictly locked to activeStep in step_locked mode!)
   useEffect(() => {
     lastReportedActRef.current = activeStep;
+    reportedVisualDoneKeyRef.current = '';
     // If full_play already crossed into this act, don't snap backward!
     const actMin = activeStep * 0.25;
     const actMax = (activeStep + 1) * 0.25 - 0.002;
@@ -107,11 +115,12 @@ export const StoryCinemaView: React.FC<StoryCinemaViewProps> = ({
   // - step_locked: STRICTLY stays inside [activeStep * 0.25, (activeStep + 1) * 0.25 - 0.002] — ZERO spoiler rush-ahead!
   // - full_play: smoothly plays 0..1 and notifies parent via onRequestStepChange when crossing acts so voice & cards stay 100% synced!
   useEffect(() => {
-    if (!playing || !playbackReady) return;
+    if (!playing || !playbackReady || !parentIsPlaying) return;
     let last = performance.now();
     let raf = 0;
 
     const actMax = (activeStep + 1) * 0.25 - 0.002;
+    const doneKey = `${activeStep}|${stepRunNonce}`;
 
     const tick = (now: number) => {
       const dtMs = Math.min(50, now - last);
@@ -126,6 +135,10 @@ export const StoryCinemaView: React.FC<StoryCinemaViewProps> = ({
           progressRef.current = actMax;
           setProgress(actMax);
           setPlaying(false);
+          if (reportedVisualDoneKeyRef.current !== doneKey) {
+            reportedVisualDoneKeyRef.current = doneKey;
+            onStepVisualDoneRef.current?.();
+          }
           return;
         }
         progressRef.current = next;
@@ -155,7 +168,7 @@ export const StoryCinemaView: React.FC<StoryCinemaViewProps> = ({
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, playbackReady, speed, cinemaMode, activeStep, onRequestStepChange]);
+  }, [playing, playbackReady, parentIsPlaying, speed, cinemaMode, activeStep, stepRunNonce, onRequestStepChange]);
 
   // 16:9 HiDPI Renderer for all 4 narrative subtypes
   useEffect(() => {

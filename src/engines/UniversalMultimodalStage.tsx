@@ -13,18 +13,20 @@ const FOUR_STEP_TABS = [
   { idx: 3, circled: '④', label: '④ 巩固' },
 ] as const;
 
-function buildStepSpeechText(
+export const DEFAULT_MULTIMODAL_TTS_VOICE: TtsVoice = 'xiaohe';
+
+export function buildStepSpeechText(
   spec: MultimodalLessonSpec,
   stepIdx: number,
   quizSolved: boolean
 ): string {
   const g = spec.thinking_guide;
-  if (stepIdx === 0) return `第一步，读懂题意。${g.step1_understand}`;
-  if (stepIdx === 1) return `第二步，破题思路。${g.step2_breakthrough}`;
-  if (stepIdx === 2) return `第三步，分步推演。${g.step3_derivation.join('。')}`;
+  if (stepIdx === 0) return `我们先来看看这道题。${g.step1_understand}`;
+  if (stepIdx === 1) return `这道题的关键思路是，${g.step2_breakthrough}`;
+  if (stepIdx === 2) return `我们一步一步来算。${g.step3_derivation.join('。')}`;
   return quizSolved
-    ? `总结口诀：${g.step4_takeaway}`
-    : `第四步，老师考考你：${spec.quiz.prompt}`;
+    ? `真棒！记住这个小口诀，${g.step4_takeaway}`
+    : `现在老师考考你，${spec.quiz.prompt}`;
 }
 
 /* ============================================================================
@@ -206,7 +208,7 @@ export interface UniversalMultimodalStageProps {
 export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> = ({
   spec,
   voiceEnabled,
-  ttsVoice = 'xiaoxiao',
+  ttsVoice = DEFAULT_MULTIMODAL_TTS_VOICE,
   onOpenFollowUpQuiz,
 }) => {
   const [activeStep, setActiveStep] = useState<number>(0);

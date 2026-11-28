@@ -42,9 +42,12 @@ from server.solvers_py import (
     verify_scene_invariants,
 )
 from server.tts_service import (
+    COSYVOICE_V3_DEFAULT_ENDPOINT,
+    COSYVOICE_V3_DEFAULT_MODEL,
     SynthesizeTTSService,
     build_silent_mp3_bytes,
     normalize_tts_rate,
+    resolve_cosyvoice_voice,
     resolve_voice_id,
     to_spoken_text_py,
 )
@@ -873,6 +876,8 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 max_memory_entries=4,
                 allow_stub_fallback=False,
                 edge_synthesizer=fake_edge_synth,
+                dashscope_api_key="",
+                doubao_tts_api_key="",
             )
 
             # 1) Initial miss -> synthesizes once and persists `.mp3` to disk
@@ -981,6 +986,8 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 provider_mode="edge_tts",
                 allow_stub_fallback=False,
                 edge_synthesizer=mock_edge,
+                dashscope_api_key="",
+                doubao_tts_api_key="",
             )
             gw = PopbookGatewayService(tts_service=tts_svc)
 
@@ -1182,11 +1189,13 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 cache_dir=Path(tmpdir),
                 provider_mode="auto",
                 allow_stub_fallback=True,
+                dashscope_api_key="",
+                doubao_tts_api_key="",
                 edge_timeout_sec=8.0,
             )
             res1 = svc.synthesize("第 2｜3 列之间，两侧完全重合。", voice="xiaoxiao")
             self.assertFalse(res1.cache_hit)
-            self.assertIn(res1.voice_id, ("zh-CN-XiaoxiaoNeural", "zh_female_vv_uranus_bigtts"))
+            self.assertIn(res1.voice_id, ("longxiaochun_v3", "zh-CN-XiaoxiaoNeural", "zh_female_vv_uranus_bigtts"))
             self.assertGreater(len(res1.audio_bytes), 512)
             self.assertTrue(Path(res1.cache_path or "").is_file())
 
@@ -1219,6 +1228,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 cache_dir=Path(tmpdir),
                 provider_mode="volc_seed_tts_2",
                 allow_stub_fallback=False,
+                dashscope_api_key="",
                 doubao_tts_api_key="test-seed-key",
                 doubao_tts_resource_id="seed-tts-2.0",
                 seed_tts_transport=fake_seed_transport,
@@ -1241,7 +1251,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
             self.assertIn("邻家大姐姐", additions_parsed["context_texts"][0])
 
             # Cache key must strictly isolate from legacy edge-tts cache key
-            edge_key = SynthesizeTTSService.compute_cache_key(res.spoken_text, "zh-CN-XiaoyiNeural", "+0%")
+            edge_key = SynthesizeTTSService.compute_cache_key(res.spoken_text, "zh-CN-XiaoxiaoNeural", "+0%")
             self.assertNotEqual(res.cache_key, edge_key)
 
             # Warm disk cache hit preserves X-TTS-Provider: volc_seed_tts_2 & X-TTS-Voice: speaker_id
@@ -1252,6 +1262,161 @@ class TestPopbookBackendSuite(unittest.TestCase):
             self.assertEqual(res_hit.provider, "volc_seed_tts_2")
             self.assertEqual(res_hit.voice_id, "zh_female_xiaohe_uranus_bigtts")
             self.assertEqual(len(captured_reqs), 1)
+
+    def test_22c_bailian_cosyvoice_v3_flash_url_protocol_priority_cache_and_degraded_header(self) -> None:
+        """Verifies Bailian CosyVoice v3 Flash Priority #1 in auto mode, output.audio.url/base64/binary formats, cache isolation & X-TTS-Degraded."""
+        from unittest import mock
+
+        # 1) Persona voice mapping & gentle Edge fallback for xiaohe (while keeping xiaoyi explicit)
+        self.assertEqual(resolve_cosyvoice_voice("xiaohe"), "longxiaoxia_v3")
+        self.assertEqual(resolve_cosyvoice_voice("xiaoyi"), "longxiaoxia_v3")
+        self.assertEqual(resolve_cosyvoice_voice("xiaoxiao"), "longxiaochun_v3")
+        self.assertEqual(resolve_cosyvoice_voice("vivi"), "longxiaochun_v3")
+        self.assertEqual(resolve_cosyvoice_voice("female"), "longxiaochun_v3")
+        self.assertEqual(resolve_cosyvoice_voice("yunxi"), "longanyang")
+        self.assertEqual(resolve_cosyvoice_voice("yichen"), "longanyang")
+        self.assertEqual(resolve_cosyvoice_voice("male"), "longanyang")
+        self.assertEqual(resolve_cosyvoice_voice("yunjian"), "longanyang")
+        self.assertEqual(resolve_voice_id("xiaohe"), "zh-CN-XiaoxiaoNeural")
+        self.assertEqual(resolve_voice_id("xiaoyi"), "zh-CN-XiaoyiNeural")
+
+        class _FakeHTTPResp:
+            def __init__(self, body: bytes, content_type: str = "application/json") -> None:
+                self._body = body
+                self.headers = {"Content-Type": content_type}
+
+            def read(self) -> bytes:
+                return self._body
+
+            def __enter__(self) -> "_FakeHTTPResp":
+                return self
+
+            def __exit__(self, *args: Any) -> bool:
+                return False
+
+        fake_mp3 = build_silent_mp3_bytes("小何老师温柔讲题，凑十法最省力啦！", "zh-CN-XiaoxiaoNeural")
+        self.assertGreater(len(fake_mp3), 500)
+        mock_audio_url = "https://dashscope-result-mock.oss-cn-beijing.aliyuncs.com/cosy_v3_sample.mp3"
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            captured_posts: List[Tuple[str, Dict[str, str], Dict[str, Any]]] = []
+            captured_gets: List[str] = []
+            seed_called: List[str] = []
+
+            def fake_urlopen(req: Any, timeout: float = 10.0) -> _FakeHTTPResp:
+                url = str(req.full_url)
+                if url == mock_audio_url:
+                    captured_gets.append(url)
+                    return _FakeHTTPResp(fake_mp3, content_type="audio/mpeg")
+                body = json.loads(req.data.decode("utf-8"))
+                hdrs = {k.lower(): v for k, v in req.header_items()}
+                captured_posts.append((url, hdrs, body))
+                text_in = body["input"]["text"]
+                if "直出二进制" in text_in:
+                    return _FakeHTTPResp(fake_mp3, content_type="audio/mpeg")
+                if "底座编码" in text_in:
+                    return _FakeHTTPResp(
+                        json.dumps({"output": {"audio": {"data": base64.b64encode(fake_mp3).decode("ascii")}}}).encode("utf-8")
+                    )
+                return _FakeHTTPResp(
+                    json.dumps({"output": {"audio": {"url": mock_audio_url}}}).encode("utf-8")
+                )
+
+            svc = SynthesizeTTSService(
+                cache_dir=Path(tmpdir) / "cosy_auto",
+                provider_mode="auto",
+                allow_stub_fallback=True,
+                dashscope_api_key="test-dashscope-mock-key",
+                doubao_tts_api_key="test-unused-seed-key",
+                seed_tts_transport=lambda *a: (seed_called.append("seed") or ""),
+            )
+
+            with mock.patch.object(urllib.request, "urlopen", side_effect=fake_urlopen):
+                # 2) Priority #1 in auto mode hits CosyVoice v3 Flash (output.audio.url) and never touches Seed-TTS
+                res1 = svc.synthesize("8 + 4 = 12，把 4 拆成 2 和 2！", voice="xiaohe")
+                self.assertEqual(res1.provider, "bailian_cosyvoice")
+                self.assertEqual(res1.voice_id, "longxiaoxia_v3")
+                self.assertFalse(res1.cache_hit)
+                self.assertEqual(res1.audio_bytes, fake_mp3)
+                self.assertEqual(len(seed_called), 0)
+                self.assertEqual(len(captured_posts), 1)
+                self.assertEqual(len(captured_gets), 1)
+
+                post_url, post_hdrs, post_body = captured_posts[0]
+                self.assertEqual(post_url, COSYVOICE_V3_DEFAULT_ENDPOINT)
+                self.assertEqual(post_hdrs.get("authorization"), "Bearer test-dashscope-mock-key")
+                self.assertEqual(post_body["model"], COSYVOICE_V3_DEFAULT_MODEL)
+                self.assertEqual(post_body["input"]["voice"], "longxiaoxia_v3")
+                self.assertEqual(post_body["input"]["format"], "mp3")
+                self.assertEqual(post_body["input"]["sample_rate"], 24000)
+
+                # Cache key must be isolated from Edge-TTS and Seed-TTS cache keys
+                expected_key = SynthesizeTTSService.compute_cosyvoice_cache_key(
+                    res1.spoken_text, "longxiaoxia_v3", "+0%"
+                )
+                self.assertEqual(res1.cache_key, expected_key)
+                self.assertNotEqual(
+                    res1.cache_key,
+                    SynthesizeTTSService.compute_cache_key(res1.spoken_text, "zh-CN-XiaoxiaoNeural", "+0%"),
+                )
+                self.assertNotEqual(
+                    res1.cache_key,
+                    SynthesizeTTSService.compute_seed_cache_key(
+                        res1.spoken_text, "zh_female_xiaohe_uranus_bigtts", "+0%"
+                    ),
+                )
+
+                # 3) Cold memory / warm disk LRU hit -> < 5ms, provider=bailian_cosyvoice, 0 extra HTTP requests!
+                svc.clear_memory_cache()
+                res_disk = svc.synthesize("8 + 4 = 12，把 4 拆成 2 和 2！", voice="xiaohe")
+                self.assertTrue(res_disk.cache_hit)
+                self.assertEqual(res_disk.cache_layer, "disk_lru")
+                self.assertEqual(res_disk.provider, "bailian_cosyvoice")
+                self.assertEqual(res_disk.voice_id, "longxiaoxia_v3")
+                self.assertLess(res_disk.latency_ms, 5.0)
+                self.assertEqual(len(captured_posts), 1)
+                self.assertEqual(len(captured_gets), 1)
+
+                # 4) Verify backward-compatible binary audio/* & output.audio.data base64 responses
+                res_bin = svc.synthesize("测试直出二进制音频流", voice="xiaoxiao")
+                self.assertEqual(res_bin.provider, "bailian_cosyvoice")
+                self.assertEqual(res_bin.voice_id, "longxiaochun_v3")
+                self.assertEqual(res_bin.audio_bytes, fake_mp3)
+
+                res_b64 = svc.synthesize("测试底座编码音频流", voice="yunxi")
+                self.assertEqual(res_b64.provider, "bailian_cosyvoice")
+                self.assertEqual(res_b64.voice_id, "longanyang")
+                self.assertEqual(res_b64.audio_bytes, fake_mp3)
+
+                # 5) HTTP `/api/tts` headers: healthy CosyVoice has NO X-TTS-Degraded
+                gw = PopbookGatewayService(tts_service=svc)
+                code_ok, hdrs_ok, body_ok = gw.handle_tts_http(
+                    f"/api/tts?{urllib.parse.urlencode({'text': '8 + 4 = 12，把 4 拆成 2 和 2！', 'voice': 'xiaohe'})}"
+                )
+                self.assertEqual(code_ok, 200)
+                self.assertEqual(hdrs_ok["X-TTS-Provider"], "bailian_cosyvoice")
+                self.assertEqual(hdrs_ok["X-TTS-Voice"], "longxiaoxia_v3")
+                self.assertNotIn("X-TTS-Degraded", hdrs_ok)
+                self.assertIn("X-TTS-Degraded", hdrs_ok["Access-Control-Expose-Headers"])
+                self.assertEqual(body_ok, fake_mp3)
+
+            # 6) When CosyVoice is configured but fails and degrades to offline_mp3_stub -> X-TTS-Degraded: true
+            degraded_svc = SynthesizeTTSService(
+                cache_dir=Path(tmpdir) / "cosy_degraded",
+                provider_mode="bailian_cosyvoice",
+                allow_stub_fallback=True,
+                dashscope_api_key="test-dashscope-mock-key",
+                doubao_tts_api_key="",
+            )
+            gw_deg = PopbookGatewayService(tts_service=degraded_svc)
+            with mock.patch.object(urllib.request, "urlopen", side_effect=RuntimeError("mock cosy timeout")):
+                code_deg, hdrs_deg, body_deg = gw_deg.handle_tts_http(
+                    f"/api/tts?{urllib.parse.urlencode({'text': '降级响应头验证', 'voice': 'xiaohe'})}"
+                )
+            self.assertEqual(code_deg, 200)
+            self.assertEqual(hdrs_deg["X-TTS-Provider"], "offline_mp3_stub")
+            self.assertEqual(hdrs_deg.get("X-TTS-Degraded"), "true")
+            self.assertTrue(body_deg.startswith(b"ID3"))
 
     # ========================================================================
     # 5. Track 1 Upgrade Tests: Chinese Math Text Parser, 8-Slice JPEG dHash & Ops APIs

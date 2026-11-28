@@ -5677,9 +5677,12 @@ class PopbookGatewayService:
             "Access-Control-Allow-Headers": "Content-Type, Authorization, Range",
             "Access-Control-Expose-Headers": (
                 "Content-Type, Content-Length, Cache-Control, Accept-Ranges, Content-Range, "
-                "X-TTS-Cache, X-TTS-Cache-Layer, X-TTS-Voice, X-TTS-Provider"
+                "X-TTS-Cache, X-TTS-Cache-Layer, X-TTS-Voice, X-TTS-Provider, X-TTS-Degraded"
             ),
         }
+        cosy_configured = bool(getattr(self.tts_service, "cosyvoice_configured", False))
+        if cosy_configured and tts_res.provider in ("edge_tts", "edge_tts_cli", "offline_mp3_stub", "disk_cache"):
+            headers["X-TTS-Degraded"] = "true"
 
         range_hdr = None
         if req_headers:

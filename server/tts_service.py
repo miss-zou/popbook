@@ -85,22 +85,50 @@ _load_dotenv_if_present()
 # ============================================================================
 
 VOICE_PRESETS: Dict[str, str] = {
-    "xiaohe": "zh-CN-XiaoyiNeural",
-    "zh_female_xiaohe_uranus_bigtts": "zh-CN-XiaoyiNeural",
+    "xiaohe": "zh-CN-XiaoxiaoNeural",
+    "zh_female_xiaohe_uranus_bigtts": "zh-CN-XiaoxiaoNeural",
+    "longxiaoxia_v3": "zh-CN-XiaoxiaoNeural",
     "xiaoyi": "zh-CN-XiaoyiNeural",
     "zh-cn-xiaoyineural": "zh-CN-XiaoyiNeural",
     "xiaoxiao": "zh-CN-XiaoxiaoNeural",
     "vivi": "zh-CN-XiaoxiaoNeural",
     "zh_female_vv_uranus_bigtts": "zh-CN-XiaoxiaoNeural",
+    "longxiaochun_v3": "zh-CN-XiaoxiaoNeural",
     "female": "zh-CN-XiaoxiaoNeural",
     "zh-cn-xiaoxiaoneural": "zh-CN-XiaoxiaoNeural",
     "yunxi": "zh-CN-YunxiNeural",
     "yichen": "zh-CN-YunxiNeural",
     "zh_male_ruyayichen_uranus_bigtts": "zh-CN-YunxiNeural",
+    "longanyang": "zh-CN-YunxiNeural",
     "male": "zh-CN-YunxiNeural",
     "zh-cn-yunxineural": "zh-CN-YunxiNeural",
     "yunjian": "zh-CN-YunjianNeural",
     "zh-cn-yunjianneural": "zh-CN-YunjianNeural",
+}
+
+COSYVOICE_V3_DEFAULT_MODEL: str = "cosyvoice-v3-flash"
+COSYVOICE_V3_DEFAULT_ENDPOINT: str = "https://dashscope.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer"
+
+COSYVOICE_V3_PERSONAS: Dict[str, str] = {
+    "xiaohe": "longxiaoxia_v3",
+    "xiaoyi": "longxiaoxia_v3",
+    "zh-cn-xiaoyineural": "longxiaoxia_v3",
+    "zh_female_xiaohe_uranus_bigtts": "longxiaoxia_v3",
+    "longxiaoxia_v3": "longxiaoxia_v3",
+    "xiaoxiao": "longxiaochun_v3",
+    "vivi": "longxiaochun_v3",
+    "female": "longxiaochun_v3",
+    "zh-cn-xiaoxiaoneural": "longxiaochun_v3",
+    "zh_female_vv_uranus_bigtts": "longxiaochun_v3",
+    "longxiaochun_v3": "longxiaochun_v3",
+    "yunxi": "longanyang",
+    "yichen": "longanyang",
+    "male": "longanyang",
+    "yunjian": "longanyang",
+    "zh-cn-yunxineural": "longanyang",
+    "zh-cn-yunjianneural": "longanyang",
+    "zh_male_ruyayichen_uranus_bigtts": "longanyang",
+    "longanyang": "longanyang",
 }
 
 SEED_TTS_2_ENDPOINT: str = "https://openspeech.bytedance.com/api/v3/tts/unidirectional"
@@ -126,11 +154,13 @@ SEED_TTS_2_VOICE_ALIASES: Dict[str, str] = {
     "xiaoyi": "xiaohe",
     "zh-cn-xiaoyineural": "xiaohe",
     "zh_female_xiaohe_uranus_bigtts": "xiaohe",
+    "longxiaoxia_v3": "xiaohe",
     "xiaoxiao": "xiaoxiao",
     "vivi": "xiaoxiao",
     "female": "xiaoxiao",
     "zh-cn-xiaoxiaoneural": "xiaoxiao",
     "zh_female_vv_uranus_bigtts": "xiaoxiao",
+    "longxiaochun_v3": "xiaoxiao",
     "yunxi": "yunxi",
     "yichen": "yunxi",
     "male": "yunxi",
@@ -138,13 +168,14 @@ SEED_TTS_2_VOICE_ALIASES: Dict[str, str] = {
     "zh-cn-yunxineural": "yunxi",
     "zh-cn-yunjianneural": "yunxi",
     "zh_male_ruyayichen_uranus_bigtts": "yunxi",
+    "longanyang": "yunxi",
 }
 
 COSYVOICE_MODEL_Voices: Dict[str, str] = {
-    "zh-CN-XiaoxiaoNeural": "longxiaochun",
-    "zh-CN-YunxiNeural": "longwan",
-    "zh-CN-XiaoyiNeural": "longxiaoxia",
-    "zh-CN-YunjianNeural": "longcheng",
+    "zh-CN-XiaoxiaoNeural": "longxiaochun_v3",
+    "zh-CN-YunxiNeural": "longanyang",
+    "zh-CN-XiaoyiNeural": "longxiaoxia_v3",
+    "zh-CN-YunjianNeural": "longanyang",
 }
 
 DOUBAO_TTS_VOICES: Dict[str, str] = {
@@ -204,6 +235,24 @@ def resolve_voice_id(voice: Optional[str] = None) -> str:
     raise ValueError(
         f"Unsupported voice {voice!r}. Supported voices: xiaohe, xiaoxiao, vivi, yunxi "
         f"(zh-CN-XiaoyiNeural, zh-CN-XiaoxiaoNeural, zh-CN-YunxiNeural)"
+    )
+
+
+def resolve_cosyvoice_voice(voice: Optional[str] = None) -> str:
+    """
+    Resolves a short voice alias (`xiaohe`, `xiaoxiao`, `vivi`, `yunxi`) or neural voice name
+    to its Aliyun Bailian CosyVoice v3 Flash warm teacher persona voice ID
+    (`longxiaoxia_v3`, `longxiaochun_v3`, `longanyang`).
+    """
+    raw = (voice or DEFAULT_VOICE_ALIAS).strip()
+    if not raw:
+        return COSYVOICE_V3_PERSONAS["xiaohe"]
+    key = raw.lower()
+    cosy_voice = COSYVOICE_V3_PERSONAS.get(key)
+    if cosy_voice is not None:
+        return cosy_voice
+    raise ValueError(
+        f"Unsupported voice {voice!r}. Supported voices: xiaohe, xiaoxiao, vivi, yunxi"
     )
 
 
@@ -318,7 +367,38 @@ _DECORATIVE_ICON_RE = re.compile(
 )
 
 
+class _CachedReProxy:
+    """Dedicated compiled-pattern cache for `to_spoken_text_py`, immune to global `re._cache` (512-entry) flushes."""
+
+    IGNORECASE = re.IGNORECASE
+    ASCII = re.ASCII
+    Match = re.Match
+    _cache: Dict[Tuple[str, int], re.Pattern[str]] = {}
+
+    @classmethod
+    def _compile(cls, pattern: str, flags: int = 0) -> re.Pattern[str]:
+        key = (pattern, flags)
+        pat = cls._cache.get(key)
+        if pat is None:
+            pat = re.compile(pattern, flags)
+            cls._cache[key] = pat
+        return pat
+
+    @classmethod
+    def sub(cls, pattern: str, repl: Any, string: str, count: int = 0, flags: int = 0) -> str:
+        return cls._compile(pattern, flags).sub(repl, string, count=count)
+
+    @classmethod
+    def search(cls, pattern: str, string: str, flags: int = 0) -> Optional[re.Match[str]]:
+        return cls._compile(pattern, flags).search(string)
+
+    @classmethod
+    def fullmatch(cls, pattern: str, string: str, flags: int = 0) -> Optional[re.Match[str]]:
+        return cls._compile(pattern, flags).fullmatch(string)
+
+
 def _replace_circled_numbers(s: str) -> str:
+    re = _CachedReProxy  # noqa: A001
     # 1. "图③" / "图①②④" -> "图 3" / "图 1、2、4"
     s = re.sub(
         rf"图\s*({_CIRCLED_CLASS}+)",
@@ -371,6 +451,8 @@ def to_spoken_text_py(raw: str) -> str:
     s = raw.strip()
     if not s:
         return ""
+
+    re = _CachedReProxy  # noqa: A001
 
     # 1. Strip bracketed engineering/section headers like 【课本P14真题 (1-4-1型) · 解答】, 【当前纸面实时解答】
     s = re.sub(r"【[^】]*】", "", s)
@@ -887,6 +969,8 @@ class SynthesizeTTSService:
         cosyvoice_hook: Optional[SynthesizerHook] = None,
         doubao_tts_hook: Optional[SynthesizerHook] = None,
         dashscope_api_key: Optional[str] = None,
+        cosyvoice_model: Optional[str] = None,
+        cosyvoice_endpoint: Optional[str] = None,
         volc_tts_token: Optional[str] = None,
         volc_tts_appid: Optional[str] = None,
         doubao_tts_api_key: Optional[str] = None,
@@ -917,7 +1001,17 @@ class SynthesizeTTSService:
         self._doubao_tts_hook = doubao_tts_hook
         self._seed_tts_transport = seed_tts_transport
         self._on_error_callback = on_error_callback
-        self._dashscope_api_key = dashscope_api_key if dashscope_api_key is not None else os.environ.get("DASHSCOPE_API_KEY", "")
+        self._dashscope_api_key = (
+            dashscope_api_key if dashscope_api_key is not None else os.environ.get("DASHSCOPE_API_KEY", "")
+        ).strip()
+        self._cosyvoice_model = (
+            cosyvoice_model if cosyvoice_model is not None else os.environ.get("COSYVOICE_MODEL", COSYVOICE_V3_DEFAULT_MODEL)
+        ).strip() or COSYVOICE_V3_DEFAULT_MODEL
+        self._cosyvoice_endpoint = (
+            cosyvoice_endpoint
+            if cosyvoice_endpoint is not None
+            else os.environ.get("COSYVOICE_HTTP_ENDPOINT", COSYVOICE_V3_DEFAULT_ENDPOINT)
+        ).strip() or COSYVOICE_V3_DEFAULT_ENDPOINT
         self._volc_tts_token = volc_tts_token if volc_tts_token is not None else os.environ.get("VOLC_TTS_ACCESS_TOKEN", "")
         self._volc_tts_appid = volc_tts_appid if volc_tts_appid is not None else os.environ.get("VOLC_TTS_APP_ID", "")
         self._doubao_tts_api_key = (
@@ -960,6 +1054,10 @@ class SynthesizeTTSService:
         with self._lock:
             self._mem_cache.clear()
 
+    @property
+    def cosyvoice_configured(self) -> bool:
+        return bool(self._cosyvoice_hook or self._dashscope_api_key)
+
     def stats(self) -> Dict[str, Any]:
         with self._lock:
             disk_files = list(self.cache_dir.glob("*.mp3")) if self.cache_dir.is_dir() else []
@@ -975,6 +1073,7 @@ class SynthesizeTTSService:
                 "cache_misses": self.cache_misses,
                 "by_provider": dict(self.by_provider),
                 "cosyvoice_configured": bool(self._cosyvoice_hook or self._dashscope_api_key),
+                "cosyvoice_model": self._cosyvoice_model,
                 "doubao_tts_configured": bool(
                     self._doubao_tts_api_key
                     or self._seed_tts_transport
@@ -995,9 +1094,23 @@ class SynthesizeTTSService:
         return hashlib.sha256(payload).hexdigest()
 
     @staticmethod
+    def compute_cosyvoice_cache_key(spoken_text: str, cosy_voice: str, rate: str = "+0%") -> str:
+        payload = f"{COSYVOICE_V3_DEFAULT_MODEL}|{cosy_voice}|{spoken_text}|{rate}".encode("utf-8")
+        return hashlib.sha256(payload).hexdigest()
+
+    @staticmethod
     def compute_seed_cache_key(spoken_text: str, speaker_id: str, rate: str = "+0%") -> str:
         payload = f"seed-tts-2.0|{speaker_id}|{spoken_text}|{rate}".encode("utf-8")
         return hashlib.sha256(payload).hexdigest()
+
+    def _should_use_cosyvoice(self) -> bool:
+        if self._edge_synthesizer is not None:
+            return False
+        if self.provider_mode in ("bailian_cosyvoice", "cosyvoice"):
+            return True
+        if self.provider_mode == "auto" and bool(self._dashscope_api_key or self._cosyvoice_hook):
+            return True
+        return False
 
     def _should_use_seed_tts_2(self) -> bool:
         if self._edge_synthesizer is not None:
@@ -1208,8 +1321,15 @@ class SynthesizeTTSService:
                     pass
 
     def _synthesize_cosyvoice(self, spoken_text: str, voice_id: str, rate: str) -> bytes:
+        cosy_voice = (
+            voice_id
+            if voice_id in ("longxiaoxia_v3", "longxiaochun_v3", "longanyang")
+            else COSYVOICE_V3_PERSONAS.get(
+                voice_id.lower(), COSYVOICE_MODEL_Voices.get(voice_id, "longxiaoxia_v3")
+            )
+        )
         if self._cosyvoice_hook is not None:
-            data = self._cosyvoice_hook(spoken_text, voice_id, rate)
+            data = self._cosyvoice_hook(spoken_text, cosy_voice, rate)
             if not data:
                 raise RuntimeError("Bailian CosyVoice hook returned empty audio")
             return data
@@ -1217,17 +1337,18 @@ class SynthesizeTTSService:
         if not self._dashscope_api_key:
             raise RuntimeError("Bailian CosyVoice API key/hook not configured")
 
-        endpoint = os.environ.get(
-            "COSYVOICE_HTTP_ENDPOINT",
-            "https://dashscope.aliyuncs.com/api/v1/services/aigc/text2audio/generation",
-        )
-        cosy_voice = COSYVOICE_MODEL_Voices.get(voice_id, "longxiaochun")
+        endpoint = self._cosyvoice_endpoint or COSYVOICE_V3_DEFAULT_ENDPOINT
         payload = json.dumps(
             {
-                "model": "cosyvoice-v1",
-                "input": {"text": spoken_text},
-                "parameters": {"voice": cosy_voice, "format": "mp3", "sample_rate": 24000},
-            }
+                "model": self._cosyvoice_model or COSYVOICE_V3_DEFAULT_MODEL,
+                "input": {
+                    "text": spoken_text,
+                    "voice": cosy_voice,
+                    "format": "mp3",
+                    "sample_rate": 24000,
+                },
+            },
+            ensure_ascii=False,
         ).encode("utf-8")
         req = urllib.request.Request(
             endpoint,
@@ -1238,16 +1359,46 @@ class SynthesizeTTSService:
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self.edge_timeout_sec) as resp:
-            ctype = resp.headers.get("Content-Type", "")
+        timeout_sec = max(8.0, self.edge_timeout_sec)
+        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+            ctype = (resp.headers.get("Content-Type", "") or "").lower()
             raw = resp.read()
             if "audio" in ctype:
+                if len(raw) <= 200:
+                    raise RuntimeError(f"Bailian CosyVoice returned insufficient audio bytes ({len(raw)}B)")
                 return raw
             parsed = json.loads(raw.decode("utf-8"))
-            audio_b64 = parsed.get("output", {}).get("audio")
-            if audio_b64:
-                return base64.b64decode(audio_b64)
-            raise RuntimeError(f"Unexpected CosyVoice response: {parsed}")
+
+        output = parsed.get("output") if isinstance(parsed, dict) else None
+        audio_field = output.get("audio") if isinstance(output, dict) else None
+
+        audio_bytes: Optional[bytes] = None
+        if isinstance(audio_field, dict):
+            audio_url = audio_field.get("url")
+            audio_data = audio_field.get("data")
+            if isinstance(audio_url, str) and audio_url.strip():
+                url_req = urllib.request.Request(audio_url.strip(), method="GET")
+                with urllib.request.urlopen(url_req, timeout=timeout_sec) as audio_resp:
+                    audio_bytes = audio_resp.read()
+            elif isinstance(audio_data, str) and audio_data.strip():
+                audio_bytes = base64.b64decode(audio_data)
+        elif isinstance(audio_field, str) and audio_field.strip():
+            stripped = audio_field.strip()
+            if stripped.startswith(("http://", "https://")):
+                url_req = urllib.request.Request(stripped, method="GET")
+                with urllib.request.urlopen(url_req, timeout=timeout_sec) as audio_resp:
+                    audio_bytes = audio_resp.read()
+            else:
+                audio_bytes = base64.b64decode(stripped)
+
+        if audio_bytes is not None:
+            if len(audio_bytes) <= 200:
+                raise RuntimeError(f"Bailian CosyVoice returned insufficient MP3 bytes ({len(audio_bytes)}B)")
+            return audio_bytes
+
+        err_code = parsed.get("code") if isinstance(parsed, dict) else None
+        err_msg = parsed.get("message") if isinstance(parsed, dict) else None
+        raise RuntimeError(f"Unexpected CosyVoice response (code={err_code}, message={err_msg})")
 
     def _synthesize_seed_tts_2(
         self,
@@ -1374,13 +1525,11 @@ class SynthesizeTTSService:
         elif mode == "volc_doubao_tts":
             chain.append(("volc_doubao_tts", self._synthesize_doubao_tts))
         else:
-            # Default ("auto" or "edge_tts"): prioritize edge-tts Python async, then CLI, then cloud hooks
+            # Default ("auto" or "edge_tts"): prioritize edge-tts Python async, then CLI, then doubao hook
             chain.append(("edge_tts", self._synthesize_edge_tts_python))
             if self._edge_synthesizer is None:
                 chain.append(("edge_tts_cli", self._synthesize_edge_tts_cli))
             if mode == "auto":
-                if self._cosyvoice_hook is not None:
-                    chain.append(("bailian_cosyvoice", self._synthesize_cosyvoice))
                 if self._doubao_tts_hook is not None:
                     chain.append(("volc_doubao_tts", self._synthesize_doubao_tts))
 
@@ -1428,7 +1577,92 @@ class SynthesizeTTSService:
         if not spoken_text:
             raise ValueError("Sanitized spoken text is empty")
 
-        # Primary warm neural path: Volcengine Doubao Seed-TTS 2.0 with isolated SHA-256 cache key
+        # Priority 1: Aliyun Bailian CosyVoice v3 Flash (24kHz warm teacher voice) with isolated SHA-256 cache key
+        if self._should_use_cosyvoice():
+            cosy_voice = resolve_cosyvoice_voice(voice)
+            cosy_cache_key = self.compute_cosyvoice_cache_key(spoken_text, cosy_voice, norm_rate)
+            cached_cosy = self._lookup_cache(
+                cosy_cache_key,
+                cosy_voice,
+                norm_rate,
+                spoken_text,
+                t0,
+                disk_provider_label="bailian_cosyvoice",
+            )
+            if cached_cosy is not None:
+                return cached_cosy
+
+            cosy_lock = self._get_inflight_lock(cosy_cache_key)
+            with cosy_lock:
+                cached_cosy_again = self._lookup_cache(
+                    cosy_cache_key,
+                    cosy_voice,
+                    norm_rate,
+                    spoken_text,
+                    t0,
+                    disk_provider_label="bailian_cosyvoice",
+                )
+                if cached_cosy_again is not None:
+                    return cached_cosy_again
+
+                try:
+                    cosy_bytes = self._synthesize_cosyvoice(spoken_text, cosy_voice, norm_rate)
+                    saved_cosy_path = self._persist_to_disk_lru(cosy_cache_key, cosy_bytes)
+                    self._put_memory_lru(cosy_cache_key, cosy_bytes, "bailian_cosyvoice")
+                    with self._lock:
+                        self.synthesis_calls += 1
+                        self.cache_misses += 1
+                        self.by_provider["bailian_cosyvoice"] = self.by_provider.get("bailian_cosyvoice", 0) + 1
+                    return TTSResult(
+                        audio_bytes=cosy_bytes,
+                        content_type="audio/mpeg",
+                        cache_hit=False,
+                        cache_layer="none",
+                        cache_key=cosy_cache_key,
+                        cache_path=str(saved_cosy_path),
+                        voice_id=cosy_voice,
+                        rate=norm_rate,
+                        spoken_text=spoken_text,
+                        provider="bailian_cosyvoice",
+                        latency_ms=round((time.perf_counter() - t0) * 1000.0, 3),
+                    )
+                except Exception as exc:
+                    with self._lock:
+                        self.last_error = f"bailian_cosyvoice: {exc}"
+                    if self._on_error_callback is not None:
+                        try:
+                            self._on_error_callback(
+                                "cosyvoice_degraded",
+                                cosy_voice,
+                                spoken_text[:80],
+                                str(exc),
+                            )
+                        except Exception:
+                            pass
+                    if self.provider_mode in ("bailian_cosyvoice", "cosyvoice"):
+                        if not self.allow_stub_fallback:
+                            raise RuntimeError(f"Bailian CosyVoice synthesis failed: {exc}") from exc
+                        stub_bytes = build_silent_mp3_bytes(spoken_text, edge_voice_id)
+                        with self._lock:
+                            self.synthesis_calls += 1
+                            self.cache_misses += 1
+                            self.by_provider["offline_mp3_stub"] = self.by_provider.get("offline_mp3_stub", 0) + 1
+                        return TTSResult(
+                            audio_bytes=stub_bytes,
+                            content_type="audio/mpeg",
+                            cache_hit=False,
+                            cache_layer="none",
+                            cache_key=cosy_cache_key,
+                            cache_path=None,
+                            voice_id=edge_voice_id,
+                            rate=norm_rate,
+                            spoken_text=spoken_text,
+                            provider="offline_mp3_stub",
+                            latency_ms=round((time.perf_counter() - t0) * 1000.0, 3),
+                        )
+                    # In 'auto' mode, seamlessly fall through to Seed-TTS / Edge-TTS / stub fallback below
+
+        # Priority 2: Volcengine Doubao Seed-TTS 2.0 with isolated SHA-256 cache key
         if self._should_use_seed_tts_2():
             speaker_id, context_texts = resolve_seed_tts_persona(voice)
             seed_cache_key = self.compute_seed_cache_key(spoken_text, speaker_id, norm_rate)

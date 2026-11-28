@@ -3,7 +3,7 @@ import { MultimodalLessonSpec } from '../../core/multimodalSpecAdapter';
 import { TtsPlaybackStatus } from '../../core/ttsClient';
 import { ThinkingStepInsightCard } from './HighlightedStemBanner';
 
-const AUDIO_START_FALLBACK_MS = 900;
+const AUDIO_START_FALLBACK_MS = 2200;
 const DEFAULT_ACT_DURATION_MS = 4200;
 
 function drawRoundRect(

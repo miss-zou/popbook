@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { MultimodalLessonSpec } from '../core/multimodalSpecAdapter';
 import { ttsClient, TtsPlaybackStatus, TtsVoice } from '../core/ttsClient';
 import { WhiteboardTutorView } from './multimodal/WhiteboardTutorView';
@@ -223,15 +223,20 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
     ttsClient.getStatus
   );
 
-  // Reset cleanly when switching to another problem
+  const specKey = `${spec.render_mode}|${spec.title}|${spec.stem}`;
+  const prevSpecKeyRef = useRef<string>(specKey);
+
+  // Reset cleanly only when switching to another problem (avoid double-triggering on initial mount!)
   useEffect(() => {
+    if (prevSpecKeyRef.current === specKey) return;
+    prevSpecKeyRef.current = specKey;
     setActiveStep(0);
     setQuizSolved(false);
     setAudioDurationMs(null);
     setAudioStarted(false);
     setAudioEnded(false);
     setStepRunNonce((n) => n + 1);
-  }, [spec.stem, spec.title, spec.render_mode]);
+  }, [specKey]);
 
   const activeStepSpeech = useMemo(
     () => buildStepSpeechText(spec, activeStep, quizSolved),
@@ -242,6 +247,15 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
     () => (activeStep < 3 ? buildStepSpeechText(spec, activeStep + 1, false) : ''),
     [spec, activeStep]
   );
+
+  // Warm Step 1 (index 1) immediately on first open when voiceEnabled is true for 0ms step transition
+  useEffect(() => {
+    if (!voiceEnabled || activeStep !== 0) return;
+    const step1Speech = buildStepSpeechText(spec, 1, false);
+    if (step1Speech) {
+      void ttsClient.prefetch(step1Speech, ttsVoice);
+    }
+  }, [voiceEnabled, activeStep, spec, ttsVoice]);
 
   // Lockstep voice narration + prefetch next step
   useEffect(() => {

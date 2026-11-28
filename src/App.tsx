@@ -5506,8 +5506,11 @@ export default function App() {
             </div>
           )}
 
-          {/* Recognized Original Stem Verification Bar for Dynamic Scanned / Hand-Typed Problems */}
-          {(activeItem.id.startsWith('cloud_') || activeItem.id.startsWith('offline_')) && (
+          {/* Recognized Original Stem Verification Bar — ONLY for real scanned / hand-typed problems, never textbook library items */}
+          {(activeItem.id.startsWith('cloud_') || activeItem.id.startsWith('offline_')) &&
+            returnView !== 'library' &&
+            !activeItem.id.includes('bsdb_') &&
+            !(activeItem as { bookId?: string }).bookId && (
             <div
               style={{
                 background: '#eff6ff',
@@ -5766,24 +5769,6 @@ export default function App() {
                   }}
                 />
               </Suspense>
-              {activeItem.commonMisconception && (
-                <div style={{ padding: '0 12px 10px' }}>
-                  <div
-                    style={{
-                      background: '#fffbeb',
-                      border: '1px solid #fde68a',
-                      borderRadius: 10,
-                      padding: '8px 11px',
-                      fontSize: 12,
-                      color: '#92400e',
-                      lineHeight: 1.5,
-                    }}
-                  >
-                    <strong>⚠️ 常见误解排雷：</strong>
-                    {activeItem.commonMisconception.replace(/^常见误解：\s*/, '')}
-                  </div>
-                </div>
-              )}
             </>
           ) : (
             <>

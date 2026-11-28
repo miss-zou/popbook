@@ -3,7 +3,7 @@ import { MultimodalLessonSpec } from '../../core/multimodalSpecAdapter';
 import { TtsPlaybackStatus } from '../../core/ttsClient';
 import { ThinkingStepInsightCard } from './HighlightedStemBanner';
 
-const AUDIO_START_FALLBACK_MS = 900;
+const AUDIO_START_FALLBACK_MS = 2200;
 
 function drawRoundRect(
   ctx: CanvasRenderingContext2D,
@@ -28,7 +28,7 @@ function easeInOutCubic(t: number): number {
   return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
 }
 
-/** Holds step animations briefly while voice is loading, releasing on play start or 900ms fallback */
+/** Holds step animations briefly while voice is loading, releasing on play start or 2200ms fallback */
 function useAudioGate(
   activeStep: number,
   stepRunNonce: number,

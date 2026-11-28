@@ -629,7 +629,7 @@ export const Spatial3DView: React.FC<{
     } else if (spec.subtype === 'cube_net') {
       setFoldT(activeStep === 0 ? 0 : activeStep === 1 ? 0.55 : 1);
     }
-  }, [activeStep, spec.subtype]);
+  }, [activeStep, stepRunNonce, spec.subtype]);
 
   const L = typeof p.visualL === 'number' ? p.visualL : 3;
   const W = typeof p.visualW === 'number' ? p.visualW : 2;

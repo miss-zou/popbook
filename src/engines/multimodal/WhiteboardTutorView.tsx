@@ -7,7 +7,7 @@ const HANDWRITING_FONT =
   '"Kaiti SC", "STKaiti", "KaiTi", "DFKai-SB", "PingFang SC", cursive, serif';
 
 const DEFAULT_HANDWRITE_CHAR_MS = 95;
-const AUDIO_START_FALLBACK_MS = 900;
+const AUDIO_START_FALLBACK_MS = 2200;
 
 /* ============================================================================
  * 1. Optional Embedded Vertical-Arithmetic Visual Panel

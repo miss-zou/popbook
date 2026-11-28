@@ -3985,23 +3985,37 @@ class PopbookGatewayService:
         except Exception as exc:
             latency_ms = (time.perf_counter() - t0) * 1000.0
             raw_detail = DualVLMAdapter.extract_http_error_detail(exc)
+            raw_detail_lower = raw_detail.lower()
             safe_err = _redact_secret_tokens(f"{type(exc).__name__}: {raw_detail}")
-            is_model_not_open = "modelnotopen" in raw_detail.lower() or "not activated" in raw_detail.lower()
+            is_model_not_open = "modelnotopen" in raw_detail_lower or "not activated" in raw_detail_lower
+            is_volces_err = "volces.com" in raw_detail_lower
+            key_stat = self.vlm_adapter.key_status()
+            err_vlm_provider: Optional[str] = (
+                "bailian_qwen_vl"
+                if key_stat.get("bailian_qwen_vl_configured")
+                else ("volc_doubao_vision" if key_stat.get("volc_doubao_vision_configured") else None)
+            )
             reason_code = (
                 "vlm_model_not_open"
                 if is_model_not_open
                 else f"vlm_network_or_upstream_error:{type(exc).__name__}"
             )
-            friendly_ui_msg = (
-                "火山方舟 API Key 已连通，但当前账号尚未开通多模态视觉模型（ModelNotOpen）。"
-                "请前往火山方舟控制台「开通管理」开通 Doubao-Seed-2.1-lite（doubao-seed-2-1-lite-260915），"
-                "或在 .env 中配置已开通的推理接入点 ARK_VLM_MODEL=ep-xxxx；当前也可直接改用「手输文字题」秒级生成 3D 讲题！"
-                if is_model_not_open
-                else (
+            if is_model_not_open:
+                friendly_ui_msg = (
+                    "火山方舟 API Key 已连通，但当前账号尚未开通多模态视觉模型（ModelNotOpen）。"
+                    "请前往火山方舟控制台「开通管理」开通 Doubao-Seed-2.1-lite（doubao-seed-2-1-lite-260915），"
+                    "或在 .env 中配置已开通的推理接入点 ARK_VLM_MODEL=ep-xxxx；当前也可直接改用「手输文字题」秒级生成 3D 讲题！"
+                )
+            elif is_volces_err:
+                friendly_ui_msg = (
                     "多模态视觉识图连接超时或网络受阻（请检查本机网络与代理配置是否允许直连 *.volces.com），"
                     "你也可以直接改用「手输文字题」输入题干，秒级生成 3D 互动讲题！"
                 )
-            )
+            else:
+                friendly_ui_msg = (
+                    "多模态视觉识图暂时超时或波动，请点击「手动框选单题」或「重拍一张」，"
+                    "也可以直接改用「手输文字题」秒级生成讲题！"
+                )
             self._store_isolated_session(
                 session_id=session_id,
                 client_id=client_id,
@@ -4013,9 +4027,7 @@ class PopbookGatewayService:
                 confidence=0.0,
                 uncertain_field=None,
                 matched_canonical_id=None,
-                vlm_provider="volc_doubao_vision"
-                if self.vlm_adapter.key_status().get("volc_doubao_vision_configured")
-                else None,
+                vlm_provider=err_vlm_provider,
                 input_tokens=0,
                 output_tokens=0,
                 latency_ms=latency_ms,
@@ -4025,9 +4037,7 @@ class PopbookGatewayService:
             self.error_logger.log_event(
                 level="ERROR",
                 source="vlm",
-                route_or_engine="volc_doubao_vision"
-                if self.vlm_adapter.key_status().get("volc_doubao_vision_configured")
-                else "vlm_adapter",
+                route_or_engine=err_vlm_provider or "vlm_adapter",
                 code=reason_code,
                 message=friendly_ui_msg,
                 stem_preview=stem_hint,
@@ -4049,11 +4059,7 @@ class PopbookGatewayService:
                 "solution": None,
                 "telemetry": {
                     "vlm_called": True,
-                    "vlm_provider": (
-                        "volc_doubao_vision"
-                        if self.vlm_adapter.key_status().get("volc_doubao_vision_configured")
-                        else None
-                    ),
+                    "vlm_provider": err_vlm_provider,
                     "vlm_error": safe_err,
                     "input_tokens": 0,
                     "output_tokens": 0,
@@ -4555,14 +4561,24 @@ class PopbookGatewayService:
     ) -> Dict[str, Any]:
         # Guard 2: Drop stale result if a newer client request arrived during inference
         still_latest, latest_after = self._is_still_latest_seq(client_id, client_seq_id)
+        default_detect_provider = (
+            self.live_3d_generator.default_page_detect_provider()
+            if hasattr(self.live_3d_generator, "default_page_detect_provider")
+            else "volc_doubao_page_detect"
+        )
         vlm_provider = str(
             detect_res.get("vlm_provider")
             or detect_res.get("provider")
-            or "volc_doubao_page_detect"
+            or default_detect_provider
         )
         vision_model = detect_res.get("vision_model") or detect_res.get("model")
         if vision_model is None and vlm_called:
-            vision_model = self.live_3d_generator.FAST_LITE_MODEL
+            vision_model = (
+                self.live_3d_generator.BAILIAN_PAGE_DETECT_CANDIDATES[0]
+                if default_detect_provider == "bailian_qwen_page_detect"
+                and hasattr(self.live_3d_generator, "BAILIAN_PAGE_DETECT_CANDIDATES")
+                else self.live_3d_generator.FAST_LITE_MODEL
+            )
         vision_model_str = str(vision_model) if vision_model is not None else None
         in_tok = int(detect_res.get("input_tokens") or 0)
         out_tok = int(detect_res.get("output_tokens") or 0)
@@ -5118,8 +5134,24 @@ class PopbookGatewayService:
                 yield ("done", final_local)
                 return
 
-        # Tier 2: Cloud Doubao Lite Compact SSE (with Pro fallback)
-        if not self.live_3d_generator.is_configured():
+        # Tier 2: Cloud Vision Compact SSE (Alibaba Bailian Qwen3.8-flash/Qwen3-VL primary)
+        is_page_det_configured = (
+            self.live_3d_generator.is_page_detect_configured()
+            if hasattr(self.live_3d_generator, "is_page_detect_configured")
+            else self.live_3d_generator.is_configured()
+        )
+        default_det_provider = (
+            self.live_3d_generator.default_page_detect_provider()
+            if hasattr(self.live_3d_generator, "default_page_detect_provider")
+            else "volc_doubao_page_detect"
+        )
+        default_det_model = (
+            self.live_3d_generator.BAILIAN_PAGE_DETECT_CANDIDATES[0]
+            if default_det_provider == "bailian_qwen_page_detect"
+            and hasattr(self.live_3d_generator, "BAILIAN_PAGE_DETECT_CANDIDATES")
+            else self.live_3d_generator.FAST_LITE_MODEL
+        )
+        if not is_page_det_configured:
             latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             self._bump_route_counter("VLM_NETWORK_ERROR")
             self.error_logger.log_event(
@@ -5127,8 +5159,8 @@ class PopbookGatewayService:
                 source="vlm",
                 route_or_engine="PAGE_DETECT",
                 code="page_detect_not_configured",
-                message="ARK_API_KEY 未配置，无法执行整页多题定位检测",
-                detail="ARK_API_KEY missing during /api/v1/scan/detect-page",
+                message="视觉定位 API Key（DASHSCOPE_API_KEY）未配置，无法执行整页多题定位检测",
+                detail="DASHSCOPE_API_KEY missing during /api/v1/scan/detect-page",
             )
             unconf_resp: Dict[str, Any] = {
                 "status": "ERROR",
@@ -5136,12 +5168,12 @@ class PopbookGatewayService:
                 "session_id": session_id,
                 "client_seq_id": client_seq_id,
                 "page_label": None,
-                "ui_message": "云端视觉识别服务暂未配置，请检查 ARK_API_KEY 或稍后重试。",
+                "ui_message": "云端视觉识别服务暂未配置，请检查 DASHSCOPE_API_KEY 或稍后重试。",
                 "problems": [],
                 "rectification": rect_meta,
                 "telemetry": {
                     "vlm_called": False,
-                    "vlm_provider": "volc_doubao_page_detect",
+                    "vlm_provider": default_det_provider,
                     "vision_model": None,
                     "input_tokens": 0,
                     "output_tokens": 0,
@@ -5189,8 +5221,8 @@ class PopbookGatewayService:
                 "rectification": rect_meta,
                 "telemetry": {
                     "vlm_called": True,
-                    "vlm_provider": "volc_doubao_page_detect",
-                    "vision_model": self.live_3d_generator.FAST_LITE_MODEL,
+                    "vlm_provider": default_det_provider,
+                    "vision_model": default_det_model,
                     "input_tokens": 0,
                     "output_tokens": 0,
                     "latency_ms": latency_ms,

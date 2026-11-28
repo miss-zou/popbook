@@ -637,6 +637,12 @@ class DualVLMAdapter:
     """
 
     BAILIAN_ENDPOINT = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+    BAILIAN_MODEL_CANDIDATES: Tuple[str, ...] = (
+        "qwen3-vl-plus",
+        "qwen3.8-flash",
+        "qwen3.5-plus",
+        "qwen3.5-flash",
+    )
     ARK_ENDPOINT = "https://ark.cn-beijing.volces.com/api/v3/chat/completions"
     ARK_MODEL_CANDIDATES: Tuple[str, ...] = (
         "doubao-seed-2-1-lite-260915",
@@ -662,8 +668,14 @@ class DualVLMAdapter:
             dashscope_api_key if dashscope_api_key is not None else os.environ.get("DASHSCOPE_API_KEY", "")
         )
         self._ark_key = ark_api_key if ark_api_key is not None else os.environ.get("ARK_API_KEY", "")
-        self.bailian_model = bailian_model or os.environ.get("DASHSCOPE_VLM_MODEL", "qwen-vl-max-latest")
-        self.ark_model = ark_model or os.environ.get("ARK_VLM_MODEL", "doubao-seed-2-1-lite-260915")
+        self.bailian_model = (
+            (bailian_model or os.environ.get("DASHSCOPE_VLM_MODEL") or "qwen3-vl-plus").strip()
+            or "qwen3-vl-plus"
+        )
+        self.ark_model = (
+            (ark_model or os.environ.get("ARK_VLM_MODEL") or "doubao-seed-2-1-lite-260915").strip()
+            or "doubao-seed-2-1-lite-260915"
+        )
         self.timeout_sec = timeout_sec
         self._uses_custom_transport = http_transport is not None
         self._http_transport = http_transport or self._default_urllib_post
@@ -676,12 +688,40 @@ class DualVLMAdapter:
             "volc_doubao_vision_configured": bool(self._ark_key),
         }
 
+    def _bailian_candidate_models(self) -> List[str]:
+        ordered: List[str] = []
+        for cand in (self.bailian_model, *self.BAILIAN_MODEL_CANDIDATES):
+            if cand and cand not in ordered:
+                ordered.append(cand)
+        return ordered
+
     def _ark_candidate_models(self) -> List[str]:
         ordered: List[str] = []
         for cand in (self.ark_model, *self.ARK_MODEL_CANDIDATES):
             if cand and cand not in ordered:
                 ordered.append(cand)
         return ordered
+
+    @classmethod
+    def _is_bailian_model_mismatch_error(cls, exc: Exception) -> bool:
+        """
+        Returns True when Alibaba Bailian DashScope rejects a model with HTTP 400 / 403 / 404
+        (e.g., `403 Access denied` on `qwen-vl-max-latest` or deprecated/unactivated model),
+        allowing immediate automatic switch to the next available vision candidate.
+        Returns False for network timeouts, 401 invalid API key, 429 rate limits, or 5xx.
+        """
+        if not isinstance(exc, urllib.error.HTTPError):
+            return False
+        if exc.code in (403, 404):
+            return True
+        if exc.code != 400:
+            return False
+        detail_lower = cls.extract_http_error_detail(exc).lower()
+        if "image" in detail_lower and not any(
+            tok in detail_lower for tok in ("model", "notfound", "access", "denied", "unsupported")
+        ):
+            return False
+        return True
 
     @staticmethod
     def extract_http_error_detail(exc: Exception) -> str:
@@ -829,6 +869,62 @@ class DualVLMAdapter:
         self.telemetry.record(result)
         return result
 
+    def _call_bailian_with_model_fallback(
+        self,
+        *,
+        image_base64_or_url: Optional[str],
+        stem_hint: Optional[str],
+        base_attempt_count: int = 1,
+    ) -> VLMExtractionResult:
+        candidates = self._bailian_candidate_models()
+        last_exc: Optional[Exception] = None
+        attempt_no = base_attempt_count
+        for idx, candidate_model in enumerate(candidates):
+            try:
+                res = self._call_openai_compatible_vlm(
+                    provider="bailian_qwen_vl",
+                    endpoint=self.BAILIAN_ENDPOINT,
+                    api_key=self._dashscope_key,
+                    model=candidate_model,
+                    image_base64_or_url=image_base64_or_url,
+                    stem_hint=stem_hint,
+                    is_retry=(attempt_no > 1),
+                    is_fallback=False,
+                    attempt_count=attempt_no,
+                )
+                if idx > 0:
+                    self.bailian_model = candidate_model
+                return res
+            except Exception as exc:
+                last_exc = exc
+                self.telemetry.record_error("bailian_qwen_vl")
+                if idx + 1 < len(candidates) and self._is_bailian_model_mismatch_error(exc):
+                    attempt_no += 1
+                    continue
+                # Transient non-model error: perform 1 primary retry on the current model
+                attempt_no += 1
+                try:
+                    return self._call_openai_compatible_vlm(
+                        provider="bailian_qwen_vl",
+                        endpoint=self.BAILIAN_ENDPOINT,
+                        api_key=self._dashscope_key,
+                        model=candidate_model,
+                        image_base64_or_url=image_base64_or_url,
+                        stem_hint=stem_hint,
+                        is_retry=True,
+                        is_fallback=False,
+                        attempt_count=attempt_no,
+                    )
+                except Exception as retry_exc:
+                    last_exc = retry_exc
+                    self.telemetry.record_error("bailian_qwen_vl")
+                    if idx + 1 < len(candidates) and self._is_bailian_model_mismatch_error(retry_exc):
+                        attempt_no += 1
+                        continue
+                    raise
+        assert last_exc is not None
+        raise last_exc
+
     def _call_ark_with_model_fallback(
         self,
         *,
@@ -974,46 +1070,23 @@ class DualVLMAdapter:
             )
 
         if self._dashscope_key and provider_preference in ("auto", "bailian_qwen_vl"):
-            # Primary Attempt 1
             try:
-                return self._call_openai_compatible_vlm(
-                    provider="bailian_qwen_vl",
-                    endpoint=self.BAILIAN_ENDPOINT,
-                    api_key=self._dashscope_key,
-                    model=self.bailian_model,
+                return self._call_bailian_with_model_fallback(
                     image_base64_or_url=image_base64_or_url,
                     stem_hint=stem_hint,
-                    is_retry=False,
-                    is_fallback=False,
-                    attempt_count=1,
+                    base_attempt_count=1,
                 )
             except Exception:
-                self.telemetry.record_error("bailian_qwen_vl")
-                # Primary Retry (counted separately per Spec Section 5)
-                try:
-                    return self._call_openai_compatible_vlm(
-                        provider="bailian_qwen_vl",
-                        endpoint=self.BAILIAN_ENDPOINT,
-                        api_key=self._dashscope_key,
-                        model=self.bailian_model,
+                # Fallback to Volcengine only on mock test transport; blocked on real live urllib!
+                if self._ark_key and provider_preference == "auto" and self._uses_custom_transport:
+                    return self._call_ark_with_model_fallback(
                         image_base64_or_url=image_base64_or_url,
                         stem_hint=stem_hint,
-                        is_retry=True,
-                        is_fallback=False,
-                        attempt_count=2,
+                        is_retry=False,
+                        is_fallback=True,
+                        base_attempt_count=3,
                     )
-                except Exception:
-                    self.telemetry.record_error("bailian_qwen_vl")
-                    # Fallback to Volcengine only on mock test transport; blocked on real live urllib!
-                    if self._ark_key and provider_preference == "auto" and self._uses_custom_transport:
-                        return self._call_ark_with_model_fallback(
-                            image_base64_or_url=image_base64_or_url,
-                            stem_hint=stem_hint,
-                            is_retry=False,
-                            is_fallback=True,
-                            base_attempt_count=3,
-                        )
-                    raise
+                raise
 
         if self._ark_key and provider_preference == "auto" and self._uses_custom_transport:
             return self._call_ark_with_model_fallback(
@@ -1172,10 +1245,18 @@ class DualVLMAdapter:
 
         # PERMANENT POLICY: Prefer DashScope; NEVER call live Volcengine Ark (`volces.com`) for solving!
         if self._dashscope_key:
-            try:
-                return _invoke_provider("bailian_qwen_vl", self.BAILIAN_ENDPOINT, self._dashscope_key, self.bailian_model)
-            except Exception:
-                self.telemetry.record_error("bailian_qwen_vl")
+            bailian_cands = self._bailian_candidate_models()
+            for idx, cand_model in enumerate(bailian_cands):
+                try:
+                    res = _invoke_provider("bailian_qwen_vl", self.BAILIAN_ENDPOINT, self._dashscope_key, cand_model)
+                    if idx > 0:
+                        self.bailian_model = cand_model
+                    return res
+                except Exception as exc:
+                    self.telemetry.record_error("bailian_qwen_vl")
+                    if idx + 1 < len(bailian_cands) and self._is_bailian_model_mismatch_error(exc):
+                        continue
+                    break
 
         if self._ark_key and self._uses_custom_transport:
             for idx, cand_model in enumerate(self._ark_candidate_models()):

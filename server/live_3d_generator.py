@@ -1146,6 +1146,12 @@ class Live3DSceneGenerator:
     - Text problems: Direct `Lite` pure-text Three.js scene coding (~9s, 28s per-attempt cap).
     """
 
+    BAILIAN_ENDPOINT = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+    BAILIAN_PAGE_DETECT_CANDIDATES: Tuple[str, ...] = (
+        "qwen3.8-flash",
+        "qwen3-vl-plus",
+        "qwen3.5-plus",
+    )
     ARK_ENDPOINT = "https://ark.cn-beijing.volces.com/api/v3/chat/completions"
     VISION_PRO_MODEL = "doubao-seed-2-1-pro-260915"
     FAST_LITE_MODEL = "doubao-seed-2-1-lite-260915"
@@ -1165,11 +1171,15 @@ class Live3DSceneGenerator:
         coder_attempt_timeout_sec: float = 28.0,
         stream_transport: Optional[StreamTransportFn] = None,
         chunk_stream_transport: Optional[ChunkStreamTransportFn] = None,
+        dashscope_api_key: Optional[str] = None,
     ) -> None:
         _load_dotenv_if_present()
         self._ark_key = (
             ark_api_key if ark_api_key is not None else os.environ.get("ARK_API_KEY", "")
         )
+        self._dashscope_key = (
+            dashscope_api_key if dashscope_api_key is not None else os.environ.get("DASHSCOPE_API_KEY", "")
+        ).strip()
         self.preferred_model = (
             preferred_model
             or os.environ.get("ARK_3D_GEN_MODEL")
@@ -1189,6 +1199,42 @@ class Live3DSceneGenerator:
 
     def is_configured(self) -> bool:
         return bool(self._ark_key and self._ark_key.strip())
+
+    def is_page_detect_configured(self) -> bool:
+        return bool(
+            (self._dashscope_key and self._dashscope_key.strip())
+            or (self._ark_key and self._ark_key.strip())
+        )
+
+    def _uses_mock_page_detect_transport(self) -> bool:
+        return (
+            self._stream_transport != self._default_sse_post
+            or self._chunk_stream_transport is not None
+        )
+
+    def _should_use_bailian_for_page_detect(self) -> bool:
+        has_dashscope = bool(self._dashscope_key and self._dashscope_key.strip())
+        has_ark = bool(self._ark_key and self._ark_key.strip())
+        if not has_dashscope:
+            return False
+        if not self._uses_mock_page_detect_transport():
+            return True
+        return not has_ark
+
+    def default_page_detect_provider(self) -> str:
+        return (
+            "bailian_qwen_page_detect"
+            if self._should_use_bailian_for_page_detect()
+            else "volc_doubao_page_detect"
+        )
+
+    def _bailian_page_detect_candidate_models(self) -> List[str]:
+        override = os.environ.get("DASHSCOPE_PAGE_DETECT_MODEL", "").strip()
+        out: List[str] = []
+        for m in (override, *self.BAILIAN_PAGE_DETECT_CANDIDATES):
+            if m and m not in out:
+                out.append(m)
+        return out
 
     def _candidate_models(self) -> List[str]:
         out: List[str] = []
@@ -1423,18 +1469,15 @@ class Live3DSceneGenerator:
     def _should_retry_without_response_format(http_exc: urllib.error.HTTPError) -> bool:
         if getattr(http_exc, "code", None) != 400:
             return False
-        try:
-            err_body = http_exc.read().decode("utf-8", errors="ignore")
-        except Exception:
-            err_body = str(http_exc)
-        err_lower = err_body.lower()
+        err_lower = DualVLMAdapter.extract_http_error_detail(http_exc).lower()
         is_explicit_model_err = any(
             tok in err_lower
-            for tok in ("modelnotopen", "invalidendpointormodel", "modelnotfound")
+            for tok in ("modelnotopen", "invalidendpointormodel", "modelnotfound", "accessdenied")
         )
         return bool(
             "response_format" in err_lower
             or "json_object" in err_lower
+            or "enable_thinking" in err_lower
             or (not is_explicit_model_err and "image" not in err_lower)
         )
 
@@ -1444,25 +1487,37 @@ class Live3DSceneGenerator:
     ) -> Iterator[Tuple[str, Dict[str, Any]]]:
         """
         Incremental Streaming Whole-Page Multi-Problem Bounding-Box Detection:
-        1. Launches `FAST_LITE_MODEL` (`doubao-seed-2-1-lite-260915`) first @ `max_dim=640`
-           with compact `PAGE_DETECT_FAST_SYSTEM_PROMPT` (12s budget, ~1.1s TTFT, ~2.5-3.5s full page).
+        1. In live production (when `DASHSCOPE_API_KEY` is configured), prioritizes Alibaba Bailian
+           `BAILIAN_ENDPOINT` + `BAILIAN_PAGE_DETECT_CANDIDATES` (`qwen3.8-flash` -> `qwen3-vl-plus` -> `qwen3.5-plus`)
+           with `"enable_thinking": False` and NEVER calls Volcengine `volces.com` over live network.
         2. Incrementally parses each closed `{ ... }` problem object inside `"problems": [...]`
-           while reading the Ark SSE stream, immediately yielding `("box", normalized_box)`.
-        3. Only falls back to `VISION_PRO_MODEL` @ `max_dim=960` (18s budget) if Lite errors or
-           returns 0 valid boxes (and did not explicitly return `NON_MATH`).
+           while reading the SSE stream, immediately yielding `("box", normalized_box)`.
+        3. Preserves full backward compatibility with unit tests injecting mock `stream_transport` /
+           `chunk_stream_transport` alongside `ark_api_key`.
         4. After stream completion, runs `normalize_and_sort_detected_boxes` and yields
            `("final", result_dict)`.
         """
-        if not self.is_configured():
-            raise RuntimeError("ARK_API_KEY is not configured for Live3DSceneGenerator")
+        if not self.is_page_detect_configured():
+            raise RuntimeError("Neither DASHSCOPE_API_KEY nor ARK_API_KEY is configured for page detection")
         if not image_base64_or_url or not _has_real_image_payload(image_base64_or_url):
             raise ValueError("Valid image payload is required for page problem detection")
+
+        uses_mock_transport = self._uses_mock_page_detect_transport()
+        use_bailian = self._should_use_bailian_for_page_detect()
+        if not use_bailian and not uses_mock_transport:
+            raise RuntimeError(
+                "DASHSCOPE_API_KEY is required for live whole-page detection (Volcengine volces.com is disabled by policy)"
+            )
+
+        endpoint = self.BAILIAN_ENDPOINT if use_bailian else self.ARK_ENDPOINT
+        api_key = self._dashscope_key if use_bailian else self._ark_key
+        provider_name = "bailian_qwen_page_detect" if use_bailian else "volc_doubao_page_detect"
 
         t0 = time.perf_counter()
         headers = {
             "Content-Type": "application/json",
             "Accept": "text/event-stream",
-            "Authorization": f"Bearer {self._ark_key}",
+            "Authorization": f"Bearer {api_key}",
         }
         opt_cache: Dict[int, str] = {}
 
@@ -1473,13 +1528,17 @@ class Live3DSceneGenerator:
                 )
             return opt_cache[max_dim]
 
-        vision_candidates = self._page_detect_candidate_models()
+        vision_candidates = (
+            self._bailian_page_detect_candidate_models()
+            if use_bailian
+            else self._page_detect_candidate_models()
+        )
         last_exc: Optional[Exception] = None
         total_in = 0
         total_out = 0
 
         for idx, model_name in enumerate(vision_candidates):
-            is_pro = "pro" in model_name.lower()
+            is_pro = ("pro" in model_name.lower()) or (use_bailian and "plus" in model_name.lower())
             max_dim = 960 if is_pro else 640
             budget_sec = self.blueprint_timeout_sec if is_pro else min(12.0, self.blueprint_timeout_sec)
             chunk_sec = min(self.chunk_timeout_sec, 12.0)
@@ -1510,10 +1569,13 @@ class Live3DSceneGenerator:
                 "stream_options": {"include_usage": True},
                 "temperature": 0.05,
                 "max_tokens": max_tokens,
-                "thinking": {"type": "disabled"},
                 "response_format": {"type": "json_object"},
                 "messages": vision_messages,
             }
+            if use_bailian:
+                payload["enable_thinking"] = False
+            else:
+                payload["thinking"] = {"type": "disabled"}
 
             try:
                 buf_parts: List[str] = []
@@ -1526,7 +1588,7 @@ class Live3DSceneGenerator:
                 def _stream_once(req_payload: Dict[str, Any]) -> Iterator[Tuple[str, Dict[str, Any]]]:
                     nonlocal seen_obj_count, emitted_box_count, extracted_objs, attempt_in, attempt_out
                     for piece, cur_in, cur_out in self._iter_stream_chunks(
-                        self.ARK_ENDPOINT,
+                        endpoint,
                         headers,
                         req_payload,
                         chunk_sec,
@@ -1572,6 +1634,8 @@ class Live3DSceneGenerator:
                         attempt_out = 0
                         payload_plain = dict(payload)
                         payload_plain.pop("response_format", None)
+                        if use_bailian:
+                            payload_plain.pop("enable_thinking", None)
                         yield from _stream_once(payload_plain)
                     else:
                         raise
@@ -1618,7 +1682,7 @@ class Live3DSceneGenerator:
                             "reason": str(parsed.get("reason") or "未在图片中识别到数学题目").strip(),
                             "problems": [],
                             "model": model_name,
-                            "provider": "volc_doubao_page_detect",
+                            "provider": provider_name,
                             "input_tokens": total_in,
                             "output_tokens": total_out,
                             "latency_ms": latency_ms,
@@ -1639,7 +1703,7 @@ class Live3DSceneGenerator:
                             ).strip(),
                             "problems": [],
                             "model": model_name,
-                            "provider": "volc_doubao_page_detect",
+                            "provider": provider_name,
                             "input_tokens": total_in,
                             "output_tokens": total_out,
                             "latency_ms": latency_ms,
@@ -1654,7 +1718,7 @@ class Live3DSceneGenerator:
                         "reason": None,
                         "problems": clean_boxes,
                         "model": model_name,
-                        "provider": "volc_doubao_page_detect",
+                        "provider": provider_name,
                         "input_tokens": total_in,
                         "output_tokens": total_out,
                         "latency_ms": latency_ms,

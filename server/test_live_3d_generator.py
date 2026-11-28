@@ -1680,6 +1680,106 @@ class TestLive3DSceneGenerator(unittest.TestCase):
             self.assertEqual(res_hp["problems"][0]["matched_bank_item"]["id"], "live3d_item")
             self.assertIsNone(res_hp["problems"][1]["matched_bank_item"])
 
+    def test_16_bailian_page_detect_stream_qwen38_flash_and_http400_retry_zero_volces(self) -> None:
+        """Verifies DashScope Bailian whole-page detection (`qwen3.8-flash` primary, HTTP 400 retry, `bailian_qwen_page_detect` provider & 0 live `volces.com` calls)."""
+        import io
+        import urllib.error
+        import urllib.request
+        from unittest import mock
+
+        tiny_png_url = "https://example.com/homework_page_bailian.jpg"
+        captured_calls: List[Tuple[str, Dict[str, Any]]] = []
+
+        def fake_bailian_chunk_stream(
+            url: str,
+            headers: Dict[str, str],
+            payload: Dict[str, Any],
+            _chunk_timeout: float,
+            _total_timeout: float,
+        ):
+            captured_calls.append((url, dict(payload)))
+            self.assertEqual(url, Live3DSceneGenerator.BAILIAN_ENDPOINT)
+            self.assertNotIn("volces.com", url)
+            self.assertNotIn("thinking", payload)
+            # First call simulates HTTP 400 rejecting `enable_thinking` / `response_format` -> must retry cleanly!
+            if len(captured_calls) == 1:
+                self.assertIs(payload.get("enable_thinking"), False)
+                self.assertEqual(payload.get("model"), "qwen3.8-flash")
+                fp = io.BytesIO(b'{"error":{"message":"Unsupported parameter: enable_thinking / response_format"}}')
+                raise urllib.error.HTTPError(url, 400, "Bad Request", hdrs=None, fp=fp)
+            # Second call MUST have stripped both `response_format` and `enable_thinking`
+            self.assertNotIn("response_format", payload)
+            self.assertNotIn("enable_thinking", payload)
+            yield ('{"status":"OK","problems":[', 0, 0)
+            yield ('{"label":"第1题","bbox":[60,120,940,420],"stem_preview":"8 + 4 = 12 凑十法"},', 0, 0)
+            yield ('{"label":"第2题","bbox":[60,480,940,860],"stem_preview":"15 - 8 = 7 破十法"}]}', 420, 95)
+
+        gen = Live3DSceneGenerator(
+            ark_api_key="",
+            dashscope_api_key="test-dashscope-page-key",
+            chunk_stream_transport=fake_bailian_chunk_stream,
+        )
+        self.assertTrue(gen.is_page_detect_configured())
+        self.assertEqual(gen.default_page_detect_provider(), "bailian_qwen_page_detect")
+
+        events = list(gen.detect_page_problems_stream(tiny_png_url))
+        box_events = [d for t, d in events if t == "box"]
+        final_events = [d for t, d in events if t == "final"]
+        self.assertEqual(len(captured_calls), 2)
+        self.assertEqual(len(box_events), 2)
+        self.assertEqual(len(final_events), 1)
+        final_res = final_events[0]
+        self.assertEqual(final_res["status"], "OK")
+        self.assertEqual(final_res["provider"], "bailian_qwen_page_detect")
+        self.assertEqual(final_res["model"], "qwen3.8-flash")
+        self.assertEqual(len(final_res["problems"]), 2)
+
+        # End-to-end via PopbookGatewayService.handle_scan_detect_page -> telemetry reports `bailian_qwen_page_detect`
+        captured_calls.clear()
+
+        def ok_bailian_stream(url: str, _hdrs: Dict[str, str], payload: Dict[str, Any], _c: float, _t: float):
+            captured_calls.append((url, dict(payload)))
+            yield (
+                json.dumps(
+                    {
+                        "status": "OK",
+                        "problems": [
+                            {"label": "第1题", "bbox": [80, 100, 920, 450], "stem_preview": "9 + 5 = 14"},
+                            {"label": "第2题", "bbox": [80, 500, 920, 880], "stem_preview": "13 - 6 = 7"},
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                310,
+                80,
+            )
+
+        gw = PopbookGatewayService(
+            live_3d_generator=Live3DSceneGenerator(
+                ark_api_key="",
+                dashscope_api_key="test-dashscope-page-key",
+                chunk_stream_transport=ok_bailian_stream,
+            ),
+            local_ocr_detector=None,
+            doc_rectifier=None,
+        )
+        code, resp = gw.handle_scan_detect_page(
+            {"client_id": "cli_bailian_pd", "client_seq_id": 1, "image_base64": tiny_png_url}
+        )
+        self.assertEqual(code, 200)
+        self.assertEqual(resp["status"], "OK")
+        self.assertEqual(resp["telemetry"]["vlm_provider"], "bailian_qwen_page_detect")
+        self.assertEqual(resp["telemetry"]["vision_model"], "qwen3.8-flash")
+        self.assertEqual(len(resp["problems"]), 2)
+
+        # Policy Guard: Live network mode (no mock transport) with ONLY `ARK_API_KEY` MUST NEVER call `volces.com`!
+        live_ark_only_gen = Live3DSceneGenerator(ark_api_key="ark-live-forbidden", dashscope_api_key="")
+        with mock.patch.object(urllib.request, "urlopen") as spy_open:
+            with self.assertRaises(RuntimeError) as ctx_pol:
+                list(live_ark_only_gen.detect_page_problems_stream(tiny_png_url))
+            self.assertIn("volces.com", str(ctx_pol.exception))
+            self.assertEqual(spy_open.call_count, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

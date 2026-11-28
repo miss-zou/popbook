@@ -2739,6 +2739,151 @@ class TestPopbookBackendSuite(unittest.TestCase):
             adapter_timeout.extract_conditions(image_base64_or_url="https://example.com/hw.jpg")
         self.assertEqual(len(timeout_calls), 1)
 
+    def test_33b_bailian_vlm_403_model_candidate_fallback_and_non_volces_error_message(self) -> None:
+        from unittest import mock
+
+        # 1) Default Bailian VLM model is active `qwen3-vl-plus` (not deprecated 403 `qwen-vl-max-latest`)
+        with mock.patch.dict(os.environ, {"DASHSCOPE_VLM_MODEL": ""}):
+            default_adapter = DualVLMAdapter(dashscope_api_key="", ark_api_key="")
+            self.assertEqual(default_adapter.bailian_model, "qwen3-vl-plus")
+            self.assertEqual(
+                default_adapter.BAILIAN_MODEL_CANDIDATES,
+                ("qwen3-vl-plus", "qwen3.8-flash", "qwen3.5-plus", "qwen3.5-flash"),
+            )
+
+        # 2) HTTP 403 Access denied on `qwen-vl-max-latest` auto-switches to `qwen3-vl-plus` with 0 volces.com calls
+        attempted_calls: List[Tuple[str, str]] = []
+
+        def bailian_403_fallback_transport(
+            url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float
+        ) -> Dict[str, Any]:
+            model = str(payload["model"])
+            attempted_calls.append((url, model))
+            self.assertIn("dashscope.aliyuncs.com", url)
+            self.assertNotIn("volces.com", url)
+            if model == "qwen-vl-max-latest":
+                fp = io.BytesIO(b'{"error":{"code":"AccessDenied","message":"Access denied to qwen-vl-max-latest"}}')
+                raise urllib.error.HTTPError(url, 403, "Forbidden", hdrs=None, fp=fp)
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "problem_family": "COUNTERS_BLOCKS_3D",
+                                    "confidence": 0.96,
+                                    "extracted_stem_text": "8 + 4 = 12",
+                                    "params": {
+                                        "mode": "make_ten_add",
+                                        "operation": "add",
+                                        "operandA": 8,
+                                        "operandB": 4,
+                                        "itemLabel": "小棒",
+                                        "unitLabel": "根",
+                                    },
+                                },
+                                ensure_ascii=False,
+                            )
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 980, "completion_tokens": 140},
+            }
+
+        adapter_403 = DualVLMAdapter(
+            dashscope_api_key="test-dashscope-key",
+            ark_api_key="test-ark-never-called",
+            bailian_model="qwen-vl-max-latest",
+            http_transport=bailian_403_fallback_transport,
+        )
+        res = adapter_403.extract_conditions(image_base64_or_url="https://example.com/hw.jpg")
+        self.assertEqual([m for _, m in attempted_calls], ["qwen-vl-max-latest", "qwen3-vl-plus"])
+        self.assertEqual(res.provider, "bailian_qwen_vl")
+        self.assertEqual(res.model, "qwen3-vl-plus")
+        self.assertEqual(adapter_403.bailian_model, "qwen3-vl-plus")
+        self.assertEqual(res.extracted_stem_text, "8 + 4 = 12")
+        self.assertTrue(all("volces.com" not in u for u, _ in attempted_calls))
+
+        # 3) `solve_realtime_declarative` also auto-switches on HTTP 403 with 0 volces.com calls
+        decl_models: List[str] = []
+
+        def bailian_decl_403_transport(
+            url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float
+        ) -> Dict[str, Any]:
+            self.assertIn("dashscope.aliyuncs.com", url)
+            m = str(payload["model"])
+            decl_models.append(m)
+            if m == "qwen-vl-max-latest":
+                fp = io.BytesIO(b'{"error":{"code":"AccessDenied","message":"Access denied"}}')
+                raise urllib.error.HTTPError(url, 403, "Forbidden", hdrs=None, fp=fp)
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "status": "SOLVED",
+                                    "extracted_stem_text": "一共有 9 个苹果，吃掉 3 个，还剩几个？",
+                                    "title": "苹果减法",
+                                    "unitLabel": "个",
+                                    "bars": [{"label": "原有", "value": 9}, {"label": "剩余", "value": 6}],
+                                    "stepSnapshots": [
+                                        {"label": "列式计算", "formula": "9 - 3 = 6", "description": "原有9个，吃掉3个剩6个。"}
+                                    ],
+                                    "summaryText": "还剩 6 个苹果",
+                                    "fullAnswerText": "9 减 3 等于 6，还剩 6 个苹果。",
+                                },
+                                ensure_ascii=False,
+                            )
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 800, "completion_tokens": 210},
+            }
+
+        adapter_decl = DualVLMAdapter(
+            dashscope_api_key="test-dashscope-key",
+            ark_api_key="",
+            bailian_model="qwen-vl-max-latest",
+            http_transport=bailian_decl_403_transport,
+        )
+        res_decl = adapter_decl.solve_realtime_declarative(
+            image_base64_or_url="https://example.com/hw.jpg",
+            stem_text="一共有 9 个苹果，吃掉 3 个，还剩几个？",
+        )
+        self.assertIsNotNone(res_decl)
+        assert res_decl is not None
+        self.assertEqual(decl_models, ["qwen-vl-max-latest", "qwen3-vl-plus"])
+        self.assertEqual(res_decl.provider, "bailian_qwen_vl")
+        self.assertEqual(res_decl.model, "qwen3-vl-plus")
+
+        # 4) Non-volces.com Bailian timeout in `handle_scan_solve` shows friendly message WITHOUT `volces.com`
+        def bailian_timeout_transport(
+            url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float
+        ) -> Dict[str, Any]:
+            raise TimeoutError("Read timed out waiting for dashscope.aliyuncs.com")
+
+        gw_bailian_err = PopbookGatewayService(
+            vlm_adapter=DualVLMAdapter(
+                dashscope_api_key="test-dashscope-key",
+                ark_api_key="",
+                http_transport=bailian_timeout_transport,
+            )
+        )
+        code_b, resp_b = gw_bailian_err.handle_scan_solve(
+            {
+                "client_id": "bailian_err_cli",
+                "client_seq_id": 1,
+                "image_base64": "https://example.com/real_photo.jpg",
+            }
+        )
+        self.assertEqual(code_b, 200)
+        self.assertEqual(resp_b["route_path"], "VLM_NETWORK_ERROR")
+        self.assertNotIn("volces.com", resp_b["ui_message"])
+        self.assertIn("手动框选单题", resp_b["ui_message"])
+        self.assertIn("手输文字题", resp_b["ui_message"])
+        self.assertEqual(resp_b["telemetry"]["vlm_provider"], "bailian_qwen_vl")
+
     def test_34_scan_solve_vlm_network_graceful_degrade_and_extracted_stem_dual_insurance(self) -> None:
         # 1a) Graceful HTTP 200 VLM_NETWORK_ERROR when external VLM times out (never HTTP 500, never leaks key)
         def failing_vlm_transport(

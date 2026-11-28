@@ -72,6 +72,38 @@ const VALID_RENDER_MODES = new Set<RenderModeCategory>([
   'story_cinema',
 ]);
 
+/** Dedicated interactive 3D engines that render directly as the single optimal stage */
+const DEDICATED_CLASSIC_3D_ENGINES = new Set<string>([
+  'GRID_FOLD_2D3D',
+  'CUBE_NET_FOLD',
+  'SOLID_SLICE',
+  'CUBE_ROLL_STAMP',
+  'LINEAR_MOTION',
+]);
+
+/**
+ * Deterministic one-problem-one-optimal-stage selector:
+ * - Dedicated spatial folding / net / slice / roll / linear-motion 3D engines, OR bespoke
+ *   LIVE_GEN_3D scenes with `sceneCode` and no explicit `multimodalSpec` -> `'classic_3d'`
+ * - All remaining problems (including all 1,054+ curated multimodalSpec lessons) -> `'multimodal'`
+ */
+export function pickOptimalStageKind(
+  item?: PopbookProblemItem | null
+): 'classic_3d' | 'multimodal' {
+  if (!item) return 'multimodal';
+  if (DEDICATED_CLASSIC_3D_ENGINES.has(item.engineType)) {
+    return 'classic_3d';
+  }
+  const liveCode =
+    item.liveGen3D?.sceneCode ||
+    (item.liveGen3D as unknown as { code?: string } | undefined)?.code;
+  const hasExplicitMultimodalSpec = Boolean(extractRawMultimodalSpec(item));
+  if (item.engineType === 'LIVE_GEN_3D' && Boolean(liveCode) && !hasExplicitMultimodalSpec) {
+    return 'classic_3d';
+  }
+  return 'multimodal';
+}
+
 /* ============================================================================
  * 2. Helper Utilities (Snake/Camel Normalization + Stem Clue Extraction)
  * ============================================================================ */

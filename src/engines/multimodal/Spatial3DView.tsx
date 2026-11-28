@@ -12,6 +12,7 @@ import {
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { MultimodalLessonSpec } from '../../core/multimodalSpecAdapter';
+import { TtsPlaybackStatus } from '../../core/ttsClient';
 import { ThinkingStepInsightCard } from './HighlightedStemBanner';
 
 const UNIT_VEC = new THREE.Vector3(1, 1, 1);
@@ -466,7 +467,26 @@ const ParameterizedVoxelScene: React.FC<{
  * ============================================================================ */
 
 const ParameterizedCubeNetScene: React.FC<{ foldT: number }> = ({ foldT }) => {
-  const angle = foldT * (Math.PI / 2);
+  const frontRef = useRef<THREE.Group | null>(null);
+  const backRef = useRef<THREE.Group | null>(null);
+  const lidRef = useRef<THREE.Group | null>(null);
+  const leftRef = useRef<THREE.Group | null>(null);
+  const rightRef = useRef<THREE.Group | null>(null);
+  const curAngleRef = useRef<number>(foldT * (Math.PI / 2));
+
+  useFrame((_, rawDelta) => {
+    const dt = Math.min(0.05, rawDelta);
+    const targetAngle = foldT * (Math.PI / 2);
+    const k = 1 - Math.exp(-5.5 * dt);
+    curAngleRef.current = THREE.MathUtils.lerp(curAngleRef.current, targetAngle, k);
+    const a = curAngleRef.current;
+    if (frontRef.current) frontRef.current.rotation.x = -a;
+    if (backRef.current) backRef.current.rotation.x = a;
+    if (lidRef.current) lidRef.current.rotation.x = a;
+    if (leftRef.current) leftRef.current.rotation.z = -a;
+    if (rightRef.current) rightRef.current.rotation.z = a;
+  });
+
   const faceColors = ['#38bdf8', '#fbbf24', '#34d399', '#f87171', '#a78bfa', '#fb923c'];
   const FaceTile: React.FC<{ color: string; pos?: [number, number, number] }> = ({ color, pos = [0, 0, 0] }) => (
     <mesh position={pos} castShadow receiveShadow>
@@ -481,22 +501,22 @@ const ParameterizedCubeNetScene: React.FC<{ foldT: number }> = ({ foldT }) => {
       {/* Base face */}
       <FaceTile color={faceColors[0]} />
       {/* Front flap */}
-      <group position={[0, 0, 0.5]} rotation={[-angle, 0, 0]}>
+      <group ref={frontRef} position={[0, 0, 0.5]}>
         <FaceTile color={faceColors[1]} pos={[0, 0, 0.5]} />
       </group>
       {/* Back flap + Lid */}
-      <group position={[0, 0, -0.5]} rotation={[angle, 0, 0]}>
+      <group ref={backRef} position={[0, 0, -0.5]}>
         <FaceTile color={faceColors[2]} pos={[0, 0, -0.5]} />
-        <group position={[0, 0, -1.0]} rotation={[angle, 0, 0]}>
+        <group ref={lidRef} position={[0, 0, -1.0]}>
           <FaceTile color={faceColors[5]} pos={[0, 0, -0.5]} />
         </group>
       </group>
       {/* Left flap */}
-      <group position={[-0.5, 0, 0]} rotation={[0, 0, -angle]}>
+      <group ref={leftRef} position={[-0.5, 0, 0]}>
         <FaceTile color={faceColors[3]} pos={[-0.5, 0, 0]} />
       </group>
       {/* Right flap */}
-      <group position={[0.5, 0, 0]} rotation={[0, 0, angle]}>
+      <group ref={rightRef} position={[0.5, 0, 0]}>
         <FaceTile color={faceColors[4]} pos={[0.5, 0, 0]} />
       </group>
     </group>
@@ -507,10 +527,17 @@ const ParameterizedScaleScene: React.FC<{ ratio: number; activeStep: number }> =
   const beamRef = useRef<THREE.Group | null>(null);
   const count = Math.max(1, Math.min(6, Math.round(ratio)));
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, rawDelta) => {
     if (!beamRef.current) return;
-    const tilt = activeStep === 0 ? Math.sin(clock.elapsedTime * 1.8) * 0.07 : Math.sin(clock.elapsedTime * 1.2) * 0.015;
-    beamRef.current.rotation.z = tilt;
+    const dt = Math.min(0.05, rawDelta);
+    const k = 1 - Math.exp(-5.0 * dt);
+    const targetTilt =
+      activeStep === 0
+        ? Math.sin(clock.elapsedTime * 1.9) * 0.08
+        : activeStep === 1
+          ? Math.sin(clock.elapsedTime * 1.4) * 0.03
+          : 0;
+    beamRef.current.rotation.z = THREE.MathUtils.lerp(beamRef.current.rotation.z, targetTilt, k);
   });
 
   return (
@@ -567,19 +594,21 @@ const ParameterizedScaleScene: React.FC<{ ratio: number; activeStep: number }> =
 export const Spatial3DView: React.FC<{
   spec: MultimodalLessonSpec;
   activeStep: number;
+  stepRunNonce?: number;
   quizSolved: boolean;
   onQuizSolved: () => void;
   onQuizAttempt?: (correct: boolean, feedback: string) => void;
-  hasLiveGen3D?: boolean;
-  onSwitchToClassic3D?: () => void;
+  voiceEnabled?: boolean;
+  ttsStatus?: TtsPlaybackStatus;
+  audioDurationMs?: number | null;
+  audioStarted?: boolean;
 }> = ({
   spec,
   activeStep,
+  stepRunNonce = 0,
   quizSolved,
   onQuizSolved,
   onQuizAttempt,
-  hasLiveGen3D,
-  onSwitchToClassic3D,
 }) => {
   const p = spec.payload;
   const [volMode, setVolMode] = useState<VolViewMode>('full');
@@ -700,27 +729,6 @@ export const Spatial3DView: React.FC<{
             </label>
           )}
         </div>
-
-        {onSwitchToClassic3D && (
-          <button
-            type="button"
-            data-testid="spatial-switch-classic3d-btn"
-            onClick={onSwitchToClassic3D}
-            style={{
-              border: '1.5px solid #6366f1',
-              background: '#eef2ff',
-              color: '#3730a3',
-              borderRadius: 9,
-              padding: '5px 10px',
-              fontSize: 12,
-              fontWeight: 800,
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-            }}
-          >
-            {hasLiveGen3D ? '✨ 查看 3D 情景模型' : '🧊 切经典 3D 教具台'}
-          </button>
-        )}
       </div>
 
       {/* Crisp Softbox 3D Viewport */}
@@ -794,6 +802,7 @@ export const Spatial3DView: React.FC<{
       <ThinkingStepInsightCard
         spec={spec}
         activeStep={activeStep}
+        stepRunNonce={stepRunNonce}
         quizSolved={quizSolved}
         onQuizSolved={onQuizSolved}
         onQuizAttempt={onQuizAttempt}

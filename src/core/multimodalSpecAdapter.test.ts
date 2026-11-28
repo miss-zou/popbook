@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   extractKeyCluesFromStem,
+  pickOptimalStageKind,
   resolveMultimodalSpecForProblem,
 } from './multimodalSpecAdapter';
 import { PopbookProblemItem } from './schema';
@@ -224,5 +225,53 @@ describe('multimodalSpecAdapter — Unified 4-Step Heuristic Spec Resolver', () 
     expect(emptySafe.quiz.options.length).toBeGreaterThanOrEqual(2);
     expect(emptySafe.quiz.correct_index).toBeGreaterThanOrEqual(0);
     expect(emptySafe.quiz.correct_index).toBeLessThan(emptySafe.quiz.options.length);
+  });
+
+  it('pickOptimalStageKind strictly routes dedicated 3D & raw LIVE_GEN_3D to classic_3d and curated multimodalSpec lessons to multimodal', () => {
+    expect(pickOptimalStageKind(makeMinimalItem({ engineType: 'GRID_FOLD_2D3D' }))).toBe('classic_3d');
+    expect(pickOptimalStageKind(makeMinimalItem({ engineType: 'CUBE_NET_FOLD' }))).toBe('classic_3d');
+    expect(pickOptimalStageKind(makeMinimalItem({ engineType: 'SOLID_SLICE' }))).toBe('classic_3d');
+    expect(pickOptimalStageKind(makeMinimalItem({ engineType: 'CUBE_ROLL_STAMP' }))).toBe('classic_3d');
+    expect(pickOptimalStageKind(makeMinimalItem({ engineType: 'LINEAR_MOTION' }))).toBe('classic_3d');
+
+    // Bespoke LIVE_GEN_3D without multimodalSpec -> classic_3d directly!
+    expect(
+      pickOptimalStageKind(
+        makeMinimalItem({
+          engineType: 'LIVE_GEN_3D',
+          liveGen3D: {
+            title: '折纸打孔',
+            stemText: '对折打孔',
+            summaryText: '展开得 2 孔',
+            fullAnswerText: '展开得 2 孔',
+            equationLines: [],
+            steps: [],
+            sceneCode: 'return { update() {} };',
+          },
+        })
+      )
+    ).toBe('classic_3d');
+
+    // Curated Grade 1-2 lesson WITH explicit multimodalSpec -> multimodal!
+    expect(
+      pickOptimalStageKind(
+        makeMinimalItem({
+          engineType: 'LIVE_GEN_3D',
+          liveGen3D: {
+            title: '一上数一数',
+            stemText: '数一数',
+            summaryText: '共 5 个',
+            fullAnswerText: '共 5 个',
+            equationLines: [],
+            steps: [],
+            sceneCode: 'return { update() {} };',
+          },
+          multimodalSpec: { render_mode: 'whiteboard_tutor' },
+        })
+      )
+    ).toBe('multimodal');
+
+    expect(pickOptimalStageKind(makeMinimalItem({ engineType: 'UNIVERSAL_MATH_3D' }))).toBe('multimodal');
+    expect(pickOptimalStageKind(makeMinimalItem({ engineType: 'CLOCK_TIME_MONEY_3D' }))).toBe('multimodal');
   });
 });

@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MultimodalLessonSpec } from '../../core/multimodalSpecAdapter';
+import { TtsPlaybackStatus } from '../../core/ttsClient';
 import { ThinkingStepInsightCard } from './HighlightedStemBanner';
+
+const AUDIO_START_FALLBACK_MS = 900;
+const DEFAULT_ACT_DURATION_MS = 4200;
 
 function drawRoundRect(
   ctx: CanvasRenderingContext2D,
@@ -20,38 +24,117 @@ function drawRoundRect(
   ctx.closePath();
 }
 
-export const StoryCinemaView: React.FC<{
+export interface StoryCinemaViewProps {
   spec: MultimodalLessonSpec;
-  activeStep: number; // 0..3 maps to 4 acts of our 16:9 cinema
+  activeStep: number; // 0..3 maps strictly to Acts 0..3
+  stepRunNonce: number;
   quizSolved: boolean;
   onQuizSolved: () => void;
   onQuizAttempt?: (correct: boolean, feedback: string) => void;
-}> = ({ spec, activeStep, quizSolved, onQuizSolved, onQuizAttempt }) => {
+  voiceEnabled: boolean;
+  ttsStatus: TtsPlaybackStatus;
+  audioDurationMs: number | null;
+  audioStarted: boolean;
+  onRequestStepChange?: (nextStep: number) => void;
+}
+
+export const StoryCinemaView: React.FC<StoryCinemaViewProps> = ({
+  spec,
+  activeStep,
+  stepRunNonce,
+  quizSolved,
+  onQuizSolved,
+  onQuizAttempt,
+  voiceEnabled,
+  ttsStatus,
+  audioDurationMs,
+  audioStarted,
+  onRequestStepChange,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [progress, setProgress] = useState<number>(0); // 0..1 across 4 acts
+  const [cinemaMode, setCinemaMode] = useState<'step_locked' | 'full_play'>('step_locked');
+  const [progress, setProgress] = useState<number>(activeStep * 0.25);
   const [playing, setPlaying] = useState<boolean>(true);
   const [speed, setSpeed] = useState<number>(1);
-  const progressRef = useRef(0);
+  const [playbackReady, setPlaybackReady] = useState<boolean>(false);
+
+  const progressRef = useRef<number>(activeStep * 0.25);
+  const lastReportedActRef = useRef<number>(activeStep);
+  const actDurationMsRef = useRef<number>(DEFAULT_ACT_DURATION_MS);
+
   progressRef.current = progress;
 
-  // Sync cinema timeline to active step whenever user jumps steps in the 4-Step Nav Bar
+  // Match act duration to real audio duration (clamped to [3200, 9500] ms, default 4200 ms)
   useEffect(() => {
-    const startP = activeStep * 0.25 + 0.01;
-    setProgress(startP);
-    progressRef.current = startP;
-    setPlaying(true);
-  }, [activeStep, spec.stem]);
+    if (voiceEnabled && audioDurationMs && audioDurationMs > 0) {
+      actDurationMsRef.current = Math.max(3200, Math.min(9500, audioDurationMs));
+    } else {
+      actDurationMsRef.current = DEFAULT_ACT_DURATION_MS;
+    }
+  }, [voiceEnabled, audioDurationMs]);
 
-  // Smooth playback loop
+  // Reset to current act start on step change / replay / new problem (strictly locked to activeStep in step_locked mode!)
   useEffect(() => {
-    if (!playing) return;
+    lastReportedActRef.current = activeStep;
+    // If full_play already crossed into this act, don't snap backward!
+    const actMin = activeStep * 0.25;
+    const actMax = (activeStep + 1) * 0.25 - 0.002;
+    if (cinemaMode === 'step_locked' || progressRef.current < actMin || progressRef.current > actMax) {
+      progressRef.current = actMin;
+      setProgress(actMin);
+    }
+    setPlaying(true);
+
+    if (!voiceEnabled || ttsStatus === 'playing' || audioStarted) {
+      setPlaybackReady(true);
+      return;
+    }
+    setPlaybackReady(false);
+    const fallbackTimer = setTimeout(() => {
+      setPlaybackReady(true);
+    }, AUDIO_START_FALLBACK_MS);
+    return () => clearTimeout(fallbackTimer);
+  }, [activeStep, stepRunNonce, spec.stem]);
+
+  // Release playback gate immediately once voice starts
+  useEffect(() => {
+    if (!playbackReady && (!voiceEnabled || ttsStatus === 'playing' || audioStarted)) {
+      setPlaybackReady(true);
+    }
+  }, [playbackReady, voiceEnabled, ttsStatus, audioStarted]);
+
+  // Smooth playback loop:
+  // - step_locked: STRICTLY stays inside [activeStep * 0.25, (activeStep + 1) * 0.25 - 0.002] — ZERO spoiler rush-ahead!
+  // - full_play: smoothly plays 0..1 and notifies parent via onRequestStepChange when crossing acts so voice & cards stay 100% synced!
+  useEffect(() => {
+    if (!playing || !playbackReady) return;
     let last = performance.now();
     let raf = 0;
-    const DURATION_SEC = 14;
+
+    const actMax = (activeStep + 1) * 0.25 - 0.002;
+
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dtMs = Math.min(50, now - last);
       last = now;
-      const next = progressRef.current + (dt * speed) / DURATION_SEC;
+      const perActMs = Math.max(2000, actDurationMsRef.current);
+      // 0.25 progress span corresponds to 1 act
+      const deltaProgress = ((dtMs * speed) / perActMs) * 0.25;
+      const next = progressRef.current + deltaProgress;
+
+      if (cinemaMode === 'step_locked') {
+        if (next >= actMax) {
+          progressRef.current = actMax;
+          setProgress(actMax);
+          setPlaying(false);
+          return;
+        }
+        progressRef.current = next;
+        setProgress(next);
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+
+      // full_play mode
       if (next >= 1) {
         progressRef.current = 1;
         setProgress(1);
@@ -60,11 +143,19 @@ export const StoryCinemaView: React.FC<{
       }
       progressRef.current = next;
       setProgress(next);
+
+      const newAct = Math.min(3, Math.floor(next * 4));
+      if (newAct !== lastReportedActRef.current) {
+        lastReportedActRef.current = newAct;
+        onRequestStepChange?.(newAct);
+      }
+
       raf = requestAnimationFrame(tick);
     };
+
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, speed]);
+  }, [playing, playbackReady, speed, cinemaMode, activeStep, onRequestStepChange]);
 
   // 16:9 HiDPI Renderer for all 4 narrative subtypes
   useEffect(() => {
@@ -84,7 +175,7 @@ export const StoryCinemaView: React.FC<{
 
     const p = spec.payload;
     const act = Math.min(3, Math.floor(progress * 4));
-    const localU = Math.min(1, (progress - act * 0.25) / 0.25);
+    const localU = Math.max(0, Math.min(1, (progress - act * 0.25) / 0.248));
 
     if (spec.subtype === 'periodic_climb') {
       const wellH = typeof p.wellHeight === 'number' ? p.wellHeight : 10;
@@ -94,7 +185,6 @@ export const StoryCinemaView: React.FC<{
       const net = Math.max(1, up - down);
       const beforeLast = Math.max(0, wellH - up);
 
-      // Day/Night sky gradient
       const isNight = act === 1 && localU > 0.52;
       const sky = ctx.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, isNight ? '#1e1b4b' : '#bae6fd');
@@ -102,13 +192,11 @@ export const StoryCinemaView: React.FC<{
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
 
-      // Sun or Moon
       ctx.beginPath();
       ctx.arc(680, 74, 28, 0, Math.PI * 2);
       ctx.fillStyle = isNight ? '#fde047' : '#f59e0b';
       ctx.fill();
 
-      // Grass ground & Well wall
       ctx.fillStyle = '#4ade80';
       ctx.fillRect(0, 108, W, H - 108);
       ctx.fillStyle = '#78716c';
@@ -116,10 +204,10 @@ export const StoryCinemaView: React.FC<{
       ctx.fillStyle = '#e7e5e4';
       ctx.fillRect(232, 108, 131, 240);
 
-      // Well depth ruler
       const wellTop = 114;
       const wellBot = 342;
-      const yOfMeter = (m: number) => wellBot - (Math.min(wellH, Math.max(0, m)) / wellH) * (wellBot - wellTop);
+      const yOfMeter = (m: number) =>
+        wellBot - (Math.min(wellH, Math.max(0, m)) / wellH) * (wellBot - wellTop);
       ctx.strokeStyle = '#44403c';
       ctx.lineWidth = 1.5;
       ctx.font = '700 11px -apple-system, sans-serif';
@@ -134,23 +222,21 @@ export const StoryCinemaView: React.FC<{
         ctx.fillText(`${m}m`, 214, yy + 4);
       }
 
-      // Compute snail meter height across 4 acts
       let meter = 0;
-      let label = `第 1 幕：井深 ${wellH} 米，准备向上爬`;
+      let label = `第 1 幕：井深 ${wellH} 米，白天爬 ${up} 米、晚上滑 ${down} 米`;
       if (act === 0) {
         meter = 0;
       } else if (act === 1) {
         meter = localU <= 0.5 ? up * (localU / 0.5) : up - down * ((localU - 0.5) / 0.5);
-        label = localU <= 0.5 ? `白天努力爬 +${up} 米` : `夜里睡着滑 -${down} 米（净爬 ${net} 米/天）`;
+        label = localU <= 0.5 ? `第 2 幕：白天努力爬 +${up} 米` : `第 2 幕：夜里睡着滑 -${down} 米（净爬 ${net} 米/天）`;
       } else if (act === 2) {
         meter = net + (beforeLast - net) * localU;
-        label = `第 ${days - 1} 天晚上已稳稳爬到 ${beforeLast} 米！`;
+        label = `第 3 幕：第 ${days - 1} 天晚上已稳稳爬到 ${beforeLast} 米！`;
       } else {
-        meter = beforeLast + up * Math.min(1, localU * 1.4);
-        label = `🎉 第 ${days} 天白天一鼓作气冲出 ${wellH} 米井口，不再下滑！`;
+        meter = beforeLast + up * Math.min(1, localU * 1.3);
+        label = `🎉 第 4 幕：第 ${days} 天白天一鼓作气冲出 ${wellH} 米井口，不再下滑！`;
       }
 
-      // Cute snail
       const sy = yOfMeter(meter);
       ctx.fillStyle = '#fb923c';
       ctx.beginPath();
@@ -163,7 +249,7 @@ export const StoryCinemaView: React.FC<{
       ctx.textAlign = 'center';
       ctx.fillText('🐌', 298, sy + 2);
 
-      // Right Story Explanation Card inside 16:9 Cinema
+      // Right Story Card — strictly avoids spoiling final answer in Act 0/1!
       drawRoundRect(ctx, 430, 128, 336, 200, 16);
       ctx.fillStyle = 'rgba(255,255,255,0.94)';
       ctx.fill();
@@ -178,12 +264,15 @@ export const StoryCinemaView: React.FC<{
       ctx.fillStyle = '#0f172a';
       ctx.font = '700 14px -apple-system, sans-serif';
       ctx.fillText(`白天爬 +${up}m · 晚上滑 -${down}m`, 452, 204);
-      ctx.fillStyle = '#047857';
-      ctx.font = '800 15px -apple-system, sans-serif';
-      ctx.fillText(`破题：先留最后一天 ${up}m`, 452, 240);
-      ctx.fillText(`(${wellH}-${up})÷${net}+1 = ${days} 天 ✅`, 452, 272);
+      if (act >= 1) {
+        ctx.fillStyle = '#047857';
+        ctx.font = '800 15px -apple-system, sans-serif';
+        ctx.fillText(`破题：先留最后一天 ${up}m`, 452, 240);
+      }
+      if (act >= 2) {
+        ctx.fillText(`(${wellH}-${up})÷${net}+1 = ${days} 天 ✅`, 452, 272);
+      }
 
-      // Top subtitle bar
       drawRoundRect(ctx, 20, 18, 760, 42, 12);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
       ctx.fill();
@@ -205,13 +294,13 @@ export const StoryCinemaView: React.FC<{
       ctx.fillStyle = '#bbf7d0';
       ctx.fillRect(0, 275, W, 125);
 
-      const lifted = act >= 1;
+      const lifted = act >= 2 || (act === 1 && localU > 0.35);
       const remainLegs = legs - heads * 2;
       const subtitle =
         act === 0
           ? `第 1 幕：笼里共有 ${heads} 个头、${legs} 只脚（鸡 2 脚，兔 4 脚）`
           : act === 1
-            ? `第 2 幕：哔哔！吹两声哨，全员抬起 2 只脚（共抬走 ${heads * 2} 只脚）`
+            ? `第 2 幕：哔哔！吹哨让全员抬起 2 只脚（共抬走 ${heads * 2} 只脚）`
             : act === 2
               ? `第 3 幕：小鸡全坐地，地上剩下 ${remainLegs} 只脚全是兔子的！`
               : `第 4 幕：兔 ${remainLegs}÷2 = ${rabbits} 只，鸡 ${heads}-${rabbits} = ${chickens} 只 ✅`;
@@ -223,7 +312,6 @@ export const StoryCinemaView: React.FC<{
         const sitting = !isRabbit && lifted;
         const ay = sitting ? 270 : 244;
 
-        // Spotlight on rabbit remaining legs on Act 2+
         if (isRabbit && act >= 2) {
           ctx.fillStyle = 'rgba(253, 224, 71, 0.45)';
           ctx.beginPath();
@@ -231,7 +319,6 @@ export const StoryCinemaView: React.FC<{
           ctx.fill();
         }
 
-        // Legs standing on ground
         ctx.strokeStyle = '#92400e';
         ctx.lineWidth = 4;
         const standLegs = sitting ? 0 : isRabbit ? (lifted ? 2 : 4) : 2;
@@ -262,6 +349,19 @@ export const StoryCinemaView: React.FC<{
       const posA = typeof p.posA === 'number' ? p.posA : 3;
       const posB = typeof p.posB === 'number' ? p.posB : 9;
       const between = typeof p.between === 'number' ? p.between : Math.max(0, posB - posA - 1);
+      const actorA =
+        typeof p.actorA === 'string' && p.actorA.trim()
+          ? p.actorA.trim()
+          : /小明/.test(spec.stem)
+            ? '小明'
+            : '前面同学';
+      const actorB =
+        typeof p.actorB === 'string' && p.actorB.trim()
+          ? p.actorB.trim()
+          : /小红/.test(spec.stem)
+            ? '小红'
+            : '后面同学';
+
       const totalShow = Math.min(14, Math.max(posB + 1, 10));
       const offset = posB > 12 ? posA - 2 : 0;
 
@@ -277,7 +377,7 @@ export const StoryCinemaView: React.FC<{
         const isA = num === posA;
         const isB = num === posB;
         const isMid = num > posA && num < posB;
-        const bounce = isMid && act >= 1 ? Math.abs(Math.sin(progress * 26 + idx)) * 16 : 0;
+        const bounce = isMid && act >= 1 ? Math.abs(Math.sin(localU * Math.PI * 4 + idx)) * 16 : 0;
 
         if (isMid && act >= 1) {
           ctx.fillStyle = 'rgba(253, 224, 71, 0.65)';
@@ -296,7 +396,7 @@ export const StoryCinemaView: React.FC<{
 
       const subtitle =
         act === 0
-          ? `第 1 幕：小明排第 ${posA}，小红排第 ${posB}，找他们「之间」有几人`
+          ? `第 1 幕：${actorA}排第 ${posA}，${actorB}排第 ${posB}，找他们「之间」有几人`
           : act === 1
             ? `第 2 幕：注意！「之间」两头都不算（去掉第 ${posA} 和第 ${posB} 本人）`
             : `第 ${act + 1} 幕：高亮跳动的中间小朋友共 ${posB} - ${posA} - 1 = ${between} 人 ✅`;
@@ -309,16 +409,20 @@ export const StoryCinemaView: React.FC<{
       ctx.textAlign = 'center';
       ctx.fillText(subtitle, W / 2, 44);
     } else {
-      // meet_chase default dynamic road micro-cinema
       const mode = p.mode === 'chase' ? 'chase' : 'meet';
       const dist = typeof p.distance === 'number' ? p.distance : 600;
       const vA = typeof p.speedA === 'number' ? p.speedA : 70;
       const vB = typeof p.speedB === 'number' ? p.speedB : 50;
-      const actorA = typeof p.actorA === 'string' ? p.actorA : '小明';
-      const actorB = typeof p.actorB === 'string' ? p.actorB : '小红';
+      const actorA = typeof p.actorA === 'string' ? p.actorA : '甲';
+      const actorB = typeof p.actorB === 'string' ? p.actorB : '乙';
       const unit = typeof p.unit === 'string' ? p.unit : '米';
       const tu = typeof p.timeUnit === 'string' ? p.timeUnit : '分钟';
-      const rel = typeof p.relSpeed === 'number' ? p.relSpeed : mode === 'meet' ? vA + vB : Math.max(1, Math.abs(vA - vB));
+      const rel =
+        typeof p.relSpeed === 'number'
+          ? p.relSpeed
+          : mode === 'meet'
+            ? vA + vB
+            : Math.max(1, Math.abs(vA - vB));
       const eventT = typeof p.eventTime === 'number' ? p.eventTime : Number((dist / rel).toFixed(2));
 
       const sky = ctx.createLinearGradient(0, 0, 0, 260);
@@ -339,7 +443,8 @@ export const StoryCinemaView: React.FC<{
       ctx.fillStyle = '#bbf7d0';
       ctx.fillRect(0, 312, W, 88);
 
-      const moveFrac = act === 0 ? 0 : act === 1 ? Math.min(0.45, localU * 0.45) : act === 2 ? 0.45 + localU * 0.55 : 1;
+      const moveFrac =
+        act === 0 ? 0 : act === 1 ? Math.min(0.45, localU * 0.45) : act === 2 ? 0.45 + localU * 0.55 : 1;
       const curT = Number((eventT * moveFrac).toFixed(2));
       const xStart = 90;
       const xEnd = 710;
@@ -357,7 +462,6 @@ export const StoryCinemaView: React.FC<{
         xB = midX + (xEnd - midX) * moveFrac;
       }
 
-      // Distance segments
       ctx.strokeStyle = '#2563eb';
       ctx.lineWidth = 5;
       ctx.beginPath();
@@ -371,7 +475,6 @@ export const StoryCinemaView: React.FC<{
       ctx.lineTo(xB, 212);
       ctx.stroke();
 
-      // Actors
       ctx.font = '38px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('🏃', xA, 256);
@@ -405,9 +508,17 @@ export const StoryCinemaView: React.FC<{
     }
   }, [progress, spec]);
 
+  const actMin = activeStep * 0.25;
+  const actMax = (activeStep + 1) * 0.25 - 0.002;
+  const atActEnd = cinemaMode === 'step_locked' && progress >= actMax - 0.004;
+
   return (
-    <div data-testid="universal-story-cinema-view" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      {/* 16:9 Cinema Frame + Controls */}
+    <div
+      data-testid="universal-story-cinema-view"
+      data-cinema-mode={cinemaMode}
+      style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+    >
+      {/* 16:9 Cinema Frame + Step-Locked / Full-Play Controls */}
       <div
         style={{
           background: '#0f172a',
@@ -422,15 +533,30 @@ export const StoryCinemaView: React.FC<{
           ref={canvasRef}
           style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 10 }}
         />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 4px', color: '#e2e8f0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 7, padding: '2px 4px', color: '#e2e8f0' }}>
           <button
             type="button"
+            data-testid="story-cinema-play-btn"
             onClick={() => {
-              if (progress >= 0.99) {
-                setProgress(0);
-                progressRef.current = 0;
+              if (cinemaMode === 'step_locked') {
+                if (atActEnd || !playing) {
+                  if (atActEnd) {
+                    progressRef.current = actMin;
+                    setProgress(actMin);
+                  }
+                  setPlaying(true);
+                } else {
+                  setPlaying(false);
+                }
+              } else {
+                if (progress >= 0.99) {
+                  progressRef.current = 0;
+                  setProgress(0);
+                  lastReportedActRef.current = 0;
+                  onRequestStepChange?.(0);
+                }
+                setPlaying((v) => !v);
               }
-              setPlaying((v) => !v);
             }}
             style={{
               border: 'none',
@@ -442,10 +568,42 @@ export const StoryCinemaView: React.FC<{
               fontWeight: 800,
               cursor: 'pointer',
               fontFamily: 'inherit',
+              whiteSpace: 'nowrap',
             }}
           >
-            {playing ? '⏸ 暂停' : '▶ 播放'}
+            {playing ? '⏸ 暂停' : cinemaMode === 'step_locked' ? '▶ 重播本幕' : '▶ 继续'}
           </button>
+
+          <button
+            type="button"
+            data-testid="story-cinema-fullplay-btn"
+            onClick={() => {
+              if (cinemaMode === 'step_locked') {
+                setCinemaMode('full_play');
+                setPlaying(true);
+              } else {
+                setCinemaMode('step_locked');
+                progressRef.current = actMin;
+                setProgress(actMin);
+                setPlaying(true);
+              }
+            }}
+            style={{
+              border: cinemaMode === 'full_play' ? '1.5px solid #34d399' : '1px solid #475569',
+              background: cinemaMode === 'full_play' ? '#065f46' : '#1e293b',
+              color: '#f8fafc',
+              borderRadius: 8,
+              padding: '4px 9px',
+              fontSize: 11.5,
+              fontWeight: 800,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {cinemaMode === 'full_play' ? '🎬 连播全片中' : '🎬 连播全片'}
+          </button>
+
           <input
             type="range"
             min={0}
@@ -456,8 +614,13 @@ export const StoryCinemaView: React.FC<{
               setPlaying(false);
               setProgress(v);
               progressRef.current = v;
+              const scrubbedAct = Math.min(3, Math.floor(v * 4));
+              if (scrubbedAct !== lastReportedActRef.current) {
+                lastReportedActRef.current = scrubbedAct;
+                onRequestStepChange?.(scrubbedAct);
+              }
             }}
-            style={{ flex: 1 }}
+            style={{ flex: '1 1 110px' }}
           />
           <button
             type="button"
@@ -482,6 +645,7 @@ export const StoryCinemaView: React.FC<{
       <ThinkingStepInsightCard
         spec={spec}
         activeStep={activeStep}
+        stepRunNonce={stepRunNonce}
         quizSolved={quizSolved}
         onQuizSolved={onQuizSolved}
         onQuizAttempt={onQuizAttempt}

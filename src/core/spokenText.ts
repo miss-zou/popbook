@@ -42,7 +42,7 @@ const TWO_CLASSIFIER_UNITS =
   '条|只|个|本|次|步|块|张|份|片|层|排|辆|桶|盘|盒|箱|袋|双|对|人|名|位|队|组|圈|轮|趟|遍|段|截|根|支|枝|朵|棵|座|扇|面|颗|粒|枚|把|顶|件|套|间|栋|艘|架|匹|头|倍';
 
 const TWO_TO_LIANG_RE = new RegExp(
-  `(?<![0-9.])(?<!第)(?<!第 )(?<!等于)(?<!等于 )(?<!分之)(?<!分之 )(?<!余)(?<!余 )(?<!商)(?<!商 )(?<![0-9] 比 )(?<!选)(?<!选 )(?<!图)(?<!图 )(?<!目标 )2 ?(${TWO_CLASSIFIER_UNITS})`,
+  `(?<![0-9.])(?<!\\d、)(?<!\\d、 )(?<!第)(?<!第 )(?<!等于)(?<!等于 )(?<!分之)(?<!分之 )(?<!余)(?<!余 )(?<!商)(?<!商 )(?<![0-9] 比 )(?<!选)(?<!选 )(?<!图)(?<!图 )(?<!目标 )2 ?(${TWO_CLASSIFIER_UNITS})`,
   'g'
 );
 
@@ -94,7 +94,58 @@ export function toSpokenText(raw: string): string {
   // 1. Strip bracketed engineering/section headers like 【课本P14真题 (1-4-1型) · 解答】, 【当前纸面实时解答】
   s = s.replace(/【[^】]*】/g, '');
 
-  // 2. Strip leading/inline decorative icons, math fill-in boxes, & emojis
+  // 1b. Preserve mathematical shape placeholders & check/cross marks BEFORE decorative icon stripping!
+  // Checkmark √ and cross (×) / 画× / 打× (must precede × -> 乘!)
+  s = s.replace(/画\s*[“"「『']?\s*√\s*[”"」』']?/g, '画对号');
+  s = s.replace(/[（(]\s*√\s*[)）]/g, '，打对号，');
+  s = s.replace(/√/g, '对号');
+  s = s.replace(/画\s*[“"「『']?\s*×\s*[”"」』']?/g, '画错号');
+  s = s.replace(/打\s*[“"「『']?\s*×\s*[”"」』']?/g, '打叉');
+  s = s.replace(/[（(]\s*×\s*[)）]/g, '，打叉，');
+
+  // Fill-in box □ & circle ○/◯ placeholders
+  s = s.replace(/□/g, '方框');
+  s = s.replace(/(\d|[)）])\s*[○◯]\s*(?=\d|[（(])/g, '$1 圆圈 ');
+  s = s.replace(/[○◯]/g, '圆圈');
+
+  // Triangle △ & star ★/☆ when acting as math placeholders or drawn shapes (decorative icons still stripped in step 2)
+  s = s.replace(/(个|画|求|和|与|代表|表示)([“"「『'\s]*)△/g, '$1$2三角形');
+  s = s.replace(/△([”"」』'\s]*)(代表|表示|和|与)/g, '三角形$1$2');
+  for (let i = 0; i < 2; i++) {
+    s = s.replace(/△(\s*[+\-−×÷=＝<>＜＞])/g, '三角形$1');
+    s = s.replace(/([+\-−×÷=＝<>＜＞]\s*)△/g, '$1三角形');
+  }
+  s = s.replace(/(个|颗|画|求|和|与|代表|表示)([“"「『'\s]*)[★☆]/g, '$1$2五角星');
+  s = s.replace(/[★☆]([”"」』'\s]*)(代表|表示|和|与)/g, '五角星$1$2');
+  s = s.replace(/(……|\.{3,})(\s*)[★☆]/g, '$1$2五角星');
+  for (let i = 0; i < 2; i++) {
+    s = s.replace(/[★☆](\s*[+\-−×÷=＝<>＜＞])/g, '五角星$1');
+    s = s.replace(/([+\-−×÷=＝<>＜＞]\s*)[★☆]/g, '$1五角星');
+  }
+
+  // Blank underscores (____) & empty fill-in parentheses (（）) before bracket unwrapping
+  s = s.replace(/([=＝+\-−×÷<>＜＞]\s*)_{2,}/g, '$1 几 ');
+  s = s.replace(/_{2,}(\s*[=＝+\-−×÷<>＜＞])/g, ' 几 $1');
+  s = s.replace(
+    /_{2,}(\s*(?:个|只|种|号|条|根|本|支|块|张|人|元|角|分|天|时|岁|位))/g,
+    ' 几 $1'
+  );
+  s = s.replace(/_{2,}/g, ' 空格 ');
+  s = s.replace(
+    /[（(]\s*[)）](\s*(?:个|只|根|条|米|厘米|本|支|块|张|人|元|角|分|天|时|岁|位|千|百|十|一))/g,
+    '几$1'
+  );
+  for (let i = 0; i < 2; i++) {
+    s = s.replace(/([+\-−×÷=＝<>＜＞]\s*)[（(]\s*[)）]/g, '$1 几 ');
+    s = s.replace(/[（(]\s*[)）](\s*[+\-−×÷=＝<>＜＞])/g, ' 几 $1');
+  }
+
+  // Quoted minus definition & numbered ranges & step deltas BEFORE hyphen subtraction rules
+  s = s.replace(/[“"「『']\s*[-−]\s*[”"」』']\s*是减号/g, '短横线是减号');
+  s = s.replace(/(\d+)\s*-\s*(\d+)\s*号/g, '$1 到 $2 号');
+  s = s.replace(/(每次|每回|每隔[^，。！？；：]*?)\s*-\s*(\d+(?:\.\d+)?)/g, '$1减 $2');
+
+  // 2. Strip leading/inline decorative icons & emojis
   s = s.replace(
     /(?:\p{Extended_Pictographic}|\uFE0F|\u200D|[✅💡★☆□△◇🤔⏸🎬🧩📋🛡️✓✔✗⚪🔊🔇✨🎯🚩⬆️⬇️⬅️➡️⬆⬇⬅➡↑🎲📘🔍🧊↩️👆])+/gu,
     ''
@@ -130,8 +181,17 @@ export function toSpokenText(raw: string): string {
   s = s.replace(/(\d+)\s*[｜|]\s*(\d+)\s*(列|行)之?间/g, '第 $1 $3和第 $2 $3之间');
   s = s.replace(/第\s*(\d+)\s*[｜|]\s*(\d+)\s*(列|行)/g, '第 $1 $3和第 $2 $3之间');
   s = s.replace(/(\d+)\s*[｜|]\s*(\d+)\s*(列|行)/g, '第 $1 $3和第 $2 $3之间');
-  s = s.replace(/\|\s*([^|]+?)\s*\|/g, '，$1 的绝对值，');
-  s = s.replace(/[｜|]/g, '和');
+  s = s.replace(/\|\s*([^|]+?)\s*\|/g, (_match, expr: string) => {
+    const trimmed = expr.trim();
+    if (
+      /[0-9+\-−×÷°]/.test(trimmed) ||
+      /^[A-Za-z](?:\s*[+\-−×÷]\s*[A-Za-z0-9]+)*$/.test(trimmed)
+    ) {
+      return `，${trimmed} 的绝对值，`;
+    }
+    return `，${trimmed}，`;
+  });
+  s = s.replace(/[｜|]/g, '，');
 
   // Ceiling brackets ("⌈m / n⌉") & geometry/temperature symbols ("∠1", "⊥", "℃", "±")
   s = s.replace(/⌈\s*([^⌉]+?)\s*⌉/g, '$1 向上取整');
@@ -147,7 +207,14 @@ export function toSpokenText(raw: string): string {
   s = s.replace(/([A-Za-z0-9]+)\s*号\s*⇔\s*([A-Za-z0-9]+)\s*号/g, '$1 号和 $2 号相对');
   s = s.replace(/([A-Za-z0-9]+)\s*⇔\s*([A-Za-z0-9]+)/g, '$1 号和 $2 号相对');
   s = s.replace(/⇔/g, '相对');
+  s = s.replace(/->/g, '→');
+  s = s.replace(/<-/g, '←');
   s = s.replace(/\s*↔\s*/g, ' 对应 ');
+  s = s.replace(/\s*←\s*/g, '，对应 ');
+  s = s.replace(/\s*——\s*/g, '，');
+  s = s.replace(/([\u4e00-\u9fa50-9A-Za-z])\s*—\s*([\u4e00-\u9fa50-9A-Za-z])/g, '$1 对应 $2');
+  s = s.replace(/—/g, '，');
+  s = s.replace(/\s*\bvs\b\s*/gi, ' 对比 ');
 
   // Contextual arrow "→": avoid "落到落到" when "落到" already follows, or general process steps
   s = s.replace(/\s*→\s*落(到|在|向)/g, '，落$1');
@@ -227,9 +294,10 @@ export function toSpokenText(raw: string): string {
   s = s.replace(/([\u4e00-\u9fa5]+)\s+:\s+([\u4e00-\u9fa5]+)/g, '$1 比 $2');
   s = s.replace(/:/g, '：');
 
-  // Division with remainder ellipsis: "4（盘）…… 3（个）" or "4 …… 3" -> "余 3"
-  s = s.replace(/\s*(?:……|\.{3,})\s*(?=\d|☆|[a-zA-Z\u4e00-\u9fa5])/g, ' 余 ');
-  s = s.replace(/(?:……|\.{3,})/g, '，');
+  // Division with remainder ellipsis ONLY after number / closing unit paren AND before digit / placeholder
+  // (all other Chinese ellipses like "一千，二千……九千" or single "…" become natural comma pauses!)
+  s = s.replace(/(\d|[)）])\s*(?:……|\.{3,})\s*(?=\d|方框|五角星)/g, '$1 余 ');
+  s = s.replace(/(?:…+|\.{3,})/g, '，');
 
   // 7. Speeds, units, degrees, percentages, and ranges
   // Parenthesized rate unit after number: e.g. "120（m/分）" -> "每分钟 120 米", "35（棵/份）" -> "每份 35 棵"
@@ -357,10 +425,16 @@ export function toSpokenText(raw: string): string {
   // Fullwidth minus "−"
   s = s.replace(/\s*−\s*/g, ' 减 ');
 
-  // ASCII hyphen "-" when acting as math subtraction between numbers / fractions / variables / Chinese math nouns
+  // ASCII hyphen "-" when acting as math subtraction between numbers / fractions / variables / placeholders / Chinese math nouns
   for (let i = 0; i < 5; i++) {
     s = s.replace(
       /(\b(?:\d+(?:\.\d+)?(?:\s+分之\s+\d+)?(?:\s+[xX])?|[xX]))\s*-\s*(\b(?:\d+(?:\.\d+)?(?:\s+分之\s+\d+)?(?:\s+[xX])?|[xX]))/g,
+      '$1 减 $2'
+    );
+  }
+  for (let i = 0; i < 3; i++) {
+    s = s.replace(
+      /(\d+(?:\.\d+)?|方框|三角形|圆圈|五角星|几)\s*-\s*(\d+(?:\.\d+)?|方框|三角形|圆圈|五角星|几)/g,
       '$1 减 $2'
     );
   }
@@ -431,6 +505,8 @@ export function toSpokenText(raw: string): string {
   s = s.replace(/？+/g, '？');
   s = s.replace(/([！？])[。，；、]+/g, '$1');
   s = s.replace(/。([！？])/g, '$1');
+  s = s.replace(/，、+/g, '，');
+  s = s.replace(/、+，/g, '，');
   s = s.replace(/，{2,}/g, '，');
   s = s.replace(/、{2,}/g, '、');
   s = s.replace(/^[，、；：]+/g, '');

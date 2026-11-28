@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MultimodalLessonSpec } from '../../core/multimodalSpecAdapter';
+import { TtsPlaybackStatus } from '../../core/ttsClient';
 import { ThinkingStepInsightCard } from './HighlightedStemBanner';
+
+const AUDIO_START_FALLBACK_MS = 900;
 
 function drawRoundRect(
   ctx: CanvasRenderingContext2D,
@@ -20,8 +23,42 @@ function drawRoundRect(
   ctx.closePath();
 }
 
+function easeInOutCubic(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
+
+/** Holds step animations briefly while voice is loading, releasing on play start or 900ms fallback */
+function useAudioGate(
+  activeStep: number,
+  stepRunNonce: number,
+  voiceEnabled: boolean,
+  ttsStatus: TtsPlaybackStatus,
+  audioStarted: boolean
+): boolean {
+  const [ready, setReady] = useState<boolean>(!voiceEnabled || ttsStatus === 'playing' || audioStarted);
+
+  useEffect(() => {
+    if (!voiceEnabled || ttsStatus === 'playing' || audioStarted) {
+      setReady(true);
+      return;
+    }
+    setReady(false);
+    const t = setTimeout(() => setReady(true), AUDIO_START_FALLBACK_MS);
+    return () => clearTimeout(t);
+  }, [activeStep, stepRunNonce]);
+
+  useEffect(() => {
+    if (!ready && (!voiceEnabled || ttsStatus === 'playing' || audioStarted)) {
+      setReady(true);
+    }
+  }, [ready, voiceEnabled, ttsStatus, audioStarted]);
+
+  return ready;
+}
+
 /* ============================================================================
- * Subtype 1: Parameterized Make-10 / Break-10 Ten-Frame Canvas
+ * Subtype 1: Parameterized Make-10 / Break-10 Ten-Frame Canvas (Zero Spoiler!)
  * ============================================================================ */
 
 const MakeBreakTenCanvas: React.FC<{
@@ -29,15 +66,18 @@ const MakeBreakTenCanvas: React.FC<{
   a: number;
   b: number;
   activeStep: number;
-}> = ({ kind, a, b, activeStep }) => {
+  animReady: boolean;
+}> = ({ kind, a, b, activeStep, animReady }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const flyStartRef = useRef<number>(0);
+  const animStartRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (activeStep >= 2) {
-      flyStartRef.current = performance.now() / 1000;
+    if (activeStep >= 2 && animReady) {
+      animStartRef.current = performance.now() / 1000;
+    } else if (activeStep < 2) {
+      animStartRef.current = null;
     }
-  }, [activeStep, a, b, kind]);
+  }, [activeStep, animReady, a, b, kind]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -53,8 +93,14 @@ const MakeBreakTenCanvas: React.FC<{
     const rest = kind === 'make_ten' ? Math.max(0, b - need) : Math.max(0, a - 10);
     const result = kind === 'make_ten' ? a + b : a - b;
 
-    const drawBerry = (x: number, y: number, r: number, color: string, hi: string) => {
+    const drawBerry = (x: number, y: number, r: number, color: string, hi: string, pulseHalo = false) => {
       ctx.save();
+      if (pulseHalo) {
+        ctx.beginPath();
+        ctx.arc(x, y, r + 5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
+        ctx.fill();
+      }
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, 2, x, y, r);
@@ -65,7 +111,6 @@ const MakeBreakTenCanvas: React.FC<{
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      // Cute eyes
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       ctx.arc(x - r * 0.28, y - 1, 2.3, 0, Math.PI * 2);
@@ -91,8 +136,11 @@ const MakeBreakTenCanvas: React.FC<{
       ctx.fillStyle = '#fffdf7';
       ctx.fillRect(0, 0, W, H);
 
-      const flyT = activeStep >= 2 ? Math.max(0, t - flyStartRef.current) : 0;
-      const doneFly = activeStep >= 3 || (activeStep === 2 && flyT > need * 0.2 + 0.55);
+      const elapsed =
+        activeStep >= 2 && animStartRef.current !== null ? Math.max(0, t - animStartRef.current) : 0;
+      // Smooth 1.8s fly-in for make_ten, smooth 1.4s sequential cross-out for break_ten
+      const totalAnimSec = kind === 'make_ten' ? 1.8 : 1.4;
+      const doneFly = activeStep >= 3 || (activeStep === 2 && animStartRef.current !== null && elapsed >= totalAnimSec);
 
       // Left Ten-Frame
       drawRoundRect(ctx, 24, 42, 344, 152, 16);
@@ -106,10 +154,14 @@ const MakeBreakTenCanvas: React.FC<{
         kind === 'make_ten'
           ? doneFly
             ? '✨ 左盘已凑满整 10！'
-            : `左盘十格阵（已有 ${a}，差 ${need} 凑 10）`
-          : `整十格阵（10 个先减去 ${b} 个）`;
+            : activeStep === 0
+              ? `左盘十格阵（共有 ${a} 颗）`
+              : `左盘十格阵（已有 ${a}，差 ${need} 凑 10）`
+          : activeStep === 0
+            ? `左盘十格阵（10 颗）`
+            : `整十格阵（10 颗先减去 ${b} 颗）`;
       ctx.font = '800 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      const lw = Math.ceil(ctx.measureText(leftTitle).width) + 32;
+      const lw = Math.ceil(ctx.measureText(leftTitle).width) + 34;
       drawRoundRect(ctx, 36, 16, lw, 28, 14);
       ctx.fillStyle = doneFly ? '#10b981' : '#f59e0b';
       ctx.fill();
@@ -125,12 +177,16 @@ const MakeBreakTenCanvas: React.FC<{
 
       for (let i = 0; i < 10; i += 1) {
         const [sx, sy] = slotPos(i);
+        const isEmptyGoal = kind === 'make_ten' && i >= a;
+        const pulseStep1 = activeStep === 1 && isEmptyGoal;
         drawRoundRect(ctx, sx - 26, sy - 26, 52, 52, 11);
-        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.fillStyle = pulseStep1
+          ? `rgba(253, 224, 71, ${0.32 + 0.25 * Math.sin(t * 5.2 + i)})`
+          : 'rgba(255,255,255,0.88)';
         ctx.fill();
-        ctx.strokeStyle = kind === 'make_ten' && i >= a && !doneFly ? '#f59e0b' : '#cbd5e1';
-        ctx.lineWidth = kind === 'make_ten' && i >= a ? 2 : 1.3;
-        ctx.setLineDash(kind === 'make_ten' && i >= a && !doneFly ? [4, 3] : []);
+        ctx.strokeStyle = isEmptyGoal && !doneFly ? '#f59e0b' : '#cbd5e1';
+        ctx.lineWidth = pulseStep1 ? 2.6 : isEmptyGoal ? 1.8 : 1.3;
+        ctx.setLineDash(isEmptyGoal && !doneFly ? [4, 3] : []);
         ctx.stroke();
         ctx.setLineDash([]);
       }
@@ -141,18 +197,36 @@ const MakeBreakTenCanvas: React.FC<{
           drawBerry(sx, sy + Math.sin(t * 2.5 + i) * 1.2, 19, '#ef4444', '#fda4af');
         }
       } else {
+        const perCrossSec = 1.4 / Math.max(1, b);
         for (let i = 0; i < 10; i += 1) {
           const [sx, sy] = slotPos(i);
-          const crossed = activeStep >= 2 && i >= 10 - b;
-          ctx.globalAlpha = crossed ? 0.28 : 1;
-          drawBerry(sx, sy, 19, '#ef4444', '#fda4af');
+          const idxFromEnd = 9 - i;
+          const isTargetSub = idxFromEnd < b;
+          const crossProgress =
+            activeStep >= 3
+              ? 1
+              : activeStep === 2 && animStartRef.current !== null && isTargetSub
+                ? Math.max(0, Math.min(1, (elapsed - idxFromEnd * perCrossSec * 0.72) / (perCrossSec * 0.65)))
+                : 0;
+          const pulseTarget = activeStep === 1 && isTargetSub;
+          ctx.globalAlpha = crossProgress > 0.35 ? 0.32 : 1;
+          drawBerry(
+            sx,
+            sy + (pulseTarget ? Math.sin(t * 5.5 + i) * 2.2 : 0),
+            19,
+            '#ef4444',
+            '#fda4af',
+            pulseTarget
+          );
           ctx.globalAlpha = 1;
-          if (crossed) {
+          if (crossProgress > 0.05) {
             ctx.strokeStyle = '#dc2626';
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
+            const span = 26 * crossProgress;
             ctx.beginPath();
             ctx.moveTo(sx - 13, sy - 13);
-            ctx.lineTo(sx + 13, sy + 13);
+            ctx.lineTo(sx - 13 + span, sy - 13 + span);
             ctx.stroke();
           }
         }
@@ -175,34 +249,49 @@ const MakeBreakTenCanvas: React.FC<{
       const rightCount = kind === 'make_ten' ? b : Math.max(0, a - 10);
       const rightTitle =
         kind === 'make_ten'
-          ? activeStep >= 2
+          ? doneFly
             ? `右盘余下 ${rest} 颗`
             : `右盘有 ${b} 颗`
           : `余下零头 ${rightCount} 颗`;
       ctx.font = '800 13px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      const rw = Math.ceil(ctx.measureText(rightTitle).width) + 32;
+      const rw = Math.ceil(ctx.measureText(rightTitle).width) + 34;
       drawRoundRect(ctx, 448, 16, rw, 28, 14);
       ctx.fillStyle = '#3b82f6';
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.fillText(rightTitle, 448 + rw / 2, 30);
 
+      const perFruitDur = 1.8 / Math.max(1, need + 0.5);
       for (let i = 0; i < rightCount; i += 1) {
         const rx = 478 + (i % 4) * 66;
         const ry = 84 + Math.floor(i / 4) * 66;
-        if (kind === 'make_ten' && i < need && activeStep >= 2) {
+        const isMover = kind === 'make_ten' && i < need;
+        if (isMover && activeStep >= 2) {
           const [tx, ty] = slotPos(a + i);
-          const u = activeStep >= 3 ? 1 : Math.max(0, Math.min(1, (flyT - i * 0.18) / 0.45));
-          const ease = 1 - Math.pow(1 - u, 3);
+          const u =
+            activeStep >= 3
+              ? 1
+              : animStartRef.current !== null
+                ? Math.max(0, Math.min(1, (elapsed - i * perFruitDur * 0.55) / (perFruitDur * 0.95)))
+                : 0;
+          const ease = easeInOutCubic(u);
           const px = rx + (tx - rx) * ease;
-          const py = ry + (ty - ry) * ease - Math.sin(ease * Math.PI) * 58;
+          const py = ry + (ty - ry) * ease - Math.sin(ease * Math.PI) * 62;
           drawBerry(px, py, 19, '#3b82f6', '#93c5fd');
         } else {
-          drawBerry(rx, ry, 19, '#3b82f6', '#93c5fd');
+          const pulseMover = isMover && activeStep === 1;
+          drawBerry(
+            rx,
+            ry + (pulseMover ? Math.sin(t * 5.6 + i) * 3 : 0),
+            19,
+            '#3b82f6',
+            '#93c5fd',
+            pulseMover
+          );
         }
       }
 
-      // Bottom Textbook Branch Formula Bar
+      // Bottom Formula Bar — ZERO spoiler in Step 0!
       drawRoundRect(ctx, 24, 212, 712, 80, 14);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
@@ -211,16 +300,26 @@ const MakeBreakTenCanvas: React.FC<{
       ctx.stroke();
 
       ctx.fillStyle = '#0f172a';
-      ctx.font = '900 22px -apple-system, sans-serif';
+      ctx.font = '900 21px -apple-system, sans-serif';
       ctx.textAlign = 'center';
-      const formulaLine =
-        kind === 'make_ten'
-          ? activeStep >= 2
-            ? `${a} + ${b}  →  先凑十：${a} + ${need} = 10  →  再加剩数：10 + ${rest} = ${result}`
-            : `${a} + ${b} = ?   （把 ${b} 拆成 ${need} 和 ${rest}）`
-          : activeStep >= 2
-            ? `${a} - ${b}  →  先用十减：10 - ${b} = ${10 - b}  →  再加零头：${10 - b} + ${a - 10} = ${result}`
-            : `${a} - ${b} = ?   （把 ${a} 拆成 10 和 ${a - 10}）`;
+      let formulaLine = '';
+      if (kind === 'make_ten') {
+        if (activeStep === 0) {
+          formulaLine = `原题算式：${a} + ${b} = ?   （先看左右两盘各有几颗）`;
+        } else if (activeStep === 1) {
+          formulaLine = `凑十思路：左盘差 ${need} 凑满 10 → 把 ${b} 拆成 ${need} 和 ${rest}`;
+        } else {
+          formulaLine = `${a} + ${b}  →  先凑十：${a} + ${need} = 10  →  再加剩数：10 + ${rest} = ${result}`;
+        }
+      } else {
+        if (activeStep === 0) {
+          formulaLine = `原题算式：${a} - ${b} = ?   （看清总共有 ${a} 颗，要减去 ${b} 颗）`;
+        } else if (activeStep === 1) {
+          formulaLine = `破十思路：把 ${a} 拆成 10 和 ${a - 10}，先用 10 去减 ${b}`;
+        } else {
+          formulaLine = `${a} - ${b}  →  先用十减：10 - ${b} = ${10 - b}  →  再加零头：${10 - b} + ${a - 10} = ${result}`;
+        }
+      }
       ctx.fillText(formulaLine, W / 2, 252);
 
       raf = requestAnimationFrame(render);
@@ -228,7 +327,7 @@ const MakeBreakTenCanvas: React.FC<{
 
     raf = requestAnimationFrame(render);
     return () => cancelAnimationFrame(raf);
-  }, [kind, a, b, activeStep]);
+  }, [kind, a, b, activeStep, animReady]);
 
   return (
     <canvas
@@ -245,7 +344,7 @@ const MakeBreakTenCanvas: React.FC<{
 };
 
 /* ============================================================================
- * Subtype 2: Parameterized Interactive Clock Dial (Finger-Draggable Hand!)
+ * Subtype 2: Parameterized Smooth-Sweep Clock Dial (No Instant Snap!)
  * ============================================================================ */
 
 const ParameterizedClockCanvas: React.FC<{
@@ -253,20 +352,67 @@ const ParameterizedClockCanvas: React.FC<{
   startMin: number;
   deltaMin: number;
   activeStep: number;
-}> = ({ startHour, startMin, deltaMin, activeStep }) => {
-  const [elapsed, setElapsed] = useState<number>(activeStep >= 2 ? deltaMin : 0);
+  animReady: boolean;
+}> = ({ startHour, startMin, deltaMin, activeStep, animReady }) => {
+  const [elapsed, setElapsed] = useState<number>(0);
+  const elapsedRef = useRef<number>(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const draggingRef = useRef(false);
+  const manualOverrideRef = useRef(false);
+  const tweenRafRef = useRef<number>(0);
 
-  useEffect(() => {
-    const target = activeStep === 0 ? 0 : activeStep === 1 ? Math.min(deltaMin, 60 - startMin) : deltaMin;
-    setElapsed(target);
-  }, [activeStep, startMin, deltaMin]);
+  elapsedRef.current = elapsed;
 
   const toWhole = startMin === 0 ? 0 : Math.min(deltaMin, 60 - startMin);
+
+  // Smooth rAF easeInOutCubic sweep (~1.6s) when entering Step 1 or Step 2+
+  useEffect(() => {
+    manualOverrideRef.current = false;
+    cancelAnimationFrame(tweenRafRef.current);
+
+    if (activeStep === 0) {
+      setElapsed(0);
+      elapsedRef.current = 0;
+      return;
+    }
+    if (!animReady) return;
+
+    const target =
+      activeStep === 1
+        ? toWhole > 0
+          ? toWhole
+          : Math.min(deltaMin, Math.max(5, Math.round(deltaMin / 2)))
+        : deltaMin;
+    const from = activeStep === 1 ? 0 : elapsedRef.current;
+
+    if (Math.abs(target - from) < 0.1) {
+      setElapsed(target);
+      return;
+    }
+
+    const startMs = performance.now();
+    const durationMs = 1600;
+
+    const stepFrame = (now: number) => {
+      if (manualOverrideRef.current) return;
+      const u = Math.min(1, (now - startMs) / durationMs);
+      const val = from + (target - from) * easeInOutCubic(u);
+      setElapsed(val);
+      elapsedRef.current = val;
+      if (u < 1) {
+        tweenRafRef.current = requestAnimationFrame(stepFrame);
+      }
+    };
+    tweenRafRef.current = requestAnimationFrame(stepFrame);
+    return () => cancelAnimationFrame(tweenRafRef.current);
+  }, [activeStep, animReady, startMin, deltaMin, toWhole]);
+
+  const displayElapsed = Math.round(elapsed);
   const totalCur = startHour * 60 + startMin + elapsed;
   const curH = Math.floor(totalCur / 60) % 12 || 12;
-  const curM = totalCur % 60;
+  const curMFloat = totalCur % 60;
+  const curMInt = Math.floor(Math.round(totalCur) % 60);
+  const curHInt = Math.floor(Math.round(totalCur) / 60) % 12 || 12;
   const fmt = (h: number, m: number) => `${h}:${String(m).padStart(2, '0')}`;
 
   useEffect(() => {
@@ -289,7 +435,6 @@ const ParameterizedClockCanvas: React.FC<{
     const cy = 155;
     const R = 124;
 
-    // Dial ring
     ctx.beginPath();
     ctx.arc(cx, cy, R + 8, 0, Math.PI * 2);
     ctx.fillStyle = '#e2e8f0';
@@ -302,10 +447,9 @@ const ParameterizedClockCanvas: React.FC<{
     ctx.strokeStyle = '#0f172a';
     ctx.stroke();
 
-    // Sector arcs (Green: to whole hour; Orange: after whole hour)
     const minToRad = (m: number) => (m / 60) * Math.PI * 2 - Math.PI / 2;
-    const gSpan = Math.min(elapsed, toWhole);
-    if (gSpan > 0) {
+    const gSpan = Math.min(elapsed, toWhole > 0 ? toWhole : deltaMin);
+    if (gSpan > 0.2) {
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.arc(cx, cy, R - 8, minToRad(startMin), minToRad(startMin + gSpan));
@@ -313,8 +457,8 @@ const ParameterizedClockCanvas: React.FC<{
       ctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
       ctx.fill();
     }
-    const oSpan = Math.max(0, elapsed - toWhole);
-    if (oSpan > 0) {
+    const oSpan = toWhole > 0 ? Math.max(0, elapsed - toWhole) : 0;
+    if (oSpan > 0.2) {
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.arc(cx, cy, R - 8, minToRad(startMin + toWhole), minToRad(startMin + toWhole + oSpan));
@@ -323,7 +467,6 @@ const ParameterizedClockCanvas: React.FC<{
       ctx.fill();
     }
 
-    // 60 ticks + 1..12 numerals
     for (let i = 0; i < 60; i += 1) {
       const a = minToRad(i);
       const major = i % 5 === 0;
@@ -343,8 +486,8 @@ const ParameterizedClockCanvas: React.FC<{
       ctx.fillText(String(h), cx + Math.cos(a) * (R - 25), cy + Math.sin(a) * (R - 25));
     }
 
-    // Hour hand (linked 1/12 with minute hand!)
-    const hRad = ((curH % 12 + curM / 60) / 12) * Math.PI * 2 - Math.PI / 2;
+    // Hour hand smoothly linked 1/12 with minute hand
+    const hRad = ((curH % 12 + curMFloat / 60) / 12) * Math.PI * 2 - Math.PI / 2;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.cos(hRad) * 62, cy + Math.sin(hRad) * 62);
@@ -353,8 +496,8 @@ const ParameterizedClockCanvas: React.FC<{
     ctx.lineCap = 'round';
     ctx.stroke();
 
-    // Minute hand (radius 86 so 1..12 numerals never overlap!)
-    const mRad = minToRad(curM);
+    // Minute hand (radius 86 so 1..12 numerals stay 100% clear)
+    const mRad = minToRad(curMFloat);
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.cos(mRad) * 86, cy + Math.sin(mRad) * 86);
@@ -363,7 +506,6 @@ const ParameterizedClockCanvas: React.FC<{
     ctx.lineCap = 'round';
     ctx.stroke();
 
-    // Drag handle dot on minute hand
     ctx.beginPath();
     ctx.arc(cx + Math.cos(mRad) * 86, cy + Math.sin(mRad) * 86, 6.5, 0, Math.PI * 2);
     ctx.fillStyle = '#ef4444';
@@ -392,11 +534,11 @@ const ParameterizedClockCanvas: React.FC<{
 
     ctx.fillStyle = '#0f172a';
     ctx.font = '900 40px ui-monospace, Menlo, monospace';
-    ctx.fillText(fmt(curH, curM), 392, 114);
+    ctx.fillText(fmt(curHInt, curMInt), 392, 114);
 
     ctx.fillStyle = '#059669';
     ctx.font = '800 15px -apple-system, sans-serif';
-    ctx.fillText(`起始：${fmt(startHour, startMin)}   已走：+${elapsed} 分钟`, 392, 160);
+    ctx.fillText(`起始：${fmt(startHour, startMin)}   已走：+${displayElapsed} 分钟`, 392, 160);
 
     if (toWhole > 0 && deltaMin > toWhole) {
       ctx.fillStyle = '#047857';
@@ -409,9 +551,11 @@ const ParameterizedClockCanvas: React.FC<{
       ctx.font = '700 14px -apple-system, sans-serif';
       ctx.fillText(`目标经过：+${deltaMin} 分钟`, 392, 206);
     }
-  }, [startHour, startMin, deltaMin, elapsed, curH, curM, toWhole]);
+  }, [startHour, startMin, deltaMin, elapsed, curH, curMFloat, curHInt, curMInt, displayElapsed, toWhole]);
 
   const updateFromPointer = (clientX: number, clientY: number) => {
+    manualOverrideRef.current = true;
+    cancelAnimationFrame(tweenRafRef.current);
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -454,14 +598,18 @@ const ParameterizedClockCanvas: React.FC<{
       />
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 4px' }}>
         <span style={{ fontSize: 12, fontWeight: 800, color: '#065f46', whiteSpace: 'nowrap' }}>
-          拨动分针：+{elapsed} 分
+          拨动分针：+{displayElapsed} 分
         </span>
         <input
           type="range"
           min={0}
           max={Math.max(60, deltaMin)}
-          value={elapsed}
-          onChange={(e) => setElapsed(Number(e.target.value))}
+          value={displayElapsed}
+          onChange={(e) => {
+            manualOverrideRef.current = true;
+            cancelAnimationFrame(tweenRafRef.current);
+            setElapsed(Number(e.target.value));
+          }}
           style={{ flex: 1 }}
         />
       </div>
@@ -497,7 +645,6 @@ const RulerMeasureSvg: React.FC<{
         border: '1.5px solid #a7f3d0',
       }}
     >
-      {/* Object (pencil) */}
       <rect x={sx} y={56} width={Math.max(20, ex - sx - 16)} height={26} rx={4} fill="#fbbf24" stroke="#b45309" strokeWidth={2} />
       <polygon points={`${ex - 16},56 ${ex},69 ${ex - 16},82`} fill="#fde68a" stroke="#b45309" strokeWidth={2} />
       <polygon points={`${ex - 5},65 ${ex},69 ${ex - 5},73`} fill="#1e293b" />
@@ -505,11 +652,9 @@ const RulerMeasureSvg: React.FC<{
         {objName}
       </text>
 
-      {/* Drop guide lines */}
       <line x1={sx} y1={82} x2={sx} y2={120} stroke="#2563eb" strokeWidth={2} strokeDasharray="4 3" />
       <line x1={ex} y1={82} x2={ex} y2={120} stroke="#dc2626" strokeWidth={2} strokeDasharray="4 3" />
 
-      {/* Bracket measurement arrow */}
       {activeStep >= 1 && (
         <g>
           <line x1={sx} y1={34} x2={ex} y2={34} stroke="#059669" strokeWidth={2.5} />
@@ -522,7 +667,6 @@ const RulerMeasureSvg: React.FC<{
         </g>
       )}
 
-      {/* Zero-distortion ruler body */}
       <rect x={36} y={120} width={648} height={68} rx={8} fill="#fef3c7" stroke="#d97706" strokeWidth={2.2} />
       {Array.from({ length: maxCm * 2 + 1 }).map((_, idx) => {
         const cm = idx / 2;
@@ -554,20 +698,47 @@ const RulerMeasureSvg: React.FC<{
 };
 
 /* ============================================================================
- * Subtype 4: Clickable Fraction Shade Pie + Bar
+ * Subtype 4: Step-Synced Progressive Fraction Shade Pie + Bar
  * ============================================================================ */
 
 const FractionShadeInteractive: React.FC<{
   numerator: number;
   denominator: number;
-}> = ({ numerator, denominator }) => {
+  activeStep: number;
+  animReady: boolean;
+}> = ({ numerator, denominator, activeStep, animReady }) => {
   const [shaded, setShaded] = useState<boolean[]>(() =>
-    Array.from({ length: denominator }, (_, i) => i < numerator)
+    Array.from({ length: denominator }, () => false)
   );
+  const manualRef = useRef<boolean>(false);
 
+  // Step 0: unshaded equal parts ("平均分成 N 份"); Step 1/2+: shade one slice every 350ms!
   useEffect(() => {
-    setShaded(Array.from({ length: denominator }, (_, i) => i < numerator));
-  }, [numerator, denominator]);
+    manualRef.current = false;
+    if (activeStep === 0) {
+      setShaded(Array.from({ length: denominator }, () => false));
+      return;
+    }
+    if (!animReady) return;
+
+    const targetCount = activeStep === 1 ? Math.min(numerator, Math.max(1, Math.ceil(numerator / 2))) : numerator;
+    let cur = activeStep === 1 ? 0 : Math.min(targetCount, Math.max(0, Math.ceil(numerator / 2)));
+    setShaded(Array.from({ length: denominator }, (_, i) => i < cur));
+
+    if (cur >= targetCount) return;
+
+    const iv = setInterval(() => {
+      if (manualRef.current) {
+        clearInterval(iv);
+        return;
+      }
+      cur += 1;
+      setShaded(Array.from({ length: denominator }, (_, i) => i < cur));
+      if (cur >= targetCount) clearInterval(iv);
+    }, 350);
+
+    return () => clearInterval(iv);
+  }, [numerator, denominator, activeStep, animReady]);
 
   const count = shaded.filter(Boolean).length;
   const cx = 140;
@@ -575,6 +746,7 @@ const FractionShadeInteractive: React.FC<{
   const R = 92;
 
   const toggle = (idx: number) => {
+    manualRef.current = true;
     setShaded((prev) => prev.map((v, i) => (i === idx ? !v : v)));
   };
 
@@ -609,7 +781,7 @@ const FractionShadeInteractive: React.FC<{
               fill={on ? '#f43f5e' : '#f1f5f9'}
               stroke="#0f172a"
               strokeWidth={2}
-              style={{ cursor: 'pointer', transition: 'fill 0.2s ease' }}
+              style={{ cursor: 'pointer', transition: 'fill 0.25s ease' }}
               onClick={() => toggle(i)}
             />
           );
@@ -618,7 +790,7 @@ const FractionShadeInteractive: React.FC<{
 
       <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ fontSize: 13, fontWeight: 800, color: '#065f46' }}>
-          🍰 点击圆饼或长条涂色验证（共平均分 {denominator} 份）：
+          🍰 {activeStep === 0 ? `先把整体平均分成 ${denominator} 份（可点击涂色）` : `点击圆饼或长条涂色验证（共平均分 ${denominator} 份）：`}
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
           {shaded.map((on, i) => (
@@ -636,6 +808,7 @@ const FractionShadeInteractive: React.FC<{
                 fontWeight: 900,
                 fontSize: 13,
                 cursor: 'pointer',
+                transition: 'background-color 0.25s ease',
               }}
             >
               {i + 1}
@@ -652,19 +825,43 @@ const FractionShadeInteractive: React.FC<{
 };
 
 /* ============================================================================
- * Subtype 5 & 6: Number Line Frog Jump & Proportional Bar Compare
+ * Subtype 5 & 6: Hop-by-Hop Number Line Frog & Proportional Bar Compare
  * ============================================================================ */
 
-const NumberLineSvg: React.FC<{ start: number; step: number; dir: number; end: number; activeStep: number }> = ({
-  start,
-  step,
-  dir,
-  end,
-  activeStep,
-}) => {
+const NumberLineSvg: React.FC<{
+  start: number;
+  step: number;
+  dir: number;
+  end: number;
+  activeStep: number;
+  animReady: boolean;
+}> = ({ start, step, dir, end, activeStep, animReady }) => {
+  const [shownHops, setShownHops] = useState<number>(0);
+
+  // Sequential hop-by-hop animation (340ms per hop!) instead of instantaneous jump
+  useEffect(() => {
+    if (activeStep === 0) {
+      setShownHops(0);
+      return;
+    }
+    if (!animReady) return;
+
+    const targetHops = activeStep === 1 ? Math.max(1, Math.ceil(step / 2)) : step;
+    let cur = activeStep === 1 ? 0 : Math.min(targetHops, Math.ceil(step / 2));
+    setShownHops(cur);
+    if (cur >= targetHops) return;
+
+    const iv = setInterval(() => {
+      cur += 1;
+      setShownHops(cur);
+      if (cur >= targetHops) clearInterval(iv);
+    }, 340);
+
+    return () => clearInterval(iv);
+  }, [activeStep, animReady, step]);
+
   const maxN = Math.max(12, start, end) + 2;
   const xOf = (n: number) => 45 + (n / maxN) * 630;
-  const shownHops = activeStep === 0 ? 0 : activeStep === 1 ? Math.ceil(step / 2) : step;
   const curPos = start + dir * shownHops;
 
   return (
@@ -691,16 +888,18 @@ const NumberLineSvg: React.FC<{ start: number; step: number; dir: number; end: n
         return (
           <path
             key={i}
+            className="pb-arc-draw"
             d={`M ${xOf(from)} 124 Q ${mx} 68 ${xOf(to)} 124`}
             fill="none"
             stroke="#10b981"
             strokeWidth={3}
-            strokeDasharray="5 3"
           />
         );
       })}
-      <circle cx={xOf(curPos)} cy={112} r={14} fill="#22c55e" stroke="#065f46" strokeWidth={2} />
-      <text x={xOf(curPos)} y={117} textAnchor="middle" fontSize="15">🐸</text>
+      <g style={{ transition: 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)' }}>
+        <circle cx={xOf(curPos)} cy={112} r={14} fill="#22c55e" stroke="#065f46" strokeWidth={2} />
+        <text x={xOf(curPos)} y={117} textAnchor="middle" fontSize="15">🐸</text>
+      </g>
       <text x={360} y={36} textAnchor="middle" fontSize="16" fontWeight="900" fill="#065f46">
         起点 {start} {dir > 0 ? '向右跳' : '向左跳'} {shownHops} 格 → 当前落点 {curPos}
       </text>
@@ -784,20 +983,38 @@ const BarCompareVisual: React.FC<{
  * Main Parameterized Planar25DView
  * ============================================================================ */
 
-export const Planar25DView: React.FC<{
+export interface Planar25DViewProps {
   spec: MultimodalLessonSpec;
   activeStep: number;
+  stepRunNonce: number;
   quizSolved: boolean;
   onQuizSolved: () => void;
   onQuizAttempt?: (correct: boolean, feedback: string) => void;
-}> = ({ spec, activeStep, quizSolved, onQuizSolved, onQuizAttempt }) => {
+  voiceEnabled: boolean;
+  ttsStatus: TtsPlaybackStatus;
+  audioDurationMs: number | null;
+  audioStarted: boolean;
+}
+
+export const Planar25DView: React.FC<Planar25DViewProps> = ({
+  spec,
+  activeStep,
+  stepRunNonce,
+  quizSolved,
+  onQuizSolved,
+  onQuizAttempt,
+  voiceEnabled,
+  ttsStatus,
+  audioStarted,
+}) => {
+  const animReady = useAudioGate(activeStep, stepRunNonce, voiceEnabled, ttsStatus, audioStarted);
   const p = spec.payload;
 
   const renderVisual = () => {
     if (spec.subtype === 'make_ten' || spec.subtype === 'break_ten') {
       const a = typeof p.a === 'number' ? p.a : spec.subtype === 'make_ten' ? 8 : 13;
       const b = typeof p.b === 'number' ? p.b : 5;
-      return <MakeBreakTenCanvas kind={spec.subtype} a={a} b={b} activeStep={activeStep} />;
+      return <MakeBreakTenCanvas kind={spec.subtype} a={a} b={b} activeStep={activeStep} animReady={animReady} />;
     }
     if (spec.subtype === 'clock_elapsed') {
       return (
@@ -806,6 +1023,7 @@ export const Planar25DView: React.FC<{
           startMin={typeof p.startMin === 'number' ? p.startMin : 45}
           deltaMin={typeof p.deltaMin === 'number' ? p.deltaMin : 35}
           activeStep={activeStep}
+          animReady={animReady}
         />
       );
     }
@@ -824,6 +1042,8 @@ export const Planar25DView: React.FC<{
         <FractionShadeInteractive
           numerator={typeof p.numerator === 'number' ? p.numerator : 3}
           denominator={typeof p.denominator === 'number' ? p.denominator : 4}
+          activeStep={activeStep}
+          animReady={animReady}
         />
       );
     }
@@ -835,6 +1055,7 @@ export const Planar25DView: React.FC<{
           dir={typeof p.dir === 'number' ? p.dir : 1}
           end={typeof p.end === 'number' ? p.end : 8}
           activeStep={activeStep}
+          animReady={animReady}
         />
       );
     }
@@ -853,6 +1074,7 @@ export const Planar25DView: React.FC<{
       <ThinkingStepInsightCard
         spec={spec}
         activeStep={activeStep}
+        stepRunNonce={stepRunNonce}
         quizSolved={quizSolved}
         onQuizSolved={onQuizSolved}
         onQuizAttempt={onQuizAttempt}

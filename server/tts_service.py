@@ -278,11 +278,43 @@ _TWO_CLASSIFIER_UNITS = (
 )
 
 _TWO_TO_LIANG_RE = re.compile(
-    rf"(?<![0-9.])(?<!第)(?<!第 )(?<!等于)(?<!等于 )(?<!分之)(?<!分之 )(?<!余)(?<!余 )(?<!商)(?<!商 )(?<![0-9] 比 )(?<!选)(?<!选 )(?<!图)(?<!图 )(?<!目标 )2 ?({_TWO_CLASSIFIER_UNITS})"
+    rf"(?<![0-9.])(?<![0-9]、)(?<![0-9]、 )(?<!第)(?<!第 )(?<!等于)(?<!等于 )(?<!分之)(?<!分之 )(?<!余)(?<!余 )(?<!商)(?<!商 )(?<![0-9] 比 )(?<!选)(?<!选 )(?<!图)(?<!图 )(?<!目标 )2 ?({_TWO_CLASSIFIER_UNITS})"
 )
 
 _CJK_SPACE_LIANG_RE = re.compile(
     rf"(?<=[\u4e00-\u9fa5])(?<![加减乘除以于比余商]) 两(?=(?:{_TWO_CLASSIFIER_UNITS}))"
+)
+
+# Exact 1:1 Unicode codepoint parity with JS:
+# /(?:\p{Extended_Pictographic}|\uFE0F|\u200D|[✅💡★☆□△◇🤔⏸🎬🧩📋🛡️✓✔✗⚪🔊🔇✨🎯🚩⬆️⬇️⬅️➡️⬆⬇⬅➡↑🎲📘🔍🧊↩️👆])+/gu
+_DECORATIVE_ICON_RE = re.compile(
+    r"[\u00A9\u00AE\u200D\u203C\u2049\u2122\u2139\u2191\u2194-\u2199\u21A9-\u21AA"
+    r"\u231A-\u231B\u2328\u23CF\u23E9-\u23F3\u23F8-\u23FA\u24C2\u25A1\u25AA-\u25AB"
+    r"\u25B3\u25B6\u25C0\u25C7\u25FB-\u25FE\u2600-\u2606\u260E\u2611\u2614-\u2615"
+    r"\u2618\u261D\u2620\u2622-\u2623\u2626\u262A\u262E-\u262F\u2638-\u263A\u2640"
+    r"\u2642\u2648-\u2653\u265F-\u2660\u2663\u2665-\u2666\u2668\u267B\u267E-\u267F"
+    r"\u2692-\u2697\u2699\u269B-\u269C\u26A0-\u26A1\u26A7\u26AA-\u26AB\u26B0-\u26B1"
+    r"\u26BD-\u26BE\u26C4-\u26C5\u26C8\u26CE-\u26CF\u26D1\u26D3-\u26D4\u26E9-\u26EA"
+    r"\u26F0-\u26F5\u26F7-\u26FA\u26FD\u2702\u2705\u2708-\u270D\u270F\u2712-\u2714"
+    r"\u2716-\u2717\u271D\u2721\u2728\u2733-\u2734\u2744\u2747\u274C\u274E\u2753-\u2755"
+    r"\u2757\u2763-\u2764\u2795-\u2797\u27A1\u27B0\u27BF\u2934-\u2935\u2B05-\u2B07"
+    r"\u2B1B-\u2B1C\u2B50\u2B55\u3030\u303D\u3297\u3299\uFE0F"
+    r"\U0001F004\U0001F02C-\U0001F02F\U0001F094-\U0001F09F\U0001F0AF-\U0001F0B0"
+    r"\U0001F0C0\U0001F0CF-\U0001F0D0\U0001F0F6-\U0001F0FF\U0001F170-\U0001F171"
+    r"\U0001F17E-\U0001F17F\U0001F18E\U0001F191-\U0001F19A\U0001F1AE-\U0001F1E5"
+    r"\U0001F201-\U0001F20F\U0001F21A\U0001F22F\U0001F232-\U0001F23A\U0001F23C-\U0001F23F"
+    r"\U0001F249-\U0001F25F\U0001F266-\U0001F321\U0001F324-\U0001F393\U0001F396-\U0001F397"
+    r"\U0001F399-\U0001F39B\U0001F39E-\U0001F3F0\U0001F3F3-\U0001F3F5\U0001F3F7-\U0001F3FA"
+    r"\U0001F400-\U0001F4FD\U0001F4FF-\U0001F53D\U0001F549-\U0001F54E\U0001F550-\U0001F567"
+    r"\U0001F56F-\U0001F570\U0001F573-\U0001F57A\U0001F587\U0001F58A-\U0001F58D\U0001F590"
+    r"\U0001F595-\U0001F596\U0001F5A4-\U0001F5A5\U0001F5A8\U0001F5B1-\U0001F5B2\U0001F5BC"
+    r"\U0001F5C2-\U0001F5C4\U0001F5D1-\U0001F5D3\U0001F5DC-\U0001F5DE\U0001F5E1\U0001F5E3"
+    r"\U0001F5E8\U0001F5EF\U0001F5F3\U0001F5FA-\U0001F64F\U0001F680-\U0001F6C5"
+    r"\U0001F6CB-\U0001F6D2\U0001F6D5-\U0001F6E5\U0001F6E9\U0001F6EB-\U0001F6F0"
+    r"\U0001F6F3-\U0001F6FF\U0001F7DA-\U0001F7FF\U0001F80C-\U0001F80F\U0001F848-\U0001F84F"
+    r"\U0001F85A-\U0001F85F\U0001F888-\U0001F88F\U0001F8AE-\U0001F8AF\U0001F8BC-\U0001F8BF"
+    r"\U0001F8C2-\U0001F8CF\U0001F8D9-\U0001F8FF\U0001F90C-\U0001F93A\U0001F93C-\U0001F945"
+    r"\U0001F947-\U0001F9FF\U0001FA58-\U0001FA5F\U0001FA6E-\U0001FAFF\U0001FC00-\U0001FFFD]+"
 )
 
 
@@ -343,12 +375,58 @@ def to_spoken_text_py(raw: str) -> str:
     # 1. Strip bracketed engineering/section headers like 【课本P14真题 (1-4-1型) · 解答】, 【当前纸面实时解答】
     s = re.sub(r"【[^】]*】", "", s)
 
-    # 2. Strip leading/inline decorative icons, math fill-in boxes, & emojis (100% parity with JS \p{Extended_Pictographic})
+    # 1b. Preserve mathematical shape placeholders & check/cross marks BEFORE decorative icon stripping!
+    # Checkmark √ and cross (×) / 画× / 打× (must precede × -> 乘!)
+    s = re.sub(r"画\s*[“\"「『']?\s*√\s*[”\"」』']?", "画对号", s)
+    s = re.sub(r"[（(]\s*√\s*[)）]", "，打对号，", s)
+    s = s.replace("√", "对号")
+    s = re.sub(r"画\s*[“\"「『']?\s*×\s*[”\"」』']?", "画错号", s)
+    s = re.sub(r"打\s*[“\"「『']?\s*×\s*[”\"」』']?", "打叉", s)
+    s = re.sub(r"[（(]\s*×\s*[)）]", "，打叉，", s)
+
+    # Fill-in box □ & circle ○/◯ placeholders
+    s = s.replace("□", "方框")
+    s = re.sub(r"([0-9]|[)）])\s*[○◯]\s*(?=[0-9]|[（(])", r"\1 圆圈 ", s)
+    s = re.sub(r"[○◯]", "圆圈", s)
+
+    # Triangle △ & star ★/☆ when acting as math placeholders or drawn shapes (decorative icons still stripped in step 2)
+    s = re.sub(r"(个|画|求|和|与|代表|表示)([“\"「『'\s]*)△", r"\1\2三角形", s)
+    s = re.sub(r"△([”\"」』'\s]*)(代表|表示|和|与)", r"三角形\1\2", s)
+    for _ in range(2):
+        s = re.sub(r"△(\s*[+\-−×÷=＝<>＜＞])", r"三角形\1", s)
+        s = re.sub(r"([+\-−×÷=＝<>＜＞]\s*)△", r"\1三角形", s)
+    s = re.sub(r"(个|颗|画|求|和|与|代表|表示)([“\"「『'\s]*)[★☆]", r"\1\2五角星", s)
+    s = re.sub(r"[★☆]([”\"」』'\s]*)(代表|表示|和|与)", r"五角星\1\2", s)
+    s = re.sub(r"(……|\.{3,})(\s*)[★☆]", r"\1\2五角星", s)
+    for _ in range(2):
+        s = re.sub(r"[★☆](\s*[+\-−×÷=＝<>＜＞])", r"五角星\1", s)
+        s = re.sub(r"([+\-−×÷=＝<>＜＞]\s*)[★☆]", r"\1五角星", s)
+
+    # Blank underscores (____) & empty fill-in parentheses (（）) before bracket unwrapping
+    s = re.sub(r"([=＝+\-−×÷<>＜＞]\s*)_{2,}", r"\1 几 ", s)
+    s = re.sub(r"_{2,}(\s*[=＝+\-−×÷<>＜＞])", r" 几 \1", s)
     s = re.sub(
-        r"(?:[\U0001F000-\U0001FAFF\u2122\u2139\u2194-\u2199\u21A9\u21AA\u231A\u231B\u2328\u23CF\u23E9-\u23F3\u23F8-\u23FA\u24C2\u25AA\u25AB\u25B6\u25C0\u25FB-\u25FE\u2600-\u27BF\u2934\u2935\u2B05-\u2B07\u2B1B\u2B1C\u2B50\u2B55\u3030\u303D\u3297\u3299\uFE0F\u200D]|[✅💡★☆□△◇🤔⏸🎬🧩📋🛡✓✗⚪🔊🔇✨🎯🚩⬆⬇⬅➡🎲📘🔍🧊↩👆])+",
-        "",
+        r"_{2,}(\s*(?:个|只|种|号|条|根|本|支|块|张|人|元|角|分|天|时|岁|位))",
+        r" 几 \1",
         s,
     )
+    s = re.sub(r"_{2,}", " 空格 ", s)
+    s = re.sub(
+        r"[（(]\s*[)）](\s*(?:个|只|根|条|米|厘米|本|支|块|张|人|元|角|分|天|时|岁|位|千|百|十|一))",
+        r"几\1",
+        s,
+    )
+    for _ in range(2):
+        s = re.sub(r"([+\-−×÷=＝<>＜＞]\s*)[（(]\s*[)）]", r"\1 几 ", s)
+        s = re.sub(r"[（(]\s*[)）](\s*[+\-−×÷=＝<>＜＞])", r" 几 \1", s)
+
+    # Quoted minus definition & numbered ranges & step deltas BEFORE hyphen subtraction rules
+    s = re.sub(r"[“\"「『']\s*[-−]\s*[”\"」』']\s*是减号", "短横线是减号", s)
+    s = re.sub(r"([0-9]+)\s*-\s*([0-9]+)\s*号", r"\1 到 \2 号", s)
+    s = re.sub(r"(每次|每回|每隔[^，。！？；：]*?)\s*-\s*([0-9]+(?:\.[0-9]+)?)", r"\1减 \2", s)
+
+    # 2. Strip leading/inline decorative icons & emojis (100% parity with JS \p{Extended_Pictographic})
+    s = _DECORATIVE_ICON_RE.sub("", s)
 
     # 2b. Pre-clean redundant "单位 1" parenthetical phrasing before unwrapping brackets
     s = re.sub(
@@ -379,8 +457,16 @@ def to_spoken_text_py(raw: str) -> str:
     s = re.sub(r"(\d+)\s*[｜|]\s*(\d+)\s*(列|行)之?间", r"第 \1 \3和第 \2 \3之间", s)
     s = re.sub(r"第\s*(\d+)\s*[｜|]\s*(\d+)\s*(列|行)", r"第 \1 \3和第 \2 \3之间", s)
     s = re.sub(r"(\d+)\s*[｜|]\s*(\d+)\s*(列|行)", r"第 \1 \3和第 \2 \3之间", s)
-    s = re.sub(r"\|\s*([^|]+?)\s*\|", r"，\1 的绝对值，", s)
-    s = re.sub(r"[｜|]", "和", s)
+    def _pipe_expr_repl(m: re.Match[str]) -> str:
+        trimmed = m.group(1).strip()
+        if re.search(r"[0-9+\-−×÷°]", trimmed) or re.fullmatch(
+            r"[A-Za-z](?:\s*[+\-−×÷]\s*[A-Za-z0-9]+)*", trimmed
+        ):
+            return f"，{trimmed} 的绝对值，"
+        return f"，{trimmed}，"
+
+    s = re.sub(r"\|\s*([^|]+?)\s*\|", _pipe_expr_repl, s)
+    s = re.sub(r"[｜|]", "，", s)
 
     # Ceiling brackets ("⌈m / n⌉") & geometry/temperature symbols ("∠1", "⊥", "℃", "±")
     s = re.sub(r"⌈\s*([^⌉]+?)\s*⌉", r"\1 向上取整", s)
@@ -396,7 +482,14 @@ def to_spoken_text_py(raw: str) -> str:
     s = re.sub(r"([A-Za-z0-9]+)\s*号\s*⇔\s*([A-Za-z0-9]+)\s*号", r"\1 号和 \2 号相对", s)
     s = re.sub(r"([A-Za-z0-9]+)\s*⇔\s*([A-Za-z0-9]+)", r"\1 号和 \2 号相对", s)
     s = s.replace("⇔", "相对")
+    s = s.replace("->", "→")
+    s = s.replace("<-", "←")
     s = re.sub(r"\s*↔\s*", " 对应 ", s)
+    s = re.sub(r"\s*←\s*", "，对应 ", s)
+    s = re.sub(r"\s*——\s*", "，", s)
+    s = re.sub(r"([\u4e00-\u9fa50-9A-Za-z])\s*—\s*([\u4e00-\u9fa50-9A-Za-z])", r"\1 对应 \2", s)
+    s = s.replace("—", "，")
+    s = re.sub(r"\s*(?<![A-Za-z0-9_])vs(?![A-Za-z0-9_])\s*", " 对比 ", s, flags=re.IGNORECASE)
 
     # Contextual arrow "→": avoid "落到落到" when "落到" already follows, or general process steps
     s = re.sub(r"\s*→\s*落(到|在|向)", r"，落\1", s)
@@ -488,9 +581,10 @@ def to_spoken_text_py(raw: str) -> str:
     s = re.sub(r"([\u4e00-\u9fa5]+)\s+:\s+([\u4e00-\u9fa5]+)", r"\1 比 \2", s)
     s = s.replace(":", "：")
 
-    # Division with remainder ellipsis: "4（盘）…… 3（个）" or "4 …… 3" -> "余 3"
-    s = re.sub(r"\s*(?:……|\.{3,})\s*(?=\d|☆|[a-zA-Z\u4e00-\u9fa5])", " 余 ", s)
-    s = re.sub(r"(?:……|\.{3,})", "，", s)
+    # Division with remainder ellipsis ONLY after number / closing unit paren AND before digit / placeholder
+    # (all other Chinese ellipses like "一千，二千……九千" or single "…" become natural comma pauses!)
+    s = re.sub(r"([0-9]|[)）])\s*(?:……|\.{3,})\s*(?=[0-9]|方框|五角星)", r"\1 余 ", s)
+    s = re.sub(r"(?:…+|\.{3,})", "，", s)
 
     # 7. Speeds, units, degrees, percentages, and ranges
     # Parenthesized rate unit after number: e.g. "120（m/分）" -> "每分钟 120 米", "35（棵/份）" -> "每份 35 棵"
@@ -634,10 +728,16 @@ def to_spoken_text_py(raw: str) -> str:
     # Fullwidth minus "−"
     s = re.sub(r"\s*−\s*", " 减 ", s)
 
-    # ASCII hyphen "-" when acting as math subtraction between numbers / fractions / variables / Chinese math nouns
+    # ASCII hyphen "-" when acting as math subtraction between numbers / fractions / variables / placeholders / Chinese math nouns
     for _ in range(5):
         s = re.sub(
-            r"((?<![A-Za-z0-9_])(?:\d+(?:\.\d+)?(?:\s+分之\s+\d+)?(?:\s+[xX])?|[xX])(?![A-Za-z0-9_]))\s*-\s*((?<![A-Za-z0-9_])(?:\d+(?:\.\d+)?(?:\s+分之\s+\d+)?(?:\s+[xX])?|[xX])(?![A-Za-z0-9_]))",
+            r"((?<![A-Za-z0-9_])(?:\d+(?:\.\d+)?(?:\s+分之\s+\d+)?(?:\s+[xX])?|[xX]))\s*-\s*((?<![A-Za-z0-9_])(?:\d+(?:\.\d+)?(?:\s+分之\s+\d+)?(?:\s+[xX])?|[xX]))",
+            r"\1 减 \2",
+            s,
+        )
+    for _ in range(3):
+        s = re.sub(
+            r"([0-9]+(?:\.[0-9]+)?|方框|三角形|圆圈|五角星|几)\s*-\s*([0-9]+(?:\.[0-9]+)?|方框|三角形|圆圈|五角星|几)",
             r"\1 减 \2",
             s,
         )
@@ -711,6 +811,8 @@ def to_spoken_text_py(raw: str) -> str:
     s = re.sub(r"？+", "？", s)
     s = re.sub(r"([！？])[。，；、]+", r"\1", s)
     s = re.sub(r"。([！？])", r"\1", s)
+    s = re.sub(r"，、+", "，", s)
+    s = re.sub(r"、+，", "，", s)
     s = re.sub(r"，{2,}", "，", s)
     s = re.sub(r"、{2,}", "、", s)
     s = re.sub(r"^[，、；：]+", "", s)

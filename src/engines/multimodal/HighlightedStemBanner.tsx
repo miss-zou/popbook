@@ -1,47 +1,51 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { MultimodalLessonSpec, MultimodalQuizSpec } from '../../core/multimodalSpecAdapter';
 
 /* ============================================================================
- * 1. HighlightedStemBanner: Renders Original Problem + Dynamic Key-Clue Markers
+ * 1. HighlightedStemBanner: Minimal Original Problem + Sequential Clue Markers
  * ============================================================================ */
 
 interface HighlightedStemBannerProps {
   stem: string;
   keyClues?: string[];
-  /** When true (Step ① onward), illuminates key clues with warm yellow/mint markers */
+  /** When true, highlights key clues inside the original stem */
   highlightActive: boolean;
+  /** When true (Step 0), illuminates each clue mark sequentially one-by-one */
+  staggerReveal?: boolean;
+  /** Incremented on step replay to re-run sequential highlight illumination */
+  stepRunNonce?: number;
   compact?: boolean;
 }
 
 const CLUE_STYLES = [
-  { bg: 'rgba(253, 224, 71, 0.72)', border: '#eab308', text: '#854d0e' },
-  { bg: 'rgba(167, 243, 208, 0.75)', border: '#10b981', text: '#065f46' },
-  { bg: 'rgba(191, 219, 254, 0.75)', border: '#3b82f6', text: '#1e3a8a' },
-  { bg: 'rgba(254, 215, 170, 0.78)', border: '#f97316', text: '#9a3412' },
+  { bg: 'rgba(253, 224, 71, 0.58)', border: '#eab308', text: '#713f12' },
+  { bg: 'rgba(167, 243, 208, 0.62)', border: '#10b981', text: '#065f46' },
+  { bg: 'rgba(191, 219, 254, 0.62)', border: '#3b82f6', text: '#1e3a8a' },
+  { bg: 'rgba(254, 215, 170, 0.66)', border: '#f97316', text: '#9a3412' },
 ];
 
 export const HighlightedStemBanner: React.FC<HighlightedStemBannerProps> = ({
   stem,
   keyClues = [],
   highlightActive,
+  staggerReveal = false,
+  stepRunNonce = 0,
   compact = false,
 }) => {
-  const segments = useMemo(() => {
+  const { segments, totalClueSpans } = useMemo(() => {
     const cleanStem = (stem || '').trim();
     if (!highlightActive || keyClues.length === 0 || !cleanStem) {
-      return [{ text: cleanStem, clueIdx: -1 }];
+      return { segments: [{ text: cleanStem, clueIdx: -1, spanOrder: -1 }], totalClueSpans: 0 };
     }
 
-    // Sort longest clues first so multi-word phrases win over short substrings
     const uniqueClues = Array.from(
       new Set(keyClues.map((c) => c.trim()).filter((c) => c.length >= 2))
     ).sort((a, b) => b.length - a.length);
 
     if (uniqueClues.length === 0) {
-      return [{ text: cleanStem, clueIdx: -1 }];
+      return { segments: [{ text: cleanStem, clueIdx: -1, spanOrder: -1 }], totalClueSpans: 0 };
     }
 
-    // Greedily locate non-overlapping intervals
     const spans: Array<{ start: number; end: number; clueIdx: number }> = [];
     uniqueClues.forEach((clue, idx) => {
       let searchFrom = 0;
@@ -58,77 +62,92 @@ export const HighlightedStemBanner: React.FC<HighlightedStemBannerProps> = ({
     });
 
     spans.sort((a, b) => a.start - b.start);
-    const out: Array<{ text: string; clueIdx: number }> = [];
+    const out: Array<{ text: string; clueIdx: number; spanOrder: number }> = [];
     let cursor = 0;
+    let spanOrd = 0;
     for (const sp of spans) {
       if (sp.start > cursor) {
-        out.push({ text: cleanStem.slice(cursor, sp.start), clueIdx: -1 });
+        out.push({ text: cleanStem.slice(cursor, sp.start), clueIdx: -1, spanOrder: -1 });
       }
-      out.push({ text: cleanStem.slice(sp.start, sp.end), clueIdx: sp.clueIdx });
+      out.push({ text: cleanStem.slice(sp.start, sp.end), clueIdx: sp.clueIdx, spanOrder: spanOrd });
+      spanOrd += 1;
       cursor = sp.end;
     }
     if (cursor < cleanStem.length) {
-      out.push({ text: cleanStem.slice(cursor), clueIdx: -1 });
+      out.push({ text: cleanStem.slice(cursor), clueIdx: -1, spanOrder: -1 });
     }
-    return out;
+    return { segments: out, totalClueSpans: spanOrd };
   }, [stem, keyClues, highlightActive]);
+
+  const [litCount, setLitCount] = useState<number>(staggerReveal ? 0 : 999);
+
+  // Sequentially light up each clue mark on Step ① so the student's eye tracks key conditions naturally!
+  useEffect(() => {
+    if (!staggerReveal || totalClueSpans === 0) {
+      setLitCount(999);
+      return;
+    }
+    setLitCount(0);
+    let cur = 0;
+    const iv = setInterval(() => {
+      cur += 1;
+      setLitCount(cur);
+      if (cur >= totalClueSpans) clearInterval(iv);
+    }, 300);
+    return () => clearInterval(iv);
+  }, [staggerReveal, totalClueSpans, stepRunNonce, stem]);
 
   return (
     <div
       data-testid="multimodal-stem-banner"
       style={{
-        background: 'rgba(255, 255, 255, 0.96)',
+        background: '#ffffff',
         borderRadius: 12,
-        border: highlightActive ? '1.5px solid #f59e0b' : '1px solid #e2e8f0',
-        padding: compact ? '8px 11px' : '10px 13px',
+        border: '1px solid #e2e8f0',
+        padding: compact ? '9px 11px' : '11px 13px',
         display: 'flex',
         flexDirection: 'column',
-        gap: 6,
-        transition: 'border-color 0.25s ease',
+        gap: 5,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-        <span style={{ fontSize: 11.5, fontWeight: 900, color: '#92400e' }}>
-          🔍 原题审题区{highlightActive ? '（已自动标出关键条件）' : ''}
+        <span style={{ fontSize: 11.5, fontWeight: 800, color: '#64748b', letterSpacing: 0.3 }}>
+          原题
         </span>
-        {highlightActive && keyClues.length > 0 && (
-          <span
-            style={{
-              fontSize: 10.5,
-              fontWeight: 800,
-              color: '#b45309',
-              background: '#fef3c7',
-              borderRadius: 999,
-              padding: '1px 7px',
-            }}
-          >
-            圈出 {Math.min(keyClues.length, 6)} 处重点
+        {highlightActive && totalClueSpans > 0 && (
+          <span style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8' }}>
+            重点条件已荧光笔标出
           </span>
         )}
       </div>
 
       <div
         style={{
-          fontSize: compact ? 13.5 : 14.5,
+          fontSize: compact ? 14 : 15,
           fontWeight: 700,
           color: '#0f172a',
-          lineHeight: 1.65,
+          lineHeight: 1.72,
           wordBreak: 'break-word',
         }}
       >
         {segments.map((seg, i) => {
           if (seg.clueIdx < 0) return <span key={i}>{seg.text}</span>;
+          const isLit = !staggerReveal || seg.spanOrder < litCount;
+          if (!isLit) {
+            return <span key={i}>{seg.text}</span>;
+          }
           const st = CLUE_STYLES[seg.clueIdx % CLUE_STYLES.length];
           return (
             <mark
               key={i}
+              className={staggerReveal ? 'pb-clue-mark' : undefined}
               style={{
                 background: st.bg,
                 color: st.text,
                 borderBottom: `2px solid ${st.border}`,
                 borderRadius: 4,
                 padding: '0 3px',
-                fontWeight: 900,
+                fontWeight: 800,
               }}
             >
               {seg.text}
@@ -136,30 +155,6 @@ export const HighlightedStemBanner: React.FC<HighlightedStemBannerProps> = ({
           );
         })}
       </div>
-
-      {highlightActive && keyClues.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, paddingTop: 2 }}>
-          {keyClues.slice(0, 6).map((clue, idx) => {
-            const st = CLUE_STYLES[idx % CLUE_STYLES.length];
-            return (
-              <span
-                key={`${clue}-${idx}`}
-                style={{
-                  fontSize: 11,
-                  fontWeight: 800,
-                  background: st.bg,
-                  color: st.text,
-                  border: `1px solid ${st.border}`,
-                  borderRadius: 999,
-                  padding: '1px 8px',
-                }}
-              >
-                线索 {idx + 1}：{clue}
-              </span>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 };
@@ -196,17 +191,17 @@ export const SocraticQuizCard: React.FC<{
       style={{
         background: solved
           ? 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)'
-          : 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
-        border: solved ? '1.5px solid #10b981' : '1.5px solid #f59e0b',
-        borderRadius: 13,
+          : '#fffbeb',
+        border: solved ? '1px solid #34d399' : '1px solid #fde68a',
+        borderRadius: 12,
         padding: '11px 13px',
         display: 'flex',
         flexDirection: 'column',
         gap: 9,
       }}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 900, color: solved ? '#065f46' : '#92400e' }}>
-        {solved ? '🎉 恭喜答对！老师为你点赞 👍' : `🎯 老师考考你：${quiz.prompt}`}
+      <div style={{ fontSize: 13.5, fontWeight: 800, color: solved ? '#065f46' : '#92400e' }}>
+        {solved ? '🎉 答对啦！思路完全掌握' : `考考你：${quiz.prompt}`}
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -225,10 +220,10 @@ export const SocraticQuizCard: React.FC<{
                 flex: '1 1 130px',
                 textAlign: 'left',
                 border: showGreen
-                  ? '2px solid #059669'
+                  ? '1.5px solid #059669'
                   : showAmber
-                    ? '2px solid #f97316'
-                    : '1.5px solid #d97706',
+                    ? '1.5px solid #f97316'
+                    : '1px solid #fcd34d',
                 background: showGreen ? '#10b981' : showAmber ? '#ffedd5' : '#ffffff',
                 color: showGreen ? '#ffffff' : '#78350f',
                 borderRadius: 10,
@@ -250,10 +245,10 @@ export const SocraticQuizCard: React.FC<{
         <div
           style={{
             fontSize: 12.5,
-            fontWeight: 800,
+            fontWeight: 700,
             color: solved ? '#065f46' : '#9a3412',
-            background: 'rgba(255,255,255,0.85)',
-            borderRadius: 9,
+            background: 'rgba(255,255,255,0.88)',
+            borderRadius: 8,
             padding: '7px 10px',
             lineHeight: 1.5,
           }}
@@ -266,113 +261,100 @@ export const SocraticQuizCard: React.FC<{
 };
 
 /* ============================================================================
- * 3. ThinkingStepInsightCard: Clear 4-Step Pedagogical Companion below Visuals
+ * 3. ThinkingStepInsightCard: Clean, Lightweight Companion below Visual Stages
  * ============================================================================ */
 
 export const ThinkingStepInsightCard: React.FC<{
   spec: MultimodalLessonSpec;
   activeStep: number; // 0 | 1 | 2 | 3
+  stepRunNonce?: number;
   quizSolved: boolean;
   onQuizSolved: () => void;
   onQuizAttempt?: (correct: boolean, feedback: string) => void;
-}> = ({ spec, activeStep, quizSolved, onQuizSolved, onQuizAttempt }) => {
+}> = ({ spec, activeStep, stepRunNonce = 0, quizSolved, onQuizSolved, onQuizAttempt }) => {
   const g = spec.thinking_guide;
+
+  if (activeStep === 0) {
+    return (
+      <div
+        data-testid="multimodal-thinking-insight-card"
+        style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+      >
+        <HighlightedStemBanner
+          stem={spec.stem}
+          keyClues={g.key_clues}
+          highlightActive
+          staggerReveal
+          stepRunNonce={stepRunNonce}
+          compact
+        />
+        <div
+          style={{
+            background: '#f8fafc',
+            borderLeft: '3px solid #2563eb',
+            borderRadius: 8,
+            padding: '9px 11px',
+            fontSize: 13.5,
+            fontWeight: 700,
+            color: '#1e3a8a',
+            lineHeight: 1.62,
+          }}
+        >
+          {g.step1_understand}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
       data-testid="multimodal-thinking-insight-card"
-      style={{
-        background: '#ffffff',
-        borderRadius: 14,
-        border: '1.5px solid #e2e8f0',
-        padding: '12px 14px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 10,
-      }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 9 }}
     >
-      {activeStep === 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 900, color: '#1d4ed8' }}>
-            🔍 第 ① 步 · 读懂题意（先找已知条件 → 再看最终要求什么）
-          </div>
-          <HighlightedStemBanner
-            stem={spec.stem}
-            keyClues={g.key_clues}
-            highlightActive
-            compact
-          />
-          <div
-            style={{
-              background: '#eff6ff',
-              borderLeft: '4px solid #3b82f6',
-              borderRadius: 8,
-              padding: '9px 11px',
-              fontSize: 13.5,
-              fontWeight: 700,
-              color: '#1e3a8a',
-              lineHeight: 1.6,
-            }}
-          >
-            {g.step1_understand}
-          </div>
-        </div>
-      )}
-
       {activeStep === 1 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 900, color: '#b45309' }}>
-            💡 第 ② 步 · 破题思路（核心！为什么要这么想？）
-          </div>
-          <div
-            style={{
-              background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
-              border: '1.5px solid #f59e0b',
-              borderRadius: 11,
-              padding: '10px 12px',
-              fontSize: 14,
-              fontWeight: 800,
-              color: '#78350f',
-              lineHeight: 1.65,
-            }}
-          >
-            ⭐ {g.step2_breakthrough}
-          </div>
+        <div
+          style={{
+            background: '#fffbeb',
+            borderLeft: '3px solid #f59e0b',
+            borderRadius: 10,
+            padding: '10px 12px',
+            fontSize: 14,
+            fontWeight: 800,
+            color: '#78350f',
+            lineHeight: 1.65,
+          }}
+        >
+          💡 {g.step2_breakthrough}
         </div>
       )}
 
       {activeStep === 2 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 900, color: '#047857' }}>
-            ✏️ 第 ③ 步 · 分步推演（每一步算什么现实含义 + 算式）
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {g.step3_derivation.map((line, i) => (
-              <div
-                key={i}
-                style={{
-                  background: i === g.step3_derivation.length - 1 ? '#ecfdf5' : '#f8fafc',
-                  border:
-                    i === g.step3_derivation.length - 1
-                      ? '1.5px solid #10b981'
-                      : '1px solid #e2e8f0',
-                  borderRadius: 9,
-                  padding: '8px 11px',
-                  fontSize: 13.5,
-                  fontWeight: 700,
-                  color: '#0f172a',
-                  lineHeight: 1.55,
-                }}
-              >
-                {line}
-              </div>
-            ))}
-          </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {g.step3_derivation.map((line, i) => (
+            <div
+              key={i}
+              style={{
+                background: i === g.step3_derivation.length - 1 ? '#ecfdf5' : '#f8fafc',
+                border:
+                  i === g.step3_derivation.length - 1
+                    ? '1px solid #6ee7b7'
+                    : '1px solid #e2e8f0',
+                borderRadius: 9,
+                padding: '8px 11px',
+                fontSize: 13.5,
+                fontWeight: 700,
+                color: '#0f172a',
+                lineHeight: 1.58,
+              }}
+            >
+              {line}
+            </div>
+          ))}
         </div>
       )}
 
       {activeStep === 3 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <>
           <SocraticQuizCard
             quiz={spec.quiz}
             solved={quizSolved}
@@ -382,7 +364,7 @@ export const ThinkingStepInsightCard: React.FC<{
           <div
             style={{
               background: '#f0fdf4',
-              border: '1.5px solid #34d399',
+              border: '1px solid #a7f3d0',
               borderRadius: 11,
               padding: '10px 12px',
               display: 'flex',
@@ -390,8 +372,8 @@ export const ThinkingStepInsightCard: React.FC<{
               gap: 5,
             }}
           >
-            <div style={{ fontSize: 13, fontWeight: 900, color: '#065f46' }}>
-              🧠 口诀锦囊与规范作答
+            <div style={{ fontSize: 12.5, fontWeight: 800, color: '#065f46' }}>
+              口诀总结与规范作答
             </div>
             <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.6 }}>
               {g.step4_takeaway}
@@ -405,13 +387,13 @@ export const ThinkingStepInsightCard: React.FC<{
                 background: '#ffffff',
                 borderRadius: 8,
                 padding: '6px 10px',
-                border: '1px solid #a7f3d0',
+                border: '1px solid #d1fae5',
               }}
             >
-              ✅ 最终结论：{spec.formula_summary || spec.answer}
+              ✅ {spec.formula_summary || spec.answer}
             </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );

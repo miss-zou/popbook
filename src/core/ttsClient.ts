@@ -18,6 +18,8 @@ export const TTS_VOICE_OPTIONS: TtsVoiceOption[] = [
 export interface SpeakOptions {
   voice?: TtsVoice;
   rate?: number;
+  onStart?: (meta: { durationMs: number | null; source: 'neural' | 'fallback' }) => void;
+  onDuration?: (durationMs: number) => void;
   onEnd?: () => void;
 }
 
@@ -450,8 +452,39 @@ class TtsClientSingleton {
     this.currentVoice = voice;
     this.currentRate = rate;
     const onEnd = options.onEnd;
+    const onStart = options.onStart;
+    const onDuration = options.onDuration;
 
     let ended = false;
+    let started = false;
+    let reportedDurationMs: number | null = null;
+
+    const emitDuration = (durationMs: number | null) => {
+      if (mySeq !== this.sessionSeq || durationMs === null || !Number.isFinite(durationMs) || durationMs <= 0) {
+        return;
+      }
+      if (reportedDurationMs === durationMs) return;
+      reportedDurationMs = durationMs;
+      onDuration?.(durationMs);
+    };
+
+    const emitStart = (durationMs: number | null, source: 'neural' | 'fallback') => {
+      if (started || mySeq !== this.sessionSeq) return;
+      started = true;
+      if (durationMs !== null) {
+        emitDuration(durationMs);
+      }
+      onStart?.({ durationMs, source });
+    };
+
+    const readAudioDurationMs = (el: HTMLAudioElement): number | null => {
+      const rawDur = el.duration;
+      if (typeof rawDur === 'number' && Number.isFinite(rawDur) && rawDur > 0) {
+        return Math.round((rawDur * 1000) / Math.max(0.5, this.currentRate));
+      }
+      return null;
+    };
+
     const finishOnce = () => {
       if (ended || mySeq !== this.sessionSeq) return;
       ended = true;
@@ -468,7 +501,7 @@ class TtsClientSingleton {
 
     const audioEl = this.getAudioElement();
     if (!audioEl) {
-      this.speakFallback(spoken, voice, rate, mySeq, finishOnce);
+      this.speakFallback(spoken, voice, rate, mySeq, finishOnce, emitStart);
       return;
     }
 
@@ -497,6 +530,7 @@ class TtsClientSingleton {
         audioEl.onloadedmetadata = () => {
           if (mySeq !== this.sessionSeq) return;
           applyPitchPreservingRate(audioEl, this.currentRate);
+          emitDuration(readAudioDurationMs(audioEl));
         };
 
         audioEl.onended = () => {
@@ -508,7 +542,7 @@ class TtsClientSingleton {
         audioEl.onerror = () => {
           if (mySeq !== this.sessionSeq) return;
           this.activeBlobUrl = null;
-          this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce);
+          this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart);
         };
 
         // Safety ceiling so a backgrounded mobile tab never stalls step progression
@@ -518,17 +552,24 @@ class TtsClientSingleton {
 
         this.setStatus('playing');
         const playPromise = audioEl.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch((err: unknown) => {
-            if (mySeq !== this.sessionSeq) return;
-            // Ignore AbortError if triggered by stop(), otherwise fallback to Web Speech
-            if (err instanceof DOMException && err.name === 'AbortError') {
-              return;
-            }
-            this.clearSafetyTimer();
-            this.activeBlobUrl = null;
-            this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce);
-          });
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(() => {
+              if (mySeq !== this.sessionSeq) return;
+              emitStart(readAudioDurationMs(audioEl), 'neural');
+            })
+            .catch((err: unknown) => {
+              if (mySeq !== this.sessionSeq) return;
+              // Ignore AbortError if triggered by stop(), otherwise fallback to Web Speech
+              if (err instanceof DOMException && err.name === 'AbortError') {
+                return;
+              }
+              this.clearSafetyTimer();
+              this.activeBlobUrl = null;
+              this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart);
+            });
+        } else {
+          emitStart(readAudioDurationMs(audioEl), 'neural');
         }
       })
       .catch((err: unknown) => {
@@ -536,7 +577,7 @@ class TtsClientSingleton {
         if (err instanceof DOMException && err.name === 'AbortError') {
           return;
         }
-        this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce);
+        this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart);
       });
   }
 
@@ -545,7 +586,8 @@ class TtsClientSingleton {
     voice: TtsVoice,
     rate: number,
     mySeq: number,
-    finishOnce: () => void
+    finishOnce: () => void,
+    emitStart?: (durationMs: number | null, source: 'neural' | 'fallback') => void
   ): void {
     if (mySeq !== this.sessionSeq) return;
 
@@ -574,11 +616,16 @@ class TtsClientSingleton {
       utter.onend = () => finishOnce();
       utter.onerror = () => finishOnce();
 
+      const estimatedDurationMs = Math.max(
+        1800,
+        Math.round((spoken.length * 210) / Math.max(0.7, rate))
+      );
       const maxFallbackMs = Math.max(3500, Math.round((spoken.length * 220) / Math.max(0.7, rate))) + 5000;
       this.clearSafetyTimer();
       this.safetyTimerId = setTimeout(finishOnce, maxFallbackMs);
 
       this.setStatus('playing');
+      emitStart?.(estimatedDurationMs, 'fallback');
       window.speechSynthesis.speak(utter);
     } catch {
       setTimeout(finishOnce, 0);

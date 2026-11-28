@@ -357,3 +357,31 @@ input[type='range'] {
   display: inline-block;
   animation: pbPenWiggle 0.34s ease-in-out infinite;
 }
+
+@keyframes pbMiniHalo {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.36);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.08);
+  }
+}
+
+.pb-mini-halo {
+  animation: pbMiniHalo 1.6s ease-in-out infinite;
+}
+
+@keyframes pbClueGlow {
+  0% {
+    opacity: 0.35;
+    filter: brightness(1.08);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+.pb-clue-mark {
+  animation: pbClueGlow 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

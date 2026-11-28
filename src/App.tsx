@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   Eye,
-  Flag,
   HelpCircle,
   Image as ImageIcon,
   Layers,
@@ -116,7 +115,10 @@ import {
   PageCornerAdjuster,
 } from './components/PageCornerAdjuster';
 import { TeacherAdminConsole } from './components/TeacherAdminConsole';
-import { resolveMultimodalSpecForProblem } from './core/multimodalSpecAdapter';
+import {
+  pickOptimalStageKind,
+  resolveMultimodalSpecForProblem,
+} from './core/multimodalSpecAdapter';
 
 const StudioCompareLab = React.lazy(() => import('./components/StudioCompareLab'));
 const MultiModalCaseShowcase = React.lazy(() => import('./components/MultiModalCaseShowcase'));
@@ -434,9 +436,19 @@ export default function App() {
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('top_ortho');
   const [allowOrbitTouch, setAllowOrbitTouch] = useState(false);
   const [show2DOverlay, setShow2DOverlay] = useState(false);
-  const [showStemDrawer, setShowStemDrawer] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const userMutedRef = useRef<boolean>(false);
   const [ttsVoice, setTtsVoice] = useState<TtsVoice>(() => readSavedTtsVoice());
+  const handleTogglePlayerVoice = () => {
+    setVoiceEnabled((prev) => {
+      const next = !prev;
+      userMutedRef.current = !next;
+      if (!next) {
+        ttsClient.stop();
+      }
+      return next;
+    });
+  };
   const ttsStatus = useSyncExternalStore(
     ttsClient.subscribe,
     ttsClient.getStatus,
@@ -729,7 +741,6 @@ export default function App() {
     setCameraPreset(firstAct.cameraPreset);
     setAllowOrbitTouch(false);
     setShow2DOverlay(false);
-    setShowStemDrawer(false);
     setGuessChoice(null);
     setShowClue(false);
     setShowMisconception(false);
@@ -743,16 +754,18 @@ export default function App() {
     setLive3DPlayerError(null);
 
     const targetTutorMode = overrideTutorMode ?? 'explain';
-    if (item.engineType === 'LIVE_GEN_3D') {
+    const optimalStageKind = pickOptimalStageKind(item);
+    if (!userMutedRef.current) {
       setVoiceEnabled(true);
     }
     if (targetTutorMode === 'explain') {
       setTutorMode('explain');
-      setExplainStageKind('multimodal');
+      setExplainStageKind(optimalStageKind);
       setExplainInitialDelayMs(effectiveFrom === 'scan_modal' ? 650 : 0);
       setExplainAutoPlaySeq((s) => s + 1);
     } else {
       setTutorMode('explore');
+      setExplainStageKind(optimalStageKind);
       setExplainInitialDelayMs(0);
     }
 
@@ -5342,29 +5355,32 @@ export default function App() {
       {/* ==================== UNIFIED 4-ACT INTERACTIVE PLAYER ==================== */}
       {view === 'player' && (
         <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
-          {/* Top Bar */}
+          {/* Minimal 3-Element Player Top Bar: Back | Title | Voice Toggle */}
           <div
+            data-testid="player-top-bar"
             style={{
-              padding: '8px 10px',
+              padding: '9px 12px',
               borderBottom: '1px solid #e2e8f0',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 5,
-              background: '#fff',
+              gap: 10,
+              background: '#ffffff',
             }}
           >
             <button
               type="button"
+              data-testid="player-back-btn"
               onClick={handleBackFromPlayer}
               style={{
                 border: '1px solid #e2e8f0',
                 background: '#f8fafc',
-                borderRadius: 8,
-                padding: '5px 7px',
+                color: '#334155',
+                borderRadius: 9,
+                padding: '6px 9px',
                 fontSize: 12,
                 fontWeight: 700,
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
                 gap: 2,
                 flexShrink: 0,
@@ -5385,7 +5401,7 @@ export default function App() {
             <div
               title={displayPlayerTitle}
               style={{
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: 800,
                 color: '#0f172a',
                 overflow: 'hidden',
@@ -5399,119 +5415,53 @@ export default function App() {
               {displayPlayerTitle}
             </div>
 
-            <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-              <button
-                type="button"
-                disabled={isGeneratingLive3DInPlayer}
-                onClick={() => void handleRegenerateLive3DFromPlayer()}
-                title={
-                  activeItem.engineType === 'LIVE_GEN_3D'
-                    ? '根据当前题干重新编写全新的 Three.js 3D 互动场景'
-                    : '跳出固定教具模板，根据原题情境实时编写专属 Three.js 3D 场景'
-                }
-                style={{
-                  border: 'none',
-                  background: 'linear-gradient(135deg, #4f46e5 0%, #2563eb 100%)',
-                  color: '#ffffff',
-                  borderRadius: 8,
-                  padding: '5px 7.5px',
-                  fontSize: 11,
-                  fontWeight: 800,
-                  whiteSpace: 'nowrap',
-                  cursor: isGeneratingLive3DInPlayer ? 'wait' : 'pointer',
-                  boxShadow: '0 2px 8px rgba(79, 70, 229, 0.25)',
-                }}
-              >
-                {isGeneratingLive3DInPlayer
-                  ? '⏳ 生成中…'
-                  : activeItem.engineType === 'LIVE_GEN_3D'
-                    ? '🔄 换一种 3D 演法'
-                    : '✨ 实时生成专属 3D'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowStemDrawer((v) => !v)}
-                style={{
-                  border: '1px solid #cbd5e1',
-                  background: showStemDrawer ? '#dbeafe' : '#fff',
-                  color: showStemDrawer ? '#1d4ed8' : '#334155',
-                  borderRadius: 8,
-                  padding: '5px 7px',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  whiteSpace: 'nowrap',
-                  cursor: 'pointer',
-                }}
-              >
-                {showStemDrawer ? '收起' : '原题'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowFeedbackModal(true)}
-                title="题目报错与反馈"
-                style={{
-                  border: '1px solid #cbd5e1',
-                  background: '#fff',
-                  color: '#475569',
-                  borderRadius: 8,
-                  padding: '5px 7px',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 2,
-                  whiteSpace: 'nowrap',
-                  cursor: 'pointer',
-                }}
-              >
-                <Flag size={12} /> 反馈
-              </button>
-              <button
-                type="button"
-                aria-pressed={voiceEnabled}
-                className={voiceEnabled && ttsStatus === 'loading' ? 'pb-voice-loading' : undefined}
-                onClick={() => setVoiceEnabled((v) => !v)}
-                title={voiceEnabled ? '关闭真人老师读题' : '开启真人老师读题'}
-                style={{
-                  border: !voiceEnabled
-                    ? '1px solid #cbd5e1'
-                    : ttsStatus === 'loading'
-                      ? '1px solid #fcd34d'
-                      : ttsStatus === 'playing'
-                        ? '1px solid #4ade80'
-                        : '1px solid #86efac',
-                  background: !voiceEnabled
-                    ? '#fff'
-                    : ttsStatus === 'loading'
-                      ? '#fef3c7'
-                      : ttsStatus === 'playing'
-                        ? '#dcfce7'
-                        : '#f0fdf4',
-                  color: !voiceEnabled
-                    ? '#475569'
-                    : ttsStatus === 'loading'
-                      ? '#b45309'
-                      : '#15803d',
-                  borderRadius: 8,
-                  padding: '5px 7px',
-                  fontSize: 11,
-                  fontWeight: 800,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 2,
-                  whiteSpace: 'nowrap',
-                  cursor: 'pointer',
-                }}
-              >
-                {!voiceEnabled
-                  ? '🔇 读题'
+            <button
+              type="button"
+              data-testid="player-top-voice-btn"
+              aria-pressed={voiceEnabled}
+              className={voiceEnabled && ttsStatus === 'loading' ? 'pb-voice-loading' : undefined}
+              onClick={handleTogglePlayerVoice}
+              title={voiceEnabled ? '点击静音' : '点击开启 AI 老师语音讲题'}
+              style={{
+                border: !voiceEnabled
+                  ? '1px solid #cbd5e1'
                   : ttsStatus === 'loading'
-                    ? '⏳ 准备语音'
+                    ? '1px solid #fcd34d'
                     : ttsStatus === 'playing'
-                      ? '🔊 讲题中'
-                      : '🔊 读题'}
-              </button>
-            </div>
+                      ? '1px solid #4ade80'
+                      : '1px solid #86efac',
+                background: !voiceEnabled
+                  ? '#f8fafc'
+                  : ttsStatus === 'loading'
+                    ? '#fef3c7'
+                    : ttsStatus === 'playing'
+                      ? '#dcfce7'
+                      : '#f0fdf4',
+                color: !voiceEnabled
+                  ? '#475569'
+                  : ttsStatus === 'loading'
+                    ? '#b45309'
+                    : '#15803d',
+                borderRadius: 999,
+                padding: '6px 11px',
+                fontSize: 12,
+                fontWeight: 800,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 3,
+                flexShrink: 0,
+                whiteSpace: 'nowrap',
+                cursor: 'pointer',
+              }}
+            >
+              {!voiceEnabled
+                ? '🔇 静音'
+                : ttsStatus === 'loading'
+                  ? '⏳ 准备语音'
+                  : ttsStatus === 'playing'
+                    ? '🔊 讲题中'
+                    : '🔊 开启语音'}
+            </button>
           </div>
 
           {(isGeneratingLive3DInPlayer || live3DPlayerError) && (
@@ -5788,238 +5738,6 @@ export default function App() {
             </div>
           )}
 
-          {/* Collapsible Original Problem & Zoomable Textbook/Homework Slice Drawer */}
-          {showStemDrawer && (
-            <div
-              style={{
-                background: '#f8fafc',
-                borderBottom: '1px solid #cbd5e1',
-                padding: '10px 14px',
-                fontSize: 12,
-                color: '#334155',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-              }}
-            >
-              <div style={{ fontWeight: 700, lineHeight: 1.5 }}>
-                【原题核对】{activeItem.stemText}
-              </div>
-              {activeItem.commonMisconception && (
-                <div
-                  style={{
-                    background: '#fffbeb',
-                    border: '1px solid #fde68a',
-                    borderRadius: 8,
-                    padding: '7px 10px',
-                    fontSize: 11.5,
-                    color: '#92400e',
-                    lineHeight: 1.48,
-                  }}
-                >
-                  <strong>⚠️ 常见误解：</strong>
-                  {activeItem.commonMisconception.replace(/^常见误解：\s*/, '')}
-                </div>
-              )}
-              {returnView === 'scan_modal' && uploadedPreviewUrl && (
-                <div
-                  onClick={() => openLightbox(uploadedPreviewUrl, '实拍裁剪作业原图')}
-                  style={{
-                    background: '#ffffff',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: 10,
-                    padding: 8,
-                    textAlign: 'center',
-                    cursor: 'zoom-in',
-                  }}
-                >
-                  <img
-                    src={uploadedPreviewUrl}
-                    alt="实拍裁剪原图"
-                    style={{
-                      width: '100%',
-                      maxHeight: 200,
-                      objectFit: 'contain',
-                      borderRadius: 6,
-                      display: 'block',
-                      margin: '0 auto',
-                    }}
-                  />
-                  <div
-                    style={{
-                      marginTop: 5,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: '#2563eb',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                    }}
-                  >
-                    <ZoomIn size={13} /> 点击查看本次框选的实拍作业原图
-                  </div>
-                </div>
-              )}
-              {activeItem.textbookMeta?.sliceImageUrl && (
-                <div
-                  onClick={() =>
-                    openLightbox(
-                      activeItem.textbookMeta!.sliceImageUrl!,
-                      `${activeItem.textbookMeta!.grade}${activeItem.textbookMeta!.semester} P${activeItem.textbookMeta!.printPage} 原题大图`
-                    )
-                  }
-                  style={{
-                    position: 'relative',
-                    background: '#ffffff',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: 10,
-                    padding: 8,
-                    textAlign: 'center',
-                    cursor: 'zoom-in',
-                  }}
-                >
-                  <img
-                    src={activeItem.textbookMeta.sliceImageUrl}
-                    alt="教材原图"
-                    style={{
-                      width: '100%',
-                      maxHeight: 240,
-                      objectFit: 'contain',
-                      borderRadius: 6,
-                      display: 'block',
-                      margin: '0 auto',
-                    }}
-                  />
-                  <div
-                    style={{
-                      marginTop: 6,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: '#2563eb',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                    }}
-                  >
-                    <ZoomIn size={13} /> 点击图片 2.6x 高清放大查看细节
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Segmented Mode Switch: 🎓 思路精讲 | 🧊 经典教具台 | 🧩 自己探究 */}
-          <div
-            data-testid="player-mode-switch-bar"
-            style={{
-              padding: '6px 10px',
-              background: '#f8fafc',
-              borderBottom: '1px solid #e2e8f0',
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr 1fr',
-              gap: 6,
-            }}
-          >
-            <button
-              type="button"
-              data-testid="player-mode-multimodal-btn"
-              onClick={() => {
-                solutionPlayer.pause();
-                ttsClient.stop();
-                setTutorMode('explain');
-                setExplainStageKind('multimodal');
-              }}
-              style={{
-                border:
-                  tutorMode === 'explain' && explainStageKind === 'multimodal'
-                    ? 'none'
-                    : '1px solid #cbd5e1',
-                borderRadius: 9,
-                padding: '6px 6px',
-                fontSize: 12,
-                fontWeight: 800,
-                whiteSpace: 'nowrap',
-                background:
-                  tutorMode === 'explain' && explainStageKind === 'multimodal'
-                    ? 'linear-gradient(135deg, #ec4899, #db2777)'
-                    : '#ffffff',
-                color:
-                  tutorMode === 'explain' && explainStageKind === 'multimodal'
-                    ? '#ffffff'
-                    : '#334155',
-                cursor: 'pointer',
-                boxShadow:
-                  tutorMode === 'explain' && explainStageKind === 'multimodal'
-                    ? '0 3px 10px rgba(219, 39, 119, 0.24)'
-                    : 'none',
-              }}
-            >
-              🎓 思路精讲
-            </button>
-            <button
-              type="button"
-              data-testid="player-mode-classic3d-btn"
-              onClick={() => {
-                ttsClient.stop();
-                setTutorMode('explain');
-                setExplainStageKind('classic_3d');
-                setExplainInitialDelayMs(0);
-                setExplainAutoPlaySeq((s) => s + 1);
-              }}
-              style={{
-                border:
-                  tutorMode === 'explain' && explainStageKind === 'classic_3d'
-                    ? 'none'
-                    : '1px solid #cbd5e1',
-                borderRadius: 9,
-                padding: '6px 6px',
-                fontSize: 12,
-                fontWeight: 800,
-                whiteSpace: 'nowrap',
-                background:
-                  tutorMode === 'explain' && explainStageKind === 'classic_3d'
-                    ? 'linear-gradient(135deg, #1d4ed8, #2563eb)'
-                    : '#ffffff',
-                color:
-                  tutorMode === 'explain' && explainStageKind === 'classic_3d'
-                    ? '#ffffff'
-                    : '#334155',
-                cursor: 'pointer',
-                boxShadow:
-                  tutorMode === 'explain' && explainStageKind === 'classic_3d'
-                    ? '0 3px 10px rgba(37,99,235,0.24)'
-                    : 'none',
-              }}
-            >
-              🧊 经典教具台
-            </button>
-            <button
-              type="button"
-              data-testid="player-mode-explore-btn"
-              onClick={() => {
-                if (tutorMode !== 'explore') {
-                  ttsClient.stop();
-                  solutionPlayer.pause();
-                  syncExploreActOnModeSwitch();
-                  setTutorMode('explore');
-                }
-              }}
-              style={{
-                border: tutorMode === 'explore' ? 'none' : '1px solid #cbd5e1',
-                borderRadius: 9,
-                padding: '6px 6px',
-                fontSize: 12,
-                fontWeight: 800,
-                whiteSpace: 'nowrap',
-                background: tutorMode === 'explore' ? '#0f172a' : '#ffffff',
-                color: tutorMode === 'explore' ? '#ffffff' : '#334155',
-                cursor: 'pointer',
-              }}
-            >
-              🧩 自己探究
-            </button>
-          </div>
-
           {tutorMode === 'explain' && explainStageKind === 'multimodal' ? (
             <>
               <Suspense
@@ -6042,34 +5760,14 @@ export default function App() {
                 <UniversalMultimodalStage
                   spec={activeMultimodalSpec}
                   voiceEnabled={voiceEnabled}
-                  onToggleVoice={() =>
-                    setVoiceEnabled((v) => {
-                      if (v) ttsClient.stop();
-                      return !v;
-                    })
-                  }
                   ttsVoice={ttsVoice}
-                  hasLiveGen3D={activeItem.engineType === 'LIVE_GEN_3D'}
-                  onSwitchToClassic3D={() => {
-                    ttsClient.stop();
-                    setTutorMode('explain');
-                    setExplainStageKind('classic_3d');
-                    setExplainInitialDelayMs(0);
-                    setExplainAutoPlaySeq((s) => s + 1);
-                  }}
-                  onSwitchToExplore={() => {
-                    ttsClient.stop();
-                    solutionPlayer.pause();
-                    syncExploreActOnModeSwitch();
-                    setTutorMode('explore');
-                  }}
                   onOpenFollowUpQuiz={() => {
                     setShowQuizModal(true);
                   }}
                 />
               </Suspense>
               {activeItem.commonMisconception && (
-                <div style={{ padding: '0 10px 12px' }}>
+                <div style={{ padding: '0 12px 10px' }}>
                   <div
                     style={{
                       background: '#fffbeb',
@@ -7479,6 +7177,34 @@ export default function App() {
               </div>
             </div>
           )}
+
+          {/* Subtle Muted Footer Link for Feedback */}
+          <div
+            style={{
+              marginTop: 'auto',
+              padding: '10px 12px 18px',
+              textAlign: 'center',
+            }}
+          >
+            <button
+              type="button"
+              data-testid="player-footer-feedback-link"
+              onClick={() => setShowFeedbackModal(true)}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                color: '#94a3b8',
+                fontSize: 11.5,
+                fontWeight: 500,
+                cursor: 'pointer',
+                textDecoration: 'underline',
+                textUnderlineOffset: 3,
+                padding: '4px 8px',
+              }}
+            >
+              题目识别或讲解有误？反馈给老师
+            </button>
+          </div>
         </div>
       )}
     </div>

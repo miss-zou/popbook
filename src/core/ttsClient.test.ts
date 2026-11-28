@@ -270,4 +270,118 @@ describe('ttsClient — 全局单例高响应语音播放器与降级兜底测�
     expect(playCalls).toBe(1);
     expect(ttsClient.getStatus()).toBe('idle');
   });
+
+  it('在神经网络音频播放与元数据加载时准确触发 onStart 和 onDuration（按倍速换算真实时长）', async () => {
+    let created: { duration: number; onloadedmetadata: (() => void) | null; onended: (() => void) | null } | null = null;
+    class DurationMockAudio {
+      public src = '';
+      public preload = 'auto';
+      public currentTime = 0;
+      public playbackRate = 1;
+      public defaultPlaybackRate = 1;
+      public preservesPitch = false;
+      public paused = true;
+      public duration = Number.NaN;
+      public onended: (() => void) | null = null;
+      public onerror: (() => void) | null = null;
+      public onloadedmetadata: (() => void) | null = null;
+      constructor() {
+        created = this;
+      }
+      play() {
+        this.paused = false;
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+      }
+    }
+
+    globalThis.Audio = DurationMockAudio as unknown as typeof Audio;
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:duration-sync-mp3');
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(new Uint8Array(512).fill(1), {
+        status: 200,
+        headers: { 'Content-Type': 'audio/mpeg' },
+      })
+    );
+
+    const starts: Array<{ durationMs: number | null; source: string }> = [];
+    const durations: number[] = [];
+
+    ttsClient.speak('第一步，先读懂题意。', {
+      voice: 'xiaoxiao',
+      rate: 1.25,
+      onStart: (meta) => starts.push(meta),
+      onDuration: (ms) => durations.push(ms),
+    });
+
+    await new Promise((r) => setTimeout(r, 20));
+    expect(starts).toEqual([{ durationMs: null, source: 'neural' }]);
+    expect(durations).toEqual([]);
+
+    // Metadata arrives with 5.0s raw duration -> at 1.25x playbackRate, actual duration is 4000ms
+    const audioRef = created as { duration: number; onloadedmetadata: (() => void) | null } | null;
+    if (audioRef) {
+      audioRef.duration = 5.0;
+      audioRef.onloadedmetadata?.();
+    }
+    expect(durations).toEqual([4000]);
+  });
+
+  it('在降级 Web Speech 兜底播报时按字数估算 durationMs 并触发 onStart/onDuration', async () => {
+    const origWindow = globalThis.window;
+    const origUtter = globalThis.SpeechSynthesisUtterance;
+    const spokenUtters: Array<{ text: string; onend: (() => void) | null }> = [];
+
+    class MockUtterance {
+      public text: string;
+      public lang = '';
+      public rate = 1;
+      public voice: SpeechSynthesisVoice | null = null;
+      public onend: (() => void) | null = null;
+      public onerror: (() => void) | null = null;
+      constructor(t: string) {
+        this.text = t;
+      }
+    }
+
+    (globalThis as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance =
+      MockUtterance;
+    (globalThis as unknown as { window: unknown }).window = {
+      ...(origWindow || {}),
+      speechSynthesis: {
+        cancel: vi.fn(),
+        getVoices: () => [],
+        speak: (u: { text: string; onend: (() => void) | null }) => {
+          spokenUtters.push(u);
+        },
+      },
+    };
+    globalThis.Audio = undefined as unknown as typeof Audio;
+
+    const starts: Array<{ durationMs: number | null; source: string }> = [];
+    const durations: number[] = [];
+
+    try {
+      ttsClient.speak('第一步，先读懂题意，再找关键条件！', {
+        voice: 'xiaohe',
+        rate: 1,
+        onStart: (m) => starts.push(m),
+        onDuration: (ms) => durations.push(ms),
+      });
+
+      expect(spokenUtters).toHaveLength(1);
+      expect(starts).toHaveLength(1);
+      expect(starts[0].source).toBe('fallback');
+      expect(starts[0].durationMs).toBeGreaterThanOrEqual(1800);
+      expect(durations).toEqual([starts[0].durationMs]);
+      spokenUtters[0].onend?.();
+      expect(ttsClient.getStatus()).toBe('idle');
+    } finally {
+      (globalThis as unknown as { window: unknown }).window = origWindow;
+      (globalThis as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance =
+        origUtter;
+    }
+  });
 });

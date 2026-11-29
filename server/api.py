@@ -2920,16 +2920,16 @@ class PopbookGatewayService:
         clean_stem = (stem_text or title or "").strip()
         if allow_live_ark and clean_stem:
             sol_dict = solution if isinstance(solution, dict) else {}
-            is_bank_verified = bool(sol_dict.get("bankHit"))
-            # NEVER poison Ark with unverified heuristic parser answers on wild new problems!
+            is_verified_truth = bool(sol_dict.get("bankHit") or sol_dict.get("exactDeterministicTruth"))
+            # NEVER poison solver LLM with unverified heuristic parser answers on wild new problems!
             known_ans = (
                 (str(sol_dict.get("summaryText") or "").strip() or None)
-                if is_bank_verified
+                if is_verified_truth
                 else None
             )
             known_eqs = (
                 sol_dict.get("equationLines")
-                if (is_bank_verified and isinstance(sol_dict.get("equationLines"), list))
+                if (is_verified_truth and isinstance(sol_dict.get("equationLines"), list))
                 else None
             )
             if callable(self.multimodal_ark_generator):

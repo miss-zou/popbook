@@ -3200,6 +3200,8 @@ def solve_universal_math(params: Dict[str, Any]) -> Dict[str, Any]:
         }
         if params.get("finalAnswer") is not None:
             out_sol["finalAnswer"] = params["finalAnswer"]
+        if params.get("exactDeterministicTruth"):
+            out_sol["exactDeterministicTruth"] = True
         if arith_corrections:
             out_sol["arithmeticCorrections"] = arith_corrections
         return out_sol
@@ -8093,6 +8095,70 @@ def parse_extended_elementary_math(raw_text: str, norm_text: str) -> Optional[Di
                 },
                 "evidence_spans": [raw_text[:85]],
             }
+
+    # G9b. Exact 2-Item Target-Sum Pairing (e.g., carnival ring-toss, shopping pick-two-to-make-N)
+    if re.search(
+        r"套圈|总得分|总分|相加等于|和(?:为|是|等于)|凑(?:钱|成|够)|刚好|正好|组合|配对|选两|买两|两个不同|两种不同|两样",
+        raw_text,
+    ):
+        try:
+            from server.multimodal_lesson_schema import _extract_stem_entity_pairs
+        except Exception:
+            try:
+                from multimodal_lesson_schema import _extract_stem_entity_pairs  # type: ignore
+            except Exception:
+                _extract_stem_entity_pairs = None  # type: ignore
+        if _extract_stem_entity_pairs is not None:
+            pair_ents, tgt_val, tgt_u = _extract_stem_entity_pairs(raw_text)
+            if len(pair_ents) >= 2 and tgt_val is not None and tgt_val > 0:
+                matched_pairs: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
+                for idx_a in range(len(pair_ents)):
+                    for idx_b in range(idx_a + 1, len(pair_ents)):
+                        if abs(pair_ents[idx_a]["_num"] + pair_ents[idx_b]["_num"] - tgt_val) < 1e-6:
+                            matched_pairs.append((pair_ents[idx_a], pair_ents[idx_b]))
+                if matched_pairs:
+                    tgt_s = format_number(tgt_val)
+                    bars_p = [
+                        {
+                            "label": str(e["label"]),
+                            "value": clean_number(e["_num"], 4),
+                            "unit": str(e.get("_unit") or tgt_u),
+                        }
+                        for e in pair_ents
+                    ]
+                    snaps_p: List[Dict[str, Any]] = []
+                    named_ans: List[str] = []
+                    eq_strs: List[str] = []
+                    for p_idx, (ea, eb) in enumerate(matched_pairs[:5]):
+                        va_s = format_number(ea["_num"])
+                        vb_s = format_number(eb["_num"])
+                        eq_str = f"{va_s} + {vb_s} = {tgt_s}"
+                        eq_strs.append(eq_str)
+                        named_ans.append(f"{ea['label']}+{eb['label']}（{va_s}+{vb_s}={tgt_s}{tgt_u}）")
+                        snaps_p.append(
+                            {
+                                "label": f"第 {p_idx + 1} 组配对：{ea['label']} + {eb['label']}",
+                                "formula": f"{eq_str}（{tgt_u}）" if tgt_u else eq_str,
+                                "description": f"{ea['label']}{va_s}{tgt_u}加上{eb['label']}{vb_s}{tgt_u}，正好等于{tgt_s}{tgt_u}！",
+                            }
+                        )
+                    summary_p = "；".join(named_ans)
+                    return {
+                        "problem_family": "UNIVERSAL_MATH_3D",
+                        "title": f"两项相加凑 {tgt_s}{tgt_u} 精准配对",
+                        "confidence": 0.96,
+                        "params": {
+                            "archetype": "custom_declarative",
+                            "title": f"两项相加凑 {tgt_s}{tgt_u} 精准配对",
+                            "unitLabel": tgt_u,
+                            "bars": bars_p,
+                            "stepSnapshots": snaps_p,
+                            "summaryText": summary_p,
+                            "fullAnswerText": f"共找到 {len(matched_pairs)} 组满足条件的组合：{summary_p}。",
+                            "exactDeterministicTruth": True,
+                        },
+                        "evidence_spans": [raw_text[:85]],
+                    }
 
     # G10. General Elementary Word Problem Fallback (requires >=2 numbers + explicit arithmetic cue; NEVER blindly sum!)
     has_question_cue = bool(

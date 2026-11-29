@@ -469,8 +469,8 @@ def _extract_compact_actor_speeds(
     mentions = _extract_actor_mentions(text)
     compact_pat = re.compile(
         r"^\s*(?:的?(?:平均)?(?:步行|跑步|骑车|骑行|行驶|行进|开车|驾车)?(?:速度|车速|时速|分速|秒速)?(?:是|为)?|以|每\s*(?:分钟|分|小时|时|秒|日|天)(?:平均)?(?:走|跑|行|骑|游|飞|爬|长)?)?\s*[：:=]?\s*"
-        r"(\d+(?:\.\d+)?)"
-        r"(?!\s*(?:千米|公里|km|KM|米|m|尺|寸|分钟|分|小时|时|秒|日|天|步|格|次|列|行|号|度|°)(?!\s*(?:/|每)))",
+        r"(\d+(?:\.\d+)?)(?![\d.])"
+        r"(?!\s*(?:千米|千克|公里|km|KM|毫升|平方|立方|分钟|得分|小时|米|m|尺|寸|分|时|秒|日|天|步|格|次|列|行|号|度|°|元|角|块|只|个|支|本|颗|张|件|瓶|盒|袋|把|根|条|朵|棵|名|人|岁|页|题|道|克|斤|升)(?!\s*(?:/|每)))",
         flags=re.IGNORECASE,
     )
 
@@ -511,7 +511,16 @@ def _parse_linear_motion(text: str) -> Optional[ParsedMathProblem]:
             )
         )
         or (dist_info is not None and len(compact_speeds) >= 2)
-        or (len(compact_speeds) >= 2 and not re.search(r"方格|折纸|对折|折线", text))
+        or (
+            len(compact_speeds) >= 2
+            and bool(
+                re.search(
+                    r"速度|车速|时速|分速|秒速|每分|每时|每秒|出发|行走|跑步|骑车|行驶|开出",
+                    text,
+                )
+            )
+            and not re.search(r"方格|折纸|对折|折线", text)
+        )
     )
 
     if not has_motion_signal:

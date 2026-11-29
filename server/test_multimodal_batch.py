@@ -1191,6 +1191,79 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         self.assertEqual(pkg_rt["routed_mode"], "planar_25d")
         self.assertLess(pkg_rt["prompt_tokens"], 720)
 
+    def test_12_ring_toss_text_parser_no_motion_backtrack_and_scan_solve_ok(self) -> None:
+        """
+        Regression test for the `_extract_compact_actor_speeds` regex digit-backtracking bug:
+        - `_parse_linear_motion(ring_toss)` MUST return `None` (never misread `小鹿11分` as speed `1`).
+        - `_parse_linear_motion("A速度80 B速度60")` MUST still return `OUT_OF_SCOPE (insufficient_motion_conditions_missing_distance)`.
+        - `POST /api/v1/scan/solve` with pure `raw_text` ring-toss & shopping stems MUST return `status == "OK"`
+          + `planar_25d / dynamic_scene` with exact animals/items & target-sum pairs (NEVER `OUT_OF_SCOPE`).
+        """
+        import os
+        from unittest import mock
+        from server.text_parser import _parse_linear_motion
+        from server.vlm_adapter import DualVLMAdapter
+
+        ring_toss = (
+            "游乐场套圈游戏中，小亮套中了两个不同的动物，总得分是52分。"
+            "场地上的动物得分分别为：小鹿11分、小熊13分、小兔16分、小狗20分、"
+            "白鹅29分、小猴32分、小猫36分、小羊41分。"
+            "请找出所有满足两个得分相加等于52的组合，并写出两组。"
+        )
+        shopping = "文具店里铅笔3元、橡皮2元、尺子5元、笔记本8元，买两样刚好10元"
+
+        # 1) `_parse_linear_motion` returns None on non-motion scoring/pricing lists
+        self.assertIsNone(_parse_linear_motion(ring_toss))
+        self.assertIsNone(_parse_linear_motion(shopping))
+        self.assertIsNone(_parse_linear_motion("小鹿11、小熊13、小兔16、小羊41"))
+
+        # 2) Genuine missing-distance motion shorthand STILL fuses cleanly
+        bad_motion = _parse_linear_motion("A速度80 B速度60")
+        self.assertIsNotNone(bad_motion)
+        assert bad_motion is not None
+        self.assertEqual(bad_motion.problem_family, "OUT_OF_SCOPE")
+        self.assertEqual(bad_motion.out_of_scope_reason, "insufficient_motion_conditions_missing_distance")
+
+        # 3) Pure-text `/api/v1/scan/solve` returns OK + `planar_25d / dynamic_scene` (offline deterministic, 0 network)
+        offline_env = {
+            "DASHSCOPE_API_KEY": "",
+            "POPBOOK_SOLVER_API_KEY": "",
+            "DEEPSEEK_API_KEY": "",
+            "OPENAI_API_KEY": "",
+            "ARK_API_KEY": "",
+        }
+        gw = PopbookGatewayService(
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+        )
+        with mock.patch.dict(os.environ, offline_env):
+            code_rt, resp_rt = gw.handle_scan_solve(
+                {"client_id": "cli_rt_text_fix", "client_seq_id": 1, "raw_text": ring_toss}
+            )
+            self.assertEqual(code_rt, 200)
+            self.assertEqual(resp_rt["status"], "OK")
+            self.assertEqual(resp_rt["route_path"], "TEXT_SOLVED")
+            self.assertNotEqual(resp_rt.get("problem_family"), "OUT_OF_SCOPE")
+            mm_rt = resp_rt["multimodal_spec"]
+            self.assertEqual(mm_rt["render_mode"], "planar_25d")
+            self.assertEqual(mm_rt["subtype"], "dynamic_scene")
+            self.assertEqual(len(mm_rt["payload"]["entities"]), 8)
+            self.assertEqual(len(mm_rt["payload"]["sceneSteps"]), 4)
+            arc_labels = {a["label"] for a in mm_rt["payload"]["sceneSteps"][2]["arcs"]}
+            self.assertEqual(arc_labels, {"11+41=52", "16+36=52", "20+32=52"})
+
+            code_sh, resp_sh = gw.handle_scan_solve(
+                {"client_id": "cli_sh_text_fix", "client_seq_id": 1, "raw_text": shopping}
+            )
+            self.assertEqual(code_sh, 200)
+            self.assertEqual(resp_sh["status"], "OK")
+            self.assertEqual(resp_sh["route_path"], "TEXT_SOLVED")
+            mm_sh = resp_sh["multimodal_spec"]
+            self.assertEqual(mm_sh["render_mode"], "planar_25d")
+            self.assertEqual(mm_sh["subtype"], "dynamic_scene")
+            self.assertEqual(len(mm_sh["payload"]["entities"]), 4)
+            self.assertEqual([a["label"] for a in mm_sh["payload"]["sceneSteps"][2]["arcs"]], ["2+8=10"])
+
 
 if __name__ == "__main__":
     unittest.main()

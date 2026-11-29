@@ -26,13 +26,7 @@ export interface MultimodalQuizSpec {
   feedback_retry?: string;
 }
 
-export type MultimodalSubtype =
-  // whiteboard_tutor
-  | 'vertical_arith'
-  | 'compare_eq'
-  | 'word_equation'
-  | 'general_whiteboard'
-  // planar_25d
+export type Planar25DSubtype =
   | 'make_ten'
   | 'break_ten'
   | 'clock_elapsed'
@@ -40,8 +34,18 @@ export type MultimodalSubtype =
   | 'fraction_shade'
   | 'group_multiples'
   | 'object_action'
+  | 'dynamic_scene'
   | 'number_line'
-  | 'bar_compare'
+  | 'bar_compare';
+
+export type MultimodalSubtype =
+  // whiteboard_tutor
+  | 'vertical_arith'
+  | 'compare_eq'
+  | 'word_equation'
+  | 'general_whiteboard'
+  // planar_25d
+  | Planar25DSubtype
   // spatial_3d
   | 'voxel_3view'
   | 'cuboid_volume'
@@ -52,6 +56,44 @@ export type MultimodalSubtype =
   | 'head_legs_lift'
   | 'meet_chase'
   | 'queue_between';
+
+export interface DynamicSceneEntity {
+  id: string;
+  label: string;
+  value?: string;
+  emoji: string;
+}
+
+export interface DynamicSceneArc {
+  from: string;
+  to: string;
+  label: string;
+  color?: string;
+}
+
+export interface DynamicSceneGroup {
+  ids: string[];
+  label?: string;
+  color?: string;
+}
+
+export interface DynamicSceneStep {
+  caption?: string;
+  highlightIds?: string[];
+  ringIds?: string[];
+  arcs?: DynamicSceneArc[];
+  groups?: DynamicSceneGroup[];
+  crossIds?: string[];
+}
+
+export type DynamicSceneBackdrop = 'carnival' | 'meadow' | 'shop' | 'classroom' | 'track';
+
+export interface DynamicScenePayload {
+  backdrop: DynamicSceneBackdrop;
+  banner?: string;
+  entities: DynamicSceneEntity[];
+  sceneSteps: DynamicSceneStep[];
+}
 
 export interface MultimodalLessonSpec {
   render_mode: RenderModeCategory;
@@ -360,9 +402,18 @@ export function normalizeMultimodalSpec(
       fallback.thinking_guide.step4_takeaway,
   };
 
-  const payload = isRecord(raw.payload)
-    ? { ...fallback.payload, ...raw.payload }
-    : fallback.payload;
+  const payload =
+    renderMode === 'planar_25d' && subtype === 'dynamic_scene'
+      ? (normalizeDynamicScenePayload(
+          isRecord(raw.payload) ? raw.payload : {},
+          stem,
+          answer,
+          formulaSummary,
+          thinkingGuide
+        ) as unknown as Record<string, unknown>)
+      : isRecord(raw.payload)
+        ? { ...fallback.payload, ...raw.payload }
+        : fallback.payload;
 
   const quiz = normalizeQuiz(raw.quiz ?? raw.socratic_quiz ?? raw.socraticQuiz, fallback.quiz);
 
@@ -664,15 +715,79 @@ export interface ObjectActionPayload {
 }
 
 const KNOWN_OBJECT_NOUNS: readonly string[] = [
-  '松鼠', '小鸡', '小鸭', '孔雀', '猴子', '小兔', '兔子', '白兔', '灰兔',
+  '松鼠', '小鹿', '小鸡', '小鸭', '白鹅', '大鹅', '孔雀', '猴子', '小猴',
+  '小兔', '兔子', '白兔', '灰兔', '小羊', '绵羊', '山羊',
   '小猫', '小狗', '小鸟', '小熊', '小鱼', '青蛙', '蝴蝶', '蜜蜂',
   '苹果', '桃子', '草莓', '橘子', '橙子', '香蕉', '西瓜',
-  '钢笔', '铅笔', '彩笔', '书本', '故事书', '红花', '黄花', '蓝花', '小花', '花朵',
+  '钢笔', '铅笔', '彩笔', '尺子', '书包', '橡皮', '笔记本', '本子',
+  '书本', '故事书', '卡片', '硬币', '握手', '套圈',
+  '红花', '黄花', '蓝花', '小花', '花朵',
   '小树', '星星', '气球', '小汽车', '汽车', '飞机', '足球', '篮球', '皮球',
   '糖果', '蛋糕', '杯子', '盒子', '小棒', '小朋友', '同学', '萝卜', '松果', '铅笔盒',
-  '鹅', '鸭', '鸡', '猴', '兔', '猫', '狗', '鸟', '熊', '鱼',
+  '鹿', '鹅', '鸭', '鸡', '猴', '兔', '羊', '猫', '狗', '鸟', '熊', '鱼',
   '桃', '梨', '花', '树', '星', '车', '球', '糖', '笔', '书',
 ];
+
+const SHARED_VISUAL_EMOJI_MAP: ReadonlyArray<[RegExp, string]> = [
+  [/小鹿|鹿/, '🦌'],
+  [/白鹅|大鹅|鹅/, '🦢'],
+  [/小羊|绵羊|山羊|羊/, '🐑'],
+  [/松鼠/, '🐿️'],
+  [/小鸡|公鸡|母鸡|鸡/, '🐥'],
+  [/小鸭|鸭/, '🦆'],
+  [/孔雀/, '🦚'],
+  [/猴子|小猴|猴/, '🐒'],
+  [/小兔|白兔|灰兔|兔子|兔/, '🐰'],
+  [/小猫|猫咪|猫/, '🐱'],
+  [/小狗|狗狗|狗/, '🐶'],
+  [/小鸟|鸟/, '🐦'],
+  [/小熊|熊/, '🐻'],
+  [/小鱼|金鱼|鱼/, '🐟'],
+  [/青蛙|蛙/, '🐸'],
+  [/蝴蝶/, '🦋'],
+  [/蜜蜂/, '🐝'],
+  [/苹果/, '🍎'],
+  [/桃/, '🍑'],
+  [/梨/, '🍐'],
+  [/草莓/, '🍓'],
+  [/橘|橙/, '🍊'],
+  [/香蕉/, '🍌'],
+  [/西瓜/, '🍉'],
+  [/尺子|直尺/, '📏'],
+  [/书包/, '🎒'],
+  [/橡皮/, '🧼'],
+  [/笔记本|本子/, '📓'],
+  [/卡片/, '🃏'],
+  [/硬币|元/, '🪙'],
+  [/握手/, '🤝'],
+  [/套圈/, '⭕'],
+  [/钢笔|铅笔|彩笔|画笔|笔/, '✏️'],
+  [/书|本/, '📘'],
+  [/花/, '🌸'],
+  [/树/, '🌳'],
+  [/星星|星/, '⭐'],
+  [/气球/, '🎈'],
+  [/汽车|小汽车|货车|公交车|车/, '🚗'],
+  [/飞机/, '✈️'],
+  [/足球|篮球|皮球|球/, '⚽'],
+  [/糖/, '🍬'],
+  [/蛋糕/, '🧁'],
+  [/杯子|水杯|杯/, '🥤'],
+  [/盒子|盒/, '📦'],
+  [/小棒|木棒|棒/, '🪵'],
+  [/小朋友|同学|学生|人/, '🧒'],
+];
+
+export function pickVisualEmoji(label: string): string {
+  const s = (label || '').trim();
+  if (!s) return '🔵';
+  for (let i = 0; i < SHARED_VISUAL_EMOJI_MAP.length; i += 1) {
+    if (SHARED_VISUAL_EMOJI_MAP[i][0].test(s)) {
+      return SHARED_VISUAL_EMOJI_MAP[i][1];
+    }
+  }
+  return '🔵';
+}
 
 const ENTITY_STOPWORDS = new Set([
   '一共', '共有', '还剩', '剩下', '原来', '现在', '答案', '题目', '问题',
@@ -1202,10 +1317,414 @@ export function parseObjectActionFromStem(
   return null;
 }
 
+const DYNAMIC_SCENE_ARC_COLORS = ['#2563eb', '#059669', '#d97706', '#db2777', '#7c3aed'] as const;
+
+const DYNAMIC_SCENE_SKIP_LABEL_RE =
+  /^(?:总得分|总分|得分|总价|总计|合计|一共|总共|共有|套中|套中了|选了|选两样|买了|花了|共花|刚好花|正好花|相加|和为|和是|等于|差是|相差|还剩|剩下|多出|少了|第|需要|最多|最少|奇思|妙想|淘气|笑笑|小明|小红|小华)$/;
+
+function detectDynamicBackdrop(stem: string): DynamicSceneBackdrop {
+  if (/套圈|游乐场|摩天轮|嘉年华|得分|游戏|抽奖/.test(stem)) return 'carnival';
+  if (/商店|超市|价钱|价格|书包|文具|购物|付了|元|角|尺子|橡皮|笔记本/.test(stem)) return 'shop';
+  if (/跑道|赛跑|运动会|跳远|跑步|游泳|比赛/.test(stem)) return 'track';
+  if (/草地|动物|森林|农场|池塘|果园|小鹿|小兔|松鼠|白鹅|小羊/.test(stem)) return 'meadow';
+  return 'classroom';
+}
+
+interface ParsedSceneEntityItem extends DynamicSceneEntity {
+  num: number;
+  unit: string;
+}
+
+function extractDynamicSceneEntities(stem: string): ParsedSceneEntityItem[] {
+  const results: ParsedSceneEntityItem[] = [];
+  const seenLabels = new Set<string>();
+
+  // Match "小鹿11分", "白鹅 29 分", "笔记本 8 元", "铅笔：3元"
+  const pairRe =
+    /([\u4e00-\u9fa5]{1,6}?)(?:得分|标价|价格|价钱|是|为|有|得|卖)?\s*[：:（(]?\s*(\d+(?:\.\d+)?)\s*(分|元|角|块|颗|个|只|本|支|米|厘米|克|千克|岁|号|张|朵|辆|把|盒)\s*[)）]?/g;
+
+  let m: RegExpExecArray | null;
+  while ((m = pairRe.exec(stem)) !== null) {
+    const rawPrefix = m[1].trim();
+    const num = Number(m[2]);
+    const unit = m[3];
+    if (!Number.isFinite(num) || num <= 0 || num > 10000) continue;
+
+    // Skip target / summary clauses like "总得分是52分", "套中了2只", "一共花10元"
+    const clauseBefore = stem.slice(Math.max(0, m.index - 4), m.index + rawPrefix.length);
+    if (/(?:总得分|总分|总价|一共|共花|刚好花|正好花|花了|套中|套了|选了|选两|相加|和为|和是|等于|需要|至少|最多)/.test(clauseBefore)) {
+      continue;
+    }
+
+    const cleaned = cleanEntityLabel(rawPrefix);
+    if (!cleaned || DYNAMIC_SCENE_SKIP_LABEL_RE.test(cleaned)) continue;
+    // Skip pure question fragments like "哪两只" / "两种"
+    if (/^(?:哪|几|两|每|不同)/.test(cleaned)) continue;
+
+    const dedupeKey = `${cleaned}|${num}|${unit}`;
+    if (seenLabels.has(dedupeKey)) continue;
+    seenLabels.add(dedupeKey);
+
+    results.push({
+      id: `e${results.length + 1}`,
+      label: cleaned,
+      value: `${num}${unit}`,
+      emoji: pickVisualEmoji(cleaned),
+      num,
+      unit,
+    });
+    if (results.length >= 10) break;
+  }
+
+  return results;
+}
+
+/**
+ * Offline / deterministic 2.5D director parser for open-ended interactive scenes:
+ * - Carnival ring-toss / two-sum pairing (e.g. 8 animals summing to 52 points -> exact 3 arcs!)
+ * - Shopping budget / combinations / handshakes / card pairings
+ * - General story/application problem fallback (2~4 visual clue cards so stage is NEVER empty!)
+ */
+export function parseDynamicSceneFromStem(
+  stem: string,
+  answer = '',
+  formulaSummary = '',
+  thinkingGuide?: Partial<ThinkingGuideSpec>
+): DynamicScenePayload {
+  const s = (stem || '').trim();
+  const backdrop = detectDynamicBackdrop(s);
+  const parsedEntities = extractDynamicSceneEntities(s);
+
+  // Detect target sum (e.g. "总得分是52分" / "相加等于52" / "和为52" / "刚好花10元")
+  const targetM = s.match(
+    /(?:总得分|总分|总价|一共|共花|刚好花|正好花|花了|相加等于|和为|和是|合起来(?:是|为)|凑成|凑足)\s*(?:是|为)?\s*(\d+(?:\.\d+)?)\s*(分|元|角|块|个|只|本|颗)?/
+  );
+  const targetSum = targetM ? Number(targetM[1]) : null;
+  const targetUnit = targetM?.[2] || parsedEntities[0]?.unit || '';
+
+  // Case 1: Rich multi-entity pairing with target sum (e.g., 8 animals targeting 52 points!)
+  if (parsedEntities.length >= 2 && targetSum !== null && Number.isFinite(targetSum)) {
+    const arcs: DynamicSceneArc[] = [];
+    const winningSet = new Set<string>();
+    const pairLabels: string[] = [];
+
+    for (let i = 0; i < parsedEntities.length; i += 1) {
+      for (let j = i + 1; j < parsedEntities.length; j += 1) {
+        const a = parsedEntities[i];
+        const b = parsedEntities[j];
+        if (Math.abs(a.num + b.num - targetSum) < 1e-6) {
+          const color = DYNAMIC_SCENE_ARC_COLORS[arcs.length % DYNAMIC_SCENE_ARC_COLORS.length];
+          arcs.push({
+            from: a.id,
+            to: b.id,
+            label: `${a.num} + ${b.num} = ${targetSum}`,
+            color,
+          });
+          winningSet.add(a.id);
+          winningSet.add(b.id);
+          pairLabels.push(`${a.label}+${b.label}`);
+        }
+      }
+    }
+
+    const entities: DynamicSceneEntity[] = parsedEntities.map(({ id, label, value, emoji }) => ({
+      id,
+      label,
+      value,
+      emoji,
+    }));
+    const ringIds = entities.filter((e) => winningSet.has(e.id)).map((e) => e.id);
+    const crossIds = entities.filter((e) => !winningSet.has(e.id)).map((e) => e.id);
+
+    const isRingToss = /套圈/.test(s);
+    const isShop = backdrop === 'shop';
+    const banner = isRingToss
+      ? `🎯 套中 2 只不同动物 · 总分 = ${targetSum}${targetUnit}`
+      : isShop
+        ? `🛍️ 选 2 样商品 · 刚好花 ${targetSum}${targetUnit}`
+        : `🎯 找出相加等于 ${targetSum}${targetUnit} 的配对组合`;
+
+    const onesDigit = Math.abs(Math.round(targetSum)) % 10;
+    const crossNames = entities
+      .filter((e) => crossIds.includes(e.id))
+      .map((e) => e.label)
+      .join('、');
+
+    if (arcs.length > 0) {
+      return {
+        backdrop,
+        banner,
+        entities,
+        sceneSteps: [
+          {
+            caption: `先看清场上全部 ${entities.length} 个对象和对应数值，目标总数是 ${targetSum}${targetUnit}！`,
+          },
+          {
+            caption:
+              crossIds.length > 0
+                ? `破题妙招：先看个位能否凑成 ${onesDigit}，快速排除凑不出的${crossNames}！`
+                : `破题妙招：先看个位数字能不能凑成 ${onesDigit}，有序配对不重不漏！`,
+            highlightIds: ringIds,
+            crossIds,
+          },
+          {
+            caption: `${isRingToss ? '套圈配对成功' : '成功配对'}：共找到 ${arcs.length} 组相加正好等于 ${targetSum}${targetUnit}！`,
+            ringIds,
+            arcs,
+            crossIds,
+          },
+          {
+            caption: `答案：${pairLabels.join('、')}，共有 ${arcs.length} 种可能！`,
+            highlightIds: ringIds,
+            ringIds,
+            arcs,
+            crossIds,
+          },
+        ],
+      };
+    }
+  }
+
+  // Case 2: Multiple concrete entities without two-sum (e.g. combinations, handshakes, comparison, shopping)
+  if (parsedEntities.length >= 2) {
+    const entities: DynamicSceneEntity[] = parsedEntities.map(({ id, label, value, emoji }) => ({
+      id,
+      label,
+      value,
+      emoji,
+    }));
+    const allIds = entities.map((e) => e.id);
+    const arcs: DynamicSceneArc[] = [];
+    if (/握手|比赛|两两|组合|搭配|配对/.test(s)) {
+      const cap = Math.min(entities.length, 4);
+      for (let i = 0; i < cap; i += 1) {
+        for (let j = i + 1; j < cap && arcs.length < 4; j += 1) {
+          arcs.push({
+            from: entities[i].id,
+            to: entities[j].id,
+            label: `第 ${arcs.length + 1} 组`,
+            color: DYNAMIC_SCENE_ARC_COLORS[arcs.length % DYNAMIC_SCENE_ARC_COLORS.length],
+          });
+        }
+      }
+    } else {
+      arcs.push({
+        from: entities[0].id,
+        to: entities[1].id,
+        label: formulaSummary.slice(0, 18) || `${entities[0].value ?? ''} ↔ ${entities[1].value ?? ''}`,
+        color: DYNAMIC_SCENE_ARC_COLORS[0],
+      });
+    }
+
+    return {
+      backdrop,
+      banner:
+        formulaSummary && formulaSummary.length <= 28
+          ? `✨ ${formulaSummary}`
+          : `✨ 场景条件拆解 · 共 ${entities.length} 个关键对象`,
+      entities,
+      sceneSteps: [
+        { caption: thinkingGuide?.step1_understand || `先认清场景里的 ${entities.length} 个关键对象与数据！` },
+        {
+          caption: thinkingGuide?.step2_breakthrough || '圈出彼此关联的关键对象，理清它们之间的数量关系！',
+          highlightIds: allIds.slice(0, 4),
+          groups: [{ ids: allIds.slice(0, Math.min(4, allIds.length)), label: '核心条件组', color: '#2563eb' }],
+        },
+        {
+          caption: thinkingGuide?.step3_derivation?.[0] || `按顺序连线推演，得出关键关系：${formulaSummary || answer}`,
+          ringIds: allIds.slice(0, 2),
+          arcs,
+        },
+        {
+          caption: thinkingGuide?.step4_takeaway || `整理答案：${answer}`,
+          highlightIds: allIds,
+          arcs,
+        },
+      ],
+    };
+  }
+
+  // Case 3: General fallback from thinking_guide.key_clues + numbers (NEVER empty!)
+  const clues =
+    thinkingGuide?.key_clues && thinkingGuide.key_clues.length > 0
+      ? thinkingGuide.key_clues.slice(0, 4)
+      : extractKeyCluesFromStem(s).slice(0, 4);
+
+  const fallbackEntities: DynamicSceneEntity[] = [];
+  const mainNoun = findConcreteNounInText(s, '线索');
+
+  clues.forEach((clue, idx) => {
+    const numM = clue.match(/\d+(?:\.\d+)?/);
+    const cleanLabel = clue.replace(/\d+(?:\.\d+)?/g, '').replace(/[，。？?！!：:]/g, '').trim();
+    fallbackEntities.push({
+      id: `e${idx + 1}`,
+      label: (cleanLabel || `条件 ${idx + 1}`).slice(0, 6),
+      value: numM ? clue.slice(0, 10) : undefined,
+      emoji: pickVisualEmoji(clue) !== '🔵' ? pickVisualEmoji(clue) : pickVisualEmoji(mainNoun),
+    });
+  });
+
+  if (fallbackEntities.length < 2) {
+    const nums = (s.match(/\d+(?:\.\d+)?/g) || []).slice(0, 3);
+    if (nums.length >= 2) {
+      fallbackEntities.length = 0;
+      nums.forEach((n, idx) => {
+        fallbackEntities.push({
+          id: `e${idx + 1}`,
+          label: idx === 0 ? mainNoun : `数量 ${idx + 1}`,
+          value: n,
+          emoji: pickVisualEmoji(mainNoun),
+        });
+      });
+    } else {
+      while (fallbackEntities.length < 2) {
+        const idx = fallbackEntities.length;
+        fallbackEntities.push({
+          id: `e${idx + 1}`,
+          label: idx === 0 ? '已知条件' : '目标问题',
+          value: idx === 0 ? (nums[0] ?? '审题') : (answer.match(/\d+(?:\.\d+)?/)?.[0] ?? '?'),
+          emoji: idx === 0 ? pickVisualEmoji(mainNoun) : '🎯',
+        });
+      }
+    }
+  }
+
+  const fIds = fallbackEntities.map((e) => e.id);
+  const fArc: DynamicSceneArc = {
+    from: fIds[0],
+    to: fIds[fIds.length - 1],
+    label: (formulaSummary || answer || '关键关系').slice(0, 18),
+    color: '#2563eb',
+  };
+
+  return {
+    backdrop,
+    banner: `✨ 互动情景拆解`,
+    entities: fallbackEntities,
+    sceneSteps: [
+      { caption: thinkingGuide?.step1_understand || '先把题目中的核心条件拆成卡片看清楚！' },
+      {
+        caption: thinkingGuide?.step2_breakthrough || '找准已知条件和目标问题之间的联系！',
+        highlightIds: fIds,
+      },
+      {
+        caption: thinkingGuide?.step3_derivation?.[0] || `连线理清数量关系：${formulaSummary || answer}`,
+        ringIds: [fIds[0], fIds[fIds.length - 1]],
+        arcs: [fArc],
+      },
+      {
+        caption: thinkingGuide?.step4_takeaway || `最终答案：${answer}`,
+        highlightIds: fIds,
+        arcs: [fArc],
+      },
+    ],
+  };
+}
+
+/**
+ * Normalizes backend `dynamic_scene` payload (supports fields at `payload` top-level OR inside `payload.params`,
+ * and supports both camelCase and snake_case keys), backfilling via `parseDynamicSceneFromStem` if incomplete.
+ */
+export function normalizeDynamicScenePayload(
+  rawPayload: Record<string, unknown>,
+  stem: string,
+  answer = '',
+  formulaSummary = '',
+  thinkingGuide?: Partial<ThinkingGuideSpec>
+): DynamicScenePayload {
+  const source: Record<string, unknown> =
+    isRecord(rawPayload.params) &&
+    (Array.isArray(rawPayload.params.entities) ||
+      Array.isArray(rawPayload.params.sceneSteps) ||
+      Array.isArray(rawPayload.params.scene_steps))
+      ? rawPayload.params
+      : rawPayload;
+
+  const validBackdrops = new Set<DynamicSceneBackdrop>(['carnival', 'meadow', 'shop', 'classroom', 'track']);
+  const rawBackdrop = pickStr(source.backdrop) as DynamicSceneBackdrop;
+  const backdrop: DynamicSceneBackdrop = validBackdrops.has(rawBackdrop)
+    ? rawBackdrop
+    : detectDynamicBackdrop(stem);
+
+  const rawEntities = Array.isArray(source.entities) ? source.entities : [];
+  const entities: DynamicSceneEntity[] = rawEntities
+    .filter((e): e is Record<string, unknown> => isRecord(e))
+    .slice(0, 10)
+    .map((e, idx) => {
+      const label = pickStr(e.label, e.name) || `对象 ${idx + 1}`;
+      const value = pickStr(e.value, e.score, e.price);
+      const rawEmoji = pickStr(e.emoji, e.icon);
+      return {
+        id: pickStr(e.id) || `e${idx + 1}`,
+        label,
+        value: value || undefined,
+        emoji: rawEmoji || pickVisualEmoji(label),
+      };
+    });
+
+  const rawSteps = Array.isArray(source.sceneSteps)
+    ? source.sceneSteps
+    : Array.isArray(source.scene_steps)
+      ? source.scene_steps
+      : [];
+
+  const sceneSteps: DynamicSceneStep[] = rawSteps
+    .filter((st): st is Record<string, unknown> => isRecord(st))
+    .slice(0, 4)
+    .map((st) => {
+      const rawArcs = Array.isArray(st.arcs) ? st.arcs : [];
+      const arcs: DynamicSceneArc[] = rawArcs
+        .filter((a): a is Record<string, unknown> => isRecord(a))
+        .map((a, idx) => ({
+          from: pickStr(a.from, a.fromId, a.from_id),
+          to: pickStr(a.to, a.toId, a.to_id),
+          label: pickStr(a.label, a.text),
+          color: pickStr(a.color) || DYNAMIC_SCENE_ARC_COLORS[idx % DYNAMIC_SCENE_ARC_COLORS.length],
+        }))
+        .filter((a) => Boolean(a.from && a.to));
+
+      const rawGroups = Array.isArray(st.groups) ? st.groups : [];
+      const groups: DynamicSceneGroup[] = rawGroups
+        .filter((g): g is Record<string, unknown> => isRecord(g))
+        .map((g, idx) => ({
+          ids: pickStrArray(g.ids, g.memberIds, g.member_ids),
+          label: pickStr(g.label) || undefined,
+          color: pickStr(g.color) || DYNAMIC_SCENE_ARC_COLORS[idx % DYNAMIC_SCENE_ARC_COLORS.length],
+        }))
+        .filter((g) => g.ids.length > 0);
+
+      const highlightIds = pickStrArray(st.highlightIds, st.highlight_ids);
+      const ringIds = pickStrArray(st.ringIds, st.ring_ids);
+      const crossIds = pickStrArray(st.crossIds, st.cross_ids);
+      const caption = pickStr(st.caption, st.text) || undefined;
+
+      return {
+        caption,
+        highlightIds: highlightIds.length > 0 ? highlightIds : undefined,
+        ringIds: ringIds.length > 0 ? ringIds : undefined,
+        arcs: arcs.length > 0 ? arcs : undefined,
+        groups: groups.length > 0 ? groups : undefined,
+        crossIds: crossIds.length > 0 ? crossIds : undefined,
+      };
+    });
+
+  if (entities.length >= 2 && sceneSteps.length >= 1) {
+    return {
+      backdrop,
+      banner: pickStr(source.banner, source.goalBanner, source.goal_banner) || undefined,
+      entities,
+      sceneSteps,
+    };
+  }
+
+  return parseDynamicSceneFromStem(stem, answer, formulaSummary, thinkingGuide);
+}
+
 /**
  * Automatically upgrades text-only `whiteboard_tutor` specs (e.g. legacy word_board /
- * fill_blank / general_whiteboard) into tactile `planar_25d` object animations while
- * preserving curated `thinking_guide`, `quiz`, and `source` intact!
+ * fill_blank / general_whiteboard) into tactile `planar_25d` animations (`group_multiples`,
+ * `object_action`, or `dynamic_scene`) while preserving curated `thinking_guide`, `quiz`,
+ * and `source` intact! Pure arithmetic / comparison / vertical problems stay `whiteboard_tutor`.
  */
 export function upgradeWhiteboardSpecToAnimation(
   spec: MultimodalLessonSpec
@@ -1234,6 +1753,37 @@ export function upgradeWhiteboardSpecToAnimation(
       subtype: 'object_action',
       payload: { ...spec.payload, ...oa },
     };
+  }
+
+  // Upgrade story / game / pairing / shopping / combination word problems to animated `dynamic_scene`
+  const isPureArithOnly =
+    /^\s*[\d()（）\s+\-×÷*/=＝?？.]+$/.test(spec.stem) ||
+    (/口算|算一算|直接写出得数|括号里最大能填|乘法口诀/.test(spec.stem) &&
+      !/套圈|游乐场|得分|配对|组合|搭配|购物|凑钱|握手|卡片|比赛|选两样|小[明红鹿熊兔狗猴猫羊鸡鸭鸟]|白鹅|动物|苹果|书包|元/.test(
+        spec.stem
+      ));
+
+  if (!isPureArithOnly && spec.stem.trim().length > 0) {
+    const dyn = parseDynamicSceneFromStem(
+      spec.stem,
+      spec.answer,
+      spec.formula_summary,
+      spec.thinking_guide
+    );
+    const hasRichSceneTrigger =
+      spec.subtype === 'word_board' ||
+      extractDynamicSceneEntities(spec.stem).length >= 2 ||
+      /套圈|游乐场|得分|配对|组合|搭配|购物|凑钱|握手|卡片|比赛|选两样|相加等于|和为|和是|商店|超市|买|卖|奇思|妙想|淘气|笑笑|小[明红华鹿熊兔狗猴猫羊鸡鸭鸟]|白鹅|动物/.test(
+        spec.stem
+      );
+    if (hasRichSceneTrigger) {
+      return {
+        ...spec,
+        render_mode: 'planar_25d',
+        subtype: 'dynamic_scene',
+        payload: { ...spec.payload, ...dyn },
+      };
+    }
   }
 
   return spec;
@@ -1645,7 +2195,10 @@ export function resolveMultimodalSpecForProblem(
       const isSub = /减|向左|退/.test(stem);
       const end = isSub ? Math.max(0, start - step) : start + step;
       payload = { start, step, dir: isSub ? -1 : 1, end };
-    } else {
+    } else if (
+      /条形图|统计图/.test(stem) ||
+      (item?.barFraction && Array.isArray((item.barFraction as unknown as Record<string, unknown>).bars))
+    ) {
       subtype = 'bar_compare';
       const rawBars =
         item?.barFraction && Array.isArray((item.barFraction as unknown as Record<string, unknown>).bars)
@@ -1673,6 +2226,37 @@ export function resolveMultimodalSpecForProblem(
                   { label: '已知量', value: nums[0] ?? 12 },
                   { label: '目标量', value: Math.max(4, Math.round((nums[0] ?? 12) * 0.6)) },
                 ],
+        };
+      }
+    } else {
+      subtype = 'dynamic_scene';
+      const dyn = parseDynamicSceneFromStem(stem, answer, formulaSummary, {
+        key_clues: keyClues,
+        step1_understand: step1Understand,
+        step2_breakthrough: step2Breakthrough,
+        step3_derivation: step3Derivation,
+        step4_takeaway: step4Takeaway,
+      });
+      payload = { ...dyn };
+      if (dyn.sceneSteps[0]?.caption) step1Understand = dyn.sceneSteps[0].caption;
+      if (dyn.sceneSteps[1]?.caption) step2Breakthrough = dyn.sceneSteps[1].caption;
+      const arcStep = dyn.sceneSteps[2];
+      if (arcStep?.arcs && arcStep.arcs.length > 0) {
+        step3Derivation = arcStep.arcs.map((arc, i) => {
+          const fromE = dyn.entities.find((e) => e.id === arc.from);
+          const toE = dyn.entities.find((e) => e.id === arc.to);
+          return `${i + 1}. ${fromE?.label ?? arc.from}和${toE?.label ?? arc.to}配对：${arc.label}`;
+        });
+      }
+      if (dyn.sceneSteps[3]?.caption) step4Takeaway = dyn.sceneSteps[3].caption;
+      if (arcStep?.arcs && arcStep.arcs.length >= 2) {
+        const arcCount = arcStep.arcs.length;
+        quiz = {
+          prompt: `数一数刚才动画里一共连出了几组满足条件的配对方案？`,
+          options: [`共 ${arcCount} 种`, `只有 1 种`, `共 ${arcCount + 2} 种`],
+          correct_index: 0,
+          feedback_correct: `✅ 太棒啦！有序配对不重不漏，正好找到 ${arcCount} 种方案！`,
+          feedback_retry: '💡 看看画布中间一共有几条不同颜色的彩色配对弧线哦！',
         };
       }
     }
@@ -1873,3 +2457,6 @@ export function resolveMultimodalSpecForProblem(
   }
   return upgradeWhiteboardSpecToAnimation(synthesized);
 }
+
+/** Alias exported for backend/frontend symmetry */
+export const adaptLessonSpec = resolveMultimodalSpecForProblem;

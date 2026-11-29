@@ -219,7 +219,9 @@ export function createMultimodalAutoPlayController(init: {
     if (!started || !snapshot.isPlaying || snapshot.activeStep >= 3) return;
     const isCallbackDrivenPlanar =
       currentSpec.render_mode === 'planar_25d' &&
-      (currentSpec.subtype === 'group_multiples' || currentSpec.subtype === 'object_action');
+      (currentSpec.subtype === 'group_multiples' ||
+        currentSpec.subtype === 'object_action' ||
+        currentSpec.subtype === 'dynamic_scene');
     const needsFallbackTimer =
       (currentSpec.render_mode === 'planar_25d' && !isCallbackDrivenPlanar) ||
       currentSpec.render_mode === 'spatial_3d';

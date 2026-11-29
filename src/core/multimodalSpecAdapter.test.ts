@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adaptLessonSpec,
+  DynamicScenePayload,
   extractKeyCluesFromStem,
+  parseDynamicSceneFromStem,
   parseGroupMultiplesFromStem,
   parseObjectActionFromStem,
   pickOptimalStageKind,
@@ -452,13 +455,119 @@ describe('multimodalSpecAdapter — Unified 4-Step Heuristic Spec Resolver', () 
 
   it('pickVisualEmoji maps elementary math object labels to vivid icons with safe default', () => {
     expect(pickVisualEmoji('松鼠')).toBe('🐿️');
+    expect(pickVisualEmoji('小鹿')).toBe('🦌');
     expect(pickVisualEmoji('小鸡')).toBe('🐥');
-    expect(pickVisualEmoji('鹅')).toBe('🦆');
+    expect(pickVisualEmoji('白鹅')).toBe('🦢');
+    expect(pickVisualEmoji('鹅')).toBe('🦢');
+    expect(pickVisualEmoji('小羊')).toBe('🐑');
     expect(pickVisualEmoji('孔雀')).toBe('🦚');
     expect(pickVisualEmoji('猴子')).toBe('🐒');
     expect(pickVisualEmoji('小兔')).toBe('🐰');
     expect(pickVisualEmoji('苹果')).toBe('🍎');
     expect(pickVisualEmoji('钢笔')).toBe('✏️');
+    expect(pickVisualEmoji('尺子')).toBe('📏');
+    expect(pickVisualEmoji('书包')).toBe('🎒');
+    expect(pickVisualEmoji('橡皮')).toBe('🧼');
+    expect(pickVisualEmoji('笔记本')).toBe('📓');
+    expect(pickVisualEmoji('卡片')).toBe('🃏');
+    expect(pickVisualEmoji('硬币')).toBe('🪙');
+    expect(pickVisualEmoji('握手')).toBe('🤝');
+    expect(pickVisualEmoji('套圈')).toBe('⭕');
+    expect(pickVisualEmoji('气球')).toBe('🎈');
     expect(pickVisualEmoji('未知对象')).toBe('🔵');
+  });
+
+  it('parseDynamicSceneFromStem & adaptLessonSpec handle carnival 8-animal ring-toss (target 52) and auto-upgrade legacy whiteboard specs', () => {
+    const ringTossStem =
+      '游乐场套圈游戏：小鹿11分、小熊13分、小兔16分、小狗20分、白鹅29分、小猴32分、小猫36分、小羊41分。奇思套中了2只不同的动物，总得分是52分，他可能套中了哪两只？';
+
+    // 1) Direct offline synthesis
+    const synthesized = adaptLessonSpec(makeMinimalItem({ title: '游乐场套圈游戏', stemText: ringTossStem }));
+    expect(synthesized.render_mode).toBe('planar_25d');
+    expect(synthesized.subtype).toBe('dynamic_scene');
+    const payload = synthesized.payload as unknown as DynamicScenePayload;
+    expect(payload.backdrop).toBe('carnival');
+    expect(payload.entities).toHaveLength(8);
+    expect(payload.entities.map((e) => e.label)).toEqual([
+      '小鹿',
+      '小熊',
+      '小兔',
+      '小狗',
+      '白鹅',
+      '小猴',
+      '小猫',
+      '小羊',
+    ]);
+    expect(payload.entities.map((e) => e.emoji)).toEqual(['🦌', '🐻', '🐰', '🐶', '🦢', '🐒', '🐱', '🐑']);
+    expect(payload.sceneSteps).toHaveLength(4);
+    const step2Arcs = payload.sceneSteps[2].arcs ?? [];
+    expect(step2Arcs.map((a) => a.label)).toEqual(['11 + 41 = 52', '16 + 36 = 52', '20 + 32 = 52']);
+    expect(payload.sceneSteps[2].ringIds).toHaveLength(6);
+    expect(payload.sceneSteps[1].crossIds).toEqual(['e2', 'e5']); // 小熊 13分, 白鹅 29分
+
+    // 2) Legacy whiteboard_tutor / word_board backend spec -> auto-upgraded to planar_25d / dynamic_scene while preserving guide & quiz!
+    const legacyItem = makeMinimalItem({
+      title: '游乐场套圈游戏',
+      stemText: ringTossStem,
+      multimodalSpec: {
+        render_mode: 'whiteboard_tutor',
+        subtype: 'word_board',
+        thinking_guide: {
+          step1_understand: '后端原版审题文案',
+          step2_breakthrough: '后端原版个位配对思路',
+          step3_derivation: ['11+41=52', '16+36=52', '20+32=52'],
+          step4_takeaway: '后端原版口诀',
+        },
+        quiz: {
+          prompt: '一共能配出几种 52 分？',
+          options: ['3 种', '2 种', '1 种'],
+          correct_index: 0,
+        },
+      },
+    });
+    const upgraded = adaptLessonSpec(legacyItem);
+    expect(upgraded.render_mode).toBe('planar_25d');
+    expect(upgraded.subtype).toBe('dynamic_scene');
+    expect(upgraded.thinking_guide.step1_understand).toBe('后端原版审题文案');
+    expect(upgraded.quiz.prompt).toBe('一共能配出几种 52 分？');
+    expect((upgraded.payload as unknown as DynamicScenePayload).entities).toHaveLength(8);
+    expect((upgraded.payload as unknown as DynamicScenePayload).sceneSteps[2].arcs).toHaveLength(3);
+
+    // 3) Backend dynamic_scene payload nested inside payload.params with snake_case keys hydrates faithfully
+    const backendNested = adaptLessonSpec(
+      makeMinimalItem({
+        stemText: '商店选两样文具刚好花 10 元',
+        multimodalSpec: {
+          render_mode: 'planar_25d',
+          subtype: 'dynamic_scene',
+          payload: {
+            params: {
+              backdrop: 'shop',
+              banner: '🛍️ 刚好花 10 元',
+              entities: [
+                { id: 'a', label: '笔记本', value: '7元' },
+                { id: 'b', label: '橡皮', value: '3元' },
+              ],
+              scene_steps: [
+                { caption: '看清文具价钱' },
+                { caption: '7 + 3 = 10', ring_ids: ['a', 'b'], arcs: [{ from: 'a', to: 'b', label: '7 + 3 = 10' }] },
+              ],
+            },
+          },
+        },
+      })
+    );
+    expect(backendNested.render_mode).toBe('planar_25d');
+    expect(backendNested.subtype).toBe('dynamic_scene');
+    const nestedP = backendNested.payload as unknown as DynamicScenePayload;
+    expect(nestedP.backdrop).toBe('shop');
+    expect(nestedP.entities[0].emoji).toBe('📓');
+    expect(nestedP.entities[1].emoji).toBe('🧼');
+    expect(nestedP.sceneSteps[1].ringIds).toEqual(['a', 'b']);
+
+    // 4) Fallback parseDynamicSceneFromStem never produces empty stage even on minimal text
+    const minimalDyn = parseDynamicSceneFromStem('把两个条件合起来思考一下', '答案 15', '8 + 7 = 15');
+    expect(minimalDyn.entities.length).toBeGreaterThanOrEqual(2);
+    expect(minimalDyn.sceneSteps).toHaveLength(4);
   });
 });

@@ -102,8 +102,14 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         self.assertEqual(hint_3d["category"], "spatial_3d")
 
         unknown = classify_problem_render_mode_py("小红和小明去公园玩，他们一共拍了多少张照片？")
-        self.assertEqual(unknown["category"], "whiteboard_tutor")
+        self.assertEqual(unknown["category"], "planar_25d")
+        self.assertEqual(unknown["subtype"], "dynamic_scene")
         self.assertTrue(unknown["fallback_to_llm_first_token"])
+
+        empty_q = classify_problem_render_mode_py("")
+        self.assertEqual(empty_q["category"], "whiteboard_tutor")
+        self.assertEqual(empty_q["subtype"], "word_board")
+        self.assertTrue(empty_q["fallback_to_llm_first_token"])
 
     def test_02_validate_and_normalize_4step_thinking_guide_and_number_consistency(self) -> None:
         # 1) whiteboard_tutor: missing thinking_guide auto-populated & board_steps follow 4-step guide
@@ -1045,9 +1051,145 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         self.assertIn("严禁写长篇大论纯文字", pkg["system"])
         self.assertIn("group_multiples", pkg["system"])
         self.assertIn("object_action", pkg["system"])
+        self.assertIn("dynamic_scene", pkg["system"])
         self.assertIn("actionKind", pkg["system"])
         self.assertIn("baseLabel", pkg["system"])
+        self.assertIn("sceneSteps", pkg["system"])
         self.assertLess(pkg["prompt_tokens"], 720)
+
+    def test_11_dynamic_scene_ring_toss_shopping_pure_arith_and_fallback(self) -> None:
+        """Verifies universal AI-Director `planar_25d / dynamic_scene` routing, offline solver, validation, and pure-calc protection."""
+        from server.multimodal_lesson_schema import (
+            SUBTYPES_BY_MODE,
+            compile_item_to_multimodal_spec,
+        )
+
+        self.assertIn("dynamic_scene", SUBTYPES_BY_MODE["planar_25d"])
+
+        # 1) Real Grade-2 carnival ring-toss problem -> planar_25d / dynamic_scene with 8 animals + 3 exact arcs
+        ring_toss = (
+            "游乐场套圈游戏中，小亮套中了两个不同的动物，总得分是52分。"
+            "场地上的动物得分分别为：小鹿11分、小熊13分、小兔16分、小狗20分、"
+            "白鹅29分、小猴32分、小猫36分、小羊41分。"
+            "请找出所有满足两个得分相加等于52的组合，并写出两组。"
+        )
+        r_rt = classify_problem_render_mode_py(ring_toss)
+        self.assertEqual(r_rt["category"], "planar_25d")
+        self.assertEqual(r_rt["subtype"], "dynamic_scene")
+        self.assertFalse(r_rt["fallback_to_llm_first_token"])
+
+        spec_rt = compile_item_to_multimodal_spec({"id": "wild_ring_toss", "stem": ring_toss, "grade": "二年级上册"})
+        self.assertEqual(spec_rt["render_mode"], "planar_25d")
+        self.assertEqual(spec_rt["subtype"], "dynamic_scene")
+        p_rt = spec_rt["payload"]
+        self.assertEqual(p_rt["backdrop"], "carnival")
+        self.assertEqual(p_rt["params"]["backdrop"], "carnival")
+        self.assertEqual(len(p_rt["entities"]), 8)
+        ent_map = {e["label"]: e for e in p_rt["entities"]}
+        for name, val, icon in [
+            ("小鹿", "11分", "🦌"),
+            ("小熊", "13分", "🐻"),
+            ("小兔", "16分", "🐰"),
+            ("小狗", "20分", "🐶"),
+            ("白鹅", "29分", "🦢"),
+            ("小猴", "32分", "🐵"),
+            ("小猫", "36分", "🐱"),
+            ("小羊", "41分", "🐑"),
+        ]:
+            self.assertIn(name, ent_map)
+            self.assertEqual(ent_map[name]["value"], val)
+            self.assertEqual(ent_map[name]["emoji"], icon)
+
+        self.assertEqual(len(p_rt["sceneSteps"]), 4)
+        self.assertEqual(p_rt["params"]["sceneSteps"], p_rt["sceneSteps"])
+        arc_labels = {a["label"] for a in p_rt["sceneSteps"][2]["arcs"]}
+        self.assertEqual(arc_labels, {"11+41=52", "16+36=52", "20+32=52"})
+        self.assertEqual(set(p_rt["sceneSteps"][2]["crossIds"]), {ent_map["小熊"]["id"], ent_map["白鹅"]["id"]})
+        self.assertIn("11+41=52", spec_rt["formula_summary"])
+        self.assertIn("16+36=52", spec_rt["formula_summary"])
+        self.assertIn("20+32=52", spec_rt["formula_summary"])
+        self.assertFalse(has_any_placeholder(spec_rt))
+
+        # 2) Stationery shopping pairing problem -> planar_25d / dynamic_scene, shop backdrop, 2+8=10
+        shopping = "文具店里铅笔3元、橡皮2元、尺子5元、笔记本8元，买两样刚好10元"
+        r_sh = classify_problem_render_mode_py(shopping)
+        self.assertEqual(r_sh["category"], "planar_25d")
+        self.assertEqual(r_sh["subtype"], "dynamic_scene")
+        self.assertFalse(r_sh["fallback_to_llm_first_token"])
+
+        spec_sh = compile_item_to_multimodal_spec({"id": "wild_shop", "stem": shopping})
+        self.assertEqual(spec_sh["render_mode"], "planar_25d")
+        self.assertEqual(spec_sh["subtype"], "dynamic_scene")
+        p_sh = spec_sh["payload"]
+        self.assertEqual(p_sh["backdrop"], "shop")
+        self.assertEqual(len(p_sh["entities"]), 4)
+        sh_map = {e["label"]: e for e in p_sh["entities"]}
+        self.assertEqual(sh_map["笔记本"]["emoji"], "📓")
+        self.assertEqual(sh_map["铅笔"]["emoji"], "✏️")
+        self.assertEqual(len(p_sh["sceneSteps"]), 4)
+        self.assertEqual([a["label"] for a in p_sh["sceneSteps"][2]["arcs"]], ["2+8=10"])
+
+        # 3) LLM-generated `dynamic_scene` payload sanitization (filters bad IDs, auto-infers emojis, pads to 4 steps)
+        norm_llm = validate_and_normalize_multimodal_spec(
+            {
+                "render_mode": "planar_25d",
+                "subtype": "dynamic_scene",
+                "title": "套圈凑52分",
+                "stem": ring_toss,
+                "answer": "小鹿+小羊、小兔+小猫、小狗+小猴",
+                "formula_summary": "11+41=52、16+36=52、20+32=52",
+                "payload": {
+                    "backdrop": "carnival",
+                    "banner": "套中2个不同动物 = 52分",
+                    "entities": [
+                        {"id": "e1", "label": "小鹿", "value": "11分"},
+                        {"id": "e8", "label": "小羊", "value": "41分", "emoji": "🐑"},
+                    ],
+                    "sceneSteps": [
+                        {
+                            "caption": "套中小鹿和小羊",
+                            "highlightIds": ["e1", "e8", "ghost_99"],
+                            "ringIds": ["e1", "e8", "ghost_99"],
+                            "arcs": [
+                                {"from": "e1", "to": "e8", "label": "11+41=52", "color": "#ef4444"},
+                                {"from": "e1", "to": "ghost_99", "label": "bad", "color": "#000"},
+                            ],
+                            "crossIds": ["ghost_99"],
+                        }
+                    ],
+                },
+            }
+        )
+        np = norm_llm["payload"]
+        self.assertEqual(np["entities"][0]["emoji"], "🦌")
+        self.assertEqual(len(np["sceneSteps"]), 4)
+        self.assertEqual(np["sceneSteps"][0]["highlightIds"], ["e1", "e8"])
+        self.assertEqual(np["sceneSteps"][0]["ringIds"], ["e1", "e8"])
+        self.assertEqual(len(np["sceneSteps"][0]["arcs"]), 1)
+        self.assertEqual(np["sceneSteps"][0]["arcs"][0]["label"], "11+41=52")
+        self.assertEqual(np["sceneSteps"][0]["crossIds"], [])
+        self.assertEqual(np["params"]["entities"], np["entities"])
+
+        # 4) Pure calculation / vertical / comparison problems MUST stay on `whiteboard_tutor`
+        pure_cases = [
+            ("用竖式计算 46 + 38", "vertical_arith"),
+            ("在○里填上>、<或=：38+25 ○ 60", "compare_eq"),
+            ("38 + 27 =", "fill_blank"),
+        ]
+        for q, expected_sub in pure_cases:
+            res = classify_problem_render_mode_py(q)
+            self.assertEqual(res["category"], "whiteboard_tutor", msg=f"Pure calc misrouted: {q}")
+            self.assertEqual(res["subtype"], expected_sub, msg=f"Wrong subtype for: {q}")
+
+        # 5) Story problem containing "填一填" MUST NOT be hijacked by `whiteboard_tutor / fill_blank`
+        r_anti = classify_problem_render_mode_py("商店里买文具，填一填哪两样凑钱刚好10元")
+        self.assertEqual(r_anti["category"], "planar_25d")
+        self.assertEqual(r_anti["subtype"], "dynamic_scene")
+
+        # 6) Prompt token budget stays under 720 even for the full ring-toss question
+        pkg_rt = build_multimodal_llm_prompt(ring_toss)
+        self.assertEqual(pkg_rt["routed_mode"], "planar_25d")
+        self.assertLess(pkg_rt["prompt_tokens"], 720)
 
 
 if __name__ == "__main__":

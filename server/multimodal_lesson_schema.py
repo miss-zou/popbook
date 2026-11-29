@@ -73,6 +73,7 @@ MODE_SUBTYPES: Dict[str, Tuple[str, ...]] = {
         "group_multiples",
         "object_action",
         "bar_compare",
+        "dynamic_scene",
     ),
     "spatial_3d": (
         "voxel_3view",
@@ -256,11 +257,26 @@ _SPATIAL_3D_RULES: Tuple[_SignalRule, ...] = (
     _SignalRule("实物天平等量", re.compile(r"天平|砝码|翘翘板.{0,10}(?:西瓜|苹果|一样重)"), "scale_balance"),
 )
 
+_DYNAMIC_SCENE_RE = re.compile(
+    r"游乐场|套圈|得分|配对|组合|搭配|凑钱|刚好.{0,6}\d+|正好.{0,6}\d+|握手|卡片|比赛|选两样|买两样|相加等于|和为\s*\d+|和是\s*\d+|两个不同"
+)
+_STORY_SCENE_NOUN_RE = re.compile(
+    r"套圈|动物|游乐场|商店|文具店|超市|书店|商场|买|卖|小明|小红|小亮|小刚|小丽|淘气|笑笑|奇思|妙想|老师|妈妈|爸爸|"
+    r"水果|苹果|梨|桃|草莓|卡片|得分|组合|搭配|比赛|握手|花|气球|公园|玩具|铅笔|书包|笔记本|橡皮|尺子"
+)
+_BARE_ARITH_RE = re.compile(
+    r"^(?:(?:计算|算一算|口算|直接写出得数|填一填|求结果|列式计算)[：:\s]*)?"
+    r"[\d\s+\-−×*÷/=＝()（）○〇□?？,，、；;<>＜＞.]+$"
+)
 _GROUP_MULTIPLES_RE = re.compile(
     r"几倍|倍数|的\s*[（(]?\d*[)）]?\s*倍|[（(]?\d+[)）]?\s*个\s*[（(]?\d+[)）]?\s*[只个根支条朵棵份]|平均分|每(?:盒|盘|组|排|行|份|袋|箱|人)\s*\d+"
 )
 _OBJECT_ACTION_RE = re.compile(
     r"数一数|一共有|还剩|飞走|吃掉|送给|拿走|划掉|又来|比.{1,10}(?:多|少)"
+)
+
+_DYNAMIC_SCENE_RULES: Tuple[_SignalRule, ...] = (
+    _SignalRule("互动情景与配对游戏", _DYNAMIC_SCENE_RE, "dynamic_scene"),
 )
 
 _PLANAR_25D_RULES: Tuple[_SignalRule, ...] = (
@@ -269,6 +285,7 @@ _PLANAR_25D_RULES: Tuple[_SignalRule, ...] = (
     _SignalRule("直尺长度测量", re.compile(r"直尺|刻度|厘米|毫米|量一量|测量长度"), "ruler_measure"),
     _SignalRule("线段图与数轴", re.compile(r"线段图|数轴|跳一跳"), "number_line"),
     _SignalRule("分数与涂色", re.compile(r"分数|几分之几|涂色|平均分成\s*\d+\s*份|\d+\s*/\s*\d+"), "fraction_shade"),
+    *_DYNAMIC_SCENE_RULES,
     _SignalRule("倍数与分组乘除", _GROUP_MULTIPLES_RE, "group_multiples"),
     _SignalRule("实物点数增减比多少", _OBJECT_ACTION_RE, "object_action"),
     _SignalRule("平面图形变换", re.compile(r"轴对称|对称轴|平移|旋转\s*\d+\s*度|周长|面积"), "fraction_shade"),
@@ -284,6 +301,7 @@ _WHITEBOARD_TUTOR_RULES: Tuple[_SignalRule, ...] = (
     ),
     _SignalRule("竖式进退位计算", re.compile(r"竖式|进位|退位|满十进|借一当十|验算"), "vertical_arith"),
     _SignalRule("递等式与巧算", re.compile(r"递等式|脱式|巧算|简便计算|交换律|结合律|分配律"), "clever_calc"),
+    _SignalRule("纯裸算式计算", _BARE_ARITH_RE, "fill_blank"),
     _SignalRule("口算与算式填空", re.compile(r"口算|算一算|直接写出得数|括号里最大能填|填一填|乘法口诀|口诀"), "fill_blank"),
 )
 
@@ -329,13 +347,15 @@ def _refine_subtype(mode: str, text: str, initial_sub: Optional[str]) -> str:
             return "ruler_measure"
         if re.search(r"分数|几分之几|涂色|平均分成\s*\d+\s*份|\d+\s*/\s*\d+|轴对称|对称轴|平移|面积", text):
             return "fraction_shade"
+        if _DYNAMIC_SCENE_RE.search(text) or initial_sub == "dynamic_scene":
+            return "dynamic_scene"
         if _GROUP_MULTIPLES_RE.search(text):
             return "group_multiples"
         if _OBJECT_ACTION_RE.search(text):
             return "object_action"
         if re.search(r"统计图|条形图|折线图|统计表|元角分|找回|付了", text):
             return "number_line"
-        return initial_sub if initial_sub in MODE_SUBTYPES["planar_25d"] else "number_line"
+        return initial_sub if initial_sub in MODE_SUBTYPES["planar_25d"] else "dynamic_scene"
 
     if mode == "spatial_3d":
         if re.search(r"天平|砝码|翘翘板", text):
@@ -363,7 +383,7 @@ def _refine_subtype(mode: str, text: str, initial_sub: Optional[str]) -> str:
         return "vertical_arith"
     if re.search(r"递等式|脱式|巧算|简便计算|交换律|结合律|分配律", text):
         return "clever_calc"
-    if re.search(r"口算|算一算|直接写出得数|括号里最大能填|填一填|乘法口诀|口诀", text):
+    if _BARE_ARITH_RE.search(text) or re.search(r"口算|算一算|直接写出得数|括号里最大能填|填一填|乘法口诀|口诀", text):
         return "fill_blank"
     return initial_sub if initial_sub in MODE_SUBTYPES["whiteboard_tutor"] else "word_board"
 
@@ -374,6 +394,8 @@ def classify_problem_render_mode_py(
 ) -> Dict[str, Any]:
     """
     Millisecond 4-mode router in Python — aligned 1:1 with `src/core/renderModeRouter.ts`.
+    Pure arithmetic / comparison / vertical calculation stays on `whiteboard_tutor`;
+    interactive story/game/pairing problems default to the AI-Director `planar_25d / dynamic_scene` stage.
     """
     t0 = time.perf_counter()
     normalized = (question_text or "").strip()
@@ -414,6 +436,11 @@ def classify_problem_render_mode_py(
     planar_hits, planar_sub = _match_rules(normalized, _PLANAR_25D_RULES)
     wb_hits, wb_sub = _match_rules(normalized, _WHITEBOARD_TUTOR_RULES)
 
+    # Guard: story/game/object problems containing "填一填"/"算一算" MUST NOT be hijacked by whiteboard fill_blank
+    if wb_hits and set(wb_hits) <= {"口算与算式填空"} and _STORY_SCENE_NOUN_RE.search(normalized):
+        wb_hits = []
+        wb_sub = None
+
     if story_hits and len(story_hits) >= len(spatial_hits):
         return _finish("story_cinema", story_hits, False, story_sub)
 
@@ -432,7 +459,8 @@ def classify_problem_render_mode_py(
     if has_3d_hint:
         return _finish("spatial_3d", ["3D 题图结构提示"], False, "cuboid_volume")
 
-    return _finish("whiteboard_tutor", [], True, "word_board")
+    # Universal AI-Director animated stage fallback for non-empty story/word problems
+    return _finish("planar_25d", [], True, "dynamic_scene")
 
 
 # ---------------------------------------------------------------------------
@@ -731,6 +759,546 @@ def _clean_num_val(val: float) -> Any:
     return round(val, 4)
 
 
+_DYNAMIC_BACKDROPS: Tuple[str, ...] = ("carnival", "meadow", "shop", "classroom", "track")
+_ARC_PALETTE: Tuple[str, ...] = ("#ef4444", "#2563eb", "#10b981", "#f59e0b", "#8b5cf6")
+_FALLBACK_ENTITY_EMOJIS: Tuple[str, ...] = ("🎯", "⭐", "🧩", "🎈", "🌟", "🔹", "🔸", "💎")
+
+_ENTITY_EMOJI_LIST: Tuple[Tuple[str, str], ...] = (
+    ("小鹿", "🦌"), ("梅花鹿", "🦌"), ("鹿", "🦌"),
+    ("小熊", "🐻"), ("狗熊", "🐻"), ("熊猫", "🐼"), ("熊", "🐻"),
+    ("小兔", "🐰"), ("兔子", "🐰"), ("白兔", "🐰"), ("兔", "🐰"),
+    ("小狗", "🐶"), ("小犬", "🐶"), ("狗", "🐶"),
+    ("白鹅", "🦢"), ("大鹅", "🦢"), ("天鹅", "🦢"), ("鹅", "🦢"),
+    ("小猴", "🐵"), ("猴子", "🐵"), ("猴", "🐵"),
+    ("小猫", "🐱"), ("猫咪", "🐱"), ("猫", "🐱"),
+    ("小羊", "🐑"), ("绵羊", "🐑"), ("山羊", "🐐"), ("羊", "🐑"),
+    ("松鼠", "🐿️"), ("小松鼠", "🐿️"),
+    ("小鸡", "🐥"), ("公鸡", "🐓"), ("母鸡", "🐔"), ("鸡", "🐥"),
+    ("孔雀", "🦚"),
+    ("小鸭", "🦆"), ("鸭子", "🦆"), ("鸭", "🦆"),
+    ("小鸟", "🐦"), ("鸟", "🐦"),
+    ("小猪", "🐷"), ("猪", "🐷"),
+    ("大象", "🐘"), ("老虎", "🐯"), ("狮子", "🦁"), ("青蛙", "🐸"),
+    ("小鱼", "🐟"), ("鱼", "🐟"), ("蜜蜂", "🐝"), ("蝴蝶", "🦋"),
+    ("小马", "🐴"), ("马", "🐴"), ("奶牛", "🐄"), ("牛", "🐮"), ("蜗牛", "🐌"),
+    ("苹果", "🍎"), ("梨子", "🍐"), ("梨", "🍐"), ("桃子", "🍑"), ("桃", "🍑"),
+    ("草莓", "🍓"), ("香蕉", "🍌"), ("西瓜", "🍉"), ("橙子", "🍊"), ("橘子", "🍊"),
+    ("葡萄", "🍇"), ("樱桃", "🍒"), ("牛奶", "🥛"), ("面包", "🍞"), ("蛋糕", "🎂"),
+    ("饼干", "🍪"), ("糖果", "🍬"), ("糖", "🍬"), ("包子", "🥟"),
+    ("笔记本", "📓"), ("练习本", "📓"), ("本子", "📓"), ("绘本", "📖"), ("书包", "🎒"), ("书", "📕"),
+    ("文具盒", "🖍️"), ("削笔刀", "✏️"), ("铅笔", "✏️"), ("钢笔", "🖊️"), ("彩笔", "🖍️"), ("笔", "✏️"),
+    ("尺子", "📏"), ("直尺", "📏"), ("橡皮", "🧼"),
+    ("红花", "🌸"), ("鲜花", "🌸"), ("花朵", "🌸"), ("花", "🌸"),
+    ("气球", "🎈"), ("卡片", "🃏"), ("数字卡", "🃏"),
+    ("足球", "⚽"), ("篮球", "🏀"), ("乒乓球", "🏓"), ("球", "🏀"),
+    ("积木", "🧱"), ("玩具车", "🚗"), ("小汽车", "🚗"), ("汽车", "🚗"), ("车", "🚗"),
+    ("飞机", "✈️"), ("小船", "⛵"), ("船", "⛵"),
+    ("帽子", "🧢"), ("上衣", "👕"), ("衣服", "👕"), ("裤子", "👖"), ("鞋子", "👟"), ("鞋", "👟"),
+    ("水杯", "🥤"), ("杯子", "🥤"), ("雨伞", "☂️"), ("伞", "☂️"),
+    ("手表", "⌚"), ("钟", "⏰"), ("小树", "🌳"), ("树", "🌳"), ("星星", "⭐"),
+    ("老师", "👩‍🏫"), ("妈妈", "👩"), ("爸爸", "👨"), ("爷爷", "👴"), ("奶奶", "👵"),
+    ("小亮", "👦"), ("小明", "👦"), ("淘气", "👦"), ("男孩", "👦"),
+    ("小红", "👧"), ("小丽", "👧"), ("笑笑", "👧"), ("女孩", "👧"),
+    ("小朋友", "🧒"), ("同学", "🧒"),
+)
+
+_NON_ASCII_EMOJI_RE = re.compile(r"[^\x00-\x7F\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]")
+
+
+def _pick_entity_emoji(label: str, raw_emoji: Any = None, fallback_idx: int = 0) -> str:
+    em = str(raw_emoji or "").strip()
+    if em and len(em) <= 4 and _NON_ASCII_EMOJI_RE.search(em):
+        return em
+    txt = str(label or "")
+    for kw, icon in _ENTITY_EMOJI_LIST:
+        if kw in txt:
+            return icon
+    return _FALLBACK_ENTITY_EMOJIS[fallback_idx % len(_FALLBACK_ENTITY_EMOJIS)]
+
+
+def _infer_dynamic_backdrop(stem: str) -> str:
+    s = stem or ""
+    if re.search(r"游乐场|套圈|气球|奖品|嘉年华|游戏", s):
+        return "carnival"
+    if re.search(r"文具店|商店|超市|书店|商场|购物|买两样|凑钱|元|角|价钱|价格", s):
+        return "shop"
+    if re.search(r"跑道|比赛|跑步|赛跑|运动会|跳远", s):
+        return "track"
+    if re.search(r"草地|动物|森林|农场|池塘|公园|花园|果园|小鹿|小熊|小兔|松鼠|小鸡", s):
+        return "meadow"
+    return "classroom"
+
+
+_ENTITY_PAIR_RE = re.compile(
+    r"([\u4e00-\u9fa5]{1,6}?)\s*(\d+(?:\.\d+)?)\s*(分|元|角|个|只|本|支|块|颗|条|张|米|厘米|克|千克|岁|人)"
+)
+_TARGET_SUM_RE = re.compile(
+    r"(?:总得分|总分|总价|总计|共花|一共(?:花了?|需要|付了?|得分|是)?|相加等于|合起来(?:是|等于)|"
+    r"和(?:为|是|等于)|刚好(?:是|花|为|凑够?)?|正好(?:是|花|为|凑够?)?|凑(?:成|够|出)|总和(?:为|是))"
+    r"\s*(?:是|为|等于)?\s*(\d+(?:\.\d+)?)\s*(分|元|角|个|只|米|厘米|克|千克)?"
+)
+_TARGET_NAME_REJECT_RE = re.compile(
+    r"总|共|合计|相加|等于|刚好|正好|满|凑|花费|一共|得分|和是|和为|差是|差为|结果|答案|套中|买两|选两|两个|两种|两样|所有|满足|写出|找出"
+)
+_LEADING_FILLER_RE = re.compile(
+    r"^(?:场地上的|文具店里|商店里|超市里|动物得分分别为|分别为|分别有|价格分别为|有|买|为|是|的|和|与|还有|以及|再加|了)+"
+)
+
+
+def _extract_stem_entity_pairs(stem: str) -> Tuple[List[Dict[str, Any]], Optional[float], str]:
+    """
+    Extracts `(entities_with_numeric_val, target_sum_or_None, unit)` from structured Chinese
+    pairing / carnival / shopping stems such as:
+    - "小鹿11分、小熊13分、小兔16分... 总得分是52分"
+    - "文具店里铅笔3元、橡皮2元、尺子5元、笔记本8元，买两样刚好10元"
+    """
+    target_val: Optional[float] = None
+    target_unit = ""
+    m_tgt = _TARGET_SUM_RE.search(stem)
+    if m_tgt:
+        target_val = _safe_num(m_tgt.group(1), 0.0)
+        target_unit = str(m_tgt.group(2) or "")
+
+    # Split by major sentence/list punctuation so preceding clause words don't glue onto entity names
+    entities: List[Dict[str, Any]] = []
+    seen_labels = set()
+    segments = re.split(r"[，。？！；：、,\n]+", stem)
+    for seg in segments:
+        seg_s = seg.strip()
+        if not seg_s:
+            continue
+        for m in _ENTITY_PAIR_RE.finditer(seg_s):
+            raw_name = m.group(1).strip()
+            num_v = _safe_num(m.group(2), -1.0)
+            unit = m.group(3).strip()
+            if num_v < 0:
+                continue
+            if _TARGET_NAME_REJECT_RE.search(raw_name):
+                continue
+            clean_name = _LEADING_FILLER_RE.sub("", raw_name).strip()
+            # Keep trailing concrete noun (e.g. "文具店里铅笔" -> "铅笔")
+            if len(clean_name) > 4:
+                matched_kw = None
+                for kw, _ic in _ENTITY_EMOJI_LIST:
+                    if clean_name.endswith(kw):
+                        matched_kw = kw
+                        break
+                clean_name = matched_kw if matched_kw else clean_name[-3:]
+            if not clean_name or _TARGET_NAME_REJECT_RE.search(clean_name):
+                continue
+            if target_val is not None and abs(num_v - target_val) < 1e-6 and clean_name in ("总分", "得分", "总价", "一共", "刚好", "正好"):
+                continue
+            if clean_name in seen_labels:
+                continue
+            seen_labels.add(clean_name)
+            idx = len(entities)
+            entities.append(
+                {
+                    "id": f"e{idx + 1}",
+                    "label": _clip_str(clean_name, 8),
+                    "value": _clip_str(f"{_fmt_num(num_v)}{unit}", 10),
+                    "emoji": _pick_entity_emoji(clean_name, None, idx),
+                    "_num": num_v,
+                    "_unit": unit,
+                }
+            )
+            if len(entities) >= 10:
+                break
+        if len(entities) >= 10:
+            break
+
+    if not target_unit and entities:
+        target_unit = str(entities[0].get("_unit") or "")
+    return entities, target_val, target_unit
+
+
+def _build_dynamic_scene_fallback(
+    stem: str,
+    answer: str,
+    formula_summary: str,
+    thinking_guide: Dict[str, Any],
+) -> Dict[str, Any]:
+    """
+    Deterministic offline / fallback AI-Director stage builder for `planar_25d / dynamic_scene`:
+    1) Extracts paired `Name + Value + Unit` entities from the stem and solves exact 2-item
+       target-sum pairings (`11+41=52`, `16+36=52`, `20+32=52` / `2+8=10`), producing a rich
+       4-step directed animation (`ringIds`, `arcs`, `crossIds`, `highlightIds`).
+    2) For general story problems without explicit lists, synthesizes 2..4 clue/number entity cards
+       and 4 animated director keyframes so `entities` is NEVER empty and `sceneSteps` is ALWAYS 4 steps.
+    """
+    backdrop = _infer_dynamic_backdrop(stem)
+    raw_entities, target_val, unit = _extract_stem_entity_pairs(stem)
+
+    if len(raw_entities) >= 2:
+        entities = [
+            {"id": e["id"], "label": e["label"], "value": e["value"], "emoji": e["emoji"]}
+            for e in raw_entities[:10]
+        ]
+        all_ids = [e["id"] for e in entities]
+
+        # Exact pairwise target-sum solver
+        matched_pairs: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
+        if target_val is not None and target_val > 0:
+            for i in range(len(raw_entities)):
+                for j in range(i + 1, len(raw_entities)):
+                    if abs(raw_entities[i]["_num"] + raw_entities[j]["_num"] - target_val) < 1e-6:
+                        matched_pairs.append((raw_entities[i], raw_entities[j]))
+
+        if matched_pairs and target_val is not None:
+            tgt_s = _fmt_num(target_val)
+            action_verb = "套中" if "套圈" in stem else ("买" if re.search(r"买|商店|文具店|元", stem) else "选")
+            banner = _clip_str(f"{action_verb}2个不同项 = {tgt_s}{unit}", 28)
+            all_arcs: List[Dict[str, str]] = []
+            matched_ids: List[str] = []
+            pair_names: List[str] = []
+            for p_idx, (ea, eb) in enumerate(matched_pairs[:5]):
+                va_s, vb_s = _fmt_num(ea["_num"]), _fmt_num(eb["_num"])
+                arc_lbl = f"{va_s}+{vb_s}={tgt_s}"
+                color = _ARC_PALETTE[p_idx % len(_ARC_PALETTE)]
+                all_arcs.append({"from": ea["id"], "to": eb["id"], "label": arc_lbl, "color": color})
+                if ea["id"] not in matched_ids:
+                    matched_ids.append(ea["id"])
+                if eb["id"] not in matched_ids:
+                    matched_ids.append(eb["id"])
+                pair_names.append(f"{ea['label']}+{eb['label']}({arc_lbl})")
+            cross_ids = [eid for eid in all_ids if eid not in matched_ids]
+            p0_a, p0_b = matched_pairs[0]
+            ones_digit = int(round(target_val)) % 10
+            arc_summary = "、".join(a["label"] for a in all_arcs[:3])
+            short_pairs = [f"{ea['label']}+{eb['label']}" for ea, eb in matched_pairs[:3]]
+            step4_cap = (
+                f"答：{pair_names[0]}"
+                if len(pair_names) == 1
+                else f"答：{'、'.join(short_pairs)}"
+            )
+            scene_steps = [
+                {
+                    "caption": _clip_str(f"共{len(entities)}项，找出相加等于{tgt_s}{unit}的2项", 36),
+                    "highlightIds": all_ids,
+                    "ringIds": [],
+                    "arcs": [],
+                    "groups": [],
+                    "crossIds": [],
+                },
+                {
+                    "caption": _clip_str(
+                        f"看个位凑{ones_digit}！先试{p0_a['label']}{_fmt_num(p0_a['_num'])}+{p0_b['label']}{_fmt_num(p0_b['_num'])}={tgt_s}",
+                        36,
+                    ),
+                    "highlightIds": [p0_a["id"], p0_b["id"]],
+                    "ringIds": [p0_a["id"], p0_b["id"]],
+                    "arcs": [all_arcs[0]],
+                    "groups": [],
+                    "crossIds": cross_ids,
+                },
+                {
+                    "caption": _clip_str(f"共{len(all_arcs)}组：{arc_summary}", 36),
+                    "highlightIds": matched_ids,
+                    "ringIds": matched_ids,
+                    "arcs": all_arcs,
+                    "groups": [],
+                    "crossIds": cross_ids,
+                },
+                {
+                    "caption": _clip_str(step4_cap, 36),
+                    "highlightIds": matched_ids,
+                    "ringIds": matched_ids,
+                    "arcs": all_arcs,
+                    "groups": [],
+                    "crossIds": cross_ids,
+                },
+            ]
+            return {
+                "backdrop": backdrop,
+                "banner": banner,
+                "entities": entities,
+                "sceneSteps": scene_steps,
+                "_solved_pairs": matched_pairs,
+                "_target_val": target_val,
+                "_target_unit": unit,
+            }
+
+        # No explicit target-sum pairs, still animate the extracted entities meaningfully!
+        banner = _clip_str(f"观察{len(entities)}项条件找规律", 28)
+        top2 = all_ids[:2]
+        scene_steps = [
+            {
+                "caption": _clip_str(thinking_guide["step1_understand"], 30),
+                "highlightIds": all_ids,
+                "ringIds": [],
+                "arcs": [],
+                "groups": [],
+                "crossIds": [],
+            },
+            {
+                "caption": _clip_str(thinking_guide["step2_breakthrough"], 30),
+                "highlightIds": top2,
+                "ringIds": [],
+                "arcs": [],
+                "groups": [{"ids": top2, "label": "关键条件", "color": _ARC_PALETTE[1]}],
+                "crossIds": [],
+            },
+            {
+                "caption": _clip_str(thinking_guide["step3_derivation"][0], 30),
+                "highlightIds": top2,
+                "ringIds": top2,
+                "arcs": [{"from": top2[0], "to": top2[1], "label": _clip_str(formula_summary or answer, 16), "color": _ARC_PALETTE[0]}],
+                "groups": [],
+                "crossIds": [],
+            },
+            {
+                "caption": _clip_str(f"答：{answer}", 30),
+                "highlightIds": all_ids,
+                "ringIds": top2,
+                "arcs": [{"from": top2[0], "to": top2[1], "label": _clip_str(answer, 16), "color": _ARC_PALETTE[2]}],
+                "groups": [],
+                "crossIds": [],
+            },
+        ]
+        return {
+            "backdrop": backdrop,
+            "banner": banner,
+            "entities": entities,
+            "sceneSteps": scene_steps,
+        }
+
+    # Generic fallback when stem has no explicit Name+Number pairs -> build 2..4 clue cards
+    clues = list(thinking_guide.get("key_clues") or extract_key_clues_from_stem(stem))
+    entities = []
+    for idx, cl in enumerate(clues[:4]):
+        cl_s = str(cl).strip()
+        m_num = re.search(r"(\d+(?:\.\d+)?[^\s，。？！]{0,3})", cl_s)
+        val_part = _clip_str(m_num.group(1), 10) if m_num else f"条件{idx + 1}"
+        lbl_raw = re.sub(r"\d+(?:\.\d+)?[^\s，。？！]{0,3}", "", cl_s).strip(" ，。？！：:") or cl_s
+        lbl_part = _clip_str(lbl_raw, 8, f"条件{idx + 1}")
+        entities.append(
+            {
+                "id": f"e{idx + 1}",
+                "label": lbl_part,
+                "value": val_part,
+                "emoji": _pick_entity_emoji(cl_s, None, idx),
+            }
+        )
+    while len(entities) < 2:
+        idx = len(entities)
+        entities.append(
+            {
+                "id": f"e{idx + 1}",
+                "label": "已知条件" if idx == 0 else "目标问题",
+                "value": _clip_str(answer if idx == 1 else "审题", 10),
+                "emoji": _FALLBACK_ENTITY_EMOJIS[idx],
+            }
+        )
+    all_ids = [e["id"] for e in entities]
+    banner = _clip_str(thinking_guide["step1_understand"], 28, "动画推演题意")
+    scene_steps = [
+        {
+            "caption": _clip_str(thinking_guide["step1_understand"], 30),
+            "highlightIds": all_ids,
+            "ringIds": [],
+            "arcs": [],
+            "groups": [],
+            "crossIds": [],
+        },
+        {
+            "caption": _clip_str(thinking_guide["step2_breakthrough"], 30),
+            "highlightIds": all_ids[:2],
+            "ringIds": [],
+            "arcs": [],
+            "groups": [{"ids": all_ids[:2], "label": "核心关系", "color": _ARC_PALETTE[1]}],
+            "crossIds": [],
+        },
+        {
+            "caption": _clip_str(thinking_guide["step3_derivation"][0], 30),
+            "highlightIds": all_ids[:2],
+            "ringIds": all_ids[:2],
+            "arcs": [{"from": all_ids[0], "to": all_ids[1], "label": _clip_str(formula_summary or answer, 16), "color": _ARC_PALETTE[0]}],
+            "groups": [],
+            "crossIds": [],
+        },
+        {
+            "caption": _clip_str(f"答：{answer}", 30),
+            "highlightIds": all_ids,
+            "ringIds": [all_ids[-1]],
+            "arcs": [{"from": all_ids[0], "to": all_ids[-1], "label": _clip_str(answer, 16), "color": _ARC_PALETTE[2]}],
+            "groups": [],
+            "crossIds": [],
+        },
+    ]
+    return {
+        "backdrop": backdrop,
+        "banner": banner,
+        "entities": entities,
+        "sceneSteps": scene_steps,
+    }
+
+
+def _normalize_dynamic_scene_payload(
+    payload: Dict[str, Any],
+    params: Dict[str, Any],
+    stem: str,
+    answer: str,
+    formula_summary: str,
+    thinking_guide: Dict[str, Any],
+    repairs: List[str],
+) -> Dict[str, Any]:
+    src = dict(params)
+    for k, v in payload.items():
+        if k not in ("params", "steps"):
+            src.setdefault(k, v)
+
+    fallback = _build_dynamic_scene_fallback(stem, answer, formula_summary, thinking_guide)
+
+    raw_backdrop = str(src.get("backdrop") or "").strip().lower()
+    backdrop = raw_backdrop if raw_backdrop in _DYNAMIC_BACKDROPS else fallback["backdrop"]
+    banner = _clip_str(src.get("banner"), 28, fallback["banner"])
+
+    raw_entities = src.get("entities") if isinstance(src.get("entities"), list) else []
+    norm_entities: List[Dict[str, str]] = []
+    seen_ids = set()
+    for idx, ent in enumerate(raw_entities[:10]):
+        if not isinstance(ent, dict):
+            continue
+        lbl = _clip_str(ent.get("label") or ent.get("name"), 8)
+        val = _clip_str(ent.get("value") or ent.get("score") or ent.get("price"), 10)
+        if not lbl and not val:
+            continue
+        eid = _clip_str(ent.get("id"), 12, f"e{idx + 1}")
+        if eid in seen_ids:
+            eid = f"e{idx + 1}"
+        seen_ids.add(eid)
+        norm_entities.append(
+            {
+                "id": eid,
+                "label": lbl or f"项{idx + 1}",
+                "value": val,
+                "emoji": _pick_entity_emoji(lbl, ent.get("emoji"), idx),
+            }
+        )
+
+    used_fallback_entities = False
+    if len(norm_entities) < 2:
+        norm_entities = list(fallback["entities"])
+        used_fallback_entities = True
+        repairs.append("built_dynamic_scene_entities_fallback")
+
+    valid_ids = {e["id"] for e in norm_entities}
+
+    # Accept `sceneSteps` / `scene_steps` OR inline director cues placed directly on `payload.steps`
+    raw_scene_steps = (
+        src.get("sceneSteps")
+        if isinstance(src.get("sceneSteps"), list)
+        else (src.get("scene_steps") if isinstance(src.get("scene_steps"), list) else None)
+    )
+    if not raw_scene_steps and isinstance(payload.get("steps"), list):
+        has_inline_cues = any(
+            isinstance(st, dict)
+            and any(k in st for k in ("highlightIds", "ringIds", "arcs", "groups", "crossIds"))
+            for st in payload["steps"]
+        )
+        if has_inline_cues:
+            raw_scene_steps = payload["steps"]
+
+    def _clean_id_list(raw_list: Any) -> List[str]:
+        if not isinstance(raw_list, list):
+            return []
+        out_ids: List[str] = []
+        for x in raw_list:
+            sx = str(x or "").strip()
+            if sx in valid_ids and sx not in out_ids:
+                out_ids.append(sx)
+        return out_ids
+
+    def _clean_arcs(raw_list: Any) -> List[Dict[str, str]]:
+        if not isinstance(raw_list, list):
+            return []
+        out_arcs: List[Dict[str, str]] = []
+        for a_idx, a in enumerate(raw_list[:6]):
+            if not isinstance(a, dict):
+                continue
+            fr = str(a.get("from") or a.get("fromId") or "").strip()
+            to = str(a.get("to") or a.get("toId") or "").strip()
+            if fr in valid_ids and to in valid_ids and fr != to:
+                out_arcs.append(
+                    {
+                        "from": fr,
+                        "to": to,
+                        "label": _clip_str(a.get("label"), 20),
+                        "color": _clip_str(a.get("color"), 16, _ARC_PALETTE[a_idx % len(_ARC_PALETTE)]),
+                    }
+                )
+        return out_arcs
+
+    def _clean_groups(raw_list: Any) -> List[Dict[str, Any]]:
+        if not isinstance(raw_list, list):
+            return []
+        out_grps: List[Dict[str, Any]] = []
+        for g_idx, g in enumerate(raw_list[:4]):
+            if not isinstance(g, dict):
+                continue
+            gids = _clean_id_list(g.get("ids"))
+            if gids:
+                out_grps.append(
+                    {
+                        "ids": gids,
+                        "label": _clip_str(g.get("label"), 16, f"第{g_idx + 1}组"),
+                        "color": _clip_str(g.get("color"), 16, _ARC_PALETTE[g_idx % len(_ARC_PALETTE)]),
+                    }
+                )
+        return out_grps
+
+    norm_steps: List[Dict[str, Any]] = []
+    if isinstance(raw_scene_steps, list) and not used_fallback_entities:
+        for st_idx, st in enumerate(raw_scene_steps[:4]):
+            if not isinstance(st, dict):
+                continue
+            fb_cap = fallback["sceneSteps"][min(st_idx, len(fallback["sceneSteps"]) - 1)]["caption"]
+            cap = _clip_str(st.get("caption") or st.get("narration"), 36, fb_cap)
+            norm_steps.append(
+                {
+                    "caption": cap,
+                    "highlightIds": _clean_id_list(st.get("highlightIds") or st.get("highlight_ids")),
+                    "ringIds": _clean_id_list(st.get("ringIds") or st.get("ring_ids")),
+                    "arcs": _clean_arcs(st.get("arcs")),
+                    "groups": _clean_groups(st.get("groups")),
+                    "crossIds": _clean_id_list(st.get("crossIds") or st.get("cross_ids")),
+                }
+            )
+
+    if not norm_steps:
+        norm_steps = list(fallback["sceneSteps"])
+        repairs.append("built_dynamic_scene_steps_fallback")
+    else:
+        # Ensure exactly 4 keyframes aligned to ①②③④
+        default_caps = (
+            _clip_str(thinking_guide["step1_understand"], 30),
+            _clip_str(thinking_guide["step2_breakthrough"], 30),
+            _clip_str(thinking_guide["step3_derivation"][0], 30),
+            _clip_str(f"答：{answer}", 30),
+        )
+        while len(norm_steps) < 4:
+            last_st = norm_steps[-1]
+            idx_pad = len(norm_steps)
+            norm_steps.append(
+                {
+                    "caption": default_caps[idx_pad],
+                    "highlightIds": list(last_st["highlightIds"]),
+                    "ringIds": list(last_st["ringIds"]),
+                    "arcs": list(last_st["arcs"]),
+                    "groups": list(last_st["groups"]),
+                    "crossIds": list(last_st["crossIds"]),
+                }
+            )
+            repairs.append(f"padded_dynamic_scene_step_{idx_pad + 1}")
+
+    return {
+        "backdrop": backdrop,
+        "banner": banner,
+        "entities": norm_entities,
+        "sceneSteps": norm_steps[:4],
+    }
+
+
 def _normalize_planar_payload(
     subtype: str,
     payload: Dict[str, Any],
@@ -738,6 +1306,7 @@ def _normalize_planar_payload(
     formula_summary: str,
     thinking_guide: Dict[str, Any],
     repairs: List[str],
+    stem: str = "",
 ) -> Dict[str, Any]:
     params = dict(payload.get("params")) if isinstance(payload.get("params"), dict) else {}
     top_extras: Dict[str, Any] = {}
@@ -924,6 +1493,12 @@ def _normalize_planar_payload(
             norm_bars = [{"label": "数量A", "value": 8}, {"label": "数量B", "value": 5}]
         params = {"bars": norm_bars, "unit": _clip_str(src.get("unit"), 10, "")}
         top_extras = {"bars": norm_bars, "unit": params["unit"]}
+    elif subtype == "dynamic_scene":
+        norm_dyn = _normalize_dynamic_scene_payload(
+            payload, params, stem, answer, formula_summary, thinking_guide, repairs
+        )
+        params = dict(norm_dyn)
+        top_extras = dict(norm_dyn)
     else:
         lo = _safe_num(params.get("min"), 0.0)
         hi = _safe_num(params.get("max"), max(lo + 10.0, 20.0))
@@ -1266,7 +1841,9 @@ def validate_and_normalize_multimodal_spec(spec: Dict[str, Any]) -> Dict[str, An
             raw_payload, stem, answer, formula_summary, thinking_guide, socratic_quiz, repairs
         )
     elif render_mode == "planar_25d":
-        norm_payload = _normalize_planar_payload(subtype, raw_payload, answer, formula_summary, thinking_guide, repairs)
+        norm_payload = _normalize_planar_payload(
+            subtype, raw_payload, answer, formula_summary, thinking_guide, repairs, stem=stem
+        )
     elif render_mode == "spatial_3d":
         norm_payload = _normalize_spatial_payload(subtype, raw_payload, answer, formula_summary, thinking_guide, repairs)
     else:
@@ -1300,12 +1877,12 @@ def validate_and_normalize_multimodal_spec(spec: Dict[str, Any]) -> Dict[str, An
 
 _COMMON_THINKING_SKELETON = (
     '"thinking_guide":{'
-    '"key_clues":["关键条件1","关键条件2","问题词"],'
-    '"step1_understand":"<=36字，1句大白话说清已知和所求",'
-    '"step2_breakthrough":"<=48字，1句点破核心思路，绝不啰嗦",'
-    '"step3_derivation":["① <=36字分步算式+含义","② <=36字分步算式+含义"],'
-    '"step4_takeaway":"<=42字，1句口诀+带单位答案"},'
-    '"socratic_quiz":{"question":"紧扣易错点的简短提问","options":["正确项","干扰项1","干扰项2"],"answer":"正确项","explanation":"<=32字口语解析"}'
+    '"key_clues":["条件1","条件2","所求"],'
+    '"step1_understand":"<=36字已知与所求",'
+    '"step2_breakthrough":"<=48字核心思路",'
+    '"step3_derivation":["① <=36字分步算式","② <=36字分步算式"],'
+    '"step4_takeaway":"<=42字口诀+答案"},'
+    '"socratic_quiz":{"question":"易错点提问","options":["正确","干扰1","干扰2"],"answer":"正确","explanation":"<=32字解析"}'
 )
 
 _MODE_PAYLOAD_SKELETONS: Dict[str, str] = {
@@ -1322,11 +1899,11 @@ _MODE_PAYLOAD_SKELETONS: Dict[str, str] = {
     ),
     "planar_25d": (
         '{"schema_version":"1.1","render_mode":"planar_25d",'
-        '"subtype":"make_ten|break_ten|clock_elapsed|ruler_measure|fraction_shade|number_line|group_multiples|object_action|bar_compare",'
-        '"title":"<=14字","stem":"精简题干","answer":"完整准确答案","formula_summary":"核心算式",'
+        '"subtype":"make_ten|break_ten|clock_elapsed|ruler_measure|fraction_shade|number_line|group_multiples|object_action|bar_compare|dynamic_scene",'
+        '"title":"<=14字","stem":"精简题干","answer":"准确答案","formula_summary":"核心算式",'
         f"{_COMMON_THINKING_SKELETON},"
-        '"payload":{"说明":"按subtype填精确动画参数(见下方格式)",'
-        '"steps":[{"narration":"<=36字口播","action":"split|group|move|shade|jump","value_label":"数值标签"}]}}'
+        '"payload":{"说明":"按subtype填动画参数(见下)",'
+        '"steps":[{"narration":"<=32字口播","action":"understand|breakthrough|demonstrate|summary","value_label":"标签"}]}}'
     ),
     "spatial_3d": (
         '{"schema_version":"1.1","render_mode":"spatial_3d",'
@@ -1349,11 +1926,16 @@ _MODE_PAYLOAD_SKELETONS: Dict[str, str] = {
 }
 
 _PLANAR_25D_EXTRA_SPEC = (
-    "\n5) 动画payload必填格式（严禁留空）：\n"
-    '- subtype="group_multiples" 倍数对照：{"pairs":[{"baseLabel":"松鼠","baseCount":2,"targetLabel":"小鸡","targetCount":8,"groupSize":2,"groups":4,"unit":"只"}]}（多组全放pairs，最多3组）；'
-    '乘除/均分/盒装：{"mode":"equal_groups","groupCount":4,"groupSize":6,"itemLabel":"钢笔","containerLabel":"盒","unit":"支","total":24,"isDivision":true,"formula":"120 ÷ (4 × 6) = 5 元"}。\n'
-    '- subtype="object_action"（点数/加减/比多少）：{"actionKind":"count|add|sub|compare","itemLabel":"苹果","itemLabelB":"梨","countA":9,"countB":5,"unit":"个","result":4,"formula":"9 - 5 = 4"}。\n'
-    '- 其他subtype在payload.params填精确数值(a/b/sum、start_hour/elapsed_min、start_cm/end_cm、total_parts/shaded_parts或bars)。'
+    "\n5) payload必填：\n"
+    '- dynamic_scene(套圈/配对/凑钱/应用题)：{"backdrop":"carnival|meadow|shop|classroom|track","banner":"<=20字",'
+    '"entities":[{"id":"e1","label":"小鹿","value":"11分","emoji":"🦌"}],'
+    '"sceneSteps":[{"caption":"<=26字","highlightIds":["e1","e8"],"ringIds":["e1","e8"],'
+    '"arcs":[{"from":"e1","to":"e8","label":"11+41=52","color":"#ef4444"}],'
+    '"groups":[{"ids":["e1"],"label":"组","color":"#2563eb"}],"crossIds":["e2"]}]}'
+    '(2~10项,sceneSteps4步,2~3步必用ringIds+arcs或groups)\n'
+    '- group_multiples：{"pairs":[{"baseLabel":"松鼠","baseCount":2,"targetLabel":"小鸡","targetCount":8,"groupSize":2,"groups":4,"unit":"只"}]}'
+    '或{"mode":"equal_groups","groupCount":4,"groupSize":6,"itemLabel":"钢笔","unit":"支","total":24,"isDivision":true}\n'
+    '- object_action：{"actionKind":"count|add|sub|compare","itemLabel":"苹果","countA":9,"countB":5,"unit":"个","result":4}'
 )
 
 
@@ -1378,14 +1960,11 @@ def build_multimodal_llm_prompt(
     skeleton = _MODE_PAYLOAD_SKELETONS[mode]
     extra_spec = _PLANAR_25D_EXTRA_SPEC if mode == "planar_25d" else ""
     system_prompt = (
-        "你是10年教龄的金牌小学数学动画讲题名师。这是给小学生看的动画讲题，严禁写长篇大论纯文字！每步讲解必须短小精炼、口语好听。"
-        "只输出单个合法JSON，禁止Markdown代码块或多余文字。\n"
-        "硬红线：\n"
-        "1) thinking_guide四步短小精炼：step1_understand<=36字(1句讲清已知和所求)，step2_breakthrough<=48字(1句点破核心思路，不要啰嗦)，"
-        "step3_derivation 2~3条极简分步每条<=36字，step4_takeaway<=42字(1句口诀+答案)；\n"
-        "2) 严禁出现任何空话套话，每句话必须紧扣本题真实数字与情境；\n"
-        "3) 数字、单位与四则运算100%验算准确；socratic_quiz紧扣最易错点；\n"
-        "4) 严格按以下JSON结构输出：\n"
+        "你是金牌小学数学动画讲题名师。这是给小学生看的动画讲题，严禁写长篇大论纯文字！只输出单个合法JSON，禁Markdown。\n"
+        "红线：1) thinking_guide四步短小精炼、口语好听；"
+        "2) 严禁出现任何空话套话，紧扣本题数字；"
+        "3) 数字、单位与计算100%准确；"
+        "4) 严格按以下JSON输出：\n"
         f"{skeleton}"
         f"{extra_spec}"
     )
@@ -1827,6 +2406,79 @@ def compile_item_to_multimodal_spec(
         ] or [f"① 按题意列式求得：{answer[:64]}"]
 
     step4_t = f"做完把结果代回题目核对数字与单位，避免算错或漏答。答：{answer[:48]}。"
+    socratic_quiz_raw: Dict[str, Any] = {
+        "question": f"按上面的四步思路，这道「{title[:12]}」得出的关键结果是？",
+        "options": [answer.split("；")[0].split("，")[0][:32]],
+        "answer": answer.split("；")[0].split("，")[0][:32],
+        "explanation": f"根据分步推演：{formula_summary[:48]}，所以选 {answer.split('；')[0].split('，')[0][:20]}。",
+    }
+    initial_payload: Dict[str, Any] = {}
+
+    # Enrich offline `planar_25d / dynamic_scene` pairing problems when no pre-verified answer exists
+    if mode == "planar_25d" and subtype == "dynamic_scene" and not clean_steps and answer == "见分步推导":
+        dyn_probe = _build_dynamic_scene_fallback(
+            stem,
+            answer,
+            formula_summary,
+            {
+                "key_clues": clues,
+                "step1_understand": step1_u,
+                "step2_breakthrough": step2_b,
+                "step3_derivation": deriv,
+                "step4_takeaway": step4_t,
+            },
+        )
+        solved_pairs = dyn_probe.get("_solved_pairs")
+        tgt_v = dyn_probe.get("_target_val")
+        tgt_u = str(dyn_probe.get("_target_unit") or "")
+        if isinstance(solved_pairs, list) and solved_pairs and tgt_v is not None:
+            tgt_s = _fmt_num(tgt_v)
+            ones_d = int(round(tgt_v)) % 10
+            eq_list = [
+                f"{_fmt_num(ea['_num'])}+{_fmt_num(eb['_num'])}={tgt_s}"
+                for ea, eb in solved_pairs[:5]
+            ]
+            named_list = [
+                f"{ea['label']}和{eb['label']}（{_fmt_num(ea['_num'])}+{_fmt_num(eb['_num'])}={tgt_s}{tgt_u}）"
+                for ea, eb in solved_pairs[:5]
+            ]
+            answer = "；".join(named_list)
+            formula_summary = "、".join(eq_list)
+            step1_u = f"从{len(dyn_probe['entities'])}个项目中选2个不同项，使相加正好等于{tgt_s}{tgt_u}。"
+            step2_b = f"先看目标{tgt_s}的个位是{ones_d}，只配对个位相加能凑出{ones_d}（或1{ones_d}）的数，不重不漏！"
+            bullets = ("①", "②", "③")
+            deriv = [
+                f"{bullets[p_i]} {ea['label']}+{eb['label']}：{_fmt_num(ea['_num'])}+{_fmt_num(eb['_num'])}={tgt_s}{tgt_u}"
+                for p_i, (ea, eb) in enumerate(solved_pairs[:3])
+            ]
+            step4_t = f"配对先看个位再算十位！共{len(solved_pairs)}组：{formula_summary}。"
+            p0_a, p0_b = solved_pairs[0]
+            correct_opt = f"{p0_a['label']}和{p0_b['label']}（{eq_list[0]}）"
+            all_ents = dyn_probe["entities"]
+            distractors: List[str] = []
+            for idx_e in range(len(all_ents)):
+                for jdx_e in range(idx_e + 1, len(all_ents)):
+                    ea_d, eb_d = all_ents[idx_e], all_ents[jdx_e]
+                    va_d = _safe_num(re.sub(r"[^\d.]", "", ea_d["value"]), 0.0)
+                    vb_d = _safe_num(re.sub(r"[^\d.]", "", eb_d["value"]), 0.0)
+                    if abs(va_d + vb_d - tgt_v) > 1e-4:
+                        distractors.append(f"{ea_d['label']}和{eb_d['label']}（{_fmt_num(va_d)}+{_fmt_num(vb_d)}={_fmt_num(va_d + vb_d)}）")
+                    if len(distractors) >= 2:
+                        break
+                if len(distractors) >= 2:
+                    break
+            socratic_quiz_raw = {
+                "question": f"下面哪一组相加正好等于 {tgt_s}{tgt_u}？",
+                "options": [correct_opt, *distractors[:2]],
+                "answer": correct_opt,
+                "explanation": f"{p0_a['label']}{_fmt_num(p0_a['_num'])}{tgt_u}加{p0_b['label']}{_fmt_num(p0_b['_num'])}{tgt_u}正好等于{tgt_s}{tgt_u}！",
+            }
+            initial_payload = {
+                "backdrop": dyn_probe["backdrop"],
+                "banner": dyn_probe["banner"],
+                "entities": dyn_probe["entities"],
+                "sceneSteps": dyn_probe["sceneSteps"],
+            }
 
     raw_spec: Dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
@@ -1843,13 +2495,8 @@ def compile_item_to_multimodal_spec(
             "step3_derivation": deriv,
             "step4_takeaway": step4_t,
         },
-        "socratic_quiz": {
-            "question": f"按上面的四步思路，这道「{title[:12]}」得出的关键结果是？",
-            "options": [answer.split("；")[0].split("，")[0][:32]],
-            "answer": answer.split("；")[0].split("，")[0][:32],
-            "explanation": f"根据分步推演：{formula_summary[:48]}，所以选 {answer.split('；')[0].split('，')[0][:20]}。",
-        },
-        "payload": {},
+        "socratic_quiz": socratic_quiz_raw,
+        "payload": initial_payload,
         "meta": {
             "compiler_tier": "local_fallback",
             "matched_signals": decision["matched_signals"],

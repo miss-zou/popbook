@@ -1,63 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  DynamicSceneArc,
+  DynamicSceneBackdrop,
+  DynamicScenePayload,
   GroupMultiplePair,
   GroupMultiplesPayload,
+  normalizeDynamicScenePayload,
   ObjectActionPayload,
+  pickVisualEmoji,
 } from '../../core/multimodalSpecAdapter';
 
-/* ============================================================================
- * 1. Concrete Object Noun -> Cute Vivid Emoji Mapper
- * ============================================================================ */
-
-const VISUAL_EMOJI_MAP: ReadonlyArray<[RegExp, string]> = [
-  [/松鼠/, '🐿️'],
-  [/小鸡|公鸡|母鸡|鸡/, '🐥'],
-  [/鹅|小鸭|鸭/, '🦆'],
-  [/孔雀/, '🦚'],
-  [/猴子|小猴|猴/, '🐒'],
-  [/小兔|白兔|灰兔|兔子|兔/, '🐰'],
-  [/小猫|猫咪|猫/, '🐱'],
-  [/小狗|狗狗|狗/, '🐶'],
-  [/小鸟|鸟/, '🐦'],
-  [/小熊|熊/, '🐻'],
-  [/小鱼|金鱼|鱼/, '🐟'],
-  [/青蛙|蛙/, '🐸'],
-  [/蝴蝶/, '🦋'],
-  [/蜜蜂/, '🐝'],
-  [/苹果/, '🍎'],
-  [/桃/, '🍑'],
-  [/梨/, '🍐'],
-  [/草莓/, '🍓'],
-  [/橘|橙/, '🍊'],
-  [/香蕉/, '🍌'],
-  [/西瓜/, '🍉'],
-  [/钢笔|铅笔|彩笔|画笔|笔/, '✏️'],
-  [/书|本/, '📘'],
-  [/花/, '🌸'],
-  [/树/, '🌳'],
-  [/星星|星/, '⭐'],
-  [/气球/, '🎈'],
-  [/汽车|小汽车|货车|公交车|车/, '🚗'],
-  [/飞机/, '✈️'],
-  [/足球|篮球|皮球|球/, '⚽'],
-  [/糖/, '🍬'],
-  [/蛋糕/, '🧁'],
-  [/杯子|水杯|杯/, '🥤'],
-  [/盒子|盒/, '📦'],
-  [/小棒|木棒|棒/, '🪵'],
-  [/小朋友|同学|学生|人/, '🧒'],
-];
-
-export function pickVisualEmoji(label: string): string {
-  const s = (label || '').trim();
-  if (!s) return '🔵';
-  for (let i = 0; i < VISUAL_EMOJI_MAP.length; i += 1) {
-    if (VISUAL_EMOJI_MAP[i][0].test(s)) {
-      return VISUAL_EMOJI_MAP[i][1];
-    }
-  }
-  return '🔵';
-}
+export { pickVisualEmoji };
 
 /* ============================================================================
  * 2. Shared HiDPI Canvas Drawing & Spring Helpers
@@ -136,11 +89,15 @@ function drawEmojiAt(
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
   if (withShadow) {
+    ctx.save();
     ctx.fillStyle = 'rgba(15, 23, 42, 0.11)';
     ctx.beginPath();
     ctx.ellipse(x, y + sizePx * 0.44 * scale, sizePx * 0.36 * scale, sizePx * 0.12 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
+  // Reset fillStyle to 100% opaque ink so Chromium/Safari never tint colored Emojis translucent!
+  ctx.fillStyle = '#0f172a';
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ctx.font = `${Math.round(sizePx)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
@@ -1443,6 +1400,819 @@ export const ObjectActionCanvas: React.FC<ObjectActionCanvasProps> = ({
     <div
       data-testid="planar-object-action"
       data-action-kind={data.actionKind}
+      style={{
+        background: '#ffffff',
+        borderRadius: 14,
+        border: '1px solid #e2e8f0',
+        padding: 10,
+      }}
+    >
+      <canvas
+        ref={canvasRef}
+        style={{
+          width: '100%',
+          height: 'auto',
+          borderRadius: 12,
+          display: 'block',
+        }}
+      />
+    </div>
+  );
+};
+
+/* ============================================================================
+ * 5. Engine C: DynamicSceneCanvas (Universal AI-Directed 2.5D Stage · 760x440)
+ * ============================================================================ */
+
+export interface DynamicSceneCanvasProps {
+  payload: Record<string, unknown>;
+  stem?: string;
+  activeStep: number;
+  stepRunNonce: number;
+  animReady: boolean;
+  isPlaying: boolean;
+  onStepVisualDone?: () => void;
+}
+
+const SCENE_ARC_PALETTE = ['#2563eb', '#059669', '#d97706', '#db2777', '#7c3aed', '#0891b2'] as const;
+
+interface CardRect {
+  id: string;
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+  row: 0 | 1;
+}
+
+function truncateText(text: string, maxChars: number): string {
+  const s = (text || '').trim();
+  if (s.length <= maxChars) return s;
+  return `${s.slice(0, maxChars - 1)}…`;
+}
+
+function drawSceneBackdrop(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  backdrop: DynamicSceneBackdrop,
+  hasTwoRows: boolean
+) {
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  if (backdrop === 'carnival') {
+    bg.addColorStop(0, '#fffdf4');
+    bg.addColorStop(0.55, '#fefce8');
+    bg.addColorStop(1, '#fff7ed');
+  } else if (backdrop === 'meadow') {
+    bg.addColorStop(0, '#eff6ff');
+    bg.addColorStop(0.62, '#f0fdf4');
+    bg.addColorStop(1, '#dcfce7');
+  } else if (backdrop === 'shop') {
+    bg.addColorStop(0, '#fffbeb');
+    bg.addColorStop(0.55, '#fef9ee');
+    bg.addColorStop(1, '#fef3c7');
+  } else if (backdrop === 'track') {
+    bg.addColorStop(0, '#f0fdfa');
+    bg.addColorStop(0.55, '#ecfeff');
+    bg.addColorStop(1, '#e0f2fe');
+  } else {
+    bg.addColorStop(0, '#f8fafc');
+    bg.addColorStop(0.6, '#eff6ff');
+    bg.addColorStop(1, '#eef2ff');
+  }
+
+  drawRoundRect(ctx, 0, 0, W, H, 16);
+  ctx.fillStyle = bg;
+  ctx.fill();
+
+  if (backdrop === 'carnival') {
+    // Festive pastel carnival bunting string along top
+    ctx.save();
+    ctx.strokeStyle = 'rgba(180, 83, 9, 0.22)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(14, 10);
+    ctx.quadraticCurveTo(W * 0.25, 24, W * 0.5, 11);
+    ctx.quadraticCurveTo(W * 0.75, 24, W - 14, 10);
+    ctx.stroke();
+
+    const flagColors = ['#f87171', '#fbbf24', '#34d399', '#60a5fa', '#f472b6', '#a78bfa'];
+    const numFlags = 16;
+    for (let i = 0; i < numFlags; i += 1) {
+      const t = (i + 0.5) / numFlags;
+      const fx = 24 + t * (W - 48);
+      const sag = Math.sin((t * 2) * Math.PI) * 7;
+      const fy = 11 + Math.abs(sag);
+      ctx.beginPath();
+      ctx.moveTo(fx - 10, fy);
+      ctx.lineTo(fx + 10, fy);
+      ctx.lineTo(fx, fy + 14);
+      ctx.closePath();
+      ctx.fillStyle = flagColors[i % flagColors.length];
+      ctx.globalAlpha = 0.65;
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Soft warm stage oval cushion behind cards
+    ctx.save();
+    ctx.fillStyle = 'rgba(253, 230, 138, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(W / 2, H * 0.52, W * 0.44, H * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  } else if (backdrop === 'meadow') {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, H - 72);
+    ctx.quadraticCurveTo(W * 0.28, H - 96, W * 0.58, H - 68);
+    ctx.quadraticCurveTo(W * 0.82, H - 48, W, H - 74);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(134, 239, 172, 0.34)';
+    ctx.fill();
+    ctx.restore();
+  } else if (backdrop === 'shop') {
+    // Warm wooden shelf ledges under each row
+    const shelfYs = hasTwoRows ? [174, 378] : [230];
+    ctx.save();
+    shelfYs.forEach((sy) => {
+      drawRoundRect(ctx, 28, sy - 4, W - 56, 10, 5);
+      ctx.fillStyle = '#e7c28b';
+      ctx.fill();
+      drawRoundRect(ctx, 28, sy + 2, W - 56, 5, 3);
+      ctx.fillStyle = 'rgba(146, 64, 14, 0.16)';
+      ctx.fill();
+    });
+    ctx.restore();
+  } else if (backdrop === 'track') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(14, 116, 144, 0.12)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([12, 10]);
+    [122, 224, 326].forEach((ly) => {
+      ctx.beginPath();
+      ctx.moveTo(24, ly);
+      ctx.lineTo(W - 24, ly);
+      ctx.stroke();
+    });
+    ctx.restore();
+  } else {
+    // Classroom clean faint graph grid
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+    ctx.lineWidth = 1;
+    for (let gx = 28; gx < W; gx += 28) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, H);
+      ctx.stroke();
+    }
+    for (let gy = 28; gy < H; gy += 28) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(W, gy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function drawGlossyRing(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  color: string,
+  scaleX = 1,
+  scaleY = 1,
+  alpha = 1
+) {
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.translate(cx, cy);
+  ctx.scale(scaleX, scaleY);
+
+  // Subtle drop shadow underneath ring
+  ctx.beginPath();
+  ctx.ellipse(0, 4, rx, ry, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.18)';
+  ctx.lineWidth = 8.5;
+  ctx.stroke();
+
+  // Primary glossy ring body
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 7;
+  ctx.stroke();
+
+  // Inner crisp white specular rim for 2.5D depth
+  ctx.beginPath();
+  ctx.ellipse(0, -1, rx - 1.5, ry - 1.5, 0, Math.PI * 1.08, Math.PI * 1.92);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSparkleStar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  alpha: number,
+  color = '#f59e0b'
+) {
+  if (alpha <= 0.02 || r <= 0.5) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i * Math.PI) / 4;
+    const rad = i % 2 === 0 ? r : r * 0.34;
+    const px = x + Math.cos(a) * rad;
+    const py = y + Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Evaluates a quadratic Bezier point at t in [0, 1] */
+function quadPoint(
+  x0: number,
+  y0: number,
+  cx: number,
+  cy: number,
+  x1: number,
+  y1: number,
+  t: number
+): [number, number] {
+  const u = 1 - t;
+  return [
+    u * u * x0 + 2 * u * t * cx + t * t * x1,
+    u * u * y0 + 2 * u * t * cy + t * t * y1,
+  ];
+}
+
+export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
+  payload,
+  stem = '',
+  activeStep,
+  stepRunNonce,
+  animReady,
+  isPlaying,
+  onStepVisualDone,
+}) => {
+  const scene: DynamicScenePayload = useMemo(
+    () => normalizeDynamicScenePayload(payload, stem),
+    [payload, stem]
+  );
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const elapsedMsRef = useRef<number>(0);
+  const doneReportedKeyRef = useRef<string>('');
+  const onStepVisualDoneRef = useRef(onStepVisualDone);
+  onStepVisualDoneRef.current = onStepVisualDone;
+
+  useEffect(() => {
+    elapsedMsRef.current = 0;
+    doneReportedKeyRef.current = '';
+  }, [activeStep, stepRunNonce]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const W = 760;
+    const H = 440;
+    const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
+    if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+    }
+
+    const entities = scene.entities.slice(0, 10);
+    const hasTwoRows = entities.length >= 6;
+    const stepSpec =
+      scene.sceneSteps[Math.min(activeStep, Math.max(0, scene.sceneSteps.length - 1))] ?? {};
+
+    const highlightSet = new Set(stepSpec.highlightIds ?? []);
+    const ringList = stepSpec.ringIds ?? [];
+    const ringIndexMap = new Map<string, number>();
+    ringList.forEach((id, idx) => ringIndexMap.set(id, idx));
+    const crossSet = new Set(stepSpec.crossIds ?? []);
+    const arcs: DynamicSceneArc[] = stepSpec.arcs ?? [];
+    const groups = stepSpec.groups ?? [];
+
+    // Assign each entity a consistent color from the arc it belongs to (matching pair colors!)
+    const entityArcColorMap = new Map<string, string>();
+    arcs.forEach((arc, i) => {
+      const col = arc.color || SCENE_ARC_PALETTE[i % SCENE_ARC_PALETTE.length];
+      if (!entityArcColorMap.has(arc.from)) entityArcColorMap.set(arc.from, col);
+      if (!entityArcColorMap.has(arc.to)) entityArcColorMap.set(arc.to, col);
+    });
+
+    // Compute adaptive card positions (<=5: 1 row; 6..10: 2 rows with generous 100px central channel!)
+    const cardRects: CardRect[] = [];
+    const rectById = new Map<string, CardRect>();
+    if (!hasTwoRows) {
+      const n = Math.max(1, entities.length);
+      const gap = 14;
+      const cardW = Math.min(136, Math.floor((W - 56 - gap * (n - 1)) / n));
+      const cardH = 114;
+      const totalW = n * cardW + (n - 1) * gap;
+      const startX = (W - totalW) / 2 + cardW / 2;
+      const cy = 166;
+      entities.forEach((e, i) => {
+        const rect: CardRect = {
+          id: e.id,
+          cx: startX + i * (cardW + gap),
+          cy,
+          w: cardW,
+          h: cardH,
+          row: 0,
+        };
+        cardRects.push(rect);
+        rectById.set(e.id, rect);
+      });
+    } else {
+      const topCount = Math.ceil(entities.length / 2);
+      const botCount = entities.length - topCount;
+      const maxCols = Math.max(topCount, botCount);
+      const gap = maxCols >= 5 ? 11 : 16;
+      const cardW = Math.min(152, Math.floor((W - 60 - gap * (maxCols - 1)) / maxCols));
+      const cardH = 104;
+      const topY = 120; // spans y=68..172
+      const botY = 324; // spans y=272..376 -> central channel y=172..272 (100px tall!)
+
+      const placeRow = (slice: typeof entities, cy: number, rowIdx: 0 | 1) => {
+        const totalW = slice.length * cardW + (slice.length - 1) * gap;
+        const startX = (W - totalW) / 2 + cardW / 2;
+        slice.forEach((e, i) => {
+          const rect: CardRect = {
+            id: e.id,
+            cx: startX + i * (cardW + gap),
+            cy,
+            w: cardW,
+            h: cardH,
+            row: rowIdx,
+          };
+          cardRects.push(rect);
+          rectById.set(e.id, rect);
+        });
+      };
+
+      placeRow(entities.slice(0, topCount), topY, 0);
+      placeRow(entities.slice(topCount), botY, 1);
+    }
+
+    // Precompute strictly non-overlapping arc pill placements inside the dedicated channel!
+    const channelTop = hasTwoRows ? 184 : 246;
+    const channelBot = hasTwoRows ? 260 : 356;
+    const channelH = channelBot - channelTop;
+    const pillH = 24;
+
+    interface PlacedArc {
+      arc: DynamicSceneArc;
+      color: string;
+      x0: number;
+      y0: number;
+      x1: number;
+      y1: number;
+      pillX: number;
+      pillY: number;
+      pillW: number;
+      ctrlX: number;
+      ctrlY: number;
+    }
+
+    const placedArcs: PlacedArc[] = [];
+    const validArcs = arcs.filter((a) => rectById.has(a.from) && rectById.has(a.to));
+    const K = validArcs.length;
+
+    validArcs.forEach((arc, idx) => {
+      const rA = rectById.get(arc.from)!;
+      const rB = rectById.get(arc.to)!;
+      const color = arc.color || SCENE_ARC_PALETTE[idx % SCENE_ARC_PALETTE.length];
+
+      // Anchor curve endpoints neatly at card edges facing the arc channel
+      let x0 = rA.cx;
+      let y0 = rA.row === 0 ? rA.cy + rA.h / 2 : rA.cy - rA.h / 2;
+      let x1 = rB.cx;
+      let y1 = rB.row === 0 ? rB.cy + rB.h / 2 : rB.cy - rB.h / 2;
+      if (!hasTwoRows) {
+        y0 = rA.cy + rA.h / 2;
+        y1 = rB.cy + rB.h / 2;
+      }
+
+      // Dedicated vertical lane per arc so 2~4 arcs NEVER collide vertically!
+      const laneFrac = K <= 1 ? 0.5 : (idx + 0.5) / K;
+      const pillY = channelTop + laneFrac * channelH;
+      const pillW = Math.max(96, Math.min(168, arc.label.length * 8.6 + 24));
+
+      // Spread X gently around midpoint & clamp safely within stage bounds
+      let pillX = (x0 + x1) / 2;
+      if (K >= 2) {
+        // Gentle horizontal stagger when multiple pairs have near-symmetric midpoints
+        const spreadOffset = (idx - (K - 1) / 2) * (K === 3 ? 64 : 44);
+        pillX = Math.max(pillW / 2 + 28, Math.min(W - pillW / 2 - 28, pillX + spreadOffset));
+      } else {
+        pillX = Math.max(pillW / 2 + 28, Math.min(W - pillW / 2 - 28, pillX));
+      }
+
+      // Solve quadratic Bezier control point so curve passes EXACTLY through (pillX, pillY) at t = 0.5!
+      // B(0.5) = 0.25*P0 + 0.5*C + 0.25*P1  =>  C = 2*M - 0.5*(P0 + P1)
+      const ctrlX = 2 * pillX - 0.5 * (x0 + x1);
+      const ctrlY = 2 * pillY - 0.5 * (y0 + y1);
+
+      placedArcs.push({ arc, color, x0, y0, x1, y1, pillX, pillY, pillW, ctrlX, ctrlY });
+    });
+
+    // Exact step duration for clean auto-play synchronization
+    const ringsCount = Math.min(ringList.length, 8);
+    const arcsStartMs = activeStep === 2 && ringsCount > 0 ? ringsCount * 160 + 280 : 120;
+    const targetDurationMs = (() => {
+      if (activeStep === 0) return Math.max(1100, entities.length * 70 + 550);
+      if (activeStep === 1) return 1450;
+      if (activeStep === 2) {
+        const ringMs = ringsCount > 0 ? ringsCount * 160 + 360 : 0;
+        const arcMs = K > 0 ? K * 420 + 620 : 750;
+        return Math.max(1500, ringMs + arcMs);
+      }
+      return 1000;
+    })();
+
+    const stepKey = `${activeStep}|${stepRunNonce}`;
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const renderFrame = (now: number) => {
+      const dt = Math.min(50, Math.max(0, now - lastTs));
+      lastTs = now;
+
+      if (animReady && isPlaying) {
+        elapsedMsRef.current += dt;
+        if (
+          elapsedMsRef.current >= targetDurationMs &&
+          doneReportedKeyRef.current !== stepKey
+        ) {
+          doneReportedKeyRef.current = stepKey;
+          onStepVisualDoneRef.current?.();
+        }
+      }
+
+      const elapsed = elapsedMsRef.current;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      // 1) Themed backdrop
+      drawSceneBackdrop(ctx, W, H, scene.backdrop, hasTwoRows);
+
+      // 2) Top goal banner pill
+      if (scene.banner) {
+        const bannerText = truncateText(scene.banner, 36);
+        const bannerW = Math.max(240, Math.min(W - 64, bannerText.length * 13.2 + 44));
+        drawPill(
+          ctx,
+          (W - bannerW) / 2,
+          20,
+          bannerW,
+          32,
+          'rgba(255, 255, 255, 0.94)',
+          '#93c5fd',
+          bannerText,
+          '#1e3a8a',
+          '800 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
+        );
+      }
+
+      // 3) Optional Step Groups (dashed colored bounding boxes around member cards)
+      if (groups.length > 0) {
+        const gAlpha = activeStep === 1 ? Math.min(1, elapsed / 420) : 1;
+        groups.forEach((grp, gIdx) => {
+          const memberRects = grp.ids
+            .map((id) => rectById.get(id))
+            .filter((r): r is CardRect => Boolean(r));
+          if (memberRects.length === 0) return;
+          const minX = Math.min(...memberRects.map((r) => r.cx - r.w / 2)) - 8;
+          const maxX = Math.max(...memberRects.map((r) => r.cx + r.w / 2)) + 8;
+          const minY = Math.min(...memberRects.map((r) => r.cy - r.h / 2)) - 8;
+          const maxY = Math.max(...memberRects.map((r) => r.cy + r.h / 2)) + 8;
+          const col = grp.color || SCENE_ARC_PALETTE[gIdx % SCENE_ARC_PALETTE.length];
+
+          ctx.save();
+          ctx.globalAlpha = gAlpha;
+          drawRoundRect(ctx, minX, minY, maxX - minX, maxY - minY, 16);
+          ctx.fillStyle = 'rgba(59, 130, 246, 0.06)';
+          ctx.fill();
+          ctx.setLineDash([6, 4]);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.setLineDash([]);
+          if (grp.label) {
+            const lw = Math.min(160, grp.label.length * 12 + 24);
+            drawPill(ctx, minX + 10, minY - 12, lw, 22, col, '', grp.label, '#ffffff', '800 11px -apple-system, sans-serif');
+          }
+          ctx.restore();
+        });
+      }
+
+      // 4) Entity Cards
+      entities.forEach((ent, i) => {
+        const rect = cardRects[i];
+        const popT =
+          activeStep === 0
+            ? easeOutBack(Math.max(0, Math.min(1, (elapsed - i * 70) / 360)))
+            : 1;
+        if (popT <= 0.01) return;
+
+        const isCrossed = crossSet.has(ent.id);
+        const isHighlighted = highlightSet.has(ent.id);
+        const isRinged = ringIndexMap.has(ent.id);
+        const pairColor = entityArcColorMap.get(ent.id) || '#2563eb';
+
+        const targetAlpha = isCrossed
+          ? activeStep === 1
+            ? Math.max(0.38, 1 - Math.min(1, elapsed / 450) * 0.62)
+            : 0.38
+          : 1;
+
+        const gentleFloat =
+          !isCrossed && isPlaying
+            ? Math.sin(elapsed / 650 + i * 0.7) * (activeStep === 0 ? 1.8 : 1.1)
+            : 0;
+
+        ctx.save();
+        ctx.globalAlpha = targetAlpha;
+        ctx.translate(rect.cx, rect.cy + gentleFloat);
+        ctx.scale(popT, popT);
+
+        // Soft pulsing golden aura when highlighted
+        if (isHighlighted && !isCrossed) {
+          const pulse = 0.55 + 0.35 * Math.sin(elapsed / 260 + i);
+          ctx.save();
+          drawRoundRect(ctx, -rect.w / 2 - 4, -rect.h / 2 - 4, rect.w + 8, rect.h + 8, 17);
+          ctx.fillStyle = `rgba(250, 204, 21, ${0.26 * pulse})`;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Card drop shadow + clean white surface
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.08)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 4;
+        drawRoundRect(ctx, -rect.w / 2, -rect.h / 2, rect.w, rect.h, 14);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.restore();
+
+        // Card border
+        drawRoundRect(ctx, -rect.w / 2, -rect.h / 2, rect.w, rect.h, 14);
+        ctx.strokeStyle = isRinged
+          ? pairColor
+          : isHighlighted
+            ? '#f59e0b'
+            : '#dbe4ef';
+        ctx.lineWidth = isRinged || isHighlighted ? 2.2 : 1.3;
+        ctx.stroke();
+
+        // Circular pastel icon dish
+        ctx.beginPath();
+        ctx.arc(0, -rect.h / 2 + 29, 21, 0, Math.PI * 2);
+        ctx.fillStyle = isRinged ? `${pairColor}18` : isHighlighted ? '#fef3c7' : '#f1f5f9';
+        ctx.fill();
+
+        // 100% Opaque Vivid Emoji!
+        drawEmojiAt(ctx, ent.emoji, 0, -rect.h / 2 + 30, 31, 1, 1, false);
+
+        // Bold entity name
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(truncateText(ent.label, 6), 0, -rect.h / 2 + 63);
+
+        // Colored value / score / price pill
+        if (ent.value) {
+          const valW = Math.min(rect.w - 18, Math.max(54, ent.value.length * 10 + 18));
+          drawPill(
+            ctx,
+            -valW / 2,
+            rect.h / 2 - 26,
+            valW,
+            21,
+            isRinged ? `${pairColor}1a` : '#eff6ff',
+            isRinged ? pairColor : '#bfdbfe',
+            truncateText(ent.value, 9),
+            isRinged ? pairColor : '#1d4ed8',
+            '800 12px ui-monospace, SFMono-Regular, Menlo, monospace'
+          );
+        }
+
+        ctx.restore();
+
+        // Coral cross-out corner badge on excluded cards
+        if (isCrossed) {
+          const crossT = activeStep === 1 ? easeOutBack(Math.min(1, (elapsed - 160) / 360)) : 1;
+          if (crossT > 0.01) {
+            const bx = rect.cx + rect.w / 2 - 8;
+            const by = rect.cy - rect.h / 2 + 8;
+            ctx.save();
+            ctx.translate(bx, by);
+            ctx.scale(crossT, crossT);
+            ctx.beginPath();
+            ctx.arc(0, 0, 11, 0, Math.PI * 2);
+            ctx.fillStyle = '#ef4444';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-4, -4);
+            ctx.lineTo(4, 4);
+            ctx.moveTo(4, -4);
+            ctx.lineTo(-4, 4);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      });
+
+      // 5) Flying 2.5D Toss Rings (Step 2 flies in with bounce; Step 3 stays brightly landed!)
+      ringList.forEach((id, rIdx) => {
+        const rect = rectById.get(id);
+        if (!rect) return;
+        const col = entityArcColorMap.get(id) || SCENE_ARC_PALETTE[rIdx % SCENE_ARC_PALETTE.length];
+        const rx = rect.w * 0.44;
+        const ry = 18;
+        const landY = rect.cy - rect.h / 2 + 30;
+
+        if (activeStep === 2) {
+          const localMs = elapsed - rIdx * 160;
+          if (localMs < 0) return;
+          const flyT = Math.min(1, localMs / 440);
+          const eased = easeInOutCubic(flyT);
+          const startY = landY - 115;
+          const curY = startY + (landY - startY) * eased - Math.sin(flyT * Math.PI) * 18;
+          // Squash & rebound right on landing
+          const landElapsed = Math.max(0, localMs - 440);
+          const bounce = landElapsed > 0 && landElapsed < 280 ? Math.sin((landElapsed / 280) * Math.PI) * 0.14 : 0;
+          drawGlossyRing(
+            ctx,
+            rect.cx,
+            curY,
+            rx,
+            ry,
+            col,
+            1 + bounce,
+            1 - bounce * 0.7,
+            Math.min(1, flyT * 2.5)
+          );
+        } else if (activeStep >= 3) {
+          const breath = 1 + Math.sin(elapsed / 420 + rIdx) * 0.025;
+          drawGlossyRing(ctx, rect.cx, landY, rx, ry, col, breath, breath, 1);
+        }
+      });
+
+      // 6) Color-Coded Progressive Pairing Arcs + Zero-Overlap Formula Pills!
+      if (placedArcs.length > 0) {
+        placedArcs.forEach((pa, idx) => {
+          const arcProgress =
+            activeStep === 2
+              ? Math.max(0, Math.min(1, (elapsed - (arcsStartMs + idx * 420)) / 420))
+              : 1;
+          if (arcProgress <= 0.01) return;
+
+          const drawT = easeInOutCubic(arcProgress);
+          const steps = 28;
+          const maxStep = Math.max(1, Math.round(steps * drawT));
+
+          // Crisp white outer halo stroke so crossing arcs remain super legible
+          ctx.save();
+          ctx.beginPath();
+          for (let s = 0; s <= maxStep; s += 1) {
+            const t = (s / steps) * drawT;
+            const [px, py] = quadPoint(pa.x0, pa.y0, pa.ctrlX, pa.ctrlY, pa.x1, pa.y1, t);
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.lineWidth = 6.5;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          ctx.strokeStyle = pa.color;
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // Endpoint dots at card edges
+          ctx.fillStyle = pa.color;
+          ctx.beginPath();
+          ctx.arc(pa.x0, pa.y0, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          if (drawT >= 0.96) {
+            ctx.beginPath();
+            ctx.arc(pa.x1, pa.y1, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // Equation pill pops right on its dedicated non-overlapping lane once curve passes midpoint!
+          if (drawT >= 0.45 && pa.arc.label) {
+            const pillScale =
+              activeStep === 2
+                ? easeOutBack(Math.min(1, (drawT - 0.45) / 0.45))
+                : 1;
+            ctx.save();
+            ctx.translate(pa.pillX, pa.pillY);
+            ctx.scale(pillScale, pillScale);
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 2;
+            drawPill(
+              ctx,
+              -pa.pillW / 2,
+              -pillH / 2,
+              pa.pillW,
+              pillH,
+              pa.color,
+              '#ffffff',
+              truncateText(pa.arc.label, 18),
+              '#ffffff',
+              '800 12.5px ui-monospace, SFMono-Regular, Menlo, monospace'
+            );
+            ctx.restore();
+          }
+        });
+      }
+
+      // 7) Step 3 Celebratory Golden Sparkles around winning cards
+      if (activeStep >= 3 && ringList.length > 0) {
+        ringList.forEach((id, idx) => {
+          const rect = rectById.get(id);
+          if (!rect) return;
+          const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(elapsed / 380 + idx * 1.1));
+          drawSparkleStar(ctx, rect.cx - rect.w / 2 + 12, rect.cy - rect.h / 2 + 12, 7.5, twinkle);
+          drawSparkleStar(
+            ctx,
+            rect.cx + rect.w / 2 - 12,
+            rect.cy - rect.h / 2 + 16,
+            5.5,
+            1 - twinkle * 0.65,
+            '#38bdf8'
+          );
+        });
+      }
+
+      // 8) Bottom Frosted Subtitle Caption Pill
+      if (stepSpec.caption) {
+        const capText = truncateText(stepSpec.caption, 42);
+        const capW = Math.min(W - 36, Math.max(260, capText.length * 13.5 + 36));
+        drawPill(
+          ctx,
+          (W - capW) / 2,
+          H - 44,
+          capW,
+          32,
+          'rgba(255, 255, 255, 0.92)',
+          '#cbd5e1',
+          capText,
+          '#1e293b',
+          '700 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
+        );
+      }
+
+      ctx.restore();
+      rafId = requestAnimationFrame(renderFrame);
+    };
+
+    rafId = requestAnimationFrame(renderFrame);
+    return () => cancelAnimationFrame(rafId);
+  }, [scene, activeStep, stepRunNonce, animReady, isPlaying]);
+
+  return (
+    <div
+      data-testid="planar-dynamic-scene"
+      data-backdrop={scene.backdrop}
       style={{
         background: '#ffffff',
         borderRadius: 14,

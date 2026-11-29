@@ -212,19 +212,38 @@ const PLANAR_25D_RULES: readonly SignalRule[] = [
     label: '实物点数增减比多少',
     pattern: /数一数|一共有|还剩|飞走|吃掉|送给|拿走|划掉|又来|比.{1,10}(?:多|少)/,
   },
+  {
+    label: '互动场景配对与组合',
+    pattern:
+      /套圈|游乐场|得分|配对|组合|搭配|购物|凑钱|握手|卡片|比赛|选两样|相加等于|和为|和是/,
+  },
   { label: '平面图形变换', pattern: /轴对称|对称轴|平移|旋转\s*\d+\s*度|周长|面积/ },
   { label: '统计图表', pattern: /统计图|条形图|折线图|统计表/ },
   { label: '元角分换算', pattern: /元角分|找回.{0,8}元|付了.{0,8}元/ },
 ];
 
-const WHITEBOARD_TUTOR_RULES: readonly SignalRule[] = [
+/** Concrete story/character/game/shopping nouns that belong in visual animation, not dry text whiteboard */
+const VISUAL_STORY_SCENE_RE =
+  /小[明红华丽刚鹿熊兔狗猴猫羊鸡鸭鸟]|白鹅|大鹅|松鼠|孔雀|游乐场|套圈|商店|超市|买|卖|购物|搭配|组合|握手|卡片|比赛|得分|苹果|香蕉|桃|梨|草莓|西瓜|糖|花|气球|铅笔|钢笔|书包|橡皮|尺子|笔记本|本子|硬币|动物|奇思|妙想|淘气|笑笑/;
+
+const WHITEBOARD_PURE_CALC_RULES: readonly SignalRule[] = [
   {
     label: '算式比大小填空',
     pattern: /比大小|填上.{0,10}[>＞<＜=＝]|在\s*[○〇()（）]\s*里填|[>＞]\s*[“"']?\s*[<＜]/,
   },
   { label: '竖式进退位计算', pattern: /竖式|进位|退位|满十进|借一当十|验算/ },
   { label: '递等式与巧算', pattern: /递等式|脱式|巧算|简便计算|交换律|结合律|分配律/ },
-  { label: '口算与算式填空', pattern: /口算|算一算|直接写出得数|括号里最大能填|填一填|乘法口诀|口诀/ },
+];
+
+const WHITEBOARD_ARITH_FILL_RULES: readonly SignalRule[] = [
+  {
+    label: '口算与算式填空',
+    pattern: /口算|算一算|直接写出得数|括号里最大能填|填一填|乘法口诀|口诀/,
+  },
+  {
+    label: '纯算式计算',
+    pattern: /^\s*[\d()（）\s+\-×÷*/=＝?？.]+$/,
+  },
 ];
 
 function nowMs(): number {
@@ -294,7 +313,11 @@ export function classifyProblemRenderMode(
   const storyHits = matchRules(normalized, STORY_CINEMA_RULES);
   const spatialHits = matchRules(normalized, SPATIAL_3D_RULES);
   const planarHits = matchRules(normalized, PLANAR_25D_RULES);
-  const whiteboardHits = matchRules(normalized, WHITEBOARD_TUTOR_RULES);
+  const pureCalcHits = matchRules(normalized, WHITEBOARD_PURE_CALC_RULES);
+  const arithFillHits = !VISUAL_STORY_SCENE_RE.test(normalized)
+    ? matchRules(normalized, WHITEBOARD_ARITH_FILL_RULES)
+    : [];
+  const whiteboardHits = [...pureCalcHits, ...arithFillHits];
 
   // 1) Narrative / multi-round word problem traps need temporal storytelling cinema
   if (storyHits.length > 0 && storyHits.length >= spatialHits.length) {
@@ -306,7 +329,7 @@ export function classifyProblemRenderMode(
     return buildDecision('spatial_3d', spatialHits, false, t0);
   }
 
-  // 3) Precision 2.5D manipulatives (make-10, clock, ruler, fractions, multiples/groups, object actions)
+  // 3) Precision 2.5D manipulatives (make-10, clock, ruler, fractions, multiples/groups, object actions, dynamic scenes)
   //    Preserve explicit 3D diagram hint when the only planar hit is generic counting ("数一数一共有几个").
   if (planarHits.length > 0) {
     if (
@@ -319,7 +342,7 @@ export function classifyProblemRenderMode(
     return buildDecision('planar_25d', planarHits, false, t0);
   }
 
-  // 4) AI 1-on-1 Whiteboard Tutor (comparison ○, vertical arithmetic, clever calc, fill-in-the-blank)
+  // 4) Pure calculation whiteboard tutor ONLY (comparison ○, vertical arithmetic, clever calc, pure arithmetic fill)
   if (whiteboardHits.length > 0) {
     return buildDecision('whiteboard_tutor', whiteboardHits, false, t0);
   }
@@ -329,6 +352,6 @@ export function classifyProblemRenderMode(
     return buildDecision('spatial_3d', ['3D 题图结构提示'], false, t0);
   }
 
-  // 6) Universal fallback ace: AI 1-on-1 teacher + handwriting whiteboard + LLM first-token refinement (<200ms)
-  return buildDecision('whiteboard_tutor', [], true, t0);
+  // 6) Flipped universal animation fallback: non-empty story/application problems default to animated planar_25d!
+  return buildDecision('planar_25d', [], true, t0);
 }

@@ -26,6 +26,7 @@ describe('renderModeRouter — 小学数学多模态呈现四分类路由引擎�
       '用简便计算/巧算：25 × 17 × 4 等于多少？',
       '算一算，直接写出得数：49 - 37 = （ ）',
       '括号里最大能填几？（ ）× 6 < 40',
+      '38 + 27 = ?',
     ];
     for (const stem of cases) {
       const res = classifyProblemRenderMode(stem);
@@ -113,9 +114,18 @@ describe('renderModeRouter — 小学数学多模态呈现四分类路由引擎�
     expect(objectSub.category).toBe('planar_25d');
     expect(objectSub.matchedSignals).toContain('实物点数增减比多少');
 
-    // Truly abstract text without visual keywords -> universal whiteboard_tutor ace + LLM first-token refinement flag
-    const fallback = classifyProblemRenderMode('已知甲数与乙数的和是一个两位数，请根据条件推理答案。', false);
-    expect(fallback.category).toBe('whiteboard_tutor');
+    // Carnival ring-toss pairing scene -> planar_25d interactive animation!
+    const ringToss = classifyProblemRenderMode(
+      '游乐场套圈游戏：小鹿11分、小熊13分、小兔16分、小狗20分、白鹅29分、小猴32分、小猫36分、小羊41分。奇思套中了2只不同的动物，总得分是52分，他可能套中了哪两只？',
+      false
+    );
+    expect(ringToss.category).toBe('planar_25d');
+    expect(ringToss.matchedSignals).toContain('互动场景配对与组合');
+    expect(ringToss.fallbackToLlmFirstToken).toBe(false);
+
+    // Unmatched non-empty word/story problem -> flipped fallback defaults to animated planar_25d (never dry text!)
+    const fallback = classifyProblemRenderMode('已知甲数与乙数的关系满足某种规律，请你根据条件推理结论。', false);
+    expect(fallback.category).toBe('planar_25d');
     expect(fallback.matchedSignals).toEqual([]);
     expect(fallback.fallbackToLlmFirstToken).toBe(true);
 

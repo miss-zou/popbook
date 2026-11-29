@@ -3,6 +3,7 @@ import { MultimodalLessonSpec } from '../../core/multimodalSpecAdapter';
 import { TtsPlaybackStatus } from '../../core/ttsClient';
 import { ThinkingStepInsightCard } from './HighlightedStemBanner';
 import {
+  DynamicSceneCanvas,
   GroupMultiplesCanvas,
   ObjectActionCanvas,
   pickVisualEmoji,
@@ -1022,6 +1023,19 @@ export const Planar25DView: React.FC<Planar25DViewProps> = ({
   const p = spec.payload;
 
   const renderVisual = () => {
+    if (spec.subtype === 'dynamic_scene') {
+      return (
+        <DynamicSceneCanvas
+          payload={p}
+          stem={spec.stem}
+          activeStep={activeStep}
+          stepRunNonce={stepRunNonce}
+          animReady={animReady}
+          isPlaying={isPlaying}
+          onStepVisualDone={onStepVisualDone}
+        />
+      );
+    }
     if (spec.subtype === 'group_multiples') {
       return (
         <GroupMultiplesCanvas

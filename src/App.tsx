@@ -1,7 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
-  BookOpen,
   Camera,
   CheckCircle2,
   ChevronLeft,
@@ -12,8 +11,6 @@ import {
   Lightbulb,
   Move3d,
   RotateCcw,
-  ShieldCheck,
-  Sparkles,
   Volume2,
   VolumeX,
   X,
@@ -115,6 +112,7 @@ import {
   PageCornerAdjuster,
 } from './components/PageCornerAdjuster';
 import { TeacherAdminConsole } from './components/TeacherAdminConsole';
+import { HOME_FRACTION_EXAMPLE_ITEM, PopbookHomeView } from './components/PopbookHomeView';
 import {
   pickOptimalStageKind,
   resolveMultimodalSpecForProblem,
@@ -142,8 +140,7 @@ function hasModeShowcaseQueryParam(): boolean {
   }
 }
 import { installGlobalErrorHandlers, reportClientError } from './core/errorReporter';
-import { POPBOOK_FEATURED_ITEMS, POPBOOK_LIBRARY } from './data/bsdb_library';
-import { SELF_MODEL_LIVE3D_SHOWCASE_ITEMS } from './data/selfModelLive3dShowcase';
+import { POPBOOK_LIBRARY } from './data/bsdb_library';
 import {
   BSDB_12_BOOK_SPECS,
   BsdbBookId,
@@ -2297,7 +2294,7 @@ export default function App() {
   const isQuizRight = quizChoice === activeItem.followUpQuiz.correctIndex;
 
   return (
-    <div className="mobile-shell">
+    <div className={view === 'home' ? 'mobile-shell pb-home-shell' : 'mobile-shell'}>
       {/* Always-mounted native camera & album file inputs for iOS Safari / Chrome / WeChat synchronous trigger */}
       <input
         id="popbook-direct-camera-input"
@@ -2496,500 +2493,31 @@ export default function App() {
 
       {/* ==================== HOME VIEW ==================== */}
       {view === 'home' && (
-        <div style={{ padding: '20px 18px 28px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span
-                  style={{
-                    background: 'linear-gradient(135deg, #2563eb, #4f46e5)',
-                    color: '#fff',
-                    fontWeight: 800,
-                    fontSize: 13,
-                    padding: '4px 9px',
-                    borderRadius: 8,
-                  }}
-                >
-                  Popbook 3D
-                </span>
-                <span style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>
-                  V1.0 试点内测样板
-                </span>
-              </div>
-              <h1 style={{ margin: '8px 0 4px', fontSize: 22, fontWeight: 800, color: '#0f172a' }}>
-                题里是什么，场景就演什么
-              </h1>
-              <p style={{ margin: 0, fontSize: 13, color: '#475569', lineHeight: 1.5 }}>
-                动画停在决定解法的那一步，亲手折一折、拨一拨，看清依据再回作业接着做。
-              </p>
-            </div>
-          </header>
-
-          {/* Primary Scan CTA Card — Direct One-Tap Native Camera / Album */}
-          <div
-            style={{
-              background: 'linear-gradient(145deg, #1e40af 0%, #2563eb 60%, #3b82f6 100%)',
-              borderRadius: 20,
-              padding: 20,
-              color: '#fff',
-              boxShadow: '0 14px 28px rgba(37, 99, 235, 0.24)',
-            }}
-          >
-            <button
-              type="button"
-              onClick={triggerDirectCamera}
-              style={{
-                width: '100%',
-                boxSizing: 'border-box',
-                background: '#ffffff',
-                color: '#1d4ed8',
-                border: 'none',
-                borderRadius: 14,
-                padding: '14px 18px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 3,
-                cursor: 'pointer',
-                userSelect: 'none',
-                fontFamily: 'inherit',
-                boxShadow: '0 6px 16px rgba(15, 23, 42, 0.14)',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 17.5,
-                  fontWeight: 800,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 9,
-                }}
-              >
-                <Camera size={22} />
-                拍一页作业题
-              </span>
-              <span style={{ fontSize: 11.5, fontWeight: 600, color: '#3b82f6' }}>
-                对准作业自动扫题 · 无需手动拍照确认
-              </span>
-            </button>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12 }}>
-              <label
-                htmlFor="popbook-direct-album-input"
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    triggerDirectAlbum();
-                  }
-                }}
-                style={{
-                  background: 'rgba(255,255,255,0.16)',
-                  borderRadius: 11,
-                  padding: '10px 12px',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  whiteSpace: 'nowrap',
-                  cursor: 'pointer',
-                  userSelect: 'none',
-                }}
-              >
-                <ImageIcon size={16} />
-                从相册选图
-              </label>
-
-              <button
-                type="button"
-                onClick={() => openProblem(POPBOOK_LIBRARY[0], undefined, 'home')}
-                style={{
-                  background: 'rgba(255,255,255,0.16)',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: 11,
-                  padding: '10px 12px',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  whiteSpace: 'nowrap',
-                  cursor: 'pointer',
-                }}
-              >
-                <Sparkles size={16} />
-                看折纸示例
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setUploadedPreviewUrl(null);
-                setPageBoxesState(null);
-                setLastPageScanResult(null);
-                setScanStage('pick');
-                setView('scan_modal');
-              }}
-              style={{
-                width: '100%',
-                marginTop: 10,
-                background: 'rgba(255,255,255,0.11)',
-                color: '#e0f2fe',
-                border: '1px solid rgba(255,255,255,0.22)',
-                borderRadius: 10,
-                padding: '7.5px 10px',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-              }}
-            >
-              ✍️ 手输题目文字 / 试拍演示样本 →
-            </button>
-          </div>
-
-          {/* 🧪 Flagship Model Direct-Output 3D Benchmark (3 Real Tested Problems · Instant 0ms Playback) */}
-          <div
-            style={{
-              background: 'linear-gradient(145deg, #eef2ff 0%, #f5f3ff 100%)',
-              border: '1.5px solid #a5b4fc',
-              borderRadius: 16,
-              padding: '13px 14px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 9,
-              boxShadow: '0 4px 14px rgba(79, 70, 229, 0.10)',
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <span style={{ fontSize: 13.5, fontWeight: 800, color: '#312e81' }}>
-                  🧪 模型能力对照实测：我方旗舰模型直出 3D（3道刚测真题秒开）
-                </span>
-                <span
-                  style={{
-                    fontSize: 10.5,
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: 999,
-                    background: '#4f46e5',
-                    color: '#ffffff',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  同款 LiveGen3D 引擎沙箱
-                </span>
-              </div>
-              <div style={{ fontSize: 11.5, color: '#4338ca', marginTop: 3, lineHeight: 1.45 }}>
-                完全走同一套 Three.js `kit` 实时执行引擎，由旗舰模型直读原图编写 `sceneCode`，一点即播对比渲染上限：
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {SELF_MODEL_LIVE3D_SHOWCASE_ITEMS.map((item, idx) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => openProblem(item, undefined, 'home', 'explain')}
-                  style={{
-                    width: '100%',
-                    textAlign: 'left',
-                    background: '#ffffff',
-                    border: '1.5px solid #c7d2fe',
-                    borderRadius: 12,
-                    padding: '10px 12px',
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                    boxShadow: '0 2px 6px rgba(79, 70, 229, 0.06)',
-                  }}
-                >
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3, flexWrap: 'wrap' }}>
-                      <span
-                        style={{
-                          fontSize: 10.5,
-                          fontWeight: 800,
-                          padding: '1.5px 6.5px',
-                          borderRadius: 6,
-                          background: idx === 0 ? '#fef3c7' : '#eef2ff',
-                          color: idx === 0 ? '#b45309' : '#4338ca',
-                        }}
-                      >
-                        {item.badge}
-                      </span>
-                      <span style={{ fontSize: 10.5, fontWeight: 700, color: '#059669' }}>
-                        ⚡ 秒开真 3D 演练
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 13.5,
-                        fontWeight: 800,
-                        color: '#0f172a',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {item.title}
-                    </div>
-                  </div>
-                  <span
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 800,
-                      color: '#4f46e5',
-                      background: '#eef2ff',
-                      padding: '5px 9px',
-                      borderRadius: 8,
-                      whiteSpace: 'nowrap',
-                      flexShrink: 0,
-                    }}
-                  >
-                    播放 →
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Textbook Library Entry Banner (P2-1: nowrap on 进入 →) */}
-          <button
-            type="button"
-            onClick={() => setView('library')}
-            style={{
-              background: '#f8fafc',
-              border: '1.5px solid #e2e8f0',
-              borderRadius: 16,
-              padding: '14px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-              cursor: 'pointer',
-              textAlign: 'left',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-              <div
-                style={{
-                  width: 42,
-                  height: 42,
-                  flexShrink: 0,
-                  borderRadius: 12,
-                  background: '#dbeafe',
-                  color: '#1d4ed8',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <BookOpen size={22} />
-              </div>
-              <div>
-                <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>
-                  北师大 1～6 年级 12 册全目录动画库（共 {POPBOOK_LIBRARY.filter((i) => i.textbookMeta).length} 门教材标准课）
-                </div>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                  一上～六下 12 册全单元覆盖 · 16 大 3D 引擎：钟表钱币、凑十算理、和倍分数、天平方程、量角阴影、扇形鸽巢等
-                </div>
-              </div>
-            </div>
-            <span
-              style={{
-                fontSize: 13,
-                fontWeight: 700,
-                color: '#2563eb',
-                flexShrink: 0,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              进入 →
-            </span>
-          </button>
-
-          {/* Featured Interactive Benchmark Cards (12 Representative Flagship Courses) */}
-          <div>
-            <div
-              style={{
-                fontSize: 13,
-                fontWeight: 800,
-                color: '#475569',
-                marginBottom: 10,
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <span>精选 12 门各领域代表样板课（点开即演）</span>
-              <span style={{ color: '#2563eb' }}>全库 {POPBOOK_LIBRARY.length} 课</span>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {POPBOOK_FEATURED_ITEMS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => openProblem(item, undefined, 'home')}
-                  style={{
-                    width: '100%',
-                    textAlign: 'left',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 14,
-                    padding: '13px 14px',
-                    background: '#fff',
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5, flexWrap: 'wrap' }}>
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 700,
-                        padding: '2px 7px',
-                        borderRadius: 6,
-                        background: item.textbookMeta ? '#dcfce7' : '#eff6ff',
-                        color: item.textbookMeta ? '#15803d' : '#1d4ed8',
-                      }}
-                    >
-                      {item.badge}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: 10.5,
-                        fontWeight: 800,
-                        padding: '2px 7px',
-                        borderRadius: 999,
-                        background: ENGINE_DISPLAY_BADGE[item.engineType].bg,
-                        color: ENGINE_DISPLAY_BADGE[item.engineType].color,
-                      }}
-                    >
-                      {ENGINE_DISPLAY_BADGE[item.engineType].label}
-                    </span>
-                    {item.textbookMeta && (
-                      <span style={{ fontSize: 11, color: '#64748b' }}>
-                        {item.textbookMeta.grade}
-                        {item.textbookMeta.semester} · P{item.textbookMeta.printPage}
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a' }}>{item.title}</div>
-                  <div
-                    style={{
-                      fontSize: 12,
-                      color: '#64748b',
-                      marginTop: 4,
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    {item.stemText}
-                  </div>
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setView('library')}
-              style={{
-                width: '100%',
-                marginTop: 12,
-                background: '#eff6ff',
-                border: '1.5px solid #93c5fd',
-                borderRadius: 14,
-                padding: '12px 14px',
-                fontSize: 13.5,
-                fontWeight: 800,
-                color: '#1d4ed8',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-              }}
-            >
-              📚 进入北师大 1～6 年级 12 册全目录动画库（共 {POPBOOK_LIBRARY.filter((i) => i.textbookMeta).length} 门标准课） →
-            </button>
-          </div>
-
-          {/* Teacher QA & Per-Engine Circuit Breaker Ops Console Entry */}
-          <button
-            type="button"
-            onClick={() => setShowAdminConsole(true)}
-            style={{
-              width: '100%',
-              background: '#f8fafc',
-              border: '1.5px solid #cbd5e1',
-              borderRadius: 16,
-              padding: '13px 15px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-              cursor: 'pointer',
-              textAlign: 'left',
-              fontFamily: 'inherit',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 10,
-                  background: '#0f172a',
-                  color: '#60a5fa',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <ShieldCheck size={20} />
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a' }}>
-                  🛡️ 教研快审与题型熔断运维台
-                </div>
-                <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
-                  16大3D引擎独立回滚开关 · 全科盲测看板 · 95课四格核对速查
-                </div>
-              </div>
-            </div>
-            <span
-              style={{
-                fontSize: 12,
-                fontWeight: 800,
-                color: '#1e3a8a',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-              }}
-            >
-              运维 →
-            </span>
-          </button>
-        </div>
+        <PopbookHomeView
+          ttsVoice={ttsVoice}
+          onTriggerCamera={triggerDirectCamera}
+          onTriggerAlbum={triggerDirectAlbum}
+          onOpenTextInput={() => {
+            setUploadedPreviewUrl(null);
+            setPageBoxesState(null);
+            setLastPageScanResult(null);
+            setScanStage('pick');
+            setView('scan_modal');
+          }}
+          onOpenLibrary={() => setView('library')}
+          onOpenCubeExample={() => {
+            const cubeItem =
+              POPBOOK_LIBRARY.find((it) => it.id === 'bsdb_5b_p14_cube_net') ??
+              POPBOOK_LIBRARY.find((it) => it.engineType === 'CUBE_NET_FOLD') ??
+              POPBOOK_LIBRARY[0];
+            openProblem(cubeItem, undefined, 'home', 'explain');
+          }}
+          onOpenFractionExample={() => {
+            openProblem(HOME_FRACTION_EXAMPLE_ITEM, undefined, 'home', 'explain');
+          }}
+          onOpenAdminConsole={() => setShowAdminConsole(true)}
+          onOpenPrivacyModal={() => setShowPrivacyModal(true)}
+        />
       )}
 
       {/* ==================== TEXTBOOK LIBRARY VIEW (12 Books · Core Units + Page-by-Page Full Original Problems) ==================== */}

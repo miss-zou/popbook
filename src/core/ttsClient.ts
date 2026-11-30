@@ -90,8 +90,10 @@ export interface SpeakOptions {
   onEnd?: () => void;
 }
 
-const FETCH_TIMEOUT_MS = 7500;
-const PREFETCH_TIMEOUT_MS = 10000;
+const FETCH_TIMEOUT_MS = 10000;
+const PREFETCH_TIMEOUT_MS = 16000;
+const DECODE_TIMEOUT_MS = 2500;
+const AUDIO_CTX_RESUME_TIMEOUT_MS = 400;
 const MAX_BLOB_CACHE_ENTRIES = 128;
 const MAX_DECODED_BUFFER_ENTRIES = 32;
 const VOICE_STORAGE_KEY = 'popbook_tts_voice';
@@ -547,7 +549,11 @@ class TtsClientSingleton {
     }
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
 
     const requestPromise = fetch(this.buildApiUrl(spoken, voice), {
       method: 'GET',
@@ -571,6 +577,12 @@ class TtsClientSingleton {
         // Background PCM decode + silence-window detection so next beat fires in <2ms!
         void this.decodeAudioForKey(key, blob);
         return blobUrl;
+      })
+      .catch((err) => {
+        if (timedOut) {
+          throw new Error('TTS request timeout');
+        }
+        throw err;
       })
       .finally(() => {
         clearTimeout(timer);
@@ -1117,14 +1129,28 @@ class TtsClientSingleton {
         return true;
       }
       if (ctx.state === 'suspended') {
+        let resumeSettled = false;
+        const fallbackFromSuspended = () => {
+          if (resumeSettled || mySeq !== this.sessionSeq) return;
+          resumeSettled = true;
+          const fallbackUrl = this.getCachedBlobUrl(cacheKey);
+          const fallbackEl = this.getAudioElement();
+          if (fallbackUrl && fallbackEl) {
+            playViaHtmlAudio(fallbackEl, fallbackUrl);
+          } else {
+            this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart, onProgress);
+          }
+        };
+        const resumeGuard = setTimeout(fallbackFromSuspended, AUDIO_CTX_RESUME_TIMEOUT_MS);
         ctx
           .resume()
           .then(() => {
-            if (mySeq !== this.sessionSeq) return;
+            clearTimeout(resumeGuard);
+            if (resumeSettled || mySeq !== this.sessionSeq) return;
+            resumeSettled = true;
             if (ctx.state === 'running') {
               startSegment();
             } else {
-              // Autoplay blocked AudioContext -> fallback cleanly to HTMLAudioElement
               const fallbackUrl = this.getCachedBlobUrl(cacheKey);
               const fallbackEl = this.getAudioElement();
               if (fallbackUrl && fallbackEl) {
@@ -1135,14 +1161,8 @@ class TtsClientSingleton {
             }
           })
           .catch(() => {
-            if (mySeq !== this.sessionSeq) return;
-            const fallbackUrl = this.getCachedBlobUrl(cacheKey);
-            const fallbackEl = this.getAudioElement();
-            if (fallbackUrl && fallbackEl) {
-              playViaHtmlAudio(fallbackEl, fallbackUrl);
-            } else {
-              this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart, onProgress);
-            }
+            clearTimeout(resumeGuard);
+            fallbackFromSuspended();
           });
         return true;
       }
@@ -1236,34 +1256,54 @@ class TtsClientSingleton {
     const abortController = new AbortController();
     this.activeSpeakAbort = abortController;
 
-    const blobPromise = this.ensureFetchBlobUrl(spoken, voice, PREFETCH_TIMEOUT_MS);
+    const joinedExistingInflight = !this.blobUrlCache.has(cacheKey) && this.inflightMap.has(cacheKey);
 
-    this.raceWithSpeakAbort(blobPromise, abortController.signal, FETCH_TIMEOUT_MS)
-      .then(async (blobUrl) => {
-        if (mySeq !== this.sessionSeq) return;
+    const fetchAndPlay = (allowFreshRetry: boolean): void => {
+      if (mySeq !== this.sessionSeq || abortController.signal.aborted) return;
 
-        // Try silence-trimmed Web Audio engine first at 1.0x for seamless zero-stutter transitions
-        if (webAudioCtx && Math.abs(this.currentRate - 1) < 0.01) {
-          const decoded = await this.decodeAudioForKey(cacheKey);
-          if (mySeq !== this.sessionSeq) return;
-          if (decoded && playViaWebAudio(webAudioCtx, decoded)) {
+      const blobPromise = this.ensureFetchBlobUrl(spoken, voice, PREFETCH_TIMEOUT_MS);
+
+      this.raceWithSpeakAbort(blobPromise, abortController.signal, FETCH_TIMEOUT_MS)
+        .then(async (blobUrl) => {
+          if (mySeq !== this.sessionSeq || abortController.signal.aborted) return;
+
+          // Try silence-trimmed Web Audio engine first at 1.0x for seamless zero-stutter transitions,
+          // bounded by DECODE_TIMEOUT_MS so stalled PCM decoding falls back cleanly to HTMLAudioElement.
+          if (webAudioCtx && Math.abs(this.currentRate - 1) < 0.01) {
+            const decoded = await this.raceWithSpeakAbort(
+              this.decodeAudioForKey(cacheKey),
+              abortController.signal,
+              DECODE_TIMEOUT_MS
+            ).catch(() => null);
+            if (mySeq !== this.sessionSeq || abortController.signal.aborted) return;
+            if (decoded && playViaWebAudio(webAudioCtx, decoded)) {
+              return;
+            }
+          }
+
+          if (audioEl) {
+            playViaHtmlAudio(audioEl, blobUrl);
+          } else {
+            this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart, onProgress);
+          }
+        })
+        .catch(() => {
+          // CRITICAL: Only suppress recovery when THIS speak() call was explicitly aborted via stop()/new speak().
+          // A shared prefetch AbortError/timeout must NEVER trap status in 'loading'!
+          if (mySeq !== this.sessionSeq || abortController.signal.aborted) {
             return;
           }
-        }
-
-        if (audioEl) {
-          playViaHtmlAudio(audioEl, blobUrl);
-        } else {
+          if (allowFreshRetry) {
+            // If we joined an older in-flight prefetch that timed out/failed, retry once cleanly before fallback
+            this.inflightMap.delete(cacheKey);
+            fetchAndPlay(false);
+            return;
+          }
           this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart, onProgress);
-        }
-      })
-      .catch((err: unknown) => {
-        if (mySeq !== this.sessionSeq) return;
-        if (err instanceof DOMException && err.name === 'AbortError') {
-          return;
-        }
-        this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart, onProgress);
-      });
+        });
+    };
+
+    fetchAndPlay(joinedExistingInflight);
   }
 
   private speakFallback(

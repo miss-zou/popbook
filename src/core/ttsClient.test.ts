@@ -502,4 +502,66 @@ describe('ttsClient — 全局单例高响应语音播放器与降级兜底测�
     expect(silentWin.speechStartSec).toBe(0);
     expect(silentWin.speechEndSec).toBeCloseTo(1.0, 2);
   });
+
+  it('当 speak() 复用的 prefetch 请求因超时抛出 AbortError 时，绝不卡死在 loading，而是自动重试一次并正常播放或兜底', async () => {
+    let playCount = 0;
+    class RetryMockAudio {
+      public src = '';
+      public preload = 'auto';
+      public currentTime = 0;
+      public playbackRate = 1;
+      public defaultPlaybackRate = 1;
+      public preservesPitch = false;
+      public paused = true;
+      public onended: (() => void) | null = null;
+      public onerror: (() => void) | null = null;
+      public onloadedmetadata: (() => void) | null = null;
+      play() {
+        this.paused = false;
+        playCount += 1;
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+      }
+    }
+
+    const rejectRef: { fn: ((err: unknown) => void) | null } = { fn: null };
+    let fetchCalls = 0;
+    const fetchMock = vi.fn().mockImplementation(() => {
+      fetchCalls += 1;
+      if (fetchCalls === 1) {
+        return new Promise((_resolve, reject) => {
+          rejectRef.fn = reject;
+        });
+      }
+      return Promise.resolve(
+        new Response(new Uint8Array(512).fill(2), {
+          status: 200,
+          headers: { 'Content-Type': 'audio/wav' },
+        })
+      );
+    });
+
+    globalThis.Audio = RetryMockAudio as unknown as typeof Audio;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:retry-recovered-wav');
+
+    // 1. Prefetch starts an in-flight request for Beat 2
+    void ttsClient.prefetch('再往木板底下瞧瞧，一共站着 26 条腿呢！', 'xiaohe');
+    expect(fetchCalls).toBe(1);
+
+    // 2. Beat 1 ends and speak() joins that existing in-flight prefetch -> enters 'loading'
+    ttsClient.speak('再往木板底下瞧瞧，一共站着 26 条腿呢！', { voice: 'xiaohe', rate: 1 });
+    expect(ttsClient.getStatus()).toBe('loading');
+
+    // 3. The shared prefetch aborts with DOMException('AbortError') (exact task-4896 failure mode!)
+    rejectRef.fn?.(new DOMException('The operation was aborted', 'AbortError'));
+    await new Promise((r) => setTimeout(r, 30));
+
+    // Must automatically retry once, recover real neural audio, and NEVER hang on 'loading'!
+    expect(fetchCalls).toBe(2);
+    expect(playCount).toBe(1);
+    expect(ttsClient.getStatus()).toBe('playing');
+  });
 });

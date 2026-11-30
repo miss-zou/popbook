@@ -6453,7 +6453,7 @@ class PopbookGatewayService:
         body_slice = audio_bytes
 
         headers: Dict[str, str] = {
-            "Content-Type": "audio/mpeg",
+            "Content-Type": tts_res.content_type or "audio/mpeg",
             "Cache-Control": "public, max-age=86400",
             "Accept-Ranges": "bytes",
             "X-TTS-Cache": "HIT" if tts_res.cache_hit else "MISS",

@@ -38,11 +38,15 @@
 
 ## 3. 核心模块职责划分
 
-### 3.1 `src/core/ttsClient.ts`（Web Audio 静音裁剪无缝引擎 + 真实音频时钟）
+### 3.1 `src/core/ttsClient.ts` 与 `server/tts_service.py`（Qwen3-TTS-Flash 真人感音色 + Web Audio 静音裁剪无缝引擎）
 
-针对分拍 TTS 容易出现的“句间卡顿、机械停顿”痛点，2026-11-30 升级为 **Web Audio PCM 预解码 + 自动首尾静音裁剪** 双引擎架构：
+针对“音色机械死板（播音腔）”与“分拍句间卡顿”两大听感痛点，2026-11-30 完成端云协同双升级：
 
-1. **自动首尾静音裁剪（`detectActiveSpeechWindow`）**：
+1. **云端主音色升级为 `qwen3-tts-flash`（`Cherry / Serena / Ethan`）与并发限流保护**：
+   - 经实听盲测对比，旧版 `cosyvoice-v3-flash` 的 `longxiaoxia_v3` 缺乏微笑感与起伏，接近机械播音/客服腔；升级后的百炼 **`qwen3-tts-flash`**（默认 `xiaohe → Cherry 芊悦`，`xiaoxiao → Serena 苏瑶`，`yunxi → Ethan 晨煦`）自带自然呼吸、微笑感与抑扬顿挫，且保留 `cosyvoice-v3-flash` 为异常自动兜底链。
+   - 输出 24kHz 无损 `audio/wav`（`server/api.py` 按载荷魔数自动返回 `Content-Type: audio/wav`），在浏览器端 `AudioContext.decodeAudioData()` 解码 `< 1ms` 且彻底消除 MP3 编码器帧填充延迟；服务端合成前自动经 `polish_natural_chinese_tts_text()` 清除中数间人工空格，消除“露出的[停顿]8[停顿]个”机械断句。
+   - **高并发防卡死机制**：服务端对 `qwen3-tts-flash` 施加 `Semaphore(2)` 并发闸门 + `220ms` 发车错峰 + `8.5s` 单次超时 + `HTTP 429`/网络超时自动重试；前端编排器将 `beat[i+2]` 串联到 `prepareNext(beat[i+1])` 之后预取（单客户端并发恒 `<= 2`）；`ttsClient.speak()` 严格区分共享预取超时与用户主动 `stop()`，并在 `decodeAudioData`（`2.5s`）与 `AudioContext.resume()`（`400ms`）加硬超时兜底，数学级杜绝 `tts=loading` 死锁。
+2. **自动首尾静音裁剪（`detectActiveSpeechWindow`）**：
    - 实测 CosyVoice 3.0 每段 MP3 自带 **`87–480ms` 首部静音**与 **`86–478ms` 尾部静音**，直接首尾相接叠加上 `<audio>` 切源解码会产生高达 `937–1,484ms` 的句间断层。
    - `prefetch()` / `prepareNext()` 在后台提前将 MP3 解码为内存 `AudioBuffer` 并按 `10ms` RMS 窗口（阈值 `-37 dB`）计算精确有效发声窗 `[speechStartSec, speechEndSec]`，保留 **`30ms` 自然起音 + `60ms` 自然尾音**，外加 `8ms` 淡入 / `18ms` 淡出 `GainNode` 包络，零爆音、零吞字。
 2. **零卡顿采样级衔接（`rate === 1.0x` 默认走 Web Audio `AudioBufferSourceNode`）**：

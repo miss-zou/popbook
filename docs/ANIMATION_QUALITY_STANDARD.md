@@ -72,6 +72,8 @@
 | **F-06** | 真机 `< 本页题框` 点进套圈题回退纯文字白板（`bsdb_2a_p013_01`） | 题库旧记录为 `whiteboard_tutor / word_board` 且拍书路径与互动实验室未统一 | 后续推广编排器时须统一打通题库/拍书/输入题目三条入口，淘汰纯文本打字机式讲题 |
 | **F-07** | 自动化录屏中 `el.click()` 无法解锁真实音频播放 | 非可信用户手势被浏览器拦截 `HTMLAudioElement.play()` | 所有音画实录验收脚本必须使用真实可信点击（`page.click`）并校验每拍真实音频起止 |
 | **F-08** | 拆分为 11 拍后用户反馈“连贯性不行、步骤连接之间有卡顿” | CosyVoice 每段 MP3 自带 `87–480ms` 首部静音 + `86–478ms` 尾部静音，叠加 `350–650ms` `pauseAfterMs` 与 `<audio>` 切源解码，导致相邻句间产生 **`937–1,484ms`** 死静音；且跨拍画面硬切、顶栏反复闪“停一停”、字幕卡高度抖动 | ① `ttsClient` 必须启用 Web Audio 预解码与 PCM RMS 首尾静音自动裁剪；② 连贯句间设 `pauseAfterMs: 0` 同步零延时接力，仅在真正需要思考的问题后设 `>= 600ms` 思考停顿；③ 沙盒画布内所有物体与叠层跨拍采用 60fps 连续阻尼缓动（严禁 1 帧硬切/瞬移）；④ 字幕卡固定 `minHeight` 消除画布上下跳动 |
+| **F-09** | 用户反馈“语音太死板，不像真人” | 默认音色 `cosyvoice-v3-flash (longxiaoxia_v3)` 无情感指令时呈平淡客服播音腔；且讲稿偏书面语、中数间残留 ASCII 空格触发机械断顿 | ① 云端主 TTS 强制优先使用实听真人感最佳的 **`qwen3-tts-flash`（`Cherry / Serena / Ethan`）**，合成前清除中数间多余空格；② 教学讲稿必须按“坐在孩子身边聊绘本”的口语化对话撰写（自然语气词与情绪起伏），严禁书面说明书式朗读；③ 每次更换音色或大改讲稿后必须**实听音频文件**而非仅凭接口返回 200 放行 |
+| **F-10** | 切到 `qwen3-tts-flash` 冷启动首次实录时 Beat 2 永久卡死在 `准备语音…` (`tts=loading`) | ① 百炼 `qwen3-tts-flash` 上游并发上限约 `2` 路，客户端首拍同时并发 3 路（Beat 1 + Beat 2 + Beat 3）触发 `HTTP 429` 与 15s 上游挂起；② 客户端 `speak()` 复用过期 `prefetch` 时误把共享预取超时抛出的 `DOMException('AbortError')` 当成用户主动 `stop()` 直接 `return`，导致状态机永久锁死在 `loading` | ① 后端对 `qwen3-tts-flash` 施加 `Semaphore(2)` + `220ms` 发车错峰 + `8.5s` 单次超时 + 429/超时自动重试 1 次；② 编排器将 `beat[i+2]` 预取串联在 `prepareNext(beat[i+1])` 完成之后（单端并发恒 `<= 2`）；③ `ttsClient.speak()` 仅在**自身 `abortController.signal.aborted`** 时忽略中止，共享预取失败自动干净重试一次并兜底，且 `decodeAudioData`（2.5s）与 `AudioContext.resume()`（400ms）均设硬超时防死锁 |
 
 ---
 

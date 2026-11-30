@@ -1263,6 +1263,102 @@ class TestPopbookBackendSuite(unittest.TestCase):
             self.assertEqual(res_hit.voice_id, "zh_female_xiaohe_uranus_bigtts")
             self.assertEqual(len(captured_reqs), 1)
 
+    def test_22d_bailian_qwen3_tts_flash_lifelike_personas_wav_and_cosyvoice_fallback(self) -> None:
+        """Verifies Qwen3-TTS-Flash Priority #0 (Cherry/Serena/Ethan), natural spacing cleanup, audio/wav Content-Type & CosyVoice fallback."""
+        from unittest import mock
+        from server.tts_service import (
+            QWEN3_TTS_DEFAULT_ENDPOINT,
+            QWEN3_TTS_DEFAULT_MODEL,
+            detect_audio_content_type,
+            polish_natural_chinese_tts_text,
+            resolve_qwen3_tts_voice,
+        )
+
+        self.assertEqual(resolve_qwen3_tts_voice("xiaohe"), "Cherry")
+        self.assertEqual(resolve_qwen3_tts_voice("xiaoxiao"), "Serena")
+        self.assertEqual(resolve_qwen3_tts_voice("yunxi"), "Ethan")
+        self.assertEqual(
+            polish_natural_chinese_tts_text("露出的 8 个小脑袋，8 乘 2 等于 16 条腿"),
+            "露出的8个小脑袋，8乘2等于16条腿",
+        )
+
+        fake_wav = b"RIFF\x24\x02\x00\x00WAVEfmt " + b"\x00" * 512
+        self.assertEqual(detect_audio_content_type(fake_wav), "audio/wav")
+
+        class _FakeHTTPResp:
+            def __init__(self, body: bytes, content_type: str = "application/json") -> None:
+                self._body = body
+                self.headers = {"Content-Type": content_type}
+
+            def read(self) -> bytes:
+                return self._body
+
+            def __enter__(self) -> "_FakeHTTPResp":
+                return self
+
+            def __exit__(self, *args: Any) -> bool:
+                return False
+
+        mock_wav_url = "https://dashscope-result-mock.oss-cn-beijing.aliyuncs.com/qwen3_cherry.wav"
+        captured_bodies: List[Dict[str, Any]] = []
+
+        def fake_urlopen(req: Any, timeout: float = 10.0) -> _FakeHTTPResp:
+            url = str(req.full_url)
+            if url == mock_wav_url:
+                return _FakeHTTPResp(fake_wav, content_type="audio/wav")
+            body = json.loads(req.data.decode("utf-8"))
+            captured_bodies.append(body)
+            if "触发降级" in body["input"]["text"] and body.get("model") == QWEN3_TTS_DEFAULT_MODEL:
+                raise RuntimeError("simulated qwen3 transient error")
+            return _FakeHTTPResp(json.dumps({"output": {"audio": {"url": mock_wav_url}}}).encode("utf-8"))
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            svc = SynthesizeTTSService(
+                cache_dir=Path(tmpdir) / "qwen3_auto",
+                provider_mode="auto",
+                allow_stub_fallback=True,
+                dashscope_api_key="test-dashscope-mock-key",
+            )
+            with mock.patch.object(urllib.request, "urlopen", side_effect=fake_urlopen):
+                res = svc.synthesize("哎呀，一共露出了 8 个小脑袋！", voice="xiaohe")
+                self.assertEqual(res.provider, "bailian_qwen3_tts")
+                self.assertEqual(res.voice_id, "Cherry")
+                self.assertEqual(res.content_type, "audio/wav")
+                self.assertEqual(res.audio_bytes, fake_wav)
+                self.assertEqual(captured_bodies[0]["model"], QWEN3_TTS_DEFAULT_MODEL)
+                self.assertEqual(captured_bodies[0]["input"]["voice"], "Cherry")
+                self.assertEqual(captured_bodies[0]["input"]["language_type"], "Chinese")
+                self.assertIn("露出了8个小脑袋", captured_bodies[0]["input"]["text"])
+
+                # Cache hit preserves audio/wav content-type
+                res_hit = svc.synthesize("哎呀，一共露出了 8 个小脑袋！", voice="xiaohe")
+                self.assertTrue(res_hit.cache_hit)
+                self.assertEqual(res_hit.content_type, "audio/wav")
+
+                # On transient HTTP 429 from DashScope, retries once cleanly inside semaphore and stays on Qwen3-TTS
+                retry_attempts = {"count": 0}
+
+                def flaky_429_urlopen(req: Any, timeout: float = 10.0) -> _FakeHTTPResp:
+                    url = str(req.full_url)
+                    if url == mock_wav_url:
+                        return _FakeHTTPResp(fake_wav, content_type="audio/wav")
+                    retry_attempts["count"] += 1
+                    if retry_attempts["count"] == 1:
+                        raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+                    return _FakeHTTPResp(json.dumps({"output": {"audio": {"url": mock_wav_url}}}).encode("utf-8"))
+
+                with mock.patch.object(urllib.request, "urlopen", side_effect=flaky_429_urlopen), mock.patch.object(
+                    time, "sleep", return_value=None
+                ):
+                    res_retry = svc.synthesize("触发429限流重试句", voice="xiaohe")
+                    self.assertEqual(res_retry.provider, "bailian_qwen3_tts")
+                    self.assertEqual(res_retry.voice_id, "Cherry")
+                    self.assertEqual(retry_attempts["count"], 2)
+
+                # On transient qwen3 error in auto mode, transparently falls back to CosyVoice v3 Flash
+                res_fb = svc.synthesize("触发降级测试句", voice="xiaohe")
+                self.assertEqual(res_fb.provider, "bailian_cosyvoice")
+
     def test_22c_bailian_cosyvoice_v3_flash_url_protocol_priority_cache_and_degraded_header(self) -> None:
         """Verifies Bailian CosyVoice v3 Flash Priority #1 in auto mode, output.audio.url/base64/binary formats, cache isolation & X-TTS-Degraded."""
         from unittest import mock
@@ -1326,6 +1422,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 cache_dir=Path(tmpdir) / "cosy_auto",
                 provider_mode="auto",
                 allow_stub_fallback=True,
+                qwen3_tts_enabled=False,
                 dashscope_api_key="test-dashscope-mock-key",
                 doubao_tts_api_key="test-unused-seed-key",
                 seed_tts_transport=lambda *a: (seed_called.append("seed") or ""),

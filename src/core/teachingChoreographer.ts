@@ -190,16 +190,22 @@ export function createTeachingChoreographerController(init: {
     stopMutedTicker();
   };
 
-  const prefetchUpcomingBeats = (fromIdx: number) => {
+  const prefetchUpcomingBeats = (fromIdx: number, expectedSeq: number) => {
     if (!currentVoiceEnabled) return;
     const next1 = currentChoreo.beats[fromIdx + 1];
     const next2 = currentChoreo.beats[fromIdx + 2];
+    if (next1?.narration && tts.prepareNext) {
+      // Stagger next2 AFTER next1 is warmed & PCM-decoded so each lesson keeps at most 2 concurrent
+      // TTS requests in flight (preventing upstream QPS bursts while still warming beat+2 ahead of time).
+      void tts.prepareNext(next1.narration, currentTtsVoice).finally(() => {
+        if (started && expectedSeq === runSeq && currentVoiceEnabled && next2?.narration) {
+          void tts.prefetch(next2.narration, currentTtsVoice);
+        }
+      });
+      return;
+    }
     if (next1?.narration) {
-      if (tts.prepareNext) {
-        void tts.prepareNext(next1.narration, currentTtsVoice);
-      } else {
-        void tts.prefetch(next1.narration, currentTtsVoice);
-      }
+      void tts.prefetch(next1.narration, currentTtsVoice);
     }
     if (next2?.narration) {
       void tts.prefetch(next2.narration, currentTtsVoice);
@@ -337,7 +343,7 @@ export function createTeachingChoreographerController(init: {
     }
 
     canResumeAudio = false;
-    prefetchUpcomingBeats(snapshot.beatIndex);
+    prefetchUpcomingBeats(snapshot.beatIndex, expectedSeq);
 
     tts.speak(beat.narration, {
       voice: currentTtsVoice,
@@ -387,15 +393,19 @@ export function createTeachingChoreographerController(init: {
     if (total === 0) return;
 
     clearAllTimers();
-    tts.stop();
-    canResumeAudio = false;
-    runSeq += 1;
-    const mySeq = runSeq;
-
     const clampedIdx = Math.max(0, Math.min(total - 1, nextIdx));
     const beat = currentChoreo.beats[clampedIdx];
     const stepChanged = beat.stepIndex !== snapshot.activeStep;
     const nextPlaying = forcePlaying ? true : snapshot.isPlaying;
+
+    // Only explicitly stop TTS here when we are NOT about to synchronously hand off to tts.speak()
+    // (tts.speak stops the previous utterance itself while preserving 'playing' status on warm buffers!)
+    if (!started || !nextPlaying || !currentVoiceEnabled) {
+      tts.stop();
+    }
+    canResumeAudio = false;
+    runSeq += 1;
+    const mySeq = runSeq;
 
     updateSnapshot({
       beatIndex: clampedIdx,

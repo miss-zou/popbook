@@ -32,6 +32,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
@@ -104,6 +105,35 @@ VOICE_PRESETS: Dict[str, str] = {
     "zh-cn-yunxineural": "zh-CN-YunxiNeural",
     "yunjian": "zh-CN-YunjianNeural",
     "zh-cn-yunjianneural": "zh-CN-YunjianNeural",
+}
+
+QWEN3_TTS_DEFAULT_MODEL: str = "qwen3-tts-flash"
+QWEN3_TTS_DEFAULT_ENDPOINT: str = (
+    "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
+)
+QWEN3_TTS_PERSONAS: Dict[str, str] = {
+    "xiaohe": "Cherry",
+    "xiaoyi": "Cherry",
+    "zh-cn-xiaoyineural": "Cherry",
+    "zh_female_xiaohe_uranus_bigtts": "Cherry",
+    "longxiaoxia_v3": "Cherry",
+    "cherry": "Cherry",
+    "xiaoxiao": "Serena",
+    "vivi": "Serena",
+    "female": "Serena",
+    "zh-cn-xiaoxiaoneural": "Serena",
+    "zh_female_vv_uranus_bigtts": "Serena",
+    "longxiaochun_v3": "Serena",
+    "serena": "Serena",
+    "yunxi": "Ethan",
+    "yichen": "Ethan",
+    "male": "Ethan",
+    "yunjian": "Ethan",
+    "zh-cn-yunxineural": "Ethan",
+    "zh-cn-yunjianneural": "Ethan",
+    "zh_male_ruyayichen_uranus_bigtts": "Ethan",
+    "longanyang": "Ethan",
+    "ethan": "Ethan",
 }
 
 COSYVOICE_V3_DEFAULT_MODEL: str = "cosyvoice-v3-flash"
@@ -235,6 +265,47 @@ def resolve_voice_id(voice: Optional[str] = None) -> str:
     raise ValueError(
         f"Unsupported voice {voice!r}. Supported voices: xiaohe, xiaoxiao, vivi, yunxi "
         f"(zh-CN-XiaoyiNeural, zh-CN-XiaoxiaoNeural, zh-CN-YunxiNeural)"
+    )
+
+
+def detect_audio_content_type(audio_bytes: bytes) -> str:
+    """Sniffs RIFF WAV vs MP3 payload so browsers & Web Audio decode every cached clip accurately."""
+    if len(audio_bytes) >= 12 and audio_bytes[:4] == b"RIFF" and audio_bytes[8:12] == b"WAVE":
+        return "audio/wav"
+    return "audio/mpeg"
+
+
+def polish_natural_chinese_tts_text(spoken_text: str) -> str:
+    """
+    Removes artificial ASCII spaces inserted around Chinese digits/math words (e.g. '露出的 8 个' -> '露出的8个',
+    '8 乘 2 等于 16' -> '8乘2等于16') right before cloud TTS synthesis so Qwen3-TTS & CosyVoice speak with
+    fluid, natural human prosody instead of inserting robotic micro-pauses around every number.
+    """
+    if not spoken_text:
+        return ""
+    s = spoken_text
+    # Remove spaces between CJK characters and digits/punctuation without touching pure English word spacing
+    s = re.sub(r"(?<=[\u4e00-\u9fa5])\s+(?=\d)", "", s)
+    s = re.sub(r"(?<=\d)\s+(?=[\u4e00-\u9fa5])", "", s)
+    s = re.sub(r"(?<=[\u4e00-\u9fa5])\s+(?=[\u4e00-\u9fa5])", "", s)
+    s = re.sub(r"\s{2,}", " ", s)
+    return s.strip()
+
+
+def resolve_qwen3_tts_voice(voice: Optional[str] = None) -> str:
+    """
+    Resolves a short voice alias (`xiaohe`, `xiaoxiao`, `vivi`, `yunxi`) to its lifelike
+    Aliyun Bailian Qwen3-TTS-Flash human teacher persona (`Cherry`, `Serena`, `Ethan`).
+    """
+    raw = (voice or DEFAULT_VOICE_ALIAS).strip()
+    if not raw:
+        return QWEN3_TTS_PERSONAS["xiaohe"]
+    key = raw.lower()
+    qwen_voice = QWEN3_TTS_PERSONAS.get(key)
+    if qwen_voice is not None:
+        return qwen_voice
+    raise ValueError(
+        f"Unsupported voice {voice!r}. Supported voices: xiaohe, xiaoxiao, vivi, yunxi"
     )
 
 
@@ -966,6 +1037,10 @@ class SynthesizeTTSService:
         max_memory_entries: int = 128,
         allow_stub_fallback: bool = True,
         edge_synthesizer: Optional[SynthesizerHook] = None,
+        qwen3_tts_hook: Optional[SynthesizerHook] = None,
+        qwen3_tts_enabled: Optional[bool] = None,
+        qwen3_tts_model: Optional[str] = None,
+        qwen3_tts_endpoint: Optional[str] = None,
         cosyvoice_hook: Optional[SynthesizerHook] = None,
         doubao_tts_hook: Optional[SynthesizerHook] = None,
         dashscope_api_key: Optional[str] = None,
@@ -981,6 +1056,11 @@ class SynthesizeTTSService:
     ) -> None:
         self._lock = threading.RLock()
         self._key_locks: Dict[str, threading.Lock] = {}
+        # DashScope qwen3-tts-flash enforces ~2 concurrent QPS; bounding concurrency + tiny launch stagger
+        # prevents HTTP 429 & 15s upstream stalls when a lesson warms multiple beats concurrently.
+        self._qwen3_semaphore = threading.Semaphore(2)
+        self._qwen3_pace_lock = threading.Lock()
+        self._qwen3_last_launch_monotonic: float = 0.0
 
         root = project_root or Path(__file__).resolve().parent.parent
         _load_dotenv_if_present(root / ".env")
@@ -997,6 +1077,21 @@ class SynthesizeTTSService:
 
         # Custom / cloud extension hooks
         self._edge_synthesizer = edge_synthesizer
+        self._qwen3_tts_hook = qwen3_tts_hook
+        env_qwen3 = os.environ.get("POPBOOK_QWEN3_TTS_ENABLED", "1").strip().lower()
+        self._qwen3_tts_enabled = (
+            bool(qwen3_tts_enabled)
+            if qwen3_tts_enabled is not None
+            else (env_qwen3 not in ("0", "false", "no", "off"))
+        )
+        self._qwen3_tts_model = (
+            qwen3_tts_model if qwen3_tts_model is not None else os.environ.get("QWEN3_TTS_MODEL", QWEN3_TTS_DEFAULT_MODEL)
+        ).strip() or QWEN3_TTS_DEFAULT_MODEL
+        self._qwen3_tts_endpoint = (
+            qwen3_tts_endpoint
+            if qwen3_tts_endpoint is not None
+            else os.environ.get("QWEN3_TTS_HTTP_ENDPOINT", QWEN3_TTS_DEFAULT_ENDPOINT)
+        ).strip() or QWEN3_TTS_DEFAULT_ENDPOINT
         self._cosyvoice_hook = cosyvoice_hook
         self._doubao_tts_hook = doubao_tts_hook
         self._seed_tts_transport = seed_tts_transport
@@ -1072,6 +1167,10 @@ class SynthesizeTTSService:
                 "disk_hits": self.disk_hits,
                 "cache_misses": self.cache_misses,
                 "by_provider": dict(self.by_provider),
+                "qwen3_tts_configured": bool(
+                    self._qwen3_tts_enabled and (self._qwen3_tts_hook or self._dashscope_api_key)
+                ),
+                "qwen3_tts_model": self._qwen3_tts_model,
                 "cosyvoice_configured": bool(self._cosyvoice_hook or self._dashscope_api_key),
                 "cosyvoice_model": self._cosyvoice_model,
                 "doubao_tts_configured": bool(
@@ -1094,6 +1193,11 @@ class SynthesizeTTSService:
         return hashlib.sha256(payload).hexdigest()
 
     @staticmethod
+    def compute_qwen3_tts_cache_key(spoken_text: str, qwen_voice: str, rate: str = "+0%") -> str:
+        payload = f"{QWEN3_TTS_DEFAULT_MODEL}|v1|{qwen_voice}|{spoken_text}|{rate}".encode("utf-8")
+        return hashlib.sha256(payload).hexdigest()
+
+    @staticmethod
     def compute_cosyvoice_cache_key(spoken_text: str, cosy_voice: str, rate: str = "+0%") -> str:
         payload = f"{COSYVOICE_V3_DEFAULT_MODEL}|{cosy_voice}|{spoken_text}|{rate}".encode("utf-8")
         return hashlib.sha256(payload).hexdigest()
@@ -1102,6 +1206,20 @@ class SynthesizeTTSService:
     def compute_seed_cache_key(spoken_text: str, speaker_id: str, rate: str = "+0%") -> str:
         payload = f"seed-tts-2.0|{speaker_id}|{spoken_text}|{rate}".encode("utf-8")
         return hashlib.sha256(payload).hexdigest()
+
+    def _should_use_qwen3_tts(self) -> bool:
+        if self._edge_synthesizer is not None:
+            return False
+        if not self._qwen3_tts_enabled:
+            return False
+        if self.provider_mode in ("bailian_qwen3_tts", "qwen3_tts"):
+            return True
+        if self.provider_mode == "auto" and bool(self._dashscope_api_key or self._qwen3_tts_hook):
+            # When an explicit cosyvoice_hook was injected without a qwen3 hook, respect CosyVoice test hook
+            if self._cosyvoice_hook is not None and self._qwen3_tts_hook is None:
+                return False
+            return True
+        return False
 
     def _should_use_cosyvoice(self) -> bool:
         if self._edge_synthesizer is not None:
@@ -1160,7 +1278,7 @@ class SynthesizeTTSService:
                 self.memory_hits += 1
                 return TTSResult(
                     audio_bytes=audio_bytes,
-                    content_type="audio/mpeg",
+                    content_type=detect_audio_content_type(audio_bytes),
                     cache_hit=True,
                     cache_layer="memory_lru",
                     cache_key=cache_key,
@@ -1188,7 +1306,7 @@ class SynthesizeTTSService:
                         self.disk_hits += 1
                     return TTSResult(
                         audio_bytes=audio_bytes,
-                        content_type="audio/mpeg",
+                        content_type=detect_audio_content_type(audio_bytes),
                         cache_hit=True,
                         cache_layer="disk_lru",
                         cache_key=cache_key,
@@ -1319,6 +1437,117 @@ class SynthesizeTTSService:
                     tmp_media.unlink()
                 except OSError:
                     pass
+
+    def _pace_qwen3_launch(self, min_interval_sec: float = 0.22) -> None:
+        with self._qwen3_pace_lock:
+            now = time.monotonic()
+            wait_sec = self._qwen3_last_launch_monotonic + min_interval_sec - now
+            if wait_sec > 0:
+                time.sleep(wait_sec)
+            self._qwen3_last_launch_monotonic = time.monotonic()
+
+    def _synthesize_qwen3_tts(self, spoken_text: str, voice_id: str, rate: str) -> bytes:
+        qwen_voice = (
+            voice_id
+            if voice_id in ("Cherry", "Serena", "Ethan", "Momo", "Bella", "Vivian", "Kai")
+            else QWEN3_TTS_PERSONAS.get(voice_id.lower(), "Cherry")
+        )
+        natural_text = polish_natural_chinese_tts_text(spoken_text)
+        if self._qwen3_tts_hook is not None:
+            data = self._qwen3_tts_hook(natural_text, qwen_voice, rate)
+            if not data:
+                raise RuntimeError("Bailian Qwen3-TTS hook returned empty audio")
+            return data
+
+        if not self._dashscope_api_key:
+            raise RuntimeError("Bailian Qwen3-TTS API key/hook not configured")
+
+        endpoint = self._qwen3_tts_endpoint or QWEN3_TTS_DEFAULT_ENDPOINT
+        payload = json.dumps(
+            {
+                "model": self._qwen3_tts_model or QWEN3_TTS_DEFAULT_MODEL,
+                "input": {
+                    "text": natural_text,
+                    "voice": qwen_voice,
+                    "language_type": "Chinese",
+                },
+            },
+            ensure_ascii=False,
+        ).encode("utf-8")
+        # Tight per-attempt timeout avoids 15s upstream hangs; semaphore(2) + 1 retry prevents HTTP 429 bursts.
+        timeout_sec = min(8.5, max(6.0, float(self.edge_timeout_sec)))
+        last_exc: Optional[Exception] = None
+
+        with self._qwen3_semaphore:
+            for attempt in range(2):
+                self._pace_qwen3_launch()
+                req = urllib.request.Request(
+                    endpoint,
+                    data=payload,
+                    headers={
+                        "Authorization": f"Bearer {self._dashscope_api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    method="POST",
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+                        ctype = (resp.headers.get("Content-Type", "") or "").lower()
+                        raw = resp.read()
+                        if "audio" in ctype:
+                            if len(raw) <= 200:
+                                raise RuntimeError(
+                                    f"Bailian Qwen3-TTS returned insufficient audio bytes ({len(raw)}B)"
+                                )
+                            return raw
+                        parsed = json.loads(raw.decode("utf-8"))
+
+                    output = parsed.get("output") if isinstance(parsed, dict) else None
+                    audio_field = output.get("audio") if isinstance(output, dict) else None
+
+                    audio_bytes: Optional[bytes] = None
+                    if isinstance(audio_field, dict):
+                        audio_url = audio_field.get("url")
+                        audio_data = audio_field.get("data")
+                        if isinstance(audio_url, str) and audio_url.strip():
+                            url_req = urllib.request.Request(audio_url.strip(), method="GET")
+                            with urllib.request.urlopen(url_req, timeout=timeout_sec) as audio_resp:
+                                audio_bytes = audio_resp.read()
+                        elif isinstance(audio_data, str) and audio_data.strip():
+                            audio_bytes = base64.b64decode(audio_data)
+                    elif isinstance(audio_field, str) and audio_field.strip():
+                        stripped = audio_field.strip()
+                        if stripped.startswith(("http://", "https://")):
+                            url_req = urllib.request.Request(stripped, method="GET")
+                            with urllib.request.urlopen(url_req, timeout=timeout_sec) as audio_resp:
+                                audio_bytes = audio_resp.read()
+                        else:
+                            audio_bytes = base64.b64decode(stripped)
+
+                    if audio_bytes is not None:
+                        if len(audio_bytes) <= 200:
+                            raise RuntimeError(
+                                f"Bailian Qwen3-TTS returned insufficient audio bytes ({len(audio_bytes)}B)"
+                            )
+                        return audio_bytes
+
+                    err_code = parsed.get("code") if isinstance(parsed, dict) else None
+                    err_msg = parsed.get("message") if isinstance(parsed, dict) else None
+                    raise RuntimeError(f"Bailian Qwen3-TTS returned no audio (code={err_code}, message={err_msg})")
+                except urllib.error.HTTPError as exc:
+                    last_exc = exc
+                    if attempt == 0 and exc.code in (429, 500, 502, 503, 504):
+                        time.sleep(0.55)
+                        continue
+                    raise
+                except (TimeoutError, urllib.error.URLError, OSError) as exc:
+                    last_exc = exc
+                    if attempt == 0:
+                        time.sleep(0.45)
+                        continue
+                    raise
+
+        raise RuntimeError(f"Bailian Qwen3-TTS failed after retry: {last_exc}")
 
     def _synthesize_cosyvoice(self, spoken_text: str, voice_id: str, rate: str) -> bytes:
         cosy_voice = (
@@ -1576,6 +1805,73 @@ class SynthesizeTTSService:
         spoken_text = to_spoken_text_py(text)
         if not spoken_text:
             raise ValueError("Sanitized spoken text is empty")
+
+        # Priority 0: Aliyun Bailian Qwen3-TTS-Flash (lifelike smiling human teacher: Cherry / Serena / Ethan)
+        if self._should_use_qwen3_tts():
+            qwen_voice = resolve_qwen3_tts_voice(voice)
+            qwen_cache_key = self.compute_qwen3_tts_cache_key(spoken_text, qwen_voice, norm_rate)
+            cached_qwen = self._lookup_cache(
+                qwen_cache_key,
+                qwen_voice,
+                norm_rate,
+                spoken_text,
+                t0,
+                disk_provider_label="bailian_qwen3_tts",
+            )
+            if cached_qwen is not None:
+                return cached_qwen
+
+            qwen_lock = self._get_inflight_lock(qwen_cache_key)
+            with qwen_lock:
+                cached_qwen_again = self._lookup_cache(
+                    qwen_cache_key,
+                    qwen_voice,
+                    norm_rate,
+                    spoken_text,
+                    t0,
+                    disk_provider_label="bailian_qwen3_tts",
+                )
+                if cached_qwen_again is not None:
+                    return cached_qwen_again
+
+                try:
+                    qwen_bytes = self._synthesize_qwen3_tts(spoken_text, qwen_voice, norm_rate)
+                    saved_qwen_path = self._persist_to_disk_lru(qwen_cache_key, qwen_bytes)
+                    self._put_memory_lru(qwen_cache_key, qwen_bytes, "bailian_qwen3_tts")
+                    with self._lock:
+                        self.synthesis_calls += 1
+                        self.cache_misses += 1
+                        self.by_provider["bailian_qwen3_tts"] = self.by_provider.get("bailian_qwen3_tts", 0) + 1
+                    return TTSResult(
+                        audio_bytes=qwen_bytes,
+                        content_type=detect_audio_content_type(qwen_bytes),
+                        cache_hit=False,
+                        cache_layer="none",
+                        cache_key=qwen_cache_key,
+                        cache_path=str(saved_qwen_path),
+                        voice_id=qwen_voice,
+                        rate=norm_rate,
+                        spoken_text=spoken_text,
+                        provider="bailian_qwen3_tts",
+                        latency_ms=round((time.perf_counter() - t0) * 1000.0, 3),
+                    )
+                except Exception as exc:
+                    with self._lock:
+                        self.last_error = f"bailian_qwen3_tts: {exc}"
+                    if self._on_error_callback is not None:
+                        try:
+                            self._on_error_callback(
+                                "qwen3_tts_degraded",
+                                qwen_voice,
+                                spoken_text[:80],
+                                str(exc),
+                            )
+                        except Exception:
+                            pass
+                    if self.provider_mode in ("bailian_qwen3_tts", "qwen3_tts"):
+                        if not self.allow_stub_fallback:
+                            raise RuntimeError(f"Bailian Qwen3-TTS synthesis failed: {exc}") from exc
+                    # In 'auto' mode, seamlessly fall through to CosyVoice v3 Flash below!
 
         # Priority 1: Aliyun Bailian CosyVoice v3 Flash (24kHz warm teacher voice) with isolated SHA-256 cache key
         if self._should_use_cosyvoice():

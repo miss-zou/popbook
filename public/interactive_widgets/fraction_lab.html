@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>认识分数 · 互动切饼实验室</title>
+  <style>
+    :root {
+      --bg: #fffcf5;
+      --card: #ffffff;
+      --border: #fde68a;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --amber: #d97706;
+      --coral: #ea580c;
+      --blue: #2563eb;
+      --green: #059669;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      user-select: none;
+      overflow-x: hidden;
+    }
+    .stage {
+      padding: 10px 12px 12px;
+      background: radial-gradient(circle at 50% 25%, #fef3c7 0%, #fffcf5 65%);
+      border-radius: 14px;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .tab-btn {
+      border: 1.5px solid #e2e8f0;
+      background: #ffffff;
+      color: #475569;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.16s;
+    }
+    .tab-btn.active {
+      background: #ea580c;
+      border-color: #ea580c;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(234, 88, 12, 0.24);
+    }
+
+    .pie-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 176px;
+    }
+    .pie-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    svg.pie-svg {
+      width: 162px;
+      height: 162px;
+      overflow: visible;
+      filter: drop-shadow(0 6px 14px rgba(180, 83, 9, 0.14));
+    }
+    .compare-mode svg.pie-svg {
+      width: 122px;
+      height: 122px;
+    }
+    .slice-path {
+      cursor: pointer;
+      transition: transform 0.28s cubic-bezier(0.22, 1.35, 0.36, 1), fill 0.2s;
+    }
+    .frac-readout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 74px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1.5px solid #fed7aa;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.08);
+    }
+    .frac-num {
+      font-size: 28px;
+      font-weight: 900;
+      color: #ea580c;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+    .frac-bar {
+      width: 38px;
+      height: 3px;
+      border-radius: 99px;
+      background: #0f172a;
+      margin: 3px 0;
+    }
+    .frac-den {
+      font-size: 28px;
+      font-weight: 900;
+      color: #2563eb;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+    .frac-sub {
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      text-align: center;
+    }
+
+    .cmp-symbol {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+      flex-shrink: 0;
+    }
+
+    .sliders {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid #fed7aa;
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #334155;
+    }
+    .slider-row span.lbl {
+      min-width: 96px;
+      white-space: nowrap;
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #ea580c;
+      height: 22px;
+      cursor: pointer;
+    }
+    .slider-row.blue input[type="range"] { accent-color: #2563eb; }
+    .slider-val {
+      min-width: 44px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: #ea580c;
+      font-weight: 900;
+    }
+    .slider-row.blue .slider-val { color: #2563eb; }
+
+    .caption {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1e293b;
+      text-align: center;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabExplore" type="button">🥧 亲手切饼涂色</button>
+      <button class="tab-btn" id="tabCompare" type="button">⚖️ 分数比大小</button>
+    </div>
+
+    <div class="pie-area" id="pieArea"></div>
+    <div class="sliders" id="sliders"></div>
+    <div class="caption" id="caption">👆 点击圆饼的任意一块，或者拖动滑块改变分母看看！</div>
+  </div>
+
+  <script>
+    (function () {
+      let mode = 'explore'; // 'explore' | 'compare'
+      let den = 4;
+      let selectedSet = new Set([0]); // slice indices popped out
+      let cmpDenA = 4;
+      let cmpDenB = 3;
+      let userPlayed = false;
+      let timer = null;
+
+      const pieAreaEl = document.getElementById('pieArea');
+      const slidersEl = document.getElementById('sliders');
+      const captionEl = document.getElementById('caption');
+      const tabExplore = document.getElementById('tabExplore');
+      const tabCompare = document.getElementById('tabCompare');
+
+      function postToHost(payload) {
+        try { window.parent.postMessage(payload, '*'); } catch (_) {}
+      }
+      function reportHeight() {
+        postToHost({ type: 'POPBOOK_HEIGHT', height: Math.ceil(document.body.scrollHeight) });
+      }
+      function markInteracted() {
+        if (!userPlayed) {
+          userPlayed = true;
+          postToHost({ type: 'POPBOOK_INTERACTED' });
+        }
+      }
+
+      function buildPieSvg(totalParts, shadedIndices, colorFill, clickable) {
+        const R = 68;
+        const cx = 80, cy = 80;
+        let paths = '';
+        for (let i = 0; i < totalParts; i++) {
+          const a0 = -Math.PI / 2 + (i * Math.PI * 2) / totalParts;
+          const a1 = -Math.PI / 2 + ((i + 1) * Math.PI * 2) / totalParts;
+          const mid = (a0 + a1) / 2;
+          const isShaded = shadedIndices.has(i);
+          const pop = isShaded ? 8.5 : 0;
+          const dx = Math.cos(mid) * pop;
+          const dy = Math.sin(mid) * pop;
+
+          const x0 = cx + R * Math.cos(a0);
+          const y0 = cy + R * Math.sin(a0);
+          const x1 = cx + R * Math.cos(a1);
+          const y1 = cy + R * Math.sin(a1);
+          const largeArc = a1 - a0 > Math.PI ? 1 : 0;
+          const d = `M ${cx} ${cy} L ${x0.toFixed(2)} ${y0.toFixed(2)} A ${R} ${R} 0 ${largeArc} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z`;
+
+          const lx = cx + R * 0.62 * Math.cos(mid);
+          const ly = cy + R * 0.62 * Math.sin(mid);
+          const fill = isShaded ? colorFill : '#fde68a';
+          const textCol = isShaded ? '#ffffff' : '#92400e';
+          paths += `
+            <g class="slice-path" data-idx="${i}" style="transform:translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)">
+              <path d="${d}" fill="${fill}" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round" />
+              <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" font-size="${totalParts >= 7 ? 11 : 13}" font-weight="900" fill="${textCol}">1/${totalParts}</text>
+            </g>
+          `;
+        }
+        return `<svg class="pie-svg" viewBox="0 0 160 160" role="img" aria-label="分数圆饼图">${paths}</svg>`;
+      }
+
+      function render() {
+        tabExplore.classList.toggle('active', mode === 'explore');
+        tabCompare.classList.toggle('active', mode === 'compare');
+        pieAreaEl.classList.toggle('compare-mode', mode === 'compare');
+
+        if (mode === 'explore') {
+          const valid = new Set([...selectedSet].filter((i) => i < den));
+          selectedSet = valid;
+          const num = selectedSet.size;
+          pieAreaEl.innerHTML = `
+            <div class="pie-box" id="pieSingle">${buildPieSvg(den, selectedSet, '#ea580c', true)}</div>
+            <div class="frac-readout">
+              <div class="frac-num">${num}</div>
+              <div class="frac-bar"></div>
+              <div class="frac-den">${den}</div>
+              <div class="frac-sub">取 ${num} 份 / 共 ${den} 份</div>
+            </div>
+          `;
+          pieAreaEl.querySelectorAll('.slice-path').forEach((el) => {
+            el.addEventListener('click', () => {
+              markInteracted();
+              const idx = Number(el.getAttribute('data-idx'));
+              if (selectedSet.has(idx)) selectedSet.delete(idx);
+              else selectedSet.add(idx);
+              render();
+            });
+          });
+
+          slidersEl.innerHTML = `
+            <div class="slider-row blue">
+              <span class="lbl">平均分成分母</span>
+              <input id="slDen" type="range" min="2" max="8" value="${den}" />
+              <span class="slider-val">${den} 份</span>
+            </div>
+            <div class="slider-row">
+              <span class="lbl">取出涂色分子</span>
+              <input id="slNum" type="range" min="0" max="${den}" value="${num}" />
+              <span class="slider-val">${num} 份</span>
+            </div>
+          `;
+          document.getElementById('slDen').addEventListener('input', (e) => {
+            markInteracted();
+            den = Number(e.target.value);
+            const keepCount = Math.min(selectedSet.size, den);
+            selectedSet = new Set(Array.from({ length: keepCount }, (_, i) => i));
+            render();
+          });
+          document.getElementById('slNum').addEventListener('input', (e) => {
+            markInteracted();
+            const k = Number(e.target.value);
+            selectedSet = new Set(Array.from({ length: k }, (_, i) => i));
+            render();
+          });
+
+          if (num === 0) {
+            captionEl.textContent = `整块圆饼平均分成 ${den} 份，点任意扇形把它取出来！`;
+          } else if (num === den) {
+            captionEl.textContent = `取出全部 ${den} 份就是 ${den}/${den} = 1 整块圆饼！`;
+          } else {
+            captionEl.textContent = `下分母 ${den}（平均分成 ${den} 份），上分子 ${num}（取出 ${num} 份）= ${num}/${den}，还剩 ${den - num}/${den}！`;
+          }
+        } else {
+          const valA = 1 / cmpDenA;
+          const valB = 1 / cmpDenB;
+          const sym = valA > valB ? '>' : valA < valB ? '<' : '=';
+          pieAreaEl.innerHTML = `
+            <div class="pie-box">
+              ${buildPieSvg(cmpDenA, new Set([0]), '#ea580c', false)}
+              <strong style="font-size:15px;color:#ea580c">1 / ${cmpDenA}</strong>
+            </div>
+            <div class="cmp-symbol">${sym}</div>
+            <div class="pie-box">
+              ${buildPieSvg(cmpDenB, new Set([0]), '#2563eb', false)}
+              <strong style="font-size:15px;color:#2563eb">1 / ${cmpDenB}</strong>
+            </div>
+          `;
+          slidersEl.innerHTML = `
+            <div class="slider-row">
+              <span class="lbl">左饼平均分</span>
+              <input id="slCmpA" type="range" min="2" max="8" value="${cmpDenA}" />
+              <span class="slider-val">1/${cmpDenA}</span>
+            </div>
+            <div class="slider-row blue">
+              <span class="lbl">右饼平均分</span>
+              <input id="slCmpB" type="range" min="2" max="8" value="${cmpDenB}" />
+              <span class="slider-val">1/${cmpDenB}</span>
+            </div>
+          `;
+          document.getElementById('slCmpA').addEventListener('input', (e) => {
+            markInteracted();
+            cmpDenA = Number(e.target.value);
+            render();
+          });
+          document.getElementById('slCmpB').addEventListener('input', (e) => {
+            markInteracted();
+            cmpDenB = Number(e.target.value);
+            render();
+          });
+          captionEl.textContent =
+            cmpDenA === cmpDenB
+              ? `同样平均分成 ${cmpDenA} 份，每一份大小一模一样：1/${cmpDenA} = 1/${cmpDenB}！`
+              : `同一块圆饼，分得份数越多，每一份反而越小：所以 1/${cmpDenA} ${sym} 1/${cmpDenB}！`;
+        }
+        requestAnimationFrame(reportHeight);
+      }
+
+      tabExplore.addEventListener('click', () => { markInteracted(); mode = 'explore'; render(); });
+      tabCompare.addEventListener('click', () => { markInteracted(); mode = 'compare'; render(); });
+
+      window.addEventListener('message', (e) => {
+        const msg = e.data;
+        if (!msg || typeof msg !== 'object' || msg.type !== 'POPBOOK_SYNC') return;
+        const step = Number(msg.step || 0);
+        const nonce = Number(msg.stepRunNonce || 0);
+        if (timer) { clearTimeout(timer); timer = null; }
+        mode = 'explore';
+        den = 4;
+        if (step === 0) {
+          selectedSet = new Set();
+          render();
+        } else if (step === 1) {
+          selectedSet = new Set();
+          render();
+          timer = setTimeout(() => {
+            selectedSet = new Set([0]);
+            render();
+            postToHost({ type: 'POPBOOK_VISUAL_DONE', step, stepRunNonce: nonce });
+          }, 550);
+          return;
+        } else if (step === 2) {
+          selectedSet = new Set([0]);
+          render();
+        } else {
+          selectedSet = new Set([0]);
+          render();
+        }
+        timer = setTimeout(() => {
+          postToHost({ type: 'POPBOOK_VISUAL_DONE', step, stepRunNonce: nonce });
+        }, 1200);
+      });
+
+      window.addEventListener('resize', reportHeight);
+      render();
+      postToHost({ type: 'POPBOOK_READY' });
+      setTimeout(reportHeight, 60);
+    })();
+  </script>
+</body>
+</html>

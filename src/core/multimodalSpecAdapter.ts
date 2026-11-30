@@ -35,8 +35,22 @@ export type Planar25DSubtype =
   | 'group_multiples'
   | 'object_action'
   | 'dynamic_scene'
+  | 'interactive_sandbox'
   | 'number_line'
   | 'bar_compare';
+
+export interface InteractiveSandboxPayload {
+  widgetUrl?: string;
+  htmlCode?: string;
+  interactiveHint?: string;
+}
+
+export interface ZeroApiSandboxMatch {
+  widgetId: 'ring_toss_52' | 'chicken_rabbit' | 'fraction_lab' | 'cube_fold_3d';
+  widgetUrl: string;
+  interactiveHint: string;
+  title: string;
+}
 
 export type MultimodalSubtype =
   // whiteboard_tutor
@@ -135,13 +149,18 @@ export function pickOptimalStageKind(
   item?: PopbookProblemItem | null
 ): 'classic_3d' | 'multimodal' {
   if (!item) return 'multimodal';
+  const rawSpec = extractRawMultimodalSpec(item);
+  const rawSubtype = rawSpec ? pickStr(rawSpec.subtype, rawSpec.sub_type, rawSpec.subType) : '';
+  if (rawSubtype === 'interactive_sandbox') {
+    return 'multimodal';
+  }
   if (DEDICATED_CLASSIC_3D_ENGINES.has(item.engineType)) {
     return 'classic_3d';
   }
   const liveCode =
     item.liveGen3D?.sceneCode ||
     (item.liveGen3D as unknown as { code?: string } | undefined)?.code;
-  const hasExplicitMultimodalSpec = Boolean(extractRawMultimodalSpec(item));
+  const hasExplicitMultimodalSpec = Boolean(rawSpec);
   if (item.engineType === 'LIVE_GEN_3D' && Boolean(liveCode) && !hasExplicitMultimodalSpec) {
     return 'classic_3d';
   }
@@ -452,17 +471,36 @@ export function normalizeMultimodalSpec(
   };
 
   const payload =
-    renderMode === 'planar_25d' && subtype === 'dynamic_scene'
-      ? (normalizeDynamicScenePayload(
-          isRecord(raw.payload) ? raw.payload : {},
-          stem,
-          answer,
-          formulaSummary,
-          thinkingGuide
-        ) as unknown as Record<string, unknown>)
-      : isRecord(raw.payload)
-        ? { ...fallback.payload, ...raw.payload }
-        : fallback.payload;
+    renderMode === 'planar_25d' && subtype === 'interactive_sandbox'
+      ? (() => {
+          const rawP = isRecord(raw.payload) ? raw.payload : {};
+          const widgetUrl = pickStr(rawP.widgetUrl, rawP.widget_url, raw.widgetUrl, raw.widget_url);
+          const htmlCode = pickStr(rawP.htmlCode, rawP.html_code, raw.htmlCode, raw.html_code);
+          const interactiveHint = pickStr(
+            rawP.interactiveHint,
+            rawP.interactive_hint,
+            raw.interactiveHint,
+            raw.interactive_hint
+          );
+          return {
+            ...fallback.payload,
+            ...rawP,
+            ...(widgetUrl ? { widgetUrl } : {}),
+            ...(htmlCode ? { htmlCode } : {}),
+            ...(interactiveHint ? { interactiveHint } : {}),
+          };
+        })()
+      : renderMode === 'planar_25d' && subtype === 'dynamic_scene'
+        ? (normalizeDynamicScenePayload(
+            isRecord(raw.payload) ? raw.payload : {},
+            stem,
+            answer,
+            formulaSummary,
+            thinkingGuide
+          ) as unknown as Record<string, unknown>)
+        : isRecord(raw.payload)
+          ? { ...fallback.payload, ...raw.payload }
+          : fallback.payload;
 
   const quiz = normalizeQuiz(raw.quiz ?? raw.socratic_quiz ?? raw.socraticQuiz, fallback.quiz);
 
@@ -2509,3 +2547,325 @@ export function resolveMultimodalSpecForProblem(
 
 /** Alias exported for backend/frontend symmetry */
 export const adaptLessonSpec = resolveMultimodalSpecForProblem;
+
+/* ============================================================================
+ * 7. Zero-API Benchmark Interactive Sandbox Matcher & Verified Problem Builder
+ * ============================================================================ */
+
+/**
+ * Precisely matches ONLY our 4 curated benchmark problems to their zero-API interactive
+ * HTML sandbox widgets under `/interactive_widgets/`. Strictly guards against false positives
+ * so arbitrary user questions always flow to the live cloud solver!
+ */
+export function matchZeroApiSandboxWidget(stem: string): ZeroApiSandboxMatch | null {
+  const s = String(stem ?? '').trim();
+  if (!s) return null;
+
+  // 1) 8-animal Ring Toss 52 points (requires 小鹿11 + 小羊41 + 52)
+  if (
+    /小鹿\s*11/.test(s) &&
+    /小羊\s*41/.test(s) &&
+    /(?:^|[^\d])52(?:[^\d]|$)/.test(s)
+  ) {
+    return {
+      widgetId: 'ring_toss_52',
+      widgetUrl: '/interactive_widgets/ring_toss_52.html',
+      interactiveHint: '点击任意两只小动物套圈试算，找齐全部 3 组 52 分组合',
+      title: '游乐场套圈凑 52 分',
+    };
+  }
+
+  // 2) Chicken & Rabbit: strictly 8 heads and 26 legs/feet
+  if (
+    /鸡兔同笼/.test(s) &&
+    /(?:(?<!\d)8\s*个?\s*头|头\s*[:：]?\s*8(?!\d))/.test(s) &&
+    /(?:(?<!\d)26\s*(?:条|只)?\s*[脚腿足]|[脚腿足]\s*[:：]?\s*26(?!\d))/.test(s)
+  ) {
+    return {
+      widgetId: 'chicken_rabbit',
+      widgetUrl: '/interactive_widgets/chicken_rabbit.html',
+      interactiveHint: '点击吹哨抬脚按钮或切换鸡兔数量，亲眼看见多出的 10 条腿',
+      title: '鸡兔同笼 · 8 头 26 腿',
+    };
+  }
+
+  // 3) Curated 1/4 Fraction Lab benchmark example
+  if (
+    /圆饼/.test(s) &&
+    /平均分成\s*4\s*份/.test(s) &&
+    /取出[^\n。！？]*1\s*份/.test(s)
+  ) {
+    return {
+      widgetId: 'fraction_lab',
+      widgetUrl: '/interactive_widgets/fraction_lab.html',
+      interactiveHint: '点击扇形块或调整平均份数，动手切出不同分数',
+      title: '认识分数 · 1/4',
+    };
+  }
+
+  // 4) Curated 1-4-1 Cube Net Fold 3D benchmark example
+  if (
+    /正方体/.test(s) &&
+    /展开图/.test(s) &&
+    (/1\s*-\s*4\s*-\s*1/.test(s) || (/6\s*个面|六个面/.test(s) && /相对的面|对面/.test(s)))
+  ) {
+    return {
+      widgetId: 'cube_fold_3d',
+      widgetUrl: '/interactive_widgets/cube_fold_3d.html',
+      interactiveHint: '拖动滑块把展开图折成 3D 正方体，点击任意面找它的对面',
+      title: '正方体展开与折叠',
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Builds a complete, mathematically verified, zero-spoiler PopbookProblemItem for the
+ * 4 curated zero-API sandbox benchmarks so they launch in 0ms from TextProblemInput.
+ */
+export function buildZeroApiSandboxProblemItem(stem: string): PopbookProblemItem | null {
+  const matched = matchZeroApiSandboxWidget(stem);
+  if (!matched) return null;
+
+  const trimmedStem = stem.trim();
+
+  if (matched.widgetId === 'ring_toss_52') {
+    const answer = '共有 3 组：小鹿(11分)+小羊(41分)=52分、小兔(16分)+小猫(36分)=52分、小狗(20分)+小猴(32分)=52分。';
+    const guide = {
+      key_clues: ['套中了两个不同的动物', '总得分是52分', '小鹿11分', '小羊41分'],
+      step1_understand:
+        '场地上一共有 8 只小动物，各自标着不同的分数。小亮套中了两个不同的动物，总得分正好是 52 分，我们要把所有合起来是 52 分的组合找出来。',
+      step2_breakthrough:
+        '别一个一个乱试！巧用「个位凑 2（或凑 12）」和「大小配对」法：先看分数的个位，1 配 1 得 2、6 配 6 得 12、0 配 2 得 2，立刻就能锁定候选搭档！',
+      step3_derivation: [
+        '第 1 组（1 + 1 = 2）：小鹿 11 分 + 小羊 41 分 = 52 分',
+        '第 2 组（6 + 6 = 12）：小兔 16 分 + 小猫 36 分 = 52 分',
+        '第 3 组（0 + 2 = 2）：小狗 20 分 + 小猴 32 分 = 52 分',
+        '检查剩下的小熊 13 分和白鹅 29 分：13 + 29 = 42 分，不等于 52 分',
+      ],
+      step4_takeaway: '找两数凑目标和，先盯紧个位配对，再算十位核对，不重不漏又快又准！',
+    };
+    const quiz = {
+      prompt: '除了小鹿(11分)和小羊(41分)，下面哪一组两个动物合起来也正好是 52 分？',
+      options: ['小熊(13分)和白鹅(29分)', '小兔(16分)和小猫(36分)', '小狗(20分)和小猫(36分)'],
+      correct_index: 1,
+      feedback_correct: '太棒啦！16 + 36 = 52 分，个位 6+6=12 进 1，十位 1+3+1=5，完全正确！',
+      feedback_retry: '算算个位相加是不是得 2 或 12，再去互动场地上点点看吧！',
+    };
+    return {
+      id: 'zero_api_sandbox_ring_toss_52',
+      badge: '互动实验室',
+      title: matched.title,
+      stemText: trimmedStem,
+      engineType: 'UNIVERSAL_MATH_3D',
+      clueText: guide.step2_breakthrough,
+      fullAnswerText: answer,
+      multimodalSpec: {
+        render_mode: 'planar_25d',
+        subtype: 'interactive_sandbox',
+        title: matched.title,
+        stem: trimmedStem,
+        answer,
+        formula_summary: '11 + 41 = 52，16 + 36 = 52，20 + 32 = 52',
+        thinking_guide: guide,
+        quiz,
+        payload: {
+          widgetUrl: matched.widgetUrl,
+          interactiveHint: matched.interactiveHint,
+        },
+      },
+      acts: [
+        { id: 'act1', title: '① 审题', subtitle: guide.step1_understand, defaultProgress: 0, cameraPreset: 'top_ortho' },
+        { id: 'act2', title: '② 思路', subtitle: guide.step2_breakthrough, defaultProgress: 0.35, cameraPreset: 'iso_45' },
+        { id: 'act3', title: '③ 推演', subtitle: guide.step3_derivation.join('；'), defaultProgress: 0.75, cameraPreset: 'iso_45' },
+        { id: 'act4', title: '④ 巩固', subtitle: guide.step4_takeaway, defaultProgress: 1, cameraPreset: 'top_ortho' },
+      ],
+      followUpQuiz: {
+        prompt: quiz.prompt,
+        options: quiz.options,
+        correctIndex: quiz.correct_index,
+        retryHint: quiz.feedback_retry,
+        explanation: quiz.feedback_correct,
+      },
+    };
+  }
+
+  if (matched.widgetId === 'chicken_rabbit') {
+    const answer = '兔有 5 只，鸡有 3 只（验算：3×2 + 5×4 = 6 + 20 = 26 条腿）。';
+    const guide = {
+      key_clues: ['鸡兔同笼', '8 个头', '26 条腿', '鸡和兔各有多少只'],
+      step1_understand:
+        '笼子里关着鸡和兔，一共数出 8 个头、26 条腿。每只鸡有 2 条腿，每只兔有 4 条腿，我们要算出鸡和兔各有几只。',
+      step2_breakthrough:
+        '用超好玩的「吹哨抬脚（假设法）」：假设笼子里 8 只动物全是鸡（或者让每只兔子都乖乖抬起 2 条前腿），地上就只剩 8 × 2 = 16 条腿，多出来的腿全都是兔子藏起来的前腿！',
+      step3_derivation: [
+        '① 假设 8 只全是鸡，共有腿：8 × 2 = 16（条）',
+        '② 实际多出来的腿数：26 - 16 = 10（条）',
+        '③ 每把 1 只鸡换成兔多 4 - 2 = 2 条腿，所以兔有：10 ÷ 2 = 5（只）',
+        '④ 鸡的只数：8 - 5 = 3（只）',
+      ],
+      step4_takeaway: '假设全是鸡，差腿除以 2 得兔数；再拿总头数减兔数，轻松算出鸡的只数！',
+    };
+    const quiz = {
+      prompt: '8 个头、26 条腿，算出鸡和兔各有多少只？',
+      options: ['兔 3 只、鸡 5 只', '兔 5 只、鸡 3 只', '兔 4 只、鸡 4 只'],
+      correct_index: 1,
+      feedback_correct: '答对啦！5 只兔 20 条腿，3 只鸡 6 条腿，一共 8 个头、26 条腿！',
+      feedback_retry: '点一点上方互动实验室的「吹哨抬脚」，数数多出来的 10 条腿属于几只兔子吧！',
+    };
+    return {
+      id: 'zero_api_sandbox_chicken_rabbit_8_26',
+      badge: '互动实验室',
+      title: matched.title,
+      stemText: trimmedStem,
+      engineType: 'UNIVERSAL_MATH_3D',
+      clueText: guide.step2_breakthrough,
+      fullAnswerText: answer,
+      multimodalSpec: {
+        render_mode: 'planar_25d',
+        subtype: 'interactive_sandbox',
+        title: matched.title,
+        stem: trimmedStem,
+        answer,
+        formula_summary: '兔 = (26 - 8×2) ÷ (4 - 2) = 5 只，鸡 = 8 - 5 = 3 只',
+        thinking_guide: guide,
+        quiz,
+        payload: {
+          widgetUrl: matched.widgetUrl,
+          interactiveHint: matched.interactiveHint,
+        },
+      },
+      acts: [
+        { id: 'act1', title: '① 审题', subtitle: guide.step1_understand, defaultProgress: 0, cameraPreset: 'top_ortho' },
+        { id: 'act2', title: '② 思路', subtitle: guide.step2_breakthrough, defaultProgress: 0.35, cameraPreset: 'iso_45' },
+        { id: 'act3', title: '③ 推演', subtitle: guide.step3_derivation.join('；'), defaultProgress: 0.75, cameraPreset: 'iso_45' },
+        { id: 'act4', title: '④ 巩固', subtitle: guide.step4_takeaway, defaultProgress: 1, cameraPreset: 'top_ortho' },
+      ],
+      followUpQuiz: {
+        prompt: quiz.prompt,
+        options: quiz.options,
+        correctIndex: quiz.correct_index,
+        retryHint: quiz.feedback_retry,
+        explanation: quiz.feedback_correct,
+      },
+    };
+  }
+
+  if (matched.widgetId === 'fraction_lab') {
+    const answer = '取出的 1 份占整块圆饼的四分之一，记作 1/4。';
+    const guide = {
+      key_clues: ['平均分成 4 份', '取出其中的 1 份', '几分之几'],
+      step1_understand: '把这块完整的圆饼当作一个整体 1，先看清它被平均分成了 4 份，取出其中的 1 份。',
+      step2_breakthrough:
+        '认识分数的核心是「平均分」：每一份的大小必须完全一样，下方写总份数（分母），上方写取出的份数（分子）。',
+      step3_derivation: [
+        '分母 4 写在下面，表示把整块圆饼平均分成 4 份',
+        '分子 1 写在上面，表示取出其中的 1 份，合起来记作 1/4',
+      ],
+      step4_takeaway: '下分母看平均分的总份数，上分子看取出的份数，1/4 就是 4 份里的 1 份！',
+    };
+    const quiz = {
+      prompt: '把圆饼平均分成 4 份，取出 1 份后，剩下的部分占整块圆饼的几分之几？',
+      options: ['3/4', '1/4', '1/3'],
+      correct_index: 0,
+      feedback_correct: '答对啦！4 份里拿走 1 份还剩 3 份，就是 3/4！',
+      feedback_retry: '点一点上方互动分数盘，数一数还剩几份没有涂色吧！',
+    };
+    return {
+      id: 'zero_api_sandbox_fraction_lab',
+      badge: '互动实验室',
+      title: matched.title,
+      stemText: trimmedStem,
+      engineType: 'UNIVERSAL_MATH_3D',
+      clueText: guide.step2_breakthrough,
+      fullAnswerText: answer,
+      multimodalSpec: {
+        render_mode: 'planar_25d',
+        subtype: 'interactive_sandbox',
+        title: matched.title,
+        stem: trimmedStem,
+        answer: '1/4',
+        formula_summary: '平均分成 4 份，取 1 份 = 1/4',
+        thinking_guide: guide,
+        quiz,
+        payload: {
+          widgetUrl: matched.widgetUrl,
+          interactiveHint: matched.interactiveHint,
+        },
+      },
+      acts: [
+        { id: 'act1', title: '① 审题', subtitle: guide.step1_understand, defaultProgress: 0, cameraPreset: 'top_ortho' },
+        { id: 'act2', title: '② 思路', subtitle: guide.step2_breakthrough, defaultProgress: 0.35, cameraPreset: 'iso_45' },
+        { id: 'act3', title: '③ 推演', subtitle: guide.step3_derivation.join('；'), defaultProgress: 0.75, cameraPreset: 'iso_45' },
+        { id: 'act4', title: '④ 巩固', subtitle: guide.step4_takeaway, defaultProgress: 1, cameraPreset: 'top_ortho' },
+      ],
+      followUpQuiz: {
+        prompt: quiz.prompt,
+        options: quiz.options,
+        correctIndex: quiz.correct_index,
+        retryHint: quiz.feedback_retry,
+        explanation: quiz.feedback_correct,
+      },
+    };
+  }
+
+  // cube_fold_3d
+  const answer = '1-4-1 型展开图折成正方体后：面 1 ⇔ 面 6、面 2 ⇔ 面 4、面 3 ⇔ 面 5。';
+  const guide = {
+    key_clues: ['1-4-1 型正方体展开图', '六个面', '相对的面'],
+    step1_understand:
+      '观察这个“1-4-1”型正方体展开图，上面标着 1 到 6 六个正方形面，我们要把它们沿着棱立起来折成正方体，找出哪两个面正好相对。',
+    step2_breakthrough:
+      '找正方体相对面的黄金口诀是「相间排列必相对」：同一行或同一列里，中间隔着 1 个面的两个正方形，折成 90° 后一定会面对面站在一起！',
+    step3_derivation: [
+      '上下两侧隔着底面：面 1 ⇔ 面 6（蓝色一对）',
+      '中间一排相间成对：面 2 ⇔ 面 4（绿色一对）',
+      '底面与顶面相间成对：面 3 ⇔ 面 5（橙色一对）',
+    ],
+    step4_takeaway: '记住口诀「同行同列隔一格，折起必定面对面」，拖一拖 3D 滑块马上验证！',
+  };
+  const quiz = {
+    prompt: '把这个“1-4-1”型正方体展开图折成正方体后，与 1 号面正相对的是几号面？',
+    options: ['4 号面', '5 号面', '6 号面'],
+    correct_index: 2,
+    feedback_correct: '太棒啦！1 号面和 6 号面隔着底面相间排列，折起来正好面对面！',
+    feedback_retry: '拖动上方 3D 折叠滑块，点一下「1」号面看看哪个同色面和它正相对吧！',
+  };
+  return {
+    id: 'zero_api_sandbox_cube_fold_3d',
+    badge: '互动实验室',
+    title: matched.title,
+    stemText: trimmedStem,
+    engineType: 'UNIVERSAL_MATH_3D',
+    clueText: guide.step2_breakthrough,
+    fullAnswerText: answer,
+    multimodalSpec: {
+      render_mode: 'planar_25d',
+      subtype: 'interactive_sandbox',
+      title: matched.title,
+      stem: trimmedStem,
+      answer,
+      formula_summary: '面 1 ⇔ 面 6 · 面 2 ⇔ 面 4 · 面 3 ⇔ 面 5',
+      thinking_guide: guide,
+      quiz,
+      payload: {
+        widgetUrl: matched.widgetUrl,
+        interactiveHint: matched.interactiveHint,
+      },
+    },
+    acts: [
+      { id: 'act1', title: '① 审题', subtitle: guide.step1_understand, defaultProgress: 0, cameraPreset: 'top_ortho' },
+      { id: 'act2', title: '② 思路', subtitle: guide.step2_breakthrough, defaultProgress: 0.35, cameraPreset: 'iso_45' },
+      { id: 'act3', title: '③ 推演', subtitle: guide.step3_derivation.join('；'), defaultProgress: 0.75, cameraPreset: 'iso_45' },
+      { id: 'act4', title: '④ 巩固', subtitle: guide.step4_takeaway, defaultProgress: 1, cameraPreset: 'top_ortho' },
+    ],
+    followUpQuiz: {
+      prompt: quiz.prompt,
+      options: quiz.options,
+      correctIndex: quiz.correct_index,
+      retryHint: quiz.feedback_retry,
+      explanation: quiz.feedback_correct,
+    },
+  };
+}

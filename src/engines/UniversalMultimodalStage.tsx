@@ -221,7 +221,8 @@ export function createMultimodalAutoPlayController(init: {
       currentSpec.render_mode === 'planar_25d' &&
       (currentSpec.subtype === 'group_multiples' ||
         currentSpec.subtype === 'object_action' ||
-        currentSpec.subtype === 'dynamic_scene');
+        currentSpec.subtype === 'dynamic_scene' ||
+        currentSpec.subtype === 'interactive_sandbox');
     const needsFallbackTimer =
       (currentSpec.render_mode === 'planar_25d' && !isCallbackDrivenPlanar) ||
       currentSpec.render_mode === 'spatial_3d';
@@ -809,6 +810,7 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
           onQuizSolved={controller.markQuizSolved}
           onQuizAttempt={controller.handleQuizAttempt}
           onStepVisualDone={controller.notifyVisualDone}
+          onUserInteracted={controller.pause}
           voiceEnabled={voiceEnabled}
           ttsStatus={ttsStatus}
           audioDurationMs={audioDurationMs}

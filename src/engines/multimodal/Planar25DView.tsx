@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { MultimodalLessonSpec } from '../../core/multimodalSpecAdapter';
 import { TtsPlaybackStatus } from '../../core/ttsClient';
 import { ThinkingStepInsightCard } from './HighlightedStemBanner';
+import { InteractiveSandboxStage } from './InteractiveSandboxStage';
 import {
   DynamicSceneCanvas,
   GroupMultiplesCanvas,
@@ -1000,6 +1001,7 @@ export interface Planar25DViewProps {
   onQuizSolved: () => void;
   onQuizAttempt?: (correct: boolean, feedback: string) => void;
   onStepVisualDone?: () => void;
+  onUserInteracted?: () => void;
   voiceEnabled: boolean;
   ttsStatus: TtsPlaybackStatus;
   audioDurationMs: number | null;
@@ -1015,6 +1017,7 @@ export const Planar25DView: React.FC<Planar25DViewProps> = ({
   onQuizSolved,
   onQuizAttempt,
   onStepVisualDone,
+  onUserInteracted,
   voiceEnabled,
   ttsStatus,
   audioStarted,
@@ -1023,6 +1026,39 @@ export const Planar25DView: React.FC<Planar25DViewProps> = ({
   const p = spec.payload;
 
   const renderVisual = () => {
+    if (spec.subtype === 'interactive_sandbox') {
+      const widgetUrl =
+        typeof p.widgetUrl === 'string'
+          ? p.widgetUrl
+          : typeof p.widget_url === 'string'
+            ? p.widget_url
+            : undefined;
+      const htmlCode =
+        typeof p.htmlCode === 'string'
+          ? p.htmlCode
+          : typeof p.html_code === 'string'
+            ? p.html_code
+            : undefined;
+      const interactiveHint =
+        typeof p.interactiveHint === 'string'
+          ? p.interactiveHint
+          : typeof p.interactive_hint === 'string'
+            ? p.interactive_hint
+            : undefined;
+      return (
+        <InteractiveSandboxStage
+          widgetUrl={widgetUrl}
+          htmlCode={htmlCode}
+          interactiveHint={interactiveHint}
+          activeStep={activeStep}
+          stepRunNonce={stepRunNonce}
+          isPlaying={isPlaying}
+          quizSolved={quizSolved}
+          onStepVisualDone={onStepVisualDone}
+          onUserInteracted={onUserInteracted}
+        />
+      );
+    }
     if (spec.subtype === 'dynamic_scene') {
       return (
         <DynamicSceneCanvas

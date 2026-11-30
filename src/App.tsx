@@ -105,7 +105,11 @@ import {
   hasQaLabQueryParam,
   resolvePostCameraCloseDestination,
 } from './core/scanHelpers';
-import { HOME_FRACTION_EXAMPLE_ITEM, PopbookHomeView } from './components/PopbookHomeView';
+import {
+  HOME_CUBE_FOLD_EXAMPLE_ITEM,
+  HOME_FRACTION_EXAMPLE_ITEM,
+  PopbookHomeView,
+} from './components/PopbookHomeView';
 import {
   pickOptimalStageKind,
   resolveMultimodalSpecForProblem,
@@ -2579,14 +2583,10 @@ export default function App() {
           }}
           onOpenLibrary={() => setView('library')}
           onOpenCubeExample={() => {
-            const cubeItem =
-              POPBOOK_LIBRARY.find((it) => it.id === 'bsdb_5b_p14_cube_net') ??
-              POPBOOK_LIBRARY.find((it) => it.engineType === 'CUBE_NET_FOLD') ??
-              POPBOOK_LIBRARY[0];
-            openProblem(cubeItem, undefined, 'home', 'explain');
+            openProblem(HOME_CUBE_FOLD_EXAMPLE_ITEM, undefined, 'home', 'explain', 'catalog');
           }}
           onOpenFractionExample={() => {
-            openProblem(HOME_FRACTION_EXAMPLE_ITEM, undefined, 'home', 'explain');
+            openProblem(HOME_FRACTION_EXAMPLE_ITEM, undefined, 'home', 'explain', 'catalog');
           }}
           onOpenAdminConsole={() => setShowAdminConsole(true)}
           onOpenPrivacyModal={() => setShowPrivacyModal(true)}

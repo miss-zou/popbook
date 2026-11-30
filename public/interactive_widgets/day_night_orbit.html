@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>昼夜交替 · 地球自转互动仿真</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: #f4f7fc;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      user-select: none;
+      overflow-x: hidden;
+    }
+    .wrap {
+      padding: 8px 10px 10px;
+      background: #f4f7fc;
+      border-radius: 14px;
+    }
+    .space-box {
+      position: relative;
+      border-radius: 14px;
+      background: radial-gradient(circle at 18% 50%, #1e293b 0%, #0f172a 65%, #020617 100%);
+      overflow: hidden;
+      padding: 6px 4px;
+      box-shadow: inset 0 0 24px rgba(15, 23, 42, 0.55);
+    }
+    svg.orbit-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 196px;
+    }
+    .status-strip {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 11px;
+      background: #ffffff;
+      border: 1px solid #dbeafe;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .clock-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .slider-bar {
+      margin-top: 7px;
+      padding: 7px 10px;
+      border-radius: 11px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+    }
+    .slider-bar input[type="range"] {
+      flex: 1;
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+    .spin-btn {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .spin-btn.running {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="space-box">
+      <svg class="orbit-svg" viewBox="0 0 380 186" role="img" aria-label="太阳光照与地球自转交互仿真">
+        <defs>
+          <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fef08a" />
+            <stop offset="55%" stop-color="#f59e0b" />
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="earthDay" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#38bdf8" />
+            <stop offset="100%" stop-color="#0ea5e9" />
+          </linearGradient>
+          <clipPath id="earthClip">
+            <circle cx="242" cy="90" r="56" />
+          </clipPath>
+        </defs>
+
+        <!-- Stars -->
+        <g fill="#e2e8f0" opacity="0.65">
+          <circle cx="22" cy="24" r="1.3" /><circle cx="96" cy="18" r="1.1" /><circle cx="152" cy="30" r="1.5" />
+          <circle cx="348" cy="26" r="1.4" /><circle cx="362" cy="138" r="1.2" /><circle cx="136" cy="164" r="1.1" />
+          <circle cx="322" cy="166" r="1.5" /><circle cx="38" cy="156" r="1.2" />
+        </g>
+
+        <!-- Sun -->
+        <circle cx="52" cy="90" r="40" fill="url(#sunGlow)" opacity="0.45" />
+        <circle cx="52" cy="90" r="24" fill="#fbbf24" stroke="#fef08a" stroke-width="2" />
+        <text x="52" y="132" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="800">太阳光</text>
+
+        <!-- Parallel sun rays -->
+        <g stroke="#fbbf24" stroke-width="2" stroke-linecap="round" opacity="0.88">
+          <line x1="90" y1="54" x2="164" y2="54" />
+          <path d="M158 49 L166 54 L158 59" fill="none" />
+          <line x1="90" y1="90" x2="164" y2="90" />
+          <path d="M158 85 L166 90 L158 95" fill="none" />
+          <line x1="90" y1="126" x2="164" y2="126" />
+          <path d="M158 121 L166 126 L158 131" fill="none" />
+        </g>
+
+        <!-- Earth base (Day side left, Night side right) -->
+        <g clip-path="url(#earthClip)">
+          <circle cx="242" cy="90" r="56" fill="url(#earthDay)" />
+          <!-- Rotating subtle continents -->
+          <g id="continents" transform="rotate(0 242 90)" fill="#34d399" opacity="0.72">
+            <path d="M210 62 q14 -12 28 -4 q10 10 -4 20 q-16 8 -24 -4 z" />
+            <path d="M248 96 q18 -8 30 6 q8 16 -10 24 q-20 4 -24 -12 z" />
+            <path d="M214 114 q12 -6 20 8 q4 12 -12 16 q-14 -4 -8 -24 z" />
+          </g>
+          <!-- Night shadow half -->
+          <rect x="242" y="30" width="64" height="120" fill="#0f172a" opacity="0.68" />
+        </g>
+
+        <!-- Earth outline, latitude rings & terminator -->
+        <circle cx="242" cy="90" r="56" fill="none" stroke="#93c5fd" stroke-width="1.6" opacity="0.6" />
+        <circle cx="242" cy="90" r="38" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="3 3" opacity="0.35" />
+        <line x1="242" y1="32" x2="242" y2="148" stroke="#fef08a" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.85" />
+        <circle cx="242" cy="90" r="3" fill="#ffffff" />
+
+        <!-- Labels Day / Night -->
+        <text x="214" y="24" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="800">☀ 白天（向阳面）</text>
+        <text x="276" y="24" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="800">🌙 黑夜（背光面）</text>
+        <text x="242" y="168" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700">北极上空俯视 · 地球逆时针自转</text>
+
+        <!-- Moving city marker pin -->
+        <g id="cityMarker">
+          <circle id="pinHalo" cx="204" cy="90" r="10" fill="#fb923c" opacity="0.32" />
+          <circle id="pinDot" cx="204" cy="90" r="5.5" fill="#f97316" stroke="#ffffff" stroke-width="2" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="status-strip">
+      <span id="phaseLabel">☀ 正午阳光直射 · 白天</span>
+      <span class="clock-pill" id="clockPill">12:00</span>
+    </div>
+
+    <div class="slider-bar">
+      <span>24h 自转</span>
+      <input id="slHour" type="range" min="0" max="24" step="0.1" value="12" />
+      <button class="spin-btn" id="btnSpin" type="button">▶ 自转</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // hour: 12.0 = facing sun (left, angle PI), 18.0 = dusk (bottom, angle PI/2), 0/24 = midnight (right, angle 0), 6.0 = dawn (top, angle 3PI/2)
+      let hour = 12.0;
+      let spinning = false;
+      let spinRaf = 0;
+      let animRaf = 0;
+      let lastTs = 0;
+
+      const continentsEl = document.getElementById('continents');
+      const pinHalo = document.getElementById('pinHalo');
+      const pinDot = document.getElementById('pinDot');
+      const phaseLabel = document.getElementById('phaseLabel');
+      const clockPill = document.getElementById('clockPill');
+      const slHour = document.getElementById('slHour');
+      const btnSpin = document.getElementById('btnSpin');
+
+      function postToHost(payload) {
+        try { window.parent.postMessage(payload, '*'); } catch (_) {}
+      }
+      function reportHeight() {
+        postToHost({ type: 'POPBOOK_HEIGHT', height: Math.ceil(document.body.scrollHeight) });
+      }
+
+      function render() {
+        const normH = ((hour % 24) + 24) % 24;
+        // Counter-clockwise from North Pole: as time advances 12 -> 18 -> 24 -> 6 -> 12,
+        // angle goes PI (left, noon) -> PI/2 (bottom, dusk) -> 0 (right, midnight) -> -PI/2 (top, dawn)
+        const angleRad = Math.PI - ((normH - 12) / 24) * Math.PI * 2;
+        const cx = 242, cy = 90, r = 38;
+        const px = cx + r * Math.cos(angleRad);
+        const py = cy + r * Math.sin(angleRad);
+
+        pinHalo.setAttribute('cx', px.toFixed(1));
+        pinHalo.setAttribute('cy', py.toFixed(1));
+        pinDot.setAttribute('cx', px.toFixed(1));
+        pinDot.setAttribute('cy', py.toFixed(1));
+
+        const deg = -((normH - 12) / 24) * 360;
+        continentsEl.setAttribute('transform', `rotate(${deg.toFixed(1)} 242 90)`);
+
+        const hh = Math.floor(normH);
+        const mm = Math.floor((normH - hh) * 60);
+        clockPill.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+
+        if (normH >= 8 && normH < 16) {
+          phaseLabel.textContent = '☀️ 面向太阳 · 正是白天';
+          pinDot.setAttribute('fill', '#f97316');
+        } else if (normH >= 16 && normH < 19.5) {
+          phaseLabel.textContent = '🌇 转近晨昏线 · 傍晚日落';
+          pinDot.setAttribute('fill', '#f59e0b');
+        } else if (normH >= 4.5 && normH < 8) {
+          phaseLabel.textContent = '🌅 迎来朝阳 · 清晨日出';
+          pinDot.setAttribute('fill', '#fbbf24');
+        } else {
+          phaseLabel.textContent = '🌙 转到背光面 · 进入黑夜';
+          pinDot.setAttribute('fill', '#60a5fa');
+        }
+
+        slHour.value = normH.toFixed(1);
+        btnSpin.classList.toggle('running', spinning);
+        btnSpin.textContent = spinning ? '⏸ 暂停' : '▶ 自转';
+      }
+
+      function animateToHour(targetH, durationMs) {
+        cancelAnimationFrame(animRaf);
+        spinning = false;
+        cancelAnimationFrame(spinRaf);
+        const startH = hour;
+        const t0 = performance.now();
+        const tick = (now) => {
+          const p = Math.min(1, (now - t0) / durationMs);
+          const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          hour = startH + (targetH - startH) * ease;
+          render();
+          if (p < 1) animRaf = requestAnimationFrame(tick);
+        };
+        animRaf = requestAnimationFrame(tick);
+      }
+
+      function spinLoop(now) {
+        if (!spinning) return;
+        const dt = Math.min(0.08, (now - lastTs) / 1000);
+        lastTs = now;
+        hour = (hour + dt * 3.2) % 24;
+        render();
+        spinRaf = requestAnimationFrame(spinLoop);
+      }
+
+      slHour.addEventListener('input', (e) => {
+        spinning = false;
+        cancelAnimationFrame(spinRaf);
+        cancelAnimationFrame(animRaf);
+        hour = Number(e.target.value);
+        render();
+        postToHost({ type: 'POPBOOK_INTERACTED' });
+      });
+
+      btnSpin.addEventListener('click', () => {
+        cancelAnimationFrame(animRaf);
+        spinning = !spinning;
+        postToHost({ type: 'POPBOOK_INTERACTED' });
+        if (spinning) {
+          lastTs = performance.now();
+          spinRaf = requestAnimationFrame(spinLoop);
+        } else {
+          cancelAnimationFrame(spinRaf);
+        }
+        render();
+      });
+
+      window.addEventListener('message', (e) => {
+        const msg = e.data;
+        if (!msg || typeof msg !== 'object' || msg.type !== 'POPBOOK_SYNC') return;
+        const step = Number(msg.step || 0);
+        // step 0 -> 12:00 (noon), step 1 -> 24:00 (midnight), step 2 -> 36:00 (full cycle back to noon)
+        const targets = [12, 24, 36];
+        animateToHour(targets[Math.min(2, Math.max(0, step))], 950);
+      });
+
+      window.addEventListener('resize', reportHeight);
+      render();
+      postToHost({ type: 'POPBOOK_READY' });
+      setTimeout(reportHeight, 60);
+    })();
+  </script>
+</body>
+</html>

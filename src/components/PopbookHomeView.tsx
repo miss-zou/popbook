@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PopbookProblemItem } from '../core/schema';
 import { ttsClient, TtsVoice } from '../core/ttsClient';
+import {
+  buildPopbookSyncMessage,
+  SANDBOX_IFRAME_POLICY,
+} from '../engines/multimodal/InteractiveSandboxStage';
 
 export interface PopbookHomeViewProps {
   ttsVoice: TtsVoice;
@@ -28,7 +32,67 @@ export function hasAdminQueryParam(search?: string): boolean {
   }
 }
 
-/** Curated 1/4 fraction animation lesson launched by Card 2 ("数与运算 · 认识分数") */
+/** Curated 3D Cube Net Fold interactive sandbox lesson launched by Card 1 ("空间几何 · 正方体展开") */
+export const HOME_CUBE_FOLD_EXAMPLE_ITEM: PopbookProblemItem = {
+  id: 'home_example_cube_fold_3d',
+  title: '正方体展开与折叠',
+  badge: '空间几何 · 精选示例',
+  stemText:
+    '把“1-4-1”型正方体展开图（标有 1 到 6 六个面，3 号面为底面）沿着棱折成正方体，哪两个面会变成相对的面？',
+  engineType: 'UNIVERSAL_MATH_3D',
+  acts: [
+    {
+      id: 'act_0',
+      title: '第 1 幕 · 观察展开图',
+      subtitle: '看清“1-4-1”型正方体展开图上的六个正方形面。',
+      cameraPreset: 'top_ortho',
+      defaultProgress: 0,
+    },
+  ],
+  clueText: '记住口诀「相间排列必相对」：同行或同列里中间隔 1 个面的两个面折起来必定相对。',
+  fullAnswerText: '折成正方体后，相对的面分别是：面 1 ⇔ 面 6、面 2 ⇔ 面 4、面 3 ⇔ 面 5。',
+  followUpQuiz: {
+    prompt: '把这个“1-4-1”型正方体展开图折成正方体后，与 1 号面正相对的是几号面？',
+    options: ['4 号面', '5 号面', '6 号面'],
+    correctIndex: 2,
+    retryHint: '拖动 3D 折叠滑块，再点一下「1」号面，看看哪个同色面正好站到它的对面！',
+    explanation: '1 号面和 6 号面隔着底面相间排列，折起 90° 后正好面对面！',
+  },
+  multimodalSpec: {
+    render_mode: 'planar_25d',
+    subtype: 'interactive_sandbox',
+    title: '正方体展开与折叠',
+    stem: '把“1-4-1”型正方体展开图（标有 1 到 6 六个面，3 号面为底面）沿着棱折成正方体，哪两个面会变成相对的面？',
+    answer: '面 1 ⇔ 面 6、面 2 ⇔ 面 4、面 3 ⇔ 面 5',
+    formula_summary: '同行同列隔一格，折起必定面对面',
+    thinking_guide: {
+      key_clues: ['1-4-1 型正方体展开图', '六个面', '相对的面'],
+      step1_understand:
+        '观察这个“1-4-1”型正方体展开图，上面标着 1 到 6 六个正方形面，我们要把它们沿着棱折成正方体，找出哪两个面正好相对。',
+      step2_breakthrough:
+        '找正方体相对面的黄金口诀是「相间排列必相对」：同一行或同一列里，中间隔着 1 个面的两个正方形，折成 90° 后一定会面对面！',
+      step3_derivation: [
+        '上下两侧隔着底面：面 1 ⇔ 面 6（蓝色一对）',
+        '中间一排相间成对：面 2 ⇔ 面 4（绿色一对）',
+        '底面与顶面相间成对：面 3 ⇔ 面 5（橙色一对）',
+      ],
+      step4_takeaway: '拖动滑块把展开图折成立体正方体，还能切换 2-3-1、2-2-2、3-3 展开图亲手验证！',
+    },
+    quiz: {
+      prompt: '把这个“1-4-1”型正方体展开图折成正方体后，与 1 号面正相对的是几号面？',
+      options: ['4 号面', '5 号面', '6 号面'],
+      correct_index: 2,
+      feedback_correct: '答对啦！1 号面和 6 号面隔着底面相间排列，折起来正好面对面！',
+      feedback_retry: '拖动上方 3D 滑块折起来，点一下「1」号面看它对面的数字吧！',
+    },
+    payload: {
+      widgetUrl: '/interactive_widgets/cube_fold_3d.html',
+      interactiveHint: '拖动 3D 滑块折叠正方体，点击任意面找它的对面',
+    },
+  },
+};
+
+/** Curated 1/4 fraction interactive sandbox lesson launched by Card 2 ("数与运算 · 认识分数") */
 export const HOME_FRACTION_EXAMPLE_ITEM: PopbookProblemItem = {
   id: 'home_example_fraction_quarter',
   title: '认识分数 · 1/4',
@@ -55,7 +119,7 @@ export const HOME_FRACTION_EXAMPLE_ITEM: PopbookProblemItem = {
   },
   multimodalSpec: {
     render_mode: 'planar_25d',
-    subtype: 'fraction_shade',
+    subtype: 'interactive_sandbox',
     title: '认识分数 · 1/4',
     stem: '把一块圆饼平均分成 4 份，取出其中的 1 份，这一份占整块圆饼的几分之几？',
     answer: '1/4',
@@ -78,6 +142,8 @@ export const HOME_FRACTION_EXAMPLE_ITEM: PopbookProblemItem = {
       feedback_retry: '数一数圆饼上还有几块没有涂色，再选一次吧！',
     },
     payload: {
+      widgetUrl: '/interactive_widgets/fraction_lab.html',
+      interactiveHint: '点击扇形块或调整份数，亲手切出各种分数',
       numerator: 1,
       denominator: 4,
     },
@@ -157,7 +223,7 @@ const EngineReadyIcon = () => (
 );
 
 /* ============================================================================
- * Interactive Day-Night Earth Rotation Modal (Original SVG + CosyVoice 3.0 TTS)
+ * Interactive Day-Night Earth Rotation Modal (Sandboxed HTML Widget + CosyVoice 3.0 TTS)
  * ============================================================================ */
 
 const DayNightLessonModal: React.FC<{
@@ -166,25 +232,39 @@ const DayNightLessonModal: React.FC<{
   onClose: () => void;
 }> = ({ open, ttsVoice, onClose }) => {
   const [step, setStep] = useState<number>(0);
-  const [position, setPosition] = useState<number>(0);
+  const [stepRunNonce, setStepRunNonce] = useState<number>(0);
   const [autoPlay, setAutoPlay] = useState<boolean>(true);
+  const [iframeHeight, setIframeHeight] = useState<number>(290);
 
-  const positionRef = useRef<number>(0);
-  const rafRef = useRef<number>(0);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const iframeReadyRef = useRef<boolean>(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoPlayRef = useRef<boolean>(true);
   const stepRef = useRef<number>(0);
+  const nonceRef = useRef<number>(0);
 
-  positionRef.current = position;
   autoPlayRef.current = autoPlay;
   stepRef.current = step;
+  nonceRef.current = stepRunNonce;
 
   const clearTimers = useCallback(() => {
-    cancelAnimationFrame(rafRef.current);
     if (timerRef.current !== null) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
+  }, []);
+
+  const postSyncToOrbit = useCallback((targetStep: number, targetNonce: number, playing: boolean) => {
+    if (!iframeReadyRef.current) return;
+    iframeRef.current?.contentWindow?.postMessage(
+      buildPopbookSyncMessage({
+        step: targetStep,
+        stepRunNonce: targetNonce,
+        isPlaying: playing,
+        quizSolved: false,
+      }),
+      '*'
+    );
   }, []);
 
   const speakAndMaybeSchedule = useCallback(
@@ -240,51 +320,59 @@ const DayNightLessonModal: React.FC<{
         autoPlayRef.current = true;
       }
 
-      const from = positionRef.current;
+      const nextNonce = nonceRef.current + 1;
+      nonceRef.current = nextNonce;
+      setStepRunNonce(nextNonce);
       setStep(n);
       stepRef.current = n;
 
-      const prefersReduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      if (prefersReduced || Math.abs(from - n) < 0.001) {
-        positionRef.current = n;
-        setPosition(n);
-      } else {
-        const start = performance.now();
-        const duration = 1300;
-        const tick = (now: number) => {
-          const t = Math.min(1, (now - start) / duration);
-          const nextPos = from + (n - from) * t * t * (3 - 2 * t);
-          positionRef.current = nextPos;
-          setPosition(nextPos);
-          if (t < 1) {
-            rafRef.current = requestAnimationFrame(tick);
-          }
-        };
-        rafRef.current = requestAnimationFrame(tick);
-      }
-
+      postSyncToOrbit(n, nextNonce, keepAuto);
       speakAndMaybeSchedule(n, keepAuto);
     },
-    [clearTimers, speakAndMaybeSchedule]
+    [clearTimers, postSyncToOrbit, speakAndMaybeSchedule]
   );
 
   goToStepRef.current = goToStep;
 
+  // Listen to PopbookSandboxBridge v1 messages from day_night_orbit.html
+  useEffect(() => {
+    if (!open) return;
+    const onMessage = (e: MessageEvent) => {
+      if (!iframeRef.current?.contentWindow || e.source !== iframeRef.current.contentWindow) return;
+      const msg = e.data;
+      if (!msg || typeof msg !== 'object') return;
+      const rec = msg as Record<string, unknown>;
+      if (rec.type === 'POPBOOK_READY') {
+        iframeReadyRef.current = true;
+        postSyncToOrbit(stepRef.current, nonceRef.current, autoPlayRef.current);
+      } else if (rec.type === 'POPBOOK_HEIGHT') {
+        const h = Number(rec.height);
+        if (Number.isFinite(h) && h > 0) {
+          setIframeHeight(Math.max(230, Math.min(420, Math.ceil(h))));
+        }
+      } else if (rec.type === 'POPBOOK_INTERACTED') {
+        clearTimers();
+        setAutoPlay(false);
+        autoPlayRef.current = false;
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [open, clearTimers, postSyncToOrbit]);
+
   // Start at Step 0 with voice + auto-play when opened; stop cleanly on close/unmount
   useEffect(() => {
     if (!open) {
+      iframeReadyRef.current = false;
       clearTimers();
       ttsClient.stop();
       return;
     }
-    positionRef.current = 0;
-    setPosition(0);
+    iframeReadyRef.current = false;
+    setIframeHeight(290);
     goToStep(0, true);
     return () => {
+      iframeReadyRef.current = false;
       clearTimers();
       ttsClient.stop();
     };
@@ -311,10 +399,6 @@ const DayNightLessonModal: React.FC<{
 
   if (!open) return null;
 
-  const angle = (1 + position) * Math.PI;
-  const markerX = 263 + 46 * Math.cos(angle);
-  const markerY = 110 - 46 * Math.sin(angle);
-  const isNight = markerX > 263;
   const currentStep = DAY_NIGHT_STEPS[step];
 
   const handleToggleAuto = () => {
@@ -326,6 +410,7 @@ const DayNightLessonModal: React.FC<{
         timerRef.current = null;
       }
       ttsClient.stop();
+      postSyncToOrbit(step, stepRunNonce, false);
       return;
     }
     if (step === DAY_NIGHT_STEPS.length - 1) {
@@ -333,6 +418,7 @@ const DayNightLessonModal: React.FC<{
     } else {
       setAutoPlay(true);
       autoPlayRef.current = true;
+      postSyncToOrbit(step, stepRunNonce, true);
       speakAndMaybeSchedule(step, true);
     }
   };
@@ -373,48 +459,24 @@ const DayNightLessonModal: React.FC<{
           </div>
 
           <div className="pb-home-lesson">
-            <div className="pb-home-stage">
-              <svg
-                viewBox="0 0 420 220"
-                role="img"
-                aria-label={`昼夜交替：${currentStep.title}`}
-              >
-                <defs>
-                  <linearGradient id="pb-home-planet">
-                    <stop stopColor="#83daca" />
-                    <stop offset="0.495" stopColor="#60b5c8" />
-                    <stop offset="0.505" stopColor="#355182" />
-                    <stop offset="1" stopColor="#233454" />
-                  </linearGradient>
-                </defs>
-                <circle cx="47" cy="110" r="23" fill="#ffbb55" />
-                <g stroke="#e8ad49" strokeWidth="2" fill="none">
-                  {[78, 110, 142].map((n) => (
-                    <path key={n} d={`M85 ${n}h65m-7-5 7 5-7 5`} />
-                  ))}
-                </g>
-                <text x="46" y="154" textAnchor="middle" fill="#85551e" fontSize="13">
-                  太阳
-                </text>
-                <circle cx="263" cy="110" r="75" fill="url(#pb-home-planet)" />
-                <g fill="none" stroke="#fff" opacity="0.42">
-                  <circle cx="263" cy="110" r="46" strokeDasharray="4 4" />
-                  <circle cx="263" cy="110" r="20" />
-                  <path d="M263 38v144" strokeDasharray="3 5" />
-                </g>
-                <circle cx="263" cy="110" r="3" fill="#fff" />
-                <circle
-                  cx={markerX}
-                  cy={markerY}
-                  r="7"
-                  fill="#ffb653"
-                  stroke="#fff"
-                  strokeWidth="3"
-                />
-                <text x="263" y="207" textAnchor="middle" fontSize="13" fill="#40536f">
-                  北极上空俯视 · 标记点处于{isNight ? '黑夜' : '白天'}
-                </text>
-              </svg>
+            <div className="pb-home-stage" style={{ padding: 0, overflow: 'hidden' }}>
+              <iframe
+                ref={iframeRef}
+                data-testid="daynight-sandbox-iframe"
+                title={`昼夜交替互动演示：${currentStep.title}`}
+                sandbox={SANDBOX_IFRAME_POLICY}
+                src="/interactive_widgets/day_night_orbit.html"
+                scrolling="no"
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  height: `${iframeHeight}px`,
+                  border: 'none',
+                  background: '#0f172a',
+                  transition: 'height 0.22s ease',
+                  overflow: 'hidden',
+                }}
+              />
             </div>
 
             <div aria-live="polite" aria-atomic="true">

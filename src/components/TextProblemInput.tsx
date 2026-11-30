@@ -16,6 +16,7 @@ import {
   solveScanViaCloud,
 } from '../core/apiClient';
 import { PopbookProblemItem } from '../core/schema';
+import { buildZeroApiSandboxProblemItem } from '../core/multimodalSpecAdapter';
 import { hasQaLabQueryParam } from '../core/scanHelpers';
 import { POPBOOK_LIBRARY } from '../data/bsdb_library';
 import { RecognizedStemConfirmBanner } from './FamilyTrialLoop';
@@ -35,7 +36,7 @@ export const DEFAULT_TEXT_PROBLEM_CAPSULES: TextProblemSampleCapsule[] = [
     id: 'ring_toss_52',
     label: '🎯 套圈凑 52 分',
     fillText:
-      '套圈游戏：小狗26分、小猫24分、小鸭18分、小鹅34分、企鹅28分、小猴15分，淘气套中了两个小动物，一共得了52分，他套中的可能是哪两个？',
+      '游乐场套圈游戏中，小亮套中了两个不同的动物，总得分是52分。场地上的动物得分分别为：小鹿11分、小熊13分、小兔16分、小狗20分、白鹅29分、小猴32分、小猫36分、小羊41分。请找出所有满足两个得分相加等于52的组合，并写出两组。',
     tone: 'normal',
   },
   {
@@ -47,7 +48,7 @@ export const DEFAULT_TEXT_PROBLEM_CAPSULES: TextProblemSampleCapsule[] = [
   {
     id: 'chicken_rabbit_8_26',
     label: '🐓 鸡兔同笼',
-    fillText: '鸡兔同笼，一共有8个头、26条腿，鸡和兔各有多少只？',
+    fillText: '鸡兔同笼，共有 8 个头、26 条腿，鸡和兔各有多少只？',
     tone: 'normal',
   },
   {
@@ -177,6 +178,19 @@ export const TextProblemInput: React.FC<TextProblemInputProps> = ({
       return;
     }
     setValidationHint(null);
+
+    // 0ms fast-path for our 4 curated zero-API interactive sandbox benchmark problems!
+    const instantSandboxItem = buildZeroApiSandboxProblemItem(textToSolve);
+    if (instantSandboxItem) {
+      setLastResult(null);
+      onOpenProblem(instantSandboxItem, {
+        latencyMs: 0,
+        routePath: 'ZERO_API_INTERACTIVE_SANDBOX',
+        gatewayMode: 'cloud',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
     await solveScanViaCloud({

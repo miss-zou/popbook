@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>游乐场套圈凑 52 分 · 互动实验室</title>
+  <style>
+    :root {
+      --bg: #fffdf7;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --orange: #ea580c;
+      --orange-soft: #fff7ed;
+      --red: #dc2626;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      overflow-x: hidden;
+      user-select: none;
+    }
+    .stage {
+      position: relative;
+      padding: 10px 10px 12px;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(254, 243, 199, 0.55) 0%, rgba(255, 253, 247, 0.95) 68%),
+        var(--bg);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    /* Festive bunting flags */
+    .bunting {
+      display: flex;
+      justify-content: space-between;
+      margin: -10px -10px 6px;
+      height: 12px;
+      padding: 0 6px;
+      pointer-events: none;
+    }
+    .flag {
+      width: 0; height: 0;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-top: 11px solid var(--c);
+      opacity: 0.85;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .target-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1.5px solid #bfdbfe;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #1e3a8a;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.08);
+    }
+    .target-pill b { color: var(--blue); font-size: 13.5px; }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .badge-prog {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--green);
+      background: var(--green-soft);
+      border: 1px solid #a7f3d0;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .mini-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.12s, background 0.15s;
+    }
+    .mini-btn:active { transform: scale(0.95); }
+    .mini-btn.primary {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #ffffff;
+    }
+
+    .board-wrap {
+      position: relative;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      position: relative;
+      z-index: 2;
+    }
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 4px 7px;
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, opacity 0.25s, box-shadow 0.2s;
+      font-family: inherit;
+    }
+    .card:active { transform: scale(0.94); }
+    .card.dimmed {
+      opacity: 0.48;
+      background: #f8fafc;
+    }
+    .card.hint-glow {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+    }
+    .card.selected {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+      transform: translateY(-2px);
+    }
+    .card.solved {
+      border-color: var(--pair-color, var(--blue));
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .emoji-disc {
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 27px;
+      line-height: 1;
+      margin-bottom: 4px;
+      position: relative;
+    }
+    .toss-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      border: 3.5px solid var(--pair-color, var(--blue));
+      box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.8), 0 2px 6px rgba(0,0,0,0.14);
+      pointer-events: none;
+      animation: dropRing 340ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+    }
+    @keyframes dropRing {
+      0% { transform: translateY(-26px) scale(1.45) rotate(-14deg); opacity: 0; }
+      70% { transform: translateY(2px) scale(0.94) rotate(3deg); opacity: 1; }
+      100% { transform: translateY(0) scale(1) rotate(0); opacity: 1; }
+    }
+    .cross-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .score {
+      margin-top: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: #1d4ed8;
+      font-size: 12.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .score .ones {
+      display: inline-block;
+      transition: color 0.2s, transform 0.2s;
+    }
+    .show-ones .score .ones {
+      color: #dc2626;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      transform: scale(1.1);
+    }
+
+    .feedback {
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 40px;
+    }
+    .feedback.ok { background: var(--green-soft); border-color: #6ee7b7; }
+    .feedback.warn { background: var(--amber-soft); border-color: #fcd34d; }
+    .fb-msg {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1.4;
+    }
+    .sum-pill {
+      flex-shrink: 0;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 12.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .feedback.ok .sum-pill { background: var(--green); color: #ffffff; }
+    .feedback.warn .sum-pill { background: var(--amber); color: #ffffff; }
+
+    .found-list {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 28px;
+      align-items: center;
+    }
+    .found-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #ffffff;
+      border: 1.5px solid var(--c);
+      color: var(--c);
+      font-variant-numeric: tabular-nums;
+      animation: chipIn 240ms cubic-bezier(0.22, 1.3, 0.36, 1);
+    }
+    @keyframes chipIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .hint-tip {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    canvas#confetti {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <canvas id="confetti"></canvas>
+    <div class="bunting" aria-hidden="true">
+      <div class="flag" style="--c:#ef4444"></div>
+      <div class="flag" style="--c:#f59e0b"></div>
+      <div class="flag" style="--c:#10b981"></div>
+      <div class="flag" style="--c:#3b82f6"></div>
+      <div class="flag" style="--c:#ec4899"></div>
+      <div class="flag" style="--c:#8b5cf6"></div>
+      <div class="flag" style="--c:#ef4444"></div>
+      <div class="flag" style="--c:#f59e0b"></div>
+      <div class="flag" style="--c:#10b981"></div>
+      <div class="flag" style="--c:#3b82f6"></div>
+    </div>
+
+    <div class="topbar">
+      <div class="target-pill">🎯 套中 2 只动物 = <b>52 分</b></div>
+      <div class="controls">
+        <span class="badge-prog" id="prog">0 / 3 组</span>
+        <button class="mini-btn primary" id="btnReveal" type="button">演示答案</button>
+        <button class="mini-btn" id="btnReset" type="button">重玩</button>
+      </div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="feedback" id="feedback">
+      <div class="fb-msg" id="fbMsg">点任意两只小动物扔套圈，看看合起来是不是 52 分！</div>
+      <div class="sum-pill" id="sumPill">? + ? = 52</div>
+    </div>
+
+    <div class="found-list" id="foundList"></div>
+  </div>
+
+  <script>
+    (function () {
+      const TARGET = 52;
+      const ANIMALS = [
+        { id: 'e1', name: '小鹿', score: 11, emoji: '🦌' },
+        { id: 'e2', name: '小熊', score: 13, emoji: '🐻' },
+        { id: 'e3', name: '小兔', score: 16, emoji: '🐰' },
+        { id: 'e4', name: '小狗', score: 20, emoji: '🐶' },
+        { id: 'e5', name: '白鹅', score: 29, emoji: '🦢' },
+        { id: 'e6', name: '小猴', score: 32, emoji: '🐵' },
+        { id: 'e7', name: '小猫', score: 36, emoji: '🐱' },
+        { id: 'e8', name: '小羊', score: 41, emoji: '🐑' },
+      ];
+      const VALID_PAIRS = [
+        { key: 'e1-e8', ids: ['e1', 'e8'], color: '#2563eb' },
+        { key: 'e3-e7', ids: ['e3', 'e7'], color: '#059669' },
+        { key: 'e4-e6', ids: ['e4', 'e6'], color: '#ea580c' },
+      ];
+      const ELIMINATED = new Set(['e2', 'e5']);
+
+      let currentStep = 0;
+      let currentNonce = 0;
+      let selected = [];
+      let foundMap = new Map(); // pairKey -> color
+      let userPlayed = false;
+      let showOnesClue = false;
+      let showEliminated = false;
+      let stepTimer = null;
+
+      const stageEl = document.getElementById('stage');
+      const gridEl = document.getElementById('grid');
+      const progEl = document.getElementById('prog');
+      const feedbackEl = document.getElementById('feedback');
+      const fbMsgEl = document.getElementById('fbMsg');
+      const sumPillEl = document.getElementById('sumPill');
+      const foundListEl = document.getElementById('foundList');
+
+      function postToHost(payload) {
+        try { window.parent.postMessage(payload, '*'); } catch (_) {}
+      }
+
+      function reportHeight() {
+        const h = Math.ceil(document.body.scrollHeight);
+        postToHost({ type: 'POPBOOK_HEIGHT', height: h });
+      }
+
+      function pairKey(a, b) {
+        return [a, b].sort().join('-');
+      }
+
+      function colorForAnimal(id) {
+        for (const [k, c] of foundMap.entries()) {
+          if (k.split('-').includes(id)) return c;
+        }
+        return null;
+      }
+
+      function formatScoreHtml(score) {
+        const s = String(score);
+        if (s.length < 2) return `<span class="ones">${s}</span>分`;
+        return `${s.slice(0, -1)}<span class="ones">${s.slice(-1)}</span>分`;
+      }
+
+      function setFeedback(tone, msg, pill) {
+        feedbackEl.className = 'feedback' + (tone ? ' ' + tone : '');
+        fbMsgEl.textContent = msg;
+        sumPillEl.textContent = pill;
+      }
+
+      function render() {
+        stageEl.classList.toggle('show-ones', showOnesClue);
+        gridEl.innerHTML = '';
+
+        for (const a of ANIMALS) {
+          const isSel = selected.includes(a.id);
+          const solvedCol = colorForAnimal(a.id);
+          const isElim = showEliminated && ELIMINATED.has(a.id) && !isSel;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'card';
+          if (isElim) btn.classList.add('dimmed');
+          if (showOnesClue && !isElim && !solvedCol) btn.classList.add('hint-glow');
+          if (isSel) btn.classList.add('selected');
+          if (solvedCol) {
+            btn.classList.add('solved');
+            btn.style.setProperty('--pair-color', solvedCol);
+          }
+
+          const ringHtml = (isSel || solvedCol)
+            ? `<span class="toss-ring" style="--pair-color:${isSel ? '#2563eb' : solvedCol}"></span>`
+            : '';
+          const crossHtml = isElim ? `<span class="cross-badge">×</span>` : '';
+
+          btn.innerHTML = `
+            ${crossHtml}
+            <div class="emoji-disc">${a.emoji}${ringHtml}</div>
+            <div class="name">${a.name}</div>
+            <div class="score">${formatScoreHtml(a.score)}</div>
+          `;
+          btn.addEventListener('click', () => handlePick(a.id));
+          gridEl.appendChild(btn);
+        }
+
+        progEl.textContent = `${foundMap.size} / 3 组`;
+        foundListEl.innerHTML = '';
+        if (foundMap.size === 0) {
+          const tip = document.createElement('span');
+          tip.className = 'hint-tip';
+          tip.textContent = showOnesClue
+            ? '💡 红色个位凑 2 或 12：1+1、6+6、0+2（点两只动物试试！）'
+            : '👆 可以随时亲手点两只动物试扔套圈哦！';
+          foundListEl.appendChild(tip);
+        } else {
+          for (const p of VALID_PAIRS) {
+            if (!foundMap.has(p.key)) continue;
+            const [a, b] = p.ids.map((id) => ANIMALS.find((x) => x.id === id));
+            const chip = document.createElement('span');
+            chip.className = 'found-chip';
+            chip.style.setProperty('--c', p.color);
+            chip.textContent = `${a.emoji}${a.score} + ${b.emoji}${b.score} = 52`;
+            foundListEl.appendChild(chip);
+          }
+        }
+        requestAnimationFrame(reportHeight);
+      }
+
+      function handlePick(id) {
+        if (!userPlayed) {
+          userPlayed = true;
+          postToHost({ type: 'POPBOOK_INTERACTED' });
+        }
+        if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; }
+
+        if (selected.includes(id)) {
+          selected = selected.filter((x) => x !== id);
+          setFeedback('', '点任意两只小动物扔套圈，看看合起来是不是 52 分！', '? + ? = 52');
+          render();
+          return;
+        }
+        if (selected.length >= 2) selected = [id];
+        else selected.push(id);
+
+        if (selected.length === 1) {
+          const a = ANIMALS.find((x) => x.id === selected[0]);
+          setFeedback('', `已选 ${a.emoji}${a.name}（${a.score}分），还差 ${TARGET - a.score} 分，快找另一只！`, `${a.score} + ? = 52`);
+          render();
+          return;
+        }
+
+        const [a, b] = selected.map((x) => ANIMALS.find((item) => item.id === x));
+        const sum = a.score + b.score;
+        if (sum === TARGET) {
+          const k = pairKey(a.id, b.id);
+          const match = VALID_PAIRS.find((p) => p.key === k);
+          if (match) foundMap.set(k, match.color);
+          selected = [];
+          burstConfetti();
+          if (foundMap.size === 3) {
+            setFeedback('ok', '🎉 太厉害啦！全部 3 组套圈搭档都被你找齐了！', '3 组全中');
+          } else {
+            setFeedback('ok', `✅ 套中啦！${a.name}(${a.score}) + ${b.name}(${b.score}) = 52 分！继续找下一组`, `${a.score} + ${b.score} = 52`);
+          }
+        } else {
+          const onesHit = sum % 10 === 2;
+          const diff = TARGET - sum;
+          const msg = onesHit
+            ? `⚠️ 巧妙陷阱！${a.name}和${b.name}个位凑出 2，但总分是 ${sum} 分（${diff > 0 ? '少了 ' + diff : '多了 ' + (-diff)} 分）`
+            : `再试试！${a.name}(${a.score}) + ${b.name}(${b.score}) = ${sum} 分（${diff > 0 ? '还差 ' + diff : '超了 ' + (-diff)} 分）`;
+          setFeedback('warn', msg, `${a.score} + ${b.score} = ${sum}`);
+        }
+        render();
+      }
+
+      function revealAll(animateSequentially) {
+        if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; }
+        selected = [];
+        showOnesClue = true;
+        showEliminated = true;
+        if (!animateSequentially) {
+          VALID_PAIRS.forEach((p) => foundMap.set(p.key, p.color));
+          setFeedback('ok', '✨ 共 3 组：11+41=52、16+36=52、20+32=52（任写两组即可）', '3 组全中');
+          render();
+          return;
+        }
+        foundMap.clear();
+        render();
+        let idx = 0;
+        const next = () => {
+          if (idx >= VALID_PAIRS.length) {
+            burstConfetti();
+            setFeedback('ok', '🎯 三组黄金搭档全部套中：11+41、16+36、20+32 都等于 52！', '3 组全中');
+            render();
+            postToHost({ type: 'POPBOOK_VISUAL_DONE', step: currentStep, stepRunNonce: currentNonce });
+            return;
+          }
+          const p = VALID_PAIRS[idx++];
+          foundMap.set(p.key, p.color);
+          const [a, b] = p.ids.map((id) => ANIMALS.find((x) => x.id === id));
+          setFeedback('ok', `套中第 ${idx} 组：${a.name}(${a.score}) + ${b.name}(${b.score}) = 52 分！`, `${a.score} + ${b.score} = 52`);
+          render();
+          stepTimer = setTimeout(next, 750);
+        };
+        stepTimer = setTimeout(next, 420);
+      }
+
+      function applyStep(step, nonce) {
+        currentStep = step;
+        currentNonce = nonce;
+        if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; }
+        selected = [];
+        if (step === 0) {
+          showOnesClue = false;
+          showEliminated = false;
+          foundMap.clear();
+          setFeedback('', '8 只动物各有分值，点任意两只试试凑 52 分！', '? + ? = 52');
+          render();
+          stepTimer = setTimeout(() => {
+            postToHost({ type: 'POPBOOK_VISUAL_DONE', step, stepRunNonce: nonce });
+          }, 1200);
+        } else if (step === 1) {
+          showOnesClue = true;
+          showEliminated = true;
+          foundMap.clear();
+          setFeedback('warn', '💡 盯紧 52 的个位“2”！小熊 13 + 白鹅 29 = 42 不够 52，先排除', '个位凑 2 / 12');
+          render();
+          stepTimer = setTimeout(() => {
+            postToHost({ type: 'POPBOOK_VISUAL_DONE', step, stepRunNonce: nonce });
+          }, 1500);
+        } else if (step === 2) {
+          revealAll(true);
+        } else {
+          revealAll(false);
+        }
+      }
+
+      // Lightweight confetti burst
+      const cCanvas = document.getElementById('confetti');
+      const cCtx = cCanvas.getContext('2d');
+      let particles = [];
+      let cRaf = 0;
+      function burstConfetti() {
+        const r = stageEl.getBoundingClientRect();
+        cCanvas.width = Math.max(1, Math.round(r.width * 2));
+        cCanvas.height = Math.max(1, Math.round(r.height * 2));
+        const colors = ['#2563eb', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
+        for (let i = 0; i < 36; i++) {
+          const ang = (Math.PI * 2 * i) / 36 + Math.random() * 0.2;
+          const spd = 2.6 + Math.random() * 4.2;
+          particles.push({
+            x: cCanvas.width / 2,
+            y: cCanvas.height * 0.42,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 2.2,
+            sz: 6 + Math.random() * 6,
+            col: colors[i % colors.length],
+            life: 1,
+          });
+        }
+        if (!cRaf) tickConfetti();
+      }
+      function tickConfetti() {
+        cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+        particles = particles.filter((p) => p.life > 0.02);
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.16;
+          p.life -= 0.024;
+          cCtx.save();
+          cCtx.globalAlpha = Math.max(0, p.life);
+          cCtx.fillStyle = p.col;
+          cCtx.fillRect(p.x, p.y, p.sz, p.sz * 0.65);
+          cCtx.restore();
+        }
+        if (particles.length > 0) cRaf = requestAnimationFrame(tickConfetti);
+        else cRaf = 0;
+      }
+
+      document.getElementById('btnReveal').addEventListener('click', () => {
+        userPlayed = true;
+        postToHost({ type: 'POPBOOK_INTERACTED' });
+        revealAll(false);
+        burstConfetti();
+      });
+      document.getElementById('btnReset').addEventListener('click', () => {
+        userPlayed = true;
+        postToHost({ type: 'POPBOOK_INTERACTED' });
+        selected = [];
+        foundMap.clear();
+        showOnesClue = false;
+        showEliminated = false;
+        setFeedback('', '已重置！快亲手点两只动物试试凑 52 分吧！', '? + ? = 52');
+        render();
+      });
+
+      window.addEventListener('message', (e) => {
+        const msg = e.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'POPBOOK_SYNC') {
+          applyStep(Number(msg.step || 0), Number(msg.stepRunNonce || 0));
+        }
+      });
+
+      window.addEventListener('resize', reportHeight);
+      render();
+      postToHost({ type: 'POPBOOK_READY' });
+      setTimeout(reportHeight, 60);
+    })();
+  </script>
+</body>
+</html>

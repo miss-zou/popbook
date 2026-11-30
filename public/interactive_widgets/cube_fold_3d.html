@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>正方体展开与折叠 · 3D 互动实验室</title>
+  <style>
+    :root {
+      --bg: #f4f8ff;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --border: #dbeafe;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      user-select: none;
+      overflow-x: hidden;
+    }
+    .stage {
+      padding: 10px 10px 12px;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #eff6ff 68%, #dbeafe 100%);
+      border-radius: 14px;
+    }
+    .net-tabs {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .net-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .net-btn.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.24);
+    }
+
+    .viewport {
+      position: relative;
+      height: 214px;
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(255,255,255,0.92) 0%, rgba(219,234,254,0.45) 100%);
+      border: 1.5px solid #bfdbfe;
+      perspective: 680px;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+    .viewport:active { cursor: grabbing; }
+    .drag-hint {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #3b82f6;
+      background: rgba(255,255,255,0.86);
+      border: 1px solid #dbeafe;
+      border-radius: 999px;
+      padding: 3px 8px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .pair-badge {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #ffffff;
+      background: #2563eb;
+      border-radius: 999px;
+      padding: 3px 9px;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.26);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .pivot {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+    }
+    .face-node {
+      position: absolute;
+      width: 52px;
+      height: 52px;
+      transform-style: preserve-3d;
+    }
+    .face-panel {
+      position: absolute;
+      inset: 0;
+      border-radius: 7px;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 19px;
+      color: #ffffff;
+      box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.22), 0 1px 4px rgba(15, 23, 42, 0.16);
+      cursor: pointer;
+      transition: filter 0.18s, box-shadow 0.18s;
+      backface-visibility: visible;
+    }
+    .face-panel small {
+      font-size: 9px;
+      font-weight: 800;
+      opacity: 0.92;
+      margin-top: -1px;
+    }
+    .face-panel.active-pair {
+      box-shadow: inset 0 0 0 3px #fef08a, 0 0 16px rgba(250, 204, 21, 0.85);
+      filter: brightness(1.12);
+    }
+
+    .controls {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #bfdbfe;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 9px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn.primary {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+    .face-chips {
+      display: flex;
+      gap: 4px;
+    }
+    .f-chip {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1.5px solid transparent;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .f-chip.selected {
+      border-color: #0f172a;
+      transform: scale(1.12);
+    }
+    .caption {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1e293b;
+      text-align: center;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="net-tabs" id="netTabs"></div>
+
+    <div class="viewport" id="viewport">
+      <div class="drag-hint">👆 拖动 360° 旋转 · 点面查对面</div>
+      <div class="pair-badge" id="pairBadge">面 1 ⇔ 面 6</div>
+      <div class="pivot" id="pivot"></div>
+    </div>
+
+    <div class="controls">
+      <div class="slider-row">
+        <span>展开</span>
+        <input id="slFold" type="range" min="0" max="90" step="1" value="0" />
+        <span id="lblAngle" style="min-width:44px;text-align:right;font-variant-numeric:tabular-nums">0°</span>
+      </div>
+      <div class="action-row">
+        <div style="display:flex;gap:6px">
+          <button class="btn primary" id="btnAnimFold" type="button">▶ 折成正方体</button>
+          <button class="btn" id="btnResetCam" type="button">重置视角</button>
+        </div>
+        <div class="face-chips" id="faceChips" title="点击任意面高亮它和对面"></div>
+      </div>
+    </div>
+
+    <div class="caption" id="caption">拖动滑块把平面展开图折成正方体，点击任意数字面查看它的相对面！</div>
+  </div>
+
+  <script>
+    (function () {
+      const S = 52;
+      // Exact pair colors: opposite faces share matching color family!
+      const PAIR_STYLES = [
+        'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)', // pair 0
+        'linear-gradient(135deg, #059669 0%, #10b981 100%)', // pair 1
+        'linear-gradient(135deg, #ea580c 0%, #f59e0b 100%)', // pair 2
+      ];
+
+      // 4 classic valid cube nets: cells [gx, gy], opposite pairs mathematically verified!
+      const NETS = [
+        {
+          id: '1-4-1',
+          label: '1-4-1 型',
+          cells: [[1,0],[0,1],[1,1],[2,1],[3,1],[1,2]],
+          rootIdx: 2, // (1,1)
+          pairs: [[0,5],[1,3],[2,4]], // 1<->6, 2<->4, 3<->5
+        },
+        {
+          id: '2-3-1',
+          label: '2-3-1 型',
+          cells: [[0,0],[1,0],[1,1],[2,1],[3,1],[2,2]],
+          rootIdx: 2, // (1,1)
+          pairs: [[0,3],[1,5],[2,4]], // 1<->4, 2<->6, 3<->5
+        },
+        {
+          id: '2-2-2',
+          label: '2-2-2 型',
+          cells: [[0,0],[1,0],[1,1],[2,1],[2,2],[3,2]],
+          rootIdx: 2, // (1,1)
+          pairs: [[0,3],[1,4],[2,5]], // 1<->4, 2<->5, 3<->6
+        },
+        {
+          id: '3-3',
+          label: '3-3 型',
+          cells: [[0,0],[1,0],[2,0],[2,1],[3,1],[4,1]],
+          rootIdx: 2, // (2,0)
+          pairs: [[0,2],[1,4],[3,5]], // 1<->3, 2<->5, 4<->6
+        },
+      ];
+
+      let netIdx = 0;
+      let foldDeg = 0;
+      let rotX = 32;
+      let rotY = -28;
+      let selectedFace = 0; // 0..5
+      let animRaf = 0;
+      let userPlayed = false;
+      let stepTimer = null;
+
+      const netTabsEl = document.getElementById('netTabs');
+      const viewportEl = document.getElementById('viewport');
+      const pivotEl = document.getElementById('pivot');
+      const pairBadgeEl = document.getElementById('pairBadge');
+      const slFold = document.getElementById('slFold');
+      const lblAngle = document.getElementById('lblAngle');
+      const btnAnimFold = document.getElementById('btnAnimFold');
+      const btnResetCam = document.getElementById('btnResetCam');
+      const faceChipsEl = document.getElementById('faceChips');
+      const captionEl = document.getElementById('caption');
+
+      function postToHost(payload) {
+        try { window.parent.postMessage(payload, '*'); } catch (_) {}
+      }
+      function reportHeight() {
+        postToHost({ type: 'POPBOOK_HEIGHT', height: Math.ceil(document.body.scrollHeight) });
+      }
+      function markInteracted() {
+        if (!userPlayed) {
+          userPlayed = true;
+          postToHost({ type: 'POPBOOK_INTERACTED' });
+        }
+      }
+
+      function getPairInfo(net, faceIndex) {
+        for (let p = 0; p < net.pairs.length; p++) {
+          const [a, b] = net.pairs[p];
+          if (a === faceIndex) return { pairIdx: p, other: b };
+          if (b === faceIndex) return { pairIdx: p, other: a };
+        }
+        return { pairIdx: 0, other: faceIndex };
+      }
+
+      // Build BFS spanning tree of cells from rootIdx so every hinge folds cleanly along its parent edge
+      function buildTree(net) {
+        const visited = new Set([net.rootIdx]);
+        const children = new Map();
+        const queue = [net.rootIdx];
+        while (queue.length > 0) {
+          const u = queue.shift();
+          children.set(u, []);
+          const [ux, uy] = net.cells[u];
+          for (let v = 0; v < net.cells.length; v++) {
+            if (visited.has(v)) continue;
+            const [vx, vy] = net.cells[v];
+            const dx = vx - ux, dy = vy - uy;
+            if (Math.abs(dx) + Math.abs(dy) === 1) {
+              visited.add(v);
+              children.get(u).push({ idx: v, dx, dy });
+              queue.push(v);
+            }
+          }
+        }
+        return children;
+      }
+
+      let nodeEls = []; // { el, dx, dy, isRoot }
+
+      function rebuildNetDom() {
+        const net = NETS[netIdx];
+        const tree = buildTree(net);
+        pivotEl.innerHTML = '';
+        nodeEls = [];
+
+        function makeNode(idx, dx, dy, isRoot) {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'face-node';
+          if (isRoot) {
+            wrapper.style.left = `${-S / 2}px`;
+            wrapper.style.top = `${-S / 2}px`;
+          } else {
+            wrapper.style.left = `${dx * S}px`;
+            wrapper.style.top = `${dy * S}px`;
+            if (dx === 1) wrapper.style.transformOrigin = 'left center';
+            else if (dx === -1) wrapper.style.transformOrigin = 'right center';
+            else if (dy === 1) wrapper.style.transformOrigin = 'center top';
+            else if (dy === -1) wrapper.style.transformOrigin = 'center bottom';
+          }
+
+          const { pairIdx } = getPairInfo(net, idx);
+          const panel = document.createElement('div');
+          panel.className = 'face-panel';
+          panel.dataset.face = String(idx);
+          panel.style.background = PAIR_STYLES[pairIdx];
+          panel.innerHTML = `<span>${idx + 1}</span><small>${idx === net.rootIdx ? '底面' : '面' + (idx + 1)}</small>`;
+          panel.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            markInteracted();
+            selectedFace = idx;
+            updateHighlightAndText();
+          });
+          wrapper.appendChild(panel);
+
+          nodeEls.push({ el: wrapper, panel, idx, dx, dy, isRoot });
+          const kids = tree.get(idx) || [];
+          for (const kid of kids) {
+            wrapper.appendChild(makeNode(kid.idx, kid.dx, kid.dy, false));
+          }
+          return wrapper;
+        }
+
+        pivotEl.appendChild(makeNode(net.rootIdx, 0, 0, true));
+        renderTabsAndChips();
+        updateTransforms();
+        updateHighlightAndText();
+      }
+
+      function updateTransforms() {
+        // Shift cube center into z=0 smoothly as foldDeg goes 0 -> 90 so it rotates cleanly around its center
+        const zShift = -(S / 2) * (foldDeg / 90);
+        pivotEl.style.transform = `rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) translateZ(${zShift.toFixed(1)}px)`;
+
+        for (const n of nodeEls) {
+          if (n.isRoot) continue;
+          if (n.dx === 1) n.el.style.transform = `rotateY(${(-foldDeg).toFixed(1)}deg)`;
+          else if (n.dx === -1) n.el.style.transform = `rotateY(${foldDeg.toFixed(1)}deg)`;
+          else if (n.dy === 1) n.el.style.transform = `rotateX(${foldDeg.toFixed(1)}deg)`;
+          else if (n.dy === -1) n.el.style.transform = `rotateX(${(-foldDeg).toFixed(1)}deg)`;
+        }
+        slFold.value = String(Math.round(foldDeg));
+        lblAngle.textContent = `${Math.round(foldDeg)}°`;
+        btnAnimFold.textContent = foldDeg >= 45 ? '↺ 平铺展开' : '▶ 折成正方体';
+      }
+
+      function updateHighlightAndText() {
+        const net = NETS[netIdx];
+        const { other } = getPairInfo(net, selectedFace);
+        pairBadgeEl.textContent = `相对面：面 ${selectedFace + 1} ⇔ 面 ${other + 1}`;
+        for (const n of nodeEls) {
+          const isMatch = n.idx === selectedFace || n.idx === other;
+          n.panel.classList.toggle('active-pair', isMatch);
+        }
+        faceChipsEl.querySelectorAll('.f-chip').forEach((ch) => {
+          const i = Number(ch.getAttribute('data-face'));
+          ch.classList.toggle('selected', i === selectedFace || i === other);
+        });
+        const stateStr = foldDeg >= 85 ? '已折成完整正方体！' : foldDeg <= 5 ? '当前是平面展开图，' : `正在折叠（${Math.round(foldDeg)}°），`;
+        captionEl.textContent = `${stateStr}「${net.label}」中，同色的 面 ${selectedFace + 1} 和 面 ${other + 1} 折起来正好相对！`;
+      }
+
+      function renderTabsAndChips() {
+        netTabsEl.innerHTML = '';
+        NETS.forEach((n, idx) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'net-btn' + (idx === netIdx ? ' active' : '');
+          b.textContent = n.label;
+          b.addEventListener('click', () => {
+            markInteracted();
+            netIdx = idx;
+            selectedFace = 0;
+            rebuildNetDom();
+          });
+          netTabsEl.appendChild(b);
+        });
+
+        const net = NETS[netIdx];
+        faceChipsEl.innerHTML = '';
+        for (let i = 0; i < 6; i++) {
+          const { pairIdx } = getPairInfo(net, i);
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'f-chip';
+          b.setAttribute('data-face', String(i));
+          b.style.background = PAIR_STYLES[pairIdx];
+          b.textContent = String(i + 1);
+          b.addEventListener('click', () => {
+            markInteracted();
+            selectedFace = i;
+            updateHighlightAndText();
+          });
+          faceChipsEl.appendChild(b);
+        }
+      }
+
+      function animateFoldTo(targetDeg, durationMs, onDone) {
+        cancelAnimationFrame(animRaf);
+        const startDeg = foldDeg;
+        const t0 = performance.now();
+        const tick = (now) => {
+          const p = Math.min(1, (now - t0) / durationMs);
+          const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          foldDeg = startDeg + (targetDeg - startDeg) * ease;
+          updateTransforms();
+          updateHighlightAndText();
+          if (p < 1) {
+            animRaf = requestAnimationFrame(tick);
+          } else {
+            foldDeg = targetDeg;
+            updateTransforms();
+            updateHighlightAndText();
+            if (onDone) onDone();
+          }
+        };
+        animRaf = requestAnimationFrame(tick);
+      }
+
+      // Pointer drag orbit
+      let dragging = false;
+      let lastX = 0, lastY = 0;
+      viewportEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.face-panel')) return;
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        viewportEl.setPointerCapture(e.pointerId);
+        markInteracted();
+      });
+      viewportEl.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        rotY += dx * 0.65;
+        rotX = Math.max(-75, Math.min(75, rotX - dy * 0.55));
+        updateTransforms();
+      });
+      viewportEl.addEventListener('pointerup', () => { dragging = false; });
+      viewportEl.addEventListener('pointercancel', () => { dragging = false; });
+
+      slFold.addEventListener('input', (e) => {
+        markInteracted();
+        cancelAnimationFrame(animRaf);
+        foldDeg = Number(e.target.value);
+        updateTransforms();
+        updateHighlightAndText();
+      });
+
+      btnAnimFold.addEventListener('click', () => {
+        markInteracted();
+        animateFoldTo(foldDeg >= 45 ? 0 : 90, 950);
+      });
+      btnResetCam.addEventListener('click', () => {
+        markInteracted();
+        rotX = 32;
+        rotY = -28;
+        updateTransforms();
+      });
+
+      window.addEventListener('message', (e) => {
+        const msg = e.data;
+        if (!msg || typeof msg !== 'object' || msg.type !== 'POPBOOK_SYNC') return;
+        const step = Number(msg.step || 0);
+        const nonce = Number(msg.stepRunNonce || 0);
+        if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; }
+        if (step === 0) {
+          rotX = 48; rotY = -18;
+          animateFoldTo(0, 600, () => {
+            stepTimer = setTimeout(() => postToHost({ type: 'POPBOOK_VISUAL_DONE', step, stepRunNonce: nonce }), 700);
+          });
+        } else if (step === 1) {
+          selectedFace = 0; // Face 1 <-> Face 6
+          updateHighlightAndText();
+          animateFoldTo(48, 850, () => {
+            stepTimer = setTimeout(() => postToHost({ type: 'POPBOOK_VISUAL_DONE', step, stepRunNonce: nonce }), 700);
+          });
+        } else if (step === 2) {
+          rotX = 28; rotY = -36;
+          animateFoldTo(90, 1100, () => {
+            stepTimer = setTimeout(() => postToHost({ type: 'POPBOOK_VISUAL_DONE', step, stepRunNonce: nonce }), 700);
+          });
+        } else {
+          rotX = 28; rotY = -36;
+          animateFoldTo(90, 600);
+        }
+      });
+
+      window.addEventListener('resize', reportHeight);
+      rebuildNetDom();
+      postToHost({ type: 'POPBOOK_READY' });
+      setTimeout(reportHeight, 60);
+    })();
+  </script>
+</body>
+</html>

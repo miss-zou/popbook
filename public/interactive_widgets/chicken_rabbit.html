@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>鸡兔同笼 · 吹哨抬脚互动仿真</title>
+  <style>
+    :root {
+      --bg: #f0fdf4;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --green: #059669;
+      --blue: #2563eb;
+      --orange: #ea580c;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      user-select: none;
+      overflow-x: hidden;
+    }
+    .stage {
+      padding: 10px 10px 12px;
+      background: linear-gradient(180deg, #e0f2fe 0%, #f0fdf4 52%, #dcfce7 100%);
+      border-radius: 14px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1.5px solid #bae6fd;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #0369a1;
+      font-variant-numeric: tabular-nums;
+    }
+    .whistle-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%);
+      box-shadow: 0 3px 10px rgba(234, 88, 12, 0.28);
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.14s;
+    }
+    .whistle-btn:active { transform: scale(0.95); }
+    .whistle-btn.lifted {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.25);
+    }
+
+    .meadow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1.5px solid rgba(134, 239, 172, 0.7);
+      min-height: 150px;
+    }
+    .critter {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 2px 5px;
+      border-radius: 11px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      transition: transform 0.35s cubic-bezier(0.22, 1.35, 0.36, 1), border-color 0.25s, background 0.25s;
+    }
+    .critter.is-rabbit.lifted {
+      border-color: #2563eb;
+      background: #eff6ff;
+      transform: translateY(-4px);
+    }
+    .critter.is-chicken.lifted {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+      opacity: 0.75;
+    }
+    .avatar {
+      font-size: 26px;
+      line-height: 1;
+      transition: transform 0.35s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+    .critter.lifted .avatar {
+      transform: translateY(-3px) rotate(-6deg);
+    }
+    .legs-row {
+      margin-top: 4px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 3px;
+      height: 18px;
+    }
+    .leg {
+      width: 4.5px;
+      height: 14px;
+      border-radius: 3px;
+      background: #f59e0b;
+      transition: transform 0.38s cubic-bezier(0.22, 1.35, 0.36, 1), background 0.25s, opacity 0.25s;
+      transform-origin: top center;
+    }
+    .critter.is-rabbit .leg { background: #2563eb; }
+    .leg.up {
+      transform: translateY(-7px) rotate(-52deg) scaleY(0.65);
+      opacity: 0.3;
+    }
+    .c-tag {
+      margin-top: 3px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #475569;
+      font-variant-numeric: tabular-nums;
+    }
+    .critter.is-rabbit.lifted .c-tag { color: #1d4ed8; }
+
+    .eq-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1.5px solid #bbf7d0;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #065f46;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sliders {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #d1fae5;
+      border-radius: 12px;
+      padding: 7px 10px;
+    }
+    .sl-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #334155;
+    }
+    .sl-head {
+      display: flex;
+      justify-content: space-between;
+      font-variant-numeric: tabular-nums;
+    }
+    .sl-item input[type="range"] {
+      width: 100%;
+      accent-color: #059669;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="topbar">
+      <div class="stat-pill" id="statPill">🐾 8 个头 · 26 条腿</div>
+      <button class="whistle-btn" id="btnWhistle" type="button">📣 吹哨！全体抬起 2 只脚</button>
+    </div>
+
+    <div class="meadow" id="meadow"></div>
+    <div class="eq-box" id="eqBox"></div>
+
+    <div class="sliders">
+      <div class="sl-item">
+        <div class="sl-head"><span>总头数</span><span id="lblHeads" style="color:#059669">8 只</span></div>
+        <input id="slHeads" type="range" min="4" max="12" step="1" value="8" />
+      </div>
+      <div class="sl-item">
+        <div class="sl-head"><span>总脚数</span><span id="lblLegs" style="color:#2563eb">26 条</span></div>
+        <input id="slLegs" type="range" min="16" max="32" step="2" value="26" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let heads = 8;
+      let legs = 26;
+      let lifted = false;
+      let userPlayed = false;
+      let timer = null;
+
+      const statPill = document.getElementById('statPill');
+      const btnWhistle = document.getElementById('btnWhistle');
+      const meadowEl = document.getElementById('meadow');
+      const eqBox = document.getElementById('eqBox');
+      const slHeads = document.getElementById('slHeads');
+      const slLegs = document.getElementById('slLegs');
+      const lblHeads = document.getElementById('lblHeads');
+      const lblLegs = document.getElementById('lblLegs');
+
+      function postToHost(payload) {
+        try { window.parent.postMessage(payload, '*'); } catch (_) {}
+      }
+      function reportHeight() {
+        postToHost({ type: 'POPBOOK_HEIGHT', height: Math.ceil(document.body.scrollHeight) });
+      }
+      function markInteracted() {
+        if (!userPlayed) {
+          userPlayed = true;
+          postToHost({ type: 'POPBOOK_INTERACTED' });
+        }
+      }
+
+      function syncLegBounds() {
+        const minL = heads * 2;
+        const maxL = heads * 4;
+        slLegs.min = String(minL);
+        slLegs.max = String(maxL);
+        if (legs < minL) legs = minL;
+        if (legs > maxL) legs = maxL;
+        if (legs % 2 !== 0) legs -= 1;
+        slLegs.value = String(legs);
+      }
+
+      function render() {
+        syncLegBounds();
+        const rabbits = (legs - heads * 2) / 2;
+        const chickens = heads - rabbits;
+        const liftedLegs = heads * 2;
+        const remainLegs = legs - liftedLegs;
+
+        statPill.textContent = `🐾 ${heads} 个头 · ${legs} 条腿`;
+        lblHeads.textContent = `${heads} 只`;
+        lblLegs.textContent = `${legs} 条`;
+        btnWhistle.classList.toggle('lifted', lifted);
+        btnWhistle.textContent = lifted ? '↺ 吹哨放下脚' : '📣 吹哨！全体抬起 2 只脚';
+
+        meadowEl.style.gridTemplateColumns = heads <= 6 ? 'repeat(3, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))';
+        meadowEl.innerHTML = '';
+
+        // Render chickens first, then rabbits
+        for (let i = 0; i < heads; i++) {
+          const isRabbit = i >= chickens;
+          const totalL = isRabbit ? 4 : 2;
+          const div = document.createElement('div');
+          div.className = `critter ${isRabbit ? 'is-rabbit' : 'is-chicken'}${lifted ? ' lifted' : ''}`;
+          let legSpans = '';
+          for (let k = 0; k < totalL; k++) {
+            const isUp = lifted && k < 2;
+            legSpans += `<span class="leg${isUp ? ' up' : ''}"></span>`;
+          }
+          const tag = !lifted
+            ? (isRabbit ? '兔 · 4脚' : '鸡 · 2脚')
+            : (isRabbit ? '剩 2 脚!' : '坐地上(0脚)');
+          div.innerHTML = `
+            <div class="avatar">${isRabbit ? '🐰' : '🐥'}</div>
+            <div class="legs-row">${legSpans}</div>
+            <div class="c-tag">${tag}</div>
+          `;
+          meadowEl.appendChild(div);
+        }
+
+        if (!lifted) {
+          eqBox.innerHTML = `👆 点击上方橙色按钮<b>「吹哨抬脚」</b>，让所有小动物同时抬起 2 只脚，看看地上剩下谁的脚！`;
+        } else {
+          eqBox.innerHTML =
+            `① 全体抬起 2 只脚：${heads} × 2 = ${liftedLegs}（条）<br/>` +
+            `② 地上还剩兔子的脚：${legs} - ${liftedLegs} = ${remainLegs}（条）<br/>` +
+            `③ 每只兔剩 2 条：🐰 兔 = ${remainLegs} ÷ 2 = <span style="color:#2563eb">${rabbits} 只</span>，🐥 鸡 = ${heads} - ${rabbits} = <span style="color:#ea580c">${chickens} 只</span>！`;
+        }
+        requestAnimationFrame(reportHeight);
+      }
+
+      btnWhistle.addEventListener('click', () => {
+        markInteracted();
+        lifted = !lifted;
+        render();
+      });
+      slHeads.addEventListener('input', (e) => {
+        markInteracted();
+        heads = Number(e.target.value);
+        render();
+      });
+      slLegs.addEventListener('input', (e) => {
+        markInteracted();
+        legs = Number(e.target.value);
+        render();
+      });
+
+      window.addEventListener('message', (e) => {
+        const msg = e.data;
+        if (!msg || typeof msg !== 'object' || msg.type !== 'POPBOOK_SYNC') return;
+        const step = Number(msg.step || 0);
+        const nonce = Number(msg.stepRunNonce || 0);
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (step <= 1) {
+          lifted = false;
+          render();
+          timer = setTimeout(() => {
+            postToHost({ type: 'POPBOOK_VISUAL_DONE', step, stepRunNonce: nonce });
+          }, 1200);
+        } else if (step === 2) {
+          lifted = false;
+          render();
+          timer = setTimeout(() => {
+            lifted = true;
+            render();
+            setTimeout(() => {
+              postToHost({ type: 'POPBOOK_VISUAL_DONE', step, stepRunNonce: nonce });
+            }, 900);
+          }, 600);
+        } else {
+          lifted = true;
+          render();
+        }
+      });
+
+      window.addEventListener('resize', reportHeight);
+      render();
+      postToHost({ type: 'POPBOOK_READY' });
+      setTimeout(reportHeight, 60);
+    })();
+  </script>
+</body>
+</html>

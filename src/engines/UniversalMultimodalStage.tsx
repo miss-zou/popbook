@@ -1,5 +1,10 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { MultimodalLessonSpec } from '../core/multimodalSpecAdapter';
+import {
+  createTeachingChoreographerController,
+  TeachingChoreographerController,
+  TeachingChoreography,
+} from '../core/teachingChoreographer';
 import { SpeakOptions, ttsClient, TtsPlaybackStatus, TtsVoice } from '../core/ttsClient';
 import { WhiteboardTutorView } from './multimodal/WhiteboardTutorView';
 import { Planar25DView } from './multimodal/Planar25DView';
@@ -474,6 +479,7 @@ const MiniTeacherBar: React.FC<{
   voiceEnabled: boolean;
   ttsStatus: TtsPlaybackStatus;
   audioEnded: boolean;
+  statusOverride?: string;
   onReplayStep: () => void;
 }> = ({
   activeStep,
@@ -482,18 +488,21 @@ const MiniTeacherBar: React.FC<{
   voiceEnabled,
   ttsStatus,
   audioEnded,
+  statusOverride,
   onReplayStep,
 }) => {
   const isSpeakingNow = isPlaying && voiceEnabled && ttsStatus === 'playing';
   const isLoading = isPlaying && voiceEnabled && ttsStatus === 'loading';
-  const statusText = resolveMiniTeacherStatus({
-    activeStep,
-    isPlaying,
-    isAdvancingSoon,
-    voiceEnabled,
-    ttsStatus,
-    audioEnded,
-  });
+  const statusText =
+    statusOverride ||
+    resolveMiniTeacherStatus({
+      activeStep,
+      isPlaying,
+      isAdvancingSoon,
+      voiceEnabled,
+      ttsStatus,
+      audioEnded,
+    });
 
   return (
     <div
@@ -664,7 +673,450 @@ export interface UniversalMultimodalStageProps {
   isLoadingFollowUpQuiz?: boolean;
 }
 
-export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> = ({
+/* ============================================================================
+ * Choreographed v2 Stage (Segmented-Beat Real Audio Clock + PopbookBridge v2)
+ * ============================================================================ */
+
+const ChoreographedMultimodalStage: React.FC<
+  UniversalMultimodalStageProps & { choreography: TeachingChoreography }
+> = ({
+  spec,
+  choreography,
+  voiceEnabled,
+  ttsVoice = DEFAULT_MULTIMODAL_TTS_VOICE,
+  onOpenFollowUpQuiz,
+  isLoadingFollowUpQuiz = false,
+}) => {
+  const [choreo] = useState<TeachingChoreographerController>(() =>
+    createTeachingChoreographerController({
+      choreography,
+      voiceEnabled,
+      ttsVoice,
+      takeawayText: spec.thinking_guide.step4_takeaway,
+    })
+  );
+
+  const state = useSyncExternalStore(
+    choreo.subscribe,
+    choreo.getSnapshot,
+    choreo.getSnapshot
+  );
+
+  const ttsStatus = useSyncExternalStore(
+    ttsClient.subscribe,
+    ttsClient.getStatus,
+    ttsClient.getStatus
+  );
+
+  useEffect(() => {
+    choreo.start();
+    return () => choreo.dispose();
+  }, [choreo]);
+
+  useEffect(() => {
+    choreo.syncProps({
+      choreography,
+      voiceEnabled,
+      ttsVoice,
+      takeawayText: spec.thinking_guide.step4_takeaway,
+    });
+  }, [choreo, choreography, voiceEnabled, ttsVoice, spec.thinking_guide.step4_takeaway]);
+
+  const beats = choreography.beats;
+  const currentBeat = beats[Math.min(state.beatIndex, Math.max(0, beats.length - 1))] ?? null;
+  const totalBeats = beats.length;
+  const isLastBeat = state.beatIndex >= totalBeats - 1;
+
+  const choreoStatusOverride = state.userExploring
+    ? '自由探索中 · 点下方回到讲解'
+    : state.waitingGate
+      ? '轮到你动手操作啦！'
+      : state.inThinkingPause
+        ? '停一停，想一想…'
+        : !state.isPlaying && !isLastBeat
+          ? '已暂停 · 点继续从断点播'
+          : undefined;
+
+  return (
+    <div
+      data-testid="universal-multimodal-stage"
+      data-render-mode={spec.render_mode}
+      data-choreography="v2"
+      data-beat-index={String(state.beatIndex)}
+      data-tts-status={ttsStatus}
+      data-playing={state.isPlaying ? 'true' : 'false'}
+      style={{
+        padding: '10px 12px 14px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 9,
+        background: '#f8fafc',
+      }}
+    >
+      {/* 1. Ultra-Clean 4-Step Compact Progress Bar */}
+      <div
+        role="tablist"
+        aria-label="四步解题进度"
+        data-testid="thinking-scaffold-nav"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gap: 6,
+          background: '#eef2f6',
+          padding: 4,
+          borderRadius: 11,
+        }}
+      >
+        {FOUR_STEP_TABS.map((st) => {
+          const active = state.activeStep === st.idx;
+          const done = state.activeStep > st.idx;
+          return (
+            <button
+              key={st.idx}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              data-testid={`thinking-step-pill-${st.idx}`}
+              onClick={() => choreo.goStep(st.idx)}
+              style={{
+                border: 'none',
+                background: active ? '#ffffff' : 'transparent',
+                color: active ? '#0f172a' : done ? '#2563eb' : '#64748b',
+                borderRadius: 8,
+                padding: '6px 4px',
+                fontSize: 12,
+                fontWeight: active ? 900 : 700,
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                whiteSpace: 'nowrap',
+                boxShadow: active ? '0 1px 4px rgba(15, 23, 42, 0.08)' : 'none',
+                transition: 'all 0.16s ease',
+              }}
+            >
+              {st.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 2. Sleek 44px Mini AI Teacher Bar */}
+      <MiniTeacherBar
+        activeStep={state.activeStep}
+        isPlaying={state.isPlaying}
+        isAdvancingSoon={state.inThinkingPause}
+        voiceEnabled={voiceEnabled}
+        ttsStatus={ttsStatus}
+        audioEnded={state.audioEnded}
+        statusOverride={choreoStatusOverride}
+        onReplayStep={choreo.replayCurrentBeat}
+      />
+
+      {/* 3. Beat-Level Real-Audio-Clock Timeline Scrubbing Bar */}
+      <div
+        data-testid="choreo-beat-timeline"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: '0 2px',
+        }}
+      >
+        <div
+          style={{
+            flex: 1,
+            display: 'grid',
+            gridTemplateColumns: `repeat(${Math.max(1, totalBeats)}, minmax(0, 1fr))`,
+            gap: 4,
+            alignItems: 'center',
+          }}
+        >
+          {beats.map((b, idx) => {
+            const isPast = idx < state.beatIndex;
+            const isCurrent = idx === state.beatIndex;
+            const fillPct = isPast
+              ? 100
+              : isCurrent
+                ? Math.round(Math.max(0.06, Math.min(1, state.beatProgress)) * 100)
+                : 0;
+            return (
+              <button
+                key={b.id}
+                type="button"
+                data-testid={`choreo-beat-pill-${idx}`}
+                title={`第 ${idx + 1} 拍：${b.caption}`}
+                aria-label={`跳到第 ${idx + 1} 句：${b.caption}`}
+                onClick={() => choreo.goBeat(idx)}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  padding: '6px 0',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                <span
+                  style={{
+                    width: '100%',
+                    height: isCurrent ? 7 : 5,
+                    borderRadius: 999,
+                    background: '#dbe4ef',
+                    overflow: 'hidden',
+                    display: 'block',
+                    transition: 'height 0.16s ease',
+                  }}
+                >
+                  <span
+                    style={{
+                      display: 'block',
+                      height: '100%',
+                      width: `${fillPct}%`,
+                      borderRadius: 999,
+                      background: b.interactiveGate
+                        ? '#f59e0b'
+                        : isCurrent
+                          ? 'linear-gradient(90deg, #2563eb 0%, #38bdf8 100%)'
+                          : '#2563eb',
+                      transition: isCurrent ? 'width 0.08s linear' : 'width 0.16s ease',
+                    }}
+                  />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <span
+          style={{
+            fontSize: 11,
+            fontWeight: 800,
+            color: '#64748b',
+            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+          }}
+        >
+          {state.beatIndex + 1}/{totalBeats}
+        </span>
+      </div>
+
+      {/* 4. Interactive Gate Prompt Strip (if waiting for child action!) */}
+      {state.waitingGate && (
+        <div
+          data-testid="choreo-gate-bar"
+          style={{
+            background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+            border: '1.5px solid #f59e0b',
+            borderRadius: 11,
+            padding: '8px 11px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            flexWrap: 'wrap',
+          }}
+        >
+          <span style={{ fontSize: 12.5, fontWeight: 800, color: '#92400e', lineHeight: 1.4 }}>
+            {state.waitingGate.prompt}
+          </span>
+          <button
+            type="button"
+            data-testid="choreo-gate-skip-btn"
+            onClick={choreo.skipGate}
+            style={{
+              border: 'none',
+              background: '#f59e0b',
+              color: '#ffffff',
+              borderRadius: 999,
+              padding: '5px 11px',
+              fontSize: 11.5,
+              fontWeight: 800,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {state.waitingGate.skipLabel || '帮我点一下 →'}
+          </button>
+        </div>
+      )}
+
+      {/* 5. Free-Exploration Return Strip */}
+      {state.userExploring && (
+        <div
+          data-testid="choreo-explore-banner"
+          style={{
+            background: '#eff6ff',
+            border: '1px solid #93c5fd',
+            borderRadius: 11,
+            padding: '7px 11px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+          }}
+        >
+          <span style={{ fontSize: 12, fontWeight: 700, color: '#1e40af' }}>
+            ✨ 自由探索中，你可以随意拖动参数试试看
+          </span>
+          <button
+            type="button"
+            data-testid="choreo-resume-guided-btn"
+            onClick={choreo.resumeGuidedFromExploration}
+            style={{
+              border: 'none',
+              background: '#2563eb',
+              color: '#ffffff',
+              borderRadius: 999,
+              padding: '5px 11px',
+              fontSize: 11.5,
+              fontWeight: 800,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            ▶ 回到老师讲解
+          </button>
+        </div>
+      )}
+
+      {/* 6. Highlighted Active-Beat Caption Card */}
+      {currentBeat && (
+        <div
+          data-testid="choreo-active-caption"
+          style={{
+            background: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: 11,
+            padding: '8px 12px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+          }}
+        >
+          <div style={{ fontSize: 12.5, fontWeight: 900, color: '#0f172a', lineHeight: 1.4 }}>
+            {currentBeat.caption}
+          </div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: '#475569', lineHeight: 1.45 }}>
+            {currentBeat.narration}
+          </div>
+        </div>
+      )}
+
+      {/* 7. Sandboxed Stage (PopbookSandboxBridge v2 driven by real audio clock!) */}
+      <Planar25DView
+        spec={spec}
+        activeStep={state.activeStep}
+        stepRunNonce={state.stepRunNonce}
+        isPlaying={state.isPlaying}
+        quizSolved={state.quizSolved}
+        onQuizSolved={choreo.markQuizSolved}
+        onQuizAttempt={choreo.handleQuizAttempt}
+        onUserInteracted={choreo.handleUserInteracted}
+        voiceEnabled={voiceEnabled}
+        ttsStatus={ttsStatus}
+        audioDurationMs={state.audioDurationMs}
+        audioStarted={state.audioStarted}
+        choreographyBeat={currentBeat}
+        beatIndex={state.beatIndex}
+        totalBeats={totalBeats}
+        beatRunNonce={state.beatRunNonce}
+        beatProgress={state.beatProgress}
+        audioTimeMs={state.audioTimeMs}
+        resumeReason={state.resumeReason}
+        onGateCompleted={choreo.completeGate}
+      />
+
+      {/* 8. Minimal 2-Button Bottom Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+          paddingTop: 2,
+        }}
+      >
+        <button
+          type="button"
+          data-testid="multimodal-play-pause-btn"
+          onClick={choreo.togglePlayPause}
+          style={{
+            border: !isLastBeat && !state.isPlaying ? 'none' : '1px solid #cbd5e1',
+            background:
+              !isLastBeat && !state.isPlaying
+                ? 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)'
+                : '#ffffff',
+            color: !isLastBeat && !state.isPlaying ? '#ffffff' : '#334155',
+            borderRadius: 10,
+            padding: '8px 15px',
+            fontSize: 12.5,
+            fontWeight: 800,
+            cursor: 'pointer',
+            fontFamily: 'inherit',
+            boxShadow:
+              !isLastBeat && !state.isPlaying ? '0 4px 12px rgba(37, 99, 235, 0.22)' : 'none',
+          }}
+        >
+          {isLastBeat && !state.isPlaying && state.audioEnded
+            ? '↺ 从头再看'
+            : state.isPlaying
+              ? '⏸ 暂停'
+              : '▶ 继续'}
+        </button>
+
+        {!isLastBeat ? (
+          <button
+            type="button"
+            data-testid="multimodal-continue-btn"
+            onClick={choreo.nextBeat}
+            style={{
+              border: '1px solid #bfdbfe',
+              background: '#eff6ff',
+              color: '#1d4ed8',
+              borderRadius: 10,
+              padding: '8px 15px',
+              fontSize: 12.5,
+              fontWeight: 800,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+          >
+            下一句 →
+          </button>
+        ) : (
+          onOpenFollowUpQuiz && (
+            <button
+              type="button"
+              data-testid="multimodal-followup-quiz-btn"
+              disabled={isLoadingFollowUpQuiz}
+              onClick={onOpenFollowUpQuiz}
+              style={{
+                border: 'none',
+                background: isLoadingFollowUpQuiz
+                  ? 'linear-gradient(135deg, #64748b 0%, #475569 100%)'
+                  : 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                color: '#ffffff',
+                borderRadius: 10,
+                padding: '9px 16px',
+                fontSize: 13,
+                fontWeight: 800,
+                cursor: isLoadingFollowUpQuiz ? 'wait' : 'pointer',
+                opacity: isLoadingFollowUpQuiz ? 0.9 : 1,
+                fontFamily: 'inherit',
+                boxShadow: '0 4px 12px rgba(5, 150, 105, 0.22)',
+              }}
+            >
+              {isLoadingFollowUpQuiz ? '✨ 正在为你出一道同类新题…' : '🏆 做一道同类巩固题'}
+            </button>
+          )
+        )}
+      </div>
+    </div>
+  );
+};
+
+const LegacyFourStepMultimodalStage: React.FC<UniversalMultimodalStageProps> = ({
   spec,
   voiceEnabled,
   ttsVoice = DEFAULT_MULTIMODAL_TTS_VOICE,
@@ -937,6 +1389,14 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
       </div>
     </div>
   );
+};
+
+export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> = (props) => {
+  const choreo = props.spec.choreography;
+  if (choreo && choreo.version === '2.0' && choreo.beats.length > 0) {
+    return <ChoreographedMultimodalStage {...props} choreography={choreo} />;
+  }
+  return <LegacyFourStepMultimodalStage {...props} />;
 };
 
 export default UniversalMultimodalStage;

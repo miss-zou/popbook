@@ -384,4 +384,97 @@ describe('ttsClient — 全局单例高响应语音播放器与降级兜底测�
         origUtter;
     }
   });
+
+  it('支持真实音频 onProgress（currentTime / duration）与真 pause()/resume() 断点续播，并在 ended 前补发 ratio=1', async () => {
+    let created: {
+      currentTime: number;
+      duration: number;
+      paused: boolean;
+      playCalls: number;
+      pauseCalls: number;
+      onloadedmetadata: (() => void) | null;
+      onended: (() => void) | null;
+    } | null = null;
+
+    class ProgressPauseMockAudio {
+      public src = '';
+      public preload = 'auto';
+      public currentTime = 0;
+      public duration = 4.0;
+      public playbackRate = 1;
+      public defaultPlaybackRate = 1;
+      public preservesPitch = false;
+      public paused = true;
+      public playCalls = 0;
+      public pauseCalls = 0;
+      public onended: (() => void) | null = null;
+      public onerror: (() => void) | null = null;
+      public onloadedmetadata: (() => void) | null = null;
+      constructor() {
+        created = this;
+      }
+      play() {
+        this.paused = false;
+        this.playCalls += 1;
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+        this.pauseCalls += 1;
+      }
+    }
+
+    globalThis.Audio = ProgressPauseMockAudio as unknown as typeof Audio;
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:progress-pause-mp3');
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(new Uint8Array(512).fill(1), {
+        status: 200,
+        headers: { 'Content-Type': 'audio/mpeg' },
+      })
+    );
+
+    const progressEvents: Array<{ currentTimeMs: number; durationMs: number | null; ratio: number }> = [];
+    let ended = false;
+
+    ttsClient.speak('吹一声哨子，让每只动物都抬起 2 条腿！', {
+      voice: 'xiaohe',
+      rate: 1,
+      onProgress: (p) => progressEvents.push(p),
+      onEnd: () => {
+        ended = true;
+      },
+    });
+
+    await new Promise((r) => setTimeout(r, 20));
+    expect(created).not.toBeNull();
+    expect(ttsClient.getStatus()).toBe('playing');
+    expect(progressEvents.length).toBeGreaterThanOrEqual(1);
+
+    // Advance currentTime to 2.0s / 4.0s and pause mid-sentence
+    created!.currentTime = 2.0;
+    const pausedOk = ttsClient.pause();
+    expect(pausedOk).toBe(true);
+    expect(created!.paused).toBe(true);
+    expect(created!.currentTime).toBe(2.0); // currentTime MUST NOT be reset!
+    expect(ended).toBe(false);
+    expect(ttsClient.getStatus()).toBe('idle');
+
+    // Resume from exact paused millisecond (2.0s)
+    const resumedOk = ttsClient.resume();
+    expect(resumedOk).toBe(true);
+    expect(created!.paused).toBe(false);
+    expect(created!.currentTime).toBe(2.0);
+    expect(created!.playCalls).toBe(2);
+    expect(ttsClient.getStatus()).toBe('playing');
+
+    // Finish playback -> must emit ratio: 1 before onEnd!
+    created!.currentTime = 4.0;
+    created!.onended?.();
+    expect(ended).toBe(true);
+    expect(progressEvents[progressEvents.length - 1]).toEqual({
+      currentTimeMs: 4000,
+      durationMs: 4000,
+      ratio: 1,
+    });
+  });
 });

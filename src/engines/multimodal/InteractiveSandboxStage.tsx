@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import type { TeachingBeat, TeachingInteractiveGate } from '../../core/teachingChoreographer';
 
 /* ============================================================================
- * PopbookSandboxBridge v1 — Secure Zero-Same-Origin Interactive Widget Stage
+ * PopbookSandboxBridge v2 (100% v1 Compatible) — Secure Zero-Same-Origin Stage
  * ============================================================================ */
 
 /**
@@ -14,6 +15,7 @@ export const SANDBOX_MIN_HEIGHT = 240;
 export const SANDBOX_MAX_HEIGHT = 540;
 export const SANDBOX_DEFAULT_HEIGHT = 380;
 export const SANDBOX_FALLBACK_DONE_MS = 3500;
+export const SANDBOX_HEIGHT_DEDUP_DELTA_PX = 4;
 
 export interface InteractiveSandboxStageProps {
   widgetUrl?: string;
@@ -25,6 +27,16 @@ export interface InteractiveSandboxStageProps {
   quizSolved: boolean;
   onStepVisualDone?: () => void;
   onUserInteracted?: () => void;
+  // ---- PopbookSandboxBridge v2 (AI Teaching Choreographer real audio clock) ----
+  choreographyBeat?: TeachingBeat | null;
+  beatIndex?: number;
+  totalBeats?: number;
+  beatRunNonce?: number;
+  beatProgress?: number;
+  audioTimeMs?: number;
+  audioDurationMs?: number | null;
+  resumeReason?: 'normal' | 'resume_guided';
+  onGateCompleted?: (gateId: string) => void;
 }
 
 export interface PopbookSyncMessage {
@@ -33,6 +45,37 @@ export interface PopbookSyncMessage {
   stepRunNonce: number;
   isPlaying: boolean;
   quizSolved: boolean;
+}
+
+export interface PopbookBeatStartMessage {
+  type: 'POPBOOK_BEAT_START';
+  beatId: string;
+  beatIndex: number;
+  totalBeats: number;
+  stepIndex: number;
+  cue: string;
+  cueParams?: Record<string, unknown>;
+  narration: string;
+  caption: string;
+  isPlaying: boolean;
+  interactiveGate: TeachingInteractiveGate | null;
+  beatProgress: number;
+}
+
+export interface PopbookTimelineTickMessage {
+  type: 'POPBOOK_TIMELINE_TICK';
+  beatId: string;
+  cue: string;
+  audioTimeMs: number;
+  audioDurationMs: number | null;
+  beatProgress: number;
+  isPlaying: boolean;
+}
+
+export interface PopbookPlaybackStateMessage {
+  type: 'POPBOOK_PLAYBACK_STATE';
+  isPlaying: boolean;
+  reason?: 'normal' | 'resume_guided';
 }
 
 export function clampSandboxHeight(
@@ -59,16 +102,79 @@ export function buildPopbookSyncMessage(params: {
   };
 }
 
+export function buildPopbookBeatStartMessage(params: {
+  beat: TeachingBeat;
+  beatIndex: number;
+  totalBeats: number;
+  isPlaying: boolean;
+  beatProgress: number;
+}): PopbookBeatStartMessage {
+  return {
+    type: 'POPBOOK_BEAT_START',
+    beatId: params.beat.id,
+    beatIndex: params.beatIndex,
+    totalBeats: params.totalBeats,
+    stepIndex: params.beat.stepIndex,
+    cue: params.beat.cue,
+    ...(params.beat.cueParams ? { cueParams: params.beat.cueParams } : {}),
+    narration: params.beat.narration,
+    caption: params.beat.caption,
+    isPlaying: params.isPlaying,
+    interactiveGate: params.beat.interactiveGate ?? null,
+    beatProgress: Math.max(0, Math.min(1, Number.isFinite(params.beatProgress) ? params.beatProgress : 0)),
+  };
+}
+
+export function buildPopbookTimelineTickMessage(params: {
+  beat: TeachingBeat;
+  audioTimeMs: number;
+  audioDurationMs: number | null;
+  beatProgress: number;
+  isPlaying: boolean;
+}): PopbookTimelineTickMessage {
+  return {
+    type: 'POPBOOK_TIMELINE_TICK',
+    beatId: params.beat.id,
+    cue: params.beat.cue,
+    audioTimeMs: Math.max(0, Math.round(params.audioTimeMs)),
+    audioDurationMs: params.audioDurationMs,
+    beatProgress: Math.max(0, Math.min(1, Number.isFinite(params.beatProgress) ? params.beatProgress : 0)),
+    isPlaying: params.isPlaying,
+  };
+}
+
+export function buildPopbookPlaybackStateMessage(params: {
+  isPlaying: boolean;
+  reason?: 'normal' | 'resume_guided';
+}): PopbookPlaybackStateMessage {
+  return {
+    type: 'POPBOOK_PLAYBACK_STATE',
+    isPlaying: params.isPlaying,
+    ...(params.reason ? { reason: params.reason } : {}),
+  };
+}
+
 export interface SandboxBridgeStateSnapshot {
   activeStep: number;
   stepRunNonce: number;
   isPlaying: boolean;
   quizSolved: boolean;
+  choreographyBeat?: TeachingBeat | null;
+  beatIndex?: number;
+  totalBeats?: number;
+  beatRunNonce?: number;
+  beatProgress?: number;
+  audioTimeMs?: number;
+  audioDurationMs?: number | null;
+  resumeReason?: 'normal' | 'resume_guided';
 }
 
 export interface SandboxBridgeController {
   handleMessageEvent: (event: Pick<MessageEvent, 'source' | 'data'>) => boolean;
   syncIfReady: () => void;
+  postBeatStartIfReady: () => void;
+  postTimelineTickIfReady: () => void;
+  postPlaybackStateIfReady: (reason?: 'normal' | 'resume_guided') => void;
   resetForSourceChange: () => void;
   resetStepTracking: () => void;
   isReady: () => boolean;
@@ -77,8 +183,9 @@ export interface SandboxBridgeController {
 }
 
 /**
- * Pure PopbookSandboxBridge v1 message dispatcher (shared by runtime & Vitest unit tests).
- * Enforces strict `event.source === iframe.contentWindow` verification and step/nonce gating.
+ * Pure PopbookSandboxBridge v1 + v2 message dispatcher (shared by runtime & Vitest unit tests).
+ * Enforces strict `event.source === iframe.contentWindow` verification, step/nonce gating,
+ * `POPBOOK_HEIGHT` deduplication (>= 4px threshold), and v2 choreography forwarding.
  */
 export function createSandboxBridgeController(deps: {
   getTargetWindow: () => { postMessage: (msg: unknown, targetOrigin: string) => void } | null;
@@ -87,17 +194,66 @@ export function createSandboxBridgeController(deps: {
   onHeightChange?: (heightPx: number) => void;
   onStepVisualDone?: () => void;
   onUserInteracted?: () => void;
+  onGateCompleted?: (gateId: string) => void;
 }): SandboxBridgeController {
   let ready = false;
   let reportedDoneKey = '';
   let interactedStepKey = '';
+  let lastAppliedHeight = SANDBOX_DEFAULT_HEIGHT;
 
   const currentKey = () => {
     const s = deps.getState();
     return `${s.activeStep}|${s.stepRunNonce}`;
   };
 
-  const postCurrentSync = () => {
+  const postCurrentBeatStart = () => {
+    const win = deps.getTargetWindow();
+    if (!win) return;
+    const s = deps.getState();
+    if (!s.choreographyBeat) return;
+    win.postMessage(
+      buildPopbookBeatStartMessage({
+        beat: s.choreographyBeat,
+        beatIndex: s.beatIndex ?? 0,
+        totalBeats: s.totalBeats ?? 1,
+        isPlaying: s.isPlaying,
+        beatProgress: s.beatProgress ?? 0,
+      }),
+      '*'
+    );
+  };
+
+  const postCurrentTimelineTick = () => {
+    const win = deps.getTargetWindow();
+    if (!win) return;
+    const s = deps.getState();
+    if (!s.choreographyBeat) return;
+    win.postMessage(
+      buildPopbookTimelineTickMessage({
+        beat: s.choreographyBeat,
+        audioTimeMs: s.audioTimeMs ?? 0,
+        audioDurationMs: s.audioDurationMs ?? null,
+        beatProgress: s.beatProgress ?? 0,
+        isPlaying: s.isPlaying,
+      }),
+      '*'
+    );
+  };
+
+  const postCurrentPlaybackState = (reason?: 'normal' | 'resume_guided') => {
+    const win = deps.getTargetWindow();
+    if (!win) return;
+    const s = deps.getState();
+    win.postMessage(
+      buildPopbookPlaybackStateMessage({
+        isPlaying: s.isPlaying,
+        reason: reason ?? s.resumeReason,
+      }),
+      '*'
+    );
+  };
+
+  const postCurrentSyncV1 = () => {
     const win = deps.getTargetWindow();
     if (!win) return;
     const s = deps.getState();
@@ -128,13 +284,25 @@ export function createSandboxBridgeController(deps: {
       if (type === 'POPBOOK_READY') {
         ready = true;
         deps.onReady?.();
-        postCurrentSync();
+        const s = deps.getState();
+        if (s.choreographyBeat) {
+          postCurrentBeatStart();
+          if ((s.beatProgress ?? 0) > 0) {
+            postCurrentTimelineTick();
+          }
+        } else {
+          postCurrentSyncV1();
+        }
         return true;
       }
 
       if (type === 'POPBOOK_HEIGHT') {
-        const clamped = clampSandboxHeight(rec.height);
-        deps.onHeightChange?.(clamped);
+        const clamped = clampSandboxHeight(rec.height, lastAppliedHeight);
+        // Deduplicate tiny sub-4px height jitters to eliminate resize re-render storms!
+        if (Math.abs(clamped - lastAppliedHeight) >= SANDBOX_HEIGHT_DEDUP_DELTA_PX) {
+          lastAppliedHeight = clamped;
+          deps.onHeightChange?.(clamped);
+        }
         return true;
       }
 
@@ -162,17 +330,44 @@ export function createSandboxBridgeController(deps: {
         return true;
       }
 
+      if (type === 'POPBOOK_GATE_COMPLETED') {
+        const rawGateId = rec.gateId ?? rec.gate_id;
+        const gateId = typeof rawGateId === 'string' ? rawGateId.trim() : '';
+        deps.onGateCompleted?.(gateId);
+        return true;
+      }
+
       return false;
     },
     syncIfReady: () => {
+      if (!ready) return;
+      const s = deps.getState();
+      if (s.choreographyBeat) {
+        postCurrentBeatStart();
+      } else {
+        postCurrentSyncV1();
+      }
+    },
+    postBeatStartIfReady: () => {
       if (ready) {
-        postCurrentSync();
+        postCurrentBeatStart();
+      }
+    },
+    postTimelineTickIfReady: () => {
+      if (ready) {
+        postCurrentTimelineTick();
+      }
+    },
+    postPlaybackStateIfReady: (reason) => {
+      if (ready) {
+        postCurrentPlaybackState(reason);
       }
     },
     resetForSourceChange: () => {
       ready = false;
       reportedDoneKey = '';
       interactedStepKey = '';
+      lastAppliedHeight = SANDBOX_DEFAULT_HEIGHT;
     },
     resetStepTracking: () => {
       reportedDoneKey = '';
@@ -194,27 +389,55 @@ export const InteractiveSandboxStage: React.FC<InteractiveSandboxStageProps> = (
   quizSolved,
   onStepVisualDone,
   onUserInteracted,
+  choreographyBeat = null,
+  beatIndex = 0,
+  totalBeats = 0,
+  beatRunNonce = 0,
+  beatProgress = 0,
+  audioTimeMs = 0,
+  audioDurationMs = null,
+  resumeReason = 'normal',
+  onGateCompleted,
 }) => {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [iframeHeight, setIframeHeight] = useState<number>(SANDBOX_DEFAULT_HEIGHT);
   const [isReady, setIsReady] = useState<boolean>(false);
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isV2Choreographed = Boolean(choreographyBeat);
 
   const latestRef = useRef({
     activeStep,
     stepRunNonce,
     isPlaying,
     quizSolved,
+    choreographyBeat,
+    beatIndex,
+    totalBeats,
+    beatRunNonce,
+    beatProgress,
+    audioTimeMs,
+    audioDurationMs,
+    resumeReason,
     onStepVisualDone,
     onUserInteracted,
+    onGateCompleted,
   });
   latestRef.current = {
     activeStep,
     stepRunNonce,
     isPlaying,
     quizSolved,
+    choreographyBeat,
+    beatIndex,
+    totalBeats,
+    beatRunNonce,
+    beatProgress,
+    audioTimeMs,
+    audioDurationMs,
+    resumeReason,
     onStepVisualDone,
     onUserInteracted,
+    onGateCompleted,
   };
 
   const clearFallbackTimer = () => {
@@ -232,6 +455,14 @@ export const InteractiveSandboxStage: React.FC<InteractiveSandboxStageProps> = (
         stepRunNonce: latestRef.current.stepRunNonce,
         isPlaying: latestRef.current.isPlaying,
         quizSolved: latestRef.current.quizSolved,
+        choreographyBeat: latestRef.current.choreographyBeat,
+        beatIndex: latestRef.current.beatIndex,
+        totalBeats: latestRef.current.totalBeats,
+        beatRunNonce: latestRef.current.beatRunNonce,
+        beatProgress: latestRef.current.beatProgress,
+        audioTimeMs: latestRef.current.audioTimeMs,
+        audioDurationMs: latestRef.current.audioDurationMs,
+        resumeReason: latestRef.current.resumeReason,
       }),
       onReady: () => {
         setIsReady(true);
@@ -247,10 +478,14 @@ export const InteractiveSandboxStage: React.FC<InteractiveSandboxStageProps> = (
         clearFallbackTimer();
         latestRef.current.onUserInteracted?.();
       },
+      onGateCompleted: (gateId) => {
+        clearFallbackTimer();
+        latestRef.current.onGateCompleted?.(gateId);
+      },
     })
   );
 
-  // Listen to PopbookSandboxBridge v1 messages
+  // Listen to PopbookSandboxBridge v1 + v2 messages
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       bridge.handleMessageEvent(e);
@@ -269,8 +504,12 @@ export const InteractiveSandboxStage: React.FC<InteractiveSandboxStageProps> = (
     setIframeHeight(SANDBOX_DEFAULT_HEIGHT);
   }, [bridge, widgetUrl, htmlCode]);
 
-  // Reset step tracking & schedule 3500ms safety fallback so continuous auto-play never stalls
+  // ---- v1 Mode: Step sync + 3500ms fallback timer ----
   useEffect(() => {
+    if (isV2Choreographed) {
+      clearFallbackTimer();
+      return;
+    }
     clearFallbackTimer();
     bridge.resetStepTracking();
     bridge.syncIfReady();
@@ -292,15 +531,32 @@ export const InteractiveSandboxStage: React.FC<InteractiveSandboxStageProps> = (
     }, SANDBOX_FALLBACK_DONE_MS);
 
     return () => clearFallbackTimer();
-  }, [bridge, activeStep, stepRunNonce]);
+  }, [bridge, isV2Choreographed, activeStep, stepRunNonce]);
 
-  // Sync play/pause & quizSolved transitions immediately to iframe
+  // ---- v2 Mode: Beat start sync ----
+  const beatIdKey = choreographyBeat?.id ?? '';
   useEffect(() => {
-    bridge.syncIfReady();
-    if (!isPlaying) {
-      clearFallbackTimer();
+    if (!isV2Choreographed) return;
+    bridge.postBeatStartIfReady();
+  }, [bridge, isV2Choreographed, beatIdKey, beatRunNonce]);
+
+  // ---- v2 Mode: Real audio clock timeline tick ----
+  useEffect(() => {
+    if (!isV2Choreographed) return;
+    bridge.postTimelineTickIfReady();
+  }, [bridge, isV2Choreographed, beatProgress, audioTimeMs]);
+
+  // ---- Playback state sync (v2 POPBOOK_PLAYBACK_STATE / v1 POPBOOK_SYNC) ----
+  useEffect(() => {
+    if (isV2Choreographed) {
+      bridge.postPlaybackStateIfReady(resumeReason);
+    } else {
+      bridge.syncIfReady();
+      if (!isPlaying) {
+        clearFallbackTimer();
+      }
     }
-  }, [bridge, isPlaying, quizSolved]);
+  }, [bridge, isV2Choreographed, isPlaying, quizSolved, resumeReason]);
 
   const hasHtmlCode = typeof htmlCode === 'string' && htmlCode.trim().length > 0;
   const hasWidgetUrl = typeof widgetUrl === 'string' && widgetUrl.trim().length > 0;
@@ -309,6 +565,7 @@ export const InteractiveSandboxStage: React.FC<InteractiveSandboxStageProps> = (
     <div
       data-testid="interactive-sandbox-stage"
       data-ready={isReady ? 'true' : 'false'}
+      data-bridge-version={isV2Choreographed ? '2' : '1'}
       style={{
         background: '#ffffff',
         borderRadius: 14,

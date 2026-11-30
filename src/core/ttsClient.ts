@@ -15,11 +15,18 @@ export const TTS_VOICE_OPTIONS: TtsVoiceOption[] = [
   { id: 'yunxi', label: '🌟 逸辰', desc: '温润儒雅男老师' },
 ];
 
+export interface TtsProgressPayload {
+  currentTimeMs: number;
+  durationMs: number | null;
+  ratio: number; // 0..1 clamped from real HTMLAudioElement.currentTime / duration
+}
+
 export interface SpeakOptions {
   voice?: TtsVoice;
   rate?: number;
   onStart?: (meta: { durationMs: number | null; source: 'neural' | 'fallback' }) => void;
   onDuration?: (durationMs: number) => void;
+  onProgress?: (progress: TtsProgressPayload) => void;
   onEnd?: () => void;
 }
 
@@ -120,6 +127,12 @@ class TtsClientSingleton {
   private sessionSeq = 0;
   private activeSpeakAbort: AbortController | null = null;
   private safetyTimerId: ReturnType<typeof setTimeout> | null = null;
+  private progressRafId: number | null = null;
+  private isPausedMidSpeech = false;
+  private pausedSessionSeq = -1;
+  private activeOnProgress: ((progress: TtsProgressPayload) => void) | null = null;
+  private activeFinishOnce: (() => void) | null = null;
+  private activeSpokenLength = 0;
   private currentRate = 1;
   private currentVoice: TtsVoice = 'xiaohe';
   private activeBlobUrl: string | null = null;
@@ -242,6 +255,71 @@ class TtsClientSingleton {
       clearTimeout(this.safetyTimerId);
       this.safetyTimerId = null;
     }
+  }
+
+  private stopProgressPump(): void {
+    if (this.progressRafId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this.progressRafId);
+    }
+    this.progressRafId = null;
+  }
+
+  private emitAudioProgress(
+    el: HTMLAudioElement,
+    onProgress: ((progress: TtsProgressPayload) => void) | null,
+    forceEnd = false
+  ): void {
+    if (!onProgress) return;
+    const rawDurSec =
+      typeof el.duration === 'number' && Number.isFinite(el.duration) && el.duration > 0
+        ? el.duration
+        : null;
+    const rawCurSec =
+      typeof el.currentTime === 'number' && Number.isFinite(el.currentTime) && el.currentTime >= 0
+        ? el.currentTime
+        : 0;
+    const durationMs = rawDurSec !== null ? Math.round(rawDurSec * 1000) : null;
+    const currentTimeMs = forceEnd && durationMs !== null ? durationMs : Math.round(rawCurSec * 1000);
+    const ratio = forceEnd
+      ? 1
+      : rawDurSec !== null
+        ? Math.max(0, Math.min(1, rawCurSec / rawDurSec))
+        : 0;
+    onProgress({ currentTimeMs, durationMs, ratio });
+  }
+
+  private startProgressPump(
+    el: HTMLAudioElement,
+    expectedSeq: number,
+    onProgress: ((progress: TtsProgressPayload) => void) | null
+  ): void {
+    this.stopProgressPump();
+    if (!onProgress) return;
+
+    // Emit initial progress snapshot immediately
+    if (expectedSeq === this.sessionSeq && !el.paused && !this.isPausedMidSpeech) {
+      this.emitAudioProgress(el, onProgress, false);
+    }
+
+    if (typeof requestAnimationFrame !== 'function') {
+      return;
+    }
+
+    const tick = () => {
+      if (
+        expectedSeq !== this.sessionSeq ||
+        this.isPausedMidSpeech ||
+        this.status !== 'playing' ||
+        el.paused
+      ) {
+        this.progressRafId = null;
+        return;
+      }
+      this.emitAudioProgress(el, onProgress, false);
+      this.progressRafId = requestAnimationFrame(tick);
+    };
+
+    this.progressRafId = requestAnimationFrame(tick);
   }
 
   private cacheBlobUrl(key: string, url: string): void {
@@ -379,12 +457,100 @@ class TtsClientSingleton {
   }
 
   /**
+   * Pauses currently playing neural HTMLAudioElement in-place WITHOUT clearing currentTime
+   * or triggering onEnd, enabling true millisecond-accurate resume().
+   */
+  public pause(): boolean {
+    if (!this.audio || this.audio.paused || this.status !== 'playing' || !this.activeBlobUrl) {
+      return false;
+    }
+    this.stopProgressPump();
+    this.clearSafetyTimer();
+    try {
+      this.audio.pause();
+    } catch {
+      return false;
+    }
+    this.isPausedMidSpeech = true;
+    this.pausedSessionSeq = this.sessionSeq;
+    this.setStatus('idle');
+    return true;
+  }
+
+  /**
+   * Resumes a paused neural HTMLAudioElement from its exact paused millisecond and restarts onProgress.
+   */
+  public resume(): boolean {
+    if (
+      !this.isPausedMidSpeech ||
+      this.pausedSessionSeq !== this.sessionSeq ||
+      !this.audio ||
+      !this.activeBlobUrl
+    ) {
+      return false;
+    }
+    const el = this.audio;
+    const mySeq = this.sessionSeq;
+    this.isPausedMidSpeech = false;
+    this.pausedSessionSeq = -1;
+
+    // Re-arm safety ceiling based on remaining duration
+    const rawDurSec =
+      typeof el.duration === 'number' && Number.isFinite(el.duration) && el.duration > 0
+        ? el.duration
+        : null;
+    const rawCurSec =
+      typeof el.currentTime === 'number' && Number.isFinite(el.currentTime) && el.currentTime >= 0
+        ? el.currentTime
+        : 0;
+    const remainingMs =
+      rawDurSec !== null
+        ? Math.max(3000, Math.round(((rawDurSec - rawCurSec) * 1000) / Math.max(0.5, this.currentRate))) + 5000
+        : Math.max(8000, Math.round((this.activeSpokenLength * 360) / Math.max(0.5, this.currentRate))) + 6000;
+    this.clearSafetyTimer();
+    if (this.activeFinishOnce) {
+      const finishCb = this.activeFinishOnce;
+      this.safetyTimerId = setTimeout(finishCb, remainingMs);
+    }
+
+    applyPitchPreservingRate(el, this.currentRate);
+    this.setStatus('playing');
+    try {
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            if (mySeq !== this.sessionSeq || this.isPausedMidSpeech) return;
+            this.startProgressPump(el, mySeq, this.activeOnProgress);
+          })
+          .catch(() => {
+            if (mySeq !== this.sessionSeq) return;
+            this.stopProgressPump();
+            this.setStatus('idle');
+          });
+      } else {
+        this.startProgressPump(el, mySeq, this.activeOnProgress);
+      }
+      return true;
+    } catch {
+      this.setStatus('idle');
+      return false;
+    }
+  }
+
+  /**
    * Immediately cuts any playing neural audio, pending fetch wait, or fallback Web Speech.
    * Guarantees zero audio overlap when jumping steps, pausing, or switching modes.
    */
   public stop(): void {
     this.sessionSeq += 1;
     this.clearSafetyTimer();
+    this.stopProgressPump();
+    this.isPausedMidSpeech = false;
+    this.pausedSessionSeq = -1;
+    this.activeOnProgress = null;
+    this.activeFinishOnce = null;
+    this.activeSpokenLength = 0;
 
     if (this.activeSpeakAbort) {
       this.activeSpeakAbort.abort();
@@ -454,6 +620,7 @@ class TtsClientSingleton {
     const onEnd = options.onEnd;
     const onStart = options.onStart;
     const onDuration = options.onDuration;
+    const onProgress = options.onProgress ?? null;
 
     let ended = false;
     let started = false;
@@ -489,19 +656,33 @@ class TtsClientSingleton {
       if (ended || mySeq !== this.sessionSeq) return;
       ended = true;
       this.clearSafetyTimer();
+      this.stopProgressPump();
+      this.isPausedMidSpeech = false;
+      this.pausedSessionSeq = -1;
+      this.activeOnProgress = null;
+      this.activeFinishOnce = null;
       this.setStatus('idle');
       onEnd?.();
     };
 
     const spoken = toSpokenText(rawText);
+    this.activeOnProgress = onProgress;
+    this.activeFinishOnce = finishOnce;
+    this.activeSpokenLength = spoken.length;
+
     if (!spoken) {
-      setTimeout(finishOnce, 0);
+      setTimeout(() => {
+        if (mySeq === this.sessionSeq) {
+          onProgress?.({ currentTimeMs: 0, durationMs: 0, ratio: 1 });
+        }
+        finishOnce();
+      }, 0);
       return;
     }
 
     const audioEl = this.getAudioElement();
     if (!audioEl) {
-      this.speakFallback(spoken, voice, rate, mySeq, finishOnce, emitStart);
+      this.speakFallback(spoken, voice, rate, mySeq, finishOnce, emitStart, onProgress);
       return;
     }
 
@@ -531,18 +712,24 @@ class TtsClientSingleton {
           if (mySeq !== this.sessionSeq) return;
           applyPitchPreservingRate(audioEl, this.currentRate);
           emitDuration(readAudioDurationMs(audioEl));
+          if (!audioEl.paused && !this.isPausedMidSpeech) {
+            this.emitAudioProgress(audioEl, onProgress, false);
+          }
         };
 
         audioEl.onended = () => {
           if (mySeq !== this.sessionSeq) return;
+          this.stopProgressPump();
+          this.emitAudioProgress(audioEl, onProgress, true);
           this.activeBlobUrl = null;
           finishOnce();
         };
 
         audioEl.onerror = () => {
           if (mySeq !== this.sessionSeq) return;
+          this.stopProgressPump();
           this.activeBlobUrl = null;
-          this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart);
+          this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart, onProgress);
         };
 
         // Safety ceiling so a backgrounded mobile tab never stalls step progression
@@ -555,8 +742,9 @@ class TtsClientSingleton {
         if (playPromise && typeof playPromise.then === 'function') {
           playPromise
             .then(() => {
-              if (mySeq !== this.sessionSeq) return;
+              if (mySeq !== this.sessionSeq || this.isPausedMidSpeech) return;
               emitStart(readAudioDurationMs(audioEl), 'neural');
+              this.startProgressPump(audioEl, mySeq, onProgress);
             })
             .catch((err: unknown) => {
               if (mySeq !== this.sessionSeq) return;
@@ -565,11 +753,13 @@ class TtsClientSingleton {
                 return;
               }
               this.clearSafetyTimer();
+              this.stopProgressPump();
               this.activeBlobUrl = null;
-              this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart);
+              this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart, onProgress);
             });
         } else {
           emitStart(readAudioDurationMs(audioEl), 'neural');
+          this.startProgressPump(audioEl, mySeq, onProgress);
         }
       })
       .catch((err: unknown) => {
@@ -577,7 +767,7 @@ class TtsClientSingleton {
         if (err instanceof DOMException && err.name === 'AbortError') {
           return;
         }
-        this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart);
+        this.speakFallback(spoken, voice, this.currentRate, mySeq, finishOnce, emitStart, onProgress);
       });
   }
 
@@ -587,7 +777,8 @@ class TtsClientSingleton {
     rate: number,
     mySeq: number,
     finishOnce: () => void,
-    emitStart?: (durationMs: number | null, source: 'neural' | 'fallback') => void
+    emitStart?: (durationMs: number | null, source: 'neural' | 'fallback') => void,
+    onProgress?: ((progress: TtsProgressPayload) => void) | null
   ): void {
     if (mySeq !== this.sessionSeq) return;
 
@@ -597,7 +788,12 @@ class TtsClientSingleton {
       !window.speechSynthesis ||
       typeof SpeechSynthesisUtterance === 'undefined'
     ) {
-      setTimeout(finishOnce, 0);
+      setTimeout(() => {
+        if (mySeq === this.sessionSeq) {
+          onProgress?.({ currentTimeMs: 0, durationMs: 0, ratio: 1 });
+        }
+        finishOnce();
+      }, 0);
       return;
     }
 
@@ -613,19 +809,26 @@ class TtsClientSingleton {
         utter.voice = preferred;
       }
 
-      utter.onend = () => finishOnce();
-      utter.onerror = () => finishOnce();
-
       const estimatedDurationMs = Math.max(
         1800,
         Math.round((spoken.length * 210) / Math.max(0.7, rate))
       );
+
+      utter.onend = () => {
+        if (mySeq === this.sessionSeq) {
+          onProgress?.({ currentTimeMs: estimatedDurationMs, durationMs: estimatedDurationMs, ratio: 1 });
+        }
+        finishOnce();
+      };
+      utter.onerror = () => finishOnce();
+
       const maxFallbackMs = Math.max(3500, Math.round((spoken.length * 220) / Math.max(0.7, rate))) + 5000;
       this.clearSafetyTimer();
       this.safetyTimerId = setTimeout(finishOnce, maxFallbackMs);
 
       this.setStatus('playing');
       emitStart?.(estimatedDurationMs, 'fallback');
+      onProgress?.({ currentTimeMs: 0, durationMs: estimatedDurationMs, ratio: 0 });
       window.speechSynthesis.speak(utter);
     } catch {
       setTimeout(finishOnce, 0);

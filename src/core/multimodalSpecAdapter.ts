@@ -1,5 +1,6 @@
 import { classifyProblemRenderMode, RenderModeCategory } from './renderModeRouter';
 import { PopbookProblemItem, SolutionScript } from './schema';
+import type { TeachingChoreography } from './teachingChoreographer';
 
 /* ============================================================================
  * 1. Unified MultimodalLessonSpec Contract (Backend + Catalog + Local Fallback)
@@ -119,6 +120,8 @@ export interface MultimodalLessonSpec {
   thinking_guide: ThinkingGuideSpec;
   quiz: MultimodalQuizSpec;
   payload: Record<string, unknown>;
+  /** Optional v2.0 Segmented-Beat Real Audio Clock Teaching Choreography */
+  choreography?: TeachingChoreography;
   /** 'backend' if hydrated from API/catalog spec, 'synthesized' if derived locally */
   source?: 'backend' | 'synthesized';
 }
@@ -504,6 +507,15 @@ export function normalizeMultimodalSpec(
 
   const quiz = normalizeQuiz(raw.quiz ?? raw.socratic_quiz ?? raw.socraticQuiz, fallback.quiz);
 
+  const rawChoreo = raw.choreography;
+  const normalizedChoreography: TeachingChoreography | undefined =
+    isRecord(rawChoreo) &&
+    rawChoreo.version === '2.0' &&
+    Array.isArray(rawChoreo.beats) &&
+    rawChoreo.beats.length > 0
+      ? (rawChoreo as unknown as TeachingChoreography)
+      : fallback.choreography;
+
   const hydrated: MultimodalLessonSpec = {
     render_mode: renderMode,
     subtype,
@@ -514,6 +526,7 @@ export function normalizeMultimodalSpec(
     thinking_guide: thinkingGuide,
     quiz,
     payload,
+    ...(normalizedChoreography ? { choreography: normalizedChoreography } : {}),
     source: 'backend',
   };
 
@@ -2584,7 +2597,7 @@ export function matchZeroApiSandboxWidget(stem: string): ZeroApiSandboxMatch | n
     return {
       widgetId: 'chicken_rabbit',
       widgetUrl: '/interactive_widgets/chicken_rabbit.html',
-      interactiveHint: '点击吹哨抬脚按钮或切换鸡兔数量，亲眼看见多出的 10 条腿',
+      interactiveHint: '跟着林老师看清 8 个头、26 条腿，一会儿一起吹哨揭秘！',
       title: '鸡兔同笼 · 8 头 26 腿',
     };
   }
@@ -2619,6 +2632,119 @@ export function matchZeroApiSandboxWidget(stem: string): ZeroApiSandboxMatch | n
 
   return null;
 }
+
+/**
+ * 11-Beat 3Blue1Brown x Math Antics Real-Audio-Clock Teaching Choreography for
+ * Chicken & Rabbit (8 Heads, 26 Legs) — strictly synced cue-by-cue with
+ * `public/interactive_widgets/chicken_rabbit.html` (PopbookSandboxBridge v2).
+ */
+export const CHICKEN_RABBIT_CHOREOGRAPHY: TeachingChoreography = {
+  version: '2.0',
+  beats: [
+    {
+      id: 'b1_mystery_fence',
+      stepIndex: 0,
+      cue: 'mystery_fence',
+      narration: '笼子被木板挡住了，我们先数上面露出的 8 个小脑袋。',
+      caption: '① 先数笼子上方：一共露出 8 个脑袋',
+      pedagogicalGoal: '制造悬念并建立总数（8 只动物）的直觉',
+      pauseAfterMs: 350,
+    },
+    {
+      id: 'b2_count_legs_below',
+      stepIndex: 0,
+      cue: 'count_legs_below',
+      narration: '往下面看，一共站着 26 条腿。每只鸡 2 条腿，每只兔 4 条腿。',
+      caption: '① 再数木板下方：26 条腿（鸡 2 条、兔 4 条）',
+      pedagogicalGoal: '建立总腿数 26 与单只脚数差（4 vs 2）',
+      pauseAfterMs: 450,
+    },
+    {
+      id: 'b3_thinking_pause_why',
+      stepIndex: 1,
+      cue: 'thinking_pause_why',
+      narration: '鸡和兔混在一起数不清，怎么一眼看出有几只兔呢？先想一想。',
+      caption: '② 停下来想一想：怎么把鸡和兔分开？',
+      pedagogicalGoal: '留出黄金思考空白，激发孩子主动猜想',
+      pauseAfterMs: 1100,
+    },
+    {
+      id: 'b4_whistle_idea',
+      stepIndex: 1,
+      cue: 'whistle_idea',
+      narration: '老师教你一招吹哨抬脚魔法！吹一声哨子，让每只动物都抬起 2 条腿！',
+      caption: '② 破题魔法：吹哨让每只动物都抬起 2 条腿！',
+      pedagogicalGoal: '把抽象“假设法”转化为形象的物理动作',
+      pauseAfterMs: 350,
+    },
+    {
+      id: 'b5_interactive_whistle_gate',
+      stepIndex: 1,
+      cue: 'interactive_whistle_gate',
+      narration: '轮到你当驯兽师啦！点一下画面里的吹哨按钮，看看会发生什么奇迹！',
+      caption: '② 动手时刻：点击画面里的「📣 吹哨」按钮！',
+      pedagogicalGoal: '让孩子亲手发动变换，建立因果记忆',
+      interactiveGate: {
+        id: 'gate_whistle_lift',
+        prompt: '👆 点画面里的「📣 吹哨」按钮，亲自发动魔法！',
+        skipLabel: '帮我吹哨 →',
+      },
+    },
+    {
+      id: 'b6_lift_legs_count_16',
+      stepIndex: 2,
+      cue: 'lift_legs_count_16',
+      narration: '嘀！8 只动物齐刷刷抬起 2 条腿，一共抬起了 8 乘 2 等于 16 条腿！',
+      caption: '③ 8 只各抬 2 条腿：8 × 2 = 16（条）',
+      pedagogicalGoal: '将算式 8×2=16 与抬腿画面一一对应',
+      pauseAfterMs: 450,
+    },
+    {
+      id: 'b7_chicks_sit_down',
+      stepIndex: 2,
+      cue: 'chicks_sit_down',
+      narration: '快看！小鸡只有 2 条腿，一抬脚全噗通坐地上了，地上 0 条腿！',
+      caption: '③ 小鸡全坐下了：地上 0 条鸡腿！',
+      pedagogicalGoal: '直观理解为什么抬 2 条腿能“消掉所有鸡”',
+      pauseAfterMs: 450,
+    },
+    {
+      id: 'b8_rabbits_remain_10',
+      stepIndex: 2,
+      cue: 'rabbits_remain_10',
+      narration: '所以地上还站着的 26 减 16 等于 10 条腿，全都是小兔子的！',
+      caption: '③ 地上还剩：26 - 16 = 10（条），全是兔腿！',
+      pedagogicalGoal: '理解差值 26-16=10 的真实物理含义',
+      pauseAfterMs: 500,
+    },
+    {
+      id: 'b9_group_by_2_rabbits',
+      stepIndex: 2,
+      cue: 'group_by_2_rabbits',
+      narration: '每只兔还剩 2 条腿站着，把地上 10 条腿每 2 条圈成 1 只兔，正好圈出 5 只兔！',
+      caption: '③ 每 2 条腿圈成 1 只兔：10 ÷ 2 = 5（只兔）',
+      pedagogicalGoal: '攻克最大易错点：为什么除以 2（4-2）得到兔数',
+      pauseAfterMs: 500,
+    },
+    {
+      id: 'b10_find_chickens_and_verify',
+      stepIndex: 2,
+      cue: 'find_chickens_and_verify',
+      narration: '8 只里减去 5 只兔，剩下的 3 只就是小鸡！验算一下：6 加 20 正好 26 条腿！',
+      caption: '③ 鸡：8 - 5 = 3（只）· 验算：6 + 20 = 26 条腿 ✓',
+      pedagogicalGoal: '完成求解并养成代入验算的好习惯',
+      pauseAfterMs: 650,
+    },
+    {
+      id: 'b11_quiz_handover',
+      stepIndex: 3,
+      cue: 'quiz_handover',
+      narration: '记住口诀：总脚减两倍头，再除以 2 就是兔！考考你，抬脚后地上剩下的 10 条腿是谁的？',
+      caption: '④ 口诀总结 + 考考你：剩下的 10 条腿是谁的？',
+      pedagogicalGoal: '检验孩子是否真正理解假设法的核心本质',
+    },
+  ],
+};
 
 /**
  * Builds a complete, mathematically verified, zero-spoiler PopbookProblemItem for the
@@ -2698,21 +2824,25 @@ export function buildZeroApiSandboxProblemItem(stem: string): PopbookProblemItem
       step1_understand:
         '笼子里关着鸡和兔，一共数出 8 个头、26 条腿。每只鸡有 2 条腿，每只兔有 4 条腿，我们要算出鸡和兔各有几只。',
       step2_breakthrough:
-        '用超好玩的「吹哨抬脚（假设法）」：假设笼子里 8 只动物全是鸡（或者让每只兔子都乖乖抬起 2 条前腿），地上就只剩 8 × 2 = 16 条腿，多出来的腿全都是兔子藏起来的前腿！',
+        '用超好玩的「吹哨抬脚（假设法）」：吹一声哨子让 8 只动物全都抬起 2 条腿，小鸡噗通坐地上（0 条腿），地上还站着的腿全都是小兔子的！',
       step3_derivation: [
-        '① 假设 8 只全是鸡，共有腿：8 × 2 = 16（条）',
-        '② 实际多出来的腿数：26 - 16 = 10（条）',
-        '③ 每把 1 只鸡换成兔多 4 - 2 = 2 条腿，所以兔有：10 ÷ 2 = 5（只）',
-        '④ 鸡的只数：8 - 5 = 3（只）',
+        '① 8 只动物各抬 2 条腿：8 × 2 = 16（条）',
+        '② 地上还剩下的全是兔腿：26 - 16 = 10（条）',
+        '③ 每只兔还剩 4 - 2 = 2 条腿站着，兔有：10 ÷ 2 = 5（只）',
+        '④ 鸡的只数：8 - 5 = 3（只），验算 3×2 + 5×4 = 26 条腿！',
       ],
-      step4_takeaway: '假设全是鸡，差腿除以 2 得兔数；再拿总头数减兔数，轻松算出鸡的只数！',
+      step4_takeaway: '总脚减两倍头，再除以 2 就是兔；再用总头数减兔数，轻松算出鸡的只数！',
     };
     const quiz = {
-      prompt: '8 个头、26 条腿，算出鸡和兔各有多少只？',
-      options: ['兔 3 只、鸡 5 只', '兔 5 只、鸡 3 只', '兔 4 只、鸡 4 只'],
-      correct_index: 1,
-      feedback_correct: '答对啦！5 只兔 20 条腿，3 只鸡 6 条腿，一共 8 个头、26 条腿！',
-      feedback_retry: '点一点上方互动实验室的「吹哨抬脚」，数数多出来的 10 条腿属于几只兔子吧！',
+      prompt: '吹哨让 8 只动物都抬起 2 条腿后，地上剩下的 10 条腿全都是谁的？',
+      options: [
+        '全是兔子的（每只兔剩 2 条腿，所以 10 ÷ 2 = 5 只兔）',
+        '全是小鸡的',
+        '鸡和兔各占一半',
+      ],
+      correct_index: 0,
+      feedback_correct: '完全答对啦！小鸡只有 2 条腿全坐下了，地上剩下的 10 条腿全是兔子的，每只兔剩 2 条，10 ÷ 2 = 5 只兔！',
+      feedback_retry: '回想一下吹哨魔法：小鸡本来只有 2 条腿，抬起 2 条后地上还剩几条鸡腿呢？',
     };
     return {
       id: 'zero_api_sandbox_chicken_rabbit_8_26',
@@ -2731,6 +2861,7 @@ export function buildZeroApiSandboxProblemItem(stem: string): PopbookProblemItem
         formula_summary: '兔 = (26 - 8×2) ÷ (4 - 2) = 5 只，鸡 = 8 - 5 = 3 只',
         thinking_guide: guide,
         quiz,
+        choreography: CHICKEN_RABBIT_CHOREOGRAPHY,
         payload: {
           widgetUrl: matched.widgetUrl,
           interactiveHint: matched.interactiveHint,

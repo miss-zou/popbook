@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MultimodalLessonSpec } from '../../core/multimodalSpecAdapter';
+import type { TeachingBeat } from '../../core/teachingChoreographer';
 import { TtsPlaybackStatus } from '../../core/ttsClient';
 import { ThinkingStepInsightCard } from './HighlightedStemBanner';
 import { InteractiveSandboxStage } from './InteractiveSandboxStage';
@@ -1006,6 +1007,15 @@ export interface Planar25DViewProps {
   ttsStatus: TtsPlaybackStatus;
   audioDurationMs: number | null;
   audioStarted: boolean;
+  // ---- PopbookSandboxBridge v2 optional props ----
+  choreographyBeat?: TeachingBeat | null;
+  beatIndex?: number;
+  totalBeats?: number;
+  beatRunNonce?: number;
+  beatProgress?: number;
+  audioTimeMs?: number;
+  resumeReason?: 'normal' | 'resume_guided';
+  onGateCompleted?: (gateId: string) => void;
 }
 
 export const Planar25DView: React.FC<Planar25DViewProps> = ({
@@ -1020,7 +1030,16 @@ export const Planar25DView: React.FC<Planar25DViewProps> = ({
   onUserInteracted,
   voiceEnabled,
   ttsStatus,
+  audioDurationMs,
   audioStarted,
+  choreographyBeat = null,
+  beatIndex = 0,
+  totalBeats = 0,
+  beatRunNonce = 0,
+  beatProgress = 0,
+  audioTimeMs = 0,
+  resumeReason = 'normal',
+  onGateCompleted,
 }) => {
   const animReady = useAudioGate(activeStep, stepRunNonce, voiceEnabled, ttsStatus, audioStarted);
   const p = spec.payload;
@@ -1056,6 +1075,15 @@ export const Planar25DView: React.FC<Planar25DViewProps> = ({
           quizSolved={quizSolved}
           onStepVisualDone={onStepVisualDone}
           onUserInteracted={onUserInteracted}
+          choreographyBeat={choreographyBeat}
+          beatIndex={beatIndex}
+          totalBeats={totalBeats}
+          beatRunNonce={beatRunNonce}
+          beatProgress={beatProgress}
+          audioTimeMs={audioTimeMs}
+          audioDurationMs={audioDurationMs}
+          resumeReason={resumeReason}
+          onGateCompleted={onGateCompleted}
         />
       );
     }
@@ -1153,17 +1181,21 @@ export const Planar25DView: React.FC<Planar25DViewProps> = ({
     return <BarCompareVisual bars={bars} formulaSummary={spec.formula_summary} activeStep={activeStep} />;
   };
 
+  const hideCardDuringChoreo = Boolean(choreographyBeat) && activeStep < 3;
+
   return (
     <div data-testid="universal-planar-25d-view" style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
       {renderVisual()}
-      <ThinkingStepInsightCard
-        spec={spec}
-        activeStep={activeStep}
-        stepRunNonce={stepRunNonce}
-        quizSolved={quizSolved}
-        onQuizSolved={onQuizSolved}
-        onQuizAttempt={onQuizAttempt}
-      />
+      {!hideCardDuringChoreo && (
+        <ThinkingStepInsightCard
+          spec={spec}
+          activeStep={activeStep}
+          stepRunNonce={stepRunNonce}
+          quizSolved={quizSolved}
+          onQuizSolved={onQuizSolved}
+          onQuizAttempt={onQuizAttempt}
+        />
+      )}
     </div>
   );
 };

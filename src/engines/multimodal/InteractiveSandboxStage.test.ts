@@ -258,8 +258,12 @@ describe('InteractiveSandboxStage & PopbookSandboxBridge v1', () => {
     expect(crCapsule).toBeDefined();
     const crItem = buildZeroApiSandboxProblemItem(crCapsule!.fillText);
     expect(crItem).not.toBeNull();
-    expect(crItem!.followUpQuiz.correctIndex).toBe(1);
+    expect(crItem!.followUpQuiz.correctIndex).toBe(0);
+    expect(crItem!.followUpQuiz.prompt).toContain('10 条腿');
     expect(crItem!.fullAnswerText).toContain('5');
     expect(crItem!.fullAnswerText).toContain('3');
+    const crSpec = resolveMultimodalSpecForProblem(crItem!);
+    expect(crSpec.choreography?.version).toBe('2.0');
+    expect(crSpec.choreography?.beats).toHaveLength(11);
   });
 });

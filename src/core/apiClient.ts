@@ -389,6 +389,8 @@ export interface EngineFlagEntry {
 
 export interface EngineFlagsResponse {
   gatewayOnline: boolean;
+  authRequired?: boolean;
+  httpStatus?: number;
   engines: Record<string, EngineFlagEntry>;
   auditLogCount: number;
 }
@@ -418,6 +420,8 @@ export interface BlindBenchmarkEngineRow {
 
 export interface GatewayHealthAndStats {
   gatewayOnline: boolean;
+  authRequired?: boolean;
+  httpStatus?: number;
   service: string;
   version: string;
   timestamp: string;
@@ -5637,8 +5641,73 @@ async function confirmScanViaCloudInternal(
 }
 
 /* ============================================================================
- * 7. Teacher/Admin Engine Circuit Breakers & Gateway Health/Stats
+ * 7. Teacher/Admin Engine Circuit Breakers, Session Token Auth & Gateway Health
  * ============================================================================ */
+
+export const ADMIN_TOKEN_STORAGE_KEY = 'popbook_admin_token';
+
+let memoryAdminToken = '';
+
+/**
+ * Reads the current session-scoped admin token (sessionStorage ONLY — never localStorage or hardcoded).
+ */
+export function getAdminApiToken(): string {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      const stored = window.sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+      if (typeof stored === 'string') {
+        memoryAdminToken = stored.trim();
+        return memoryAdminToken;
+      }
+    }
+  } catch {
+    // Ignore sandboxed sessionStorage errors and fall back to memory token
+  }
+  return memoryAdminToken;
+}
+
+/**
+ * Persists the admin token strictly to sessionStorage for the current browser tab.
+ */
+export function setAdminApiToken(token: string): void {
+  const cleaned = String(token ?? '').trim();
+  memoryAdminToken = cleaned;
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      if (cleaned) {
+        window.sessionStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, cleaned);
+      } else {
+        window.sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+      }
+    }
+  } catch {
+    // Ignore sandboxed sessionStorage errors
+  }
+}
+
+/**
+ * Clears the admin token from memory and sessionStorage.
+ */
+export function clearAdminApiToken(): void {
+  memoryAdminToken = '';
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      window.sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore sandboxed sessionStorage errors
+  }
+}
+
+function buildAdminAuthHeaders(extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { ...(extra ?? {}) };
+  const token = getAdminApiToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+    headers['X-Admin-Token'] = token;
+  }
+  return headers;
+}
 
 export async function fetchEngineFlags(
   fetchImpl?: typeof fetch
@@ -5648,11 +5717,22 @@ export async function fetchEngineFlags(
     try {
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), 3000) : null;
+      const headers = buildAdminAuthHeaders();
       const resp = await fetchFn('/api/v1/admin/engine-flags', {
         method: 'GET',
+        ...(Object.keys(headers).length > 0 ? { headers } : {}),
         signal: ctrl?.signal,
       });
       if (timer) clearTimeout(timer);
+      if (resp.status === 401) {
+        return {
+          gatewayOnline: false,
+          authRequired: true,
+          httpStatus: 401,
+          engines: { ...offlineEngineFlags },
+          auditLogCount: offlineAuditCount,
+        };
+      }
       if (resp.ok) {
         const data = (await resp.json()) as Record<string, unknown>;
         const rawEngines = (data.engines || {}) as Record<string, Record<string, unknown>>;
@@ -5670,6 +5750,7 @@ export async function fetchEngineFlags(
         offlineEngineFlags = { ...offlineEngineFlags, ...normalized };
         return {
           gatewayOnline: true,
+          authRequired: false,
           engines: { ...offlineEngineFlags },
           auditLogCount: Number(data.audit_log_count ?? offlineAuditCount),
         };
@@ -5695,23 +5776,6 @@ export async function updateEngineFlag(
   const safeReason = reason.trim() || (enabled ? 'teacher_manual_restore' : 'teacher_manual_pause');
   const nowIso = new Date().toISOString();
 
-  // Optimistically mirror in local fallback registry
-  const existing = offlineEngineFlags[engineType] || {
-    engine_type: engineType,
-    display_name: String(engineType),
-    bundle_version: '1.0.0',
-    is_enabled: enabled,
-    reason: safeReason,
-    updated_at: nowIso,
-  };
-  offlineEngineFlags[engineType] = {
-    ...existing,
-    is_enabled: enabled,
-    reason: safeReason,
-    updated_at: nowIso,
-  };
-  offlineAuditCount += 1;
-
   const fetchFn = fetchImpl ?? (typeof fetch !== 'undefined' ? fetch : undefined);
   if (fetchFn) {
     try {
@@ -5719,7 +5783,7 @@ export async function updateEngineFlag(
       const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
       const resp = await fetchFn('/api/v1/admin/engine-flags', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: buildAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           engine_type: engineType,
           is_enabled: enabled,
@@ -5729,6 +5793,15 @@ export async function updateEngineFlag(
         signal: ctrl?.signal,
       });
       if (timer) clearTimeout(timer);
+      if (resp.status === 401) {
+        return {
+          gatewayOnline: false,
+          authRequired: true,
+          httpStatus: 401,
+          engines: { ...offlineEngineFlags },
+          auditLogCount: offlineAuditCount,
+        };
+      }
       if (resp.ok) {
         const data = (await resp.json()) as Record<string, unknown>;
         const rawEngines = (data.engines || {}) as Record<string, Record<string, unknown>>;
@@ -5746,14 +5819,32 @@ export async function updateEngineFlag(
         offlineEngineFlags = { ...offlineEngineFlags, ...normalized };
         return {
           gatewayOnline: true,
+          authRequired: false,
           engines: { ...offlineEngineFlags },
           auditLogCount: Number(data.audit_log_count ?? offlineAuditCount),
         };
       }
     } catch {
-      // Offline mode keeps local optimistic update
+      // Offline mode falls through to local optimistic update below
     }
   }
+
+  // Only mirror locally when genuinely offline (never on HTTP 401!)
+  const existing = offlineEngineFlags[engineType] || {
+    engine_type: engineType,
+    display_name: String(engineType),
+    bundle_version: '1.0.0',
+    is_enabled: enabled,
+    reason: safeReason,
+    updated_at: nowIso,
+  };
+  offlineEngineFlags[engineType] = {
+    ...existing,
+    is_enabled: enabled,
+    reason: safeReason,
+    updated_at: nowIso,
+  };
+  offlineAuditCount += 1;
 
   return {
     gatewayOnline: false,
@@ -5834,22 +5925,30 @@ export async function fetchGatewayHealthAndStats(
   const localFeedback = readLocalFeedbackRecords();
 
   let gatewayOnline = false;
+  let authRequired = false;
   let healthObj: Record<string, unknown> = {};
   let statsObj: Record<string, unknown> = {};
   let remoteFeedbackRaw: Array<Record<string, unknown>> = [];
 
   if (fetchFn) {
-    const fetchJsonSafe = async (url: string): Promise<{ ok: boolean; data: Record<string, unknown> }> => {
+    const headers = buildAdminAuthHeaders();
+    const fetchJsonSafe = async (
+      url: string
+    ): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> => {
       try {
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timer = ctrl ? setTimeout(() => ctrl.abort(), 2800) : null;
-        const r = await fetchFn(url, { method: 'GET', signal: ctrl?.signal });
+        const r = await fetchFn(url, {
+          method: 'GET',
+          ...(Object.keys(headers).length > 0 ? { headers } : {}),
+          signal: ctrl?.signal,
+        });
         if (timer) clearTimeout(timer);
-        if (!r.ok) return { ok: false, data: {} };
+        if (!r.ok) return { ok: false, status: r.status ?? 0, data: {} };
         const json = (await r.json()) as Record<string, unknown>;
-        return { ok: true, data: json };
+        return { ok: true, status: r.status ?? 200, data: json };
       } catch {
-        return { ok: false, data: {} };
+        return { ok: false, status: 0, data: {} };
       }
     };
 
@@ -5858,6 +5957,10 @@ export async function fetchGatewayHealthAndStats(
       fetchJsonSafe('/api/v1/stats'),
       fetchJsonSafe('/api/v1/feedback'),
     ]);
+
+    if (healthRes.status === 401 || statsRes.status === 401 || fbRes.status === 401) {
+      authRequired = true;
+    }
 
     if (healthRes.ok) {
       gatewayOnline = true;
@@ -5918,6 +6021,8 @@ export async function fetchGatewayHealthAndStats(
 
   return {
     gatewayOnline,
+    authRequired,
+    ...(authRequired ? { httpStatus: 401 } : {}),
     service: String(healthObj.service || 'popbook-cloud-gateway'),
     version: String(healthObj.version || '1.0.0'),
     timestamp: String(healthObj.timestamp || new Date().toISOString()),
@@ -5958,7 +6063,13 @@ export async function fetchGatewayHealthAndStats(
 
 export async function triggerGatewaySessionCleanup(
   fetchImpl?: typeof fetch
-): Promise<{ ok: boolean; purgedSessions: number; remainingSessions: number }> {
+): Promise<{
+  ok: boolean;
+  purgedSessions: number;
+  remainingSessions: number;
+  authRequired?: boolean;
+  httpStatus?: number;
+}> {
   const fetchFn = fetchImpl ?? (typeof fetch !== 'undefined' ? fetch : undefined);
   if (!fetchFn) {
     return { ok: false, purgedSessions: 0, remainingSessions: 0 };
@@ -5966,13 +6077,23 @@ export async function triggerGatewaySessionCleanup(
   try {
     const resp = await fetchFn('/api/v1/admin/cleanup-sessions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildAdminAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({}),
     });
+    if (resp.status === 401) {
+      return {
+        ok: false,
+        purgedSessions: 0,
+        remainingSessions: 0,
+        authRequired: true,
+        httpStatus: 401,
+      };
+    }
     if (resp.ok) {
       const data = (await resp.json()) as Record<string, unknown>;
       return {
         ok: true,
+        authRequired: false,
         purgedSessions: Number(data.purged_session_count ?? 0),
         remainingSessions: Number(data.remaining_sessions_count ?? 0),
       };
@@ -5987,6 +6108,8 @@ export type { ErrorLogEntry, ErrorLogSource };
 
 export interface AdminErrorLogsResponse {
   gatewayOnline: boolean;
+  authRequired?: boolean;
+  httpStatus?: number;
   logFile: string;
   totalCount: number;
   bySource: Record<string, number>;
@@ -6005,7 +6128,23 @@ export async function fetchAdminErrorLogs(
   if (fetchFn) {
     try {
       const qs = `?limit=${encodeURIComponent(String(limit))}&source=${encodeURIComponent(source)}`;
-      const resp = await fetchFn(`/api/v1/admin/error-logs${qs}`, { method: 'GET' });
+      const headers = buildAdminAuthHeaders();
+      const resp = await fetchFn(`/api/v1/admin/error-logs${qs}`, {
+        method: 'GET',
+        ...(Object.keys(headers).length > 0 ? { headers } : {}),
+      });
+      if (resp.status === 401) {
+        return {
+          gatewayOnline: false,
+          authRequired: true,
+          httpStatus: 401,
+          logFile: 'auth_required',
+          totalCount: 0,
+          bySource: {},
+          byLevel: {},
+          items: [],
+        };
+      }
       if (resp.ok) {
         const data = (await resp.json()) as Record<string, unknown>;
         const rawItems = Array.isArray(data.items) ? (data.items as ErrorLogEntry[]) : [];
@@ -6019,6 +6158,7 @@ export async function fetchAdminErrorLogs(
             : {};
         return {
           gatewayOnline: true,
+          authRequired: false,
           logFile: String(data.log_file || 'logs/popbook_errors.jsonl'),
           totalCount: Number(data.total_count ?? rawItems.length),
           bySource,
@@ -6044,4 +6184,317 @@ export async function fetchAdminErrorLogs(
     },
     items: filteredLocal.slice(0, limit),
   };
+}
+
+/* ============================================================================
+ * 10. Real Similar-Variant Practice Generator (/api/v1/practice/similar)
+ * ============================================================================ */
+
+export interface SimilarPracticeRequest {
+  stem: string;
+  title?: string;
+  renderMode?: string;
+  subtype?: string;
+  timeoutMs?: number;
+}
+
+export interface SimilarPracticeResult {
+  ok: boolean;
+  problemItem: PopbookProblemItem | null;
+  error?: string;
+}
+
+function resolveSimilarQuizCorrectIndex(
+  quizRaw: Record<string, unknown>,
+  options: string[]
+): number {
+  if (options.length === 0) return 0;
+  const idxRaw = quizRaw.correct_index ?? quizRaw.correctIndex;
+  if (
+    typeof idxRaw === 'number' &&
+    Number.isFinite(idxRaw) &&
+    idxRaw >= 0 &&
+    idxRaw < options.length
+  ) {
+    return Math.floor(idxRaw);
+  }
+  const ansCandidates = [quizRaw.answer, quizRaw.correct_answer, quizRaw.correctAnswer];
+  const answerText = ansCandidates.find(
+    (v): v is string => typeof v === 'string' && v.trim().length > 0
+  );
+  if (answerText) {
+    const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase();
+    const normAns = norm(answerText);
+    const exactIdx = options.findIndex((o) => norm(o) === normAns);
+    if (exactIdx >= 0) return exactIdx;
+
+    const letterMatch = answerText.trim().match(/^(?:选\s*)?([A-Da-d])(?:[.、)）\s]|$)/);
+    if (letterMatch) {
+      const letterIdx = letterMatch[1].toUpperCase().charCodeAt(0) - 65;
+      if (letterIdx >= 0 && letterIdx < options.length) return letterIdx;
+    }
+
+    const stripLabel = (s: string) => norm(s).replace(/^[a-d][.、)）:：]/, '');
+    const cleanAns = stripLabel(answerText);
+    if (cleanAns.length > 0) {
+      const strippedExact = options.findIndex((o) => stripLabel(o) === cleanAns);
+      if (strippedExact >= 0) return strippedExact;
+
+      const containsIdx = options.findIndex((o) => {
+        const cleanOpt = stripLabel(o);
+        return cleanOpt.length > 0 && (cleanOpt.includes(cleanAns) || cleanAns.includes(cleanOpt));
+      });
+      if (containsIdx >= 0) return containsIdx;
+    }
+  }
+  return 0;
+}
+
+export function buildSimilarPracticeProblemItem(
+  rawSpec: Record<string, unknown>,
+  fallbackTitle: string
+): PopbookProblemItem {
+  const title =
+    typeof rawSpec.title === 'string' && rawSpec.title.trim()
+      ? rawSpec.title.trim()
+      : fallbackTitle || '同类巩固新题';
+  const stem =
+    typeof rawSpec.stem === 'string' && rawSpec.stem.trim()
+      ? rawSpec.stem.trim()
+      : title;
+  const answer =
+    typeof rawSpec.answer === 'string' && rawSpec.answer.trim()
+      ? rawSpec.answer.trim()
+      : '请跟着四步动画一起得出答案。';
+
+  const guideRaw = (rawSpec.thinking_guide ?? rawSpec.thinkingGuide ?? {}) as Record<
+    string,
+    unknown
+  >;
+  const step1 =
+    typeof guideRaw.step1_understand === 'string' && guideRaw.step1_understand.trim()
+      ? guideRaw.step1_understand.trim()
+      : `先读清题意：${stem}`;
+  const step2 =
+    typeof guideRaw.step2_breakthrough === 'string' && guideRaw.step2_breakthrough.trim()
+      ? guideRaw.step2_breakthrough.trim()
+      : '抓住这道同类变式题里的关键数量关系。';
+  const step3Arr = Array.isArray(guideRaw.step3_derivation)
+    ? guideRaw.step3_derivation.filter(
+        (s): s is string => typeof s === 'string' && s.trim().length > 0
+      )
+    : [];
+  const step4 =
+    typeof guideRaw.step4_takeaway === 'string' && guideRaw.step4_takeaway.trim()
+      ? guideRaw.step4_takeaway.trim()
+      : '换了数字，核心解题方法完全一样！';
+
+  const pickFirstNonEmpty = (...vals: unknown[]): string => {
+    for (const v of vals) {
+      if (typeof v === 'string' && v.trim()) return v.trim();
+    }
+    return '';
+  };
+
+  // Support BOTH `quiz` AND backend `socratic_quiz` / `socraticQuiz` contracts!
+  const quizRaw = (rawSpec.quiz ??
+    rawSpec.socratic_quiz ??
+    rawSpec.socraticQuiz ??
+    {}) as Record<string, unknown>;
+  const rawOptions = Array.isArray(quizRaw.options)
+    ? quizRaw.options
+    : Array.isArray(quizRaw.choices)
+      ? quizRaw.choices
+      : [];
+  const quizOpts =
+    rawOptions.length >= 2
+      ? rawOptions.map((o) => String(o))
+      : [answer, '再算一遍看看', '换个方法试试'];
+  const correctIndex = resolveSimilarQuizCorrectIndex(quizRaw, quizOpts);
+  const quizPrompt =
+    pickFirstNonEmpty(quizRaw.prompt, quizRaw.question) ||
+    '考考你：这道同类题的正确答案是哪一项？';
+  const quizExplanation =
+    pickFirstNonEmpty(quizRaw.explanation, quizRaw.feedback_correct, quizRaw.feedbackCorrect) ||
+    `${step3Arr.length > 0 ? step3Arr.join('；') : answer}。${step4}`;
+  const quizRetryHint =
+    pickFirstNonEmpty(
+      quizRaw.retry_hint,
+      quizRaw.retryHint,
+      quizRaw.feedback_retry,
+      quizRaw.feedbackRetry,
+      quizRaw.hint
+    ) || '再回看第 ③ 步的动画算式，很快就能选对！';
+
+  const summaryText = step3Arr.length > 0 ? step3Arr.join('；') : answer;
+  const uid = `similar_practice_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
+  return {
+    id: uid,
+    badge: '同类巩固',
+    title,
+    stemText: stem,
+    engineType: 'UNIVERSAL_MATH_3D',
+    clueText: step2,
+    fullAnswerText: answer,
+    multimodalSpec: rawSpec,
+    acts: [
+      {
+        id: 'act1',
+        title: '① 审题',
+        subtitle: step1,
+        defaultProgress: 0,
+        cameraPreset: 'top_ortho',
+      },
+      {
+        id: 'act2',
+        title: '② 思路',
+        subtitle: step2,
+        defaultProgress: 0.35,
+        cameraPreset: 'iso_45',
+      },
+      {
+        id: 'act3',
+        title: '③ 推演',
+        subtitle: summaryText,
+        defaultProgress: 0.75,
+        cameraPreset: 'iso_45',
+      },
+      {
+        id: 'act4',
+        title: '④ 巩固',
+        subtitle: step4,
+        defaultProgress: 1,
+        cameraPreset: 'top_ortho',
+      },
+    ],
+    followUpQuiz: {
+      prompt: quizPrompt,
+      options: quizOpts,
+      correctIndex,
+      retryHint: quizRetryHint,
+      explanation: quizExplanation,
+    },
+  };
+}
+
+export async function requestSimilarPracticeViaCloud(
+  req: SimilarPracticeRequest,
+  fetchImpl?: typeof fetch
+): Promise<SimilarPracticeResult> {
+  const fetchFn = fetchImpl ?? (typeof fetch !== 'undefined' ? fetch : undefined);
+  if (!fetchFn) {
+    return { ok: false, problemItem: null, error: '当前环境不可用网络请求' };
+  }
+
+  const stem = (req.stem || '').trim();
+  if (!stem) {
+    return { ok: false, problemItem: null, error: '缺少原题题干' };
+  }
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutMs = req.timeoutMs ?? 28000;
+  const timer = controller
+    ? setTimeout(() => {
+        try {
+          controller.abort();
+        } catch {
+          // ignore
+        }
+      }, timeoutMs)
+    : null;
+
+  try {
+    const resp = await fetchFn('/api/v1/practice/similar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller?.signal,
+      body: JSON.stringify({
+        stem,
+        title: req.title ?? '',
+        render_mode: req.renderMode ?? '',
+        subtype: req.subtype ?? '',
+        device_id: getOrCreateDeviceId(),
+      }),
+    });
+    if (timer) clearTimeout(timer);
+
+    if (!resp.ok) {
+      return { ok: false, problemItem: null, error: `HTTP ${resp.status}` };
+    }
+
+    const data = (await resp.json()) as Record<string, unknown>;
+    if (data.ok === false || (typeof data.status === 'string' && data.status !== 'OK' && data.status !== 'ok')) {
+      return {
+        ok: false,
+        problemItem: null,
+        error: String(data.error || data.ui_message || '暂未生成同类巩固题'),
+      };
+    }
+
+    // Extract MultimodalLessonSpec from any standard wrapper shape the backend returns
+    const directProblemItem =
+      (data.problemItem as PopbookProblemItem | undefined) ??
+      (data.problem_item as PopbookProblemItem | undefined);
+    const rawSpec =
+      (data.multimodal_spec as Record<string, unknown> | undefined) ??
+      (data.multimodalSpec as Record<string, unknown> | undefined) ??
+      (data.spec as Record<string, unknown> | undefined) ??
+      ((data.solution as Record<string, unknown> | null)?.multimodal_spec as
+        | Record<string, unknown>
+        | undefined) ??
+      ((data.solution as Record<string, unknown> | null)?.multimodalSpec as
+        | Record<string, unknown>
+        | undefined) ??
+      (directProblemItem?.multimodalSpec as Record<string, unknown> | undefined) ??
+      (typeof data.render_mode === 'string' || typeof data.thinking_guide === 'object'
+        ? data
+        : undefined);
+
+    const firstAct = directProblemItem?.acts?.[0] as Record<string, unknown> | undefined;
+    const directQuiz = directProblemItem?.followUpQuiz as Record<string, unknown> | undefined;
+    const hasCompleteDirectItem =
+      Boolean(directProblemItem) &&
+      typeof directProblemItem?.stemText === 'string' &&
+      typeof directProblemItem?.engineType === 'string' &&
+      Boolean(directProblemItem?.acts?.length) &&
+      typeof firstAct?.subtitle === 'string' &&
+      typeof firstAct?.defaultProgress === 'number' &&
+      typeof directQuiz?.prompt === 'string' &&
+      typeof directQuiz?.correctIndex === 'number' &&
+      Array.isArray(directQuiz?.options) &&
+      directQuiz.options.length >= 2;
+
+    if (hasCompleteDirectItem && directProblemItem) {
+      return {
+        ok: true,
+        problemItem: rawSpec
+          ? { ...directProblemItem, badge: directProblemItem.badge || '同类巩固', multimodalSpec: rawSpec }
+          : directProblemItem,
+      };
+    }
+
+    if (rawSpec && typeof rawSpec === 'object') {
+      const mergedSpec: Record<string, unknown> = {
+        ...rawSpec,
+        ...(typeof data.title === 'string' && !rawSpec.title ? { title: data.title } : {}),
+        ...(typeof data.stem === 'string' && !rawSpec.stem ? { stem: data.stem } : {}),
+        ...(typeof data.answer === 'string' && !rawSpec.answer ? { answer: data.answer } : {}),
+      };
+      const item = buildSimilarPracticeProblemItem(
+        mergedSpec,
+        req.title ? `${req.title} · 同类巩固` : '同类巩固新题'
+      );
+      return { ok: true, problemItem: item };
+    }
+
+    return { ok: false, problemItem: null, error: '返回数据缺少有效的同类题内容' };
+  } catch (err) {
+    if (timer) clearTimeout(timer);
+    return {
+      ok: false,
+      problemItem: null,
+      error: err instanceof Error ? err.message : '网络请求失败',
+    };
+  }
 }

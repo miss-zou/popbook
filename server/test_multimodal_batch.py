@@ -1264,6 +1264,472 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
             self.assertEqual(len(mm_sh["payload"]["entities"]), 4)
             self.assertEqual([a["label"] for a in mm_sh["payload"]["sceneSteps"][2]["arcs"]], ["2+8=10"])
 
+    def test_13_p0_security_admin_auth_rate_limit_cors_and_p1_practice_similar(self) -> None:
+        """
+        Verifies P0 Security & Cost Controls + P1 Similar Practice endpoint:
+        1) Admin auth (`POPBOOK_ADMIN_TOKEN` Bearer / X-Admin-Token + fail-closed for external IP when unset)
+        2) Per-IP sliding-window rate limits (AI 15/min, TTS 60/min, Feedback 10/min) + global daily AI budget
+        3) Strict CORS Origin allowlist (`https://bivvia.com` allowed, untrusted/missing NEVER wildcard `*`)
+        4) `POST /api/v1/practice/similar` generates a different-number, different-scenario validated spec
+        """
+        import os
+        from unittest import mock
+        from server.tts_service import SynthesizeTTSService
+        from server.vlm_adapter import DualVLMAdapter
+
+        gw = PopbookGatewayService(
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            tts_service=SynthesizeTTSService(provider_mode="offline_stub"),
+        )
+
+        # 1) Admin auth with POPBOOK_ADMIN_TOKEN set
+        admin_routes = [
+            ("GET", "/api/v1/admin/engine-flags", b""),
+            ("POST", "/api/v1/admin/engine-flags", json.dumps({"engine_type": "GRID_FOLD_2D3D", "is_enabled": True}).encode("utf-8")),
+            ("GET", "/api/v1/admin/error-logs", b""),
+            ("POST", "/api/v1/admin/cleanup-sessions", b"{}"),
+            ("GET", "/api/v1/feedback", b""),
+        ]
+        with mock.patch.dict(os.environ, {"POPBOOK_ADMIN_TOKEN": "super-secret-ops-token-99"}):
+            for m, path, body in admin_routes:
+                c_none, _, b_none = gw.dispatch_raw(m, path, body, headers={}, client_ip="127.0.0.1")
+                self.assertEqual(c_none, 401, msg=f"Missing token must fail on {m} {path}")
+                self.assertEqual(json.loads(b_none.decode("utf-8"))["error"], "admin_auth_required")
+
+                c_bad, _, _ = gw.dispatch_raw(
+                    m, path, body, headers={"Authorization": "Bearer wrong-token"}, client_ip="127.0.0.1"
+                )
+                self.assertEqual(c_bad, 401, msg=f"Wrong token must fail on {m} {path}")
+
+                c_bearer, _, _ = gw.dispatch_raw(
+                    m, path, body, headers={"Authorization": "Bearer super-secret-ops-token-99"}, client_ip="203.0.113.8"
+                )
+                self.assertEqual(c_bearer, 200, msg=f"Bearer token must pass on {m} {path}")
+
+                c_hdr, _, _ = gw.dispatch_raw(
+                    m, path, body, headers={"X-Admin-Token": "super-secret-ops-token-99"}, client_ip="203.0.113.8"
+                )
+                self.assertEqual(c_hdr, 200, msg=f"X-Admin-Token must pass on {m} {path}")
+
+            # Normal user `POST /api/v1/feedback` remains open (no admin token needed!)
+            fb_body = json.dumps({"session_id": "s_pub", "reason": "demo", "comment": "ok"}).encode("utf-8")
+            c_fb, _, _ = gw.dispatch_raw("POST", "/api/v1/feedback", fb_body, headers={"X-Real-IP": "198.51.100.12"})
+            self.assertEqual(c_fb, 200)
+
+        # 1b) Admin auth when POPBOOK_ADMIN_TOKEN is unset -> external/proxied IP MUST fail closed with 401!
+        with mock.patch.dict(os.environ, {"POPBOOK_ADMIN_TOKEN": ""}):
+            c_ext, _, _ = gw.dispatch_raw(
+                "GET", "/api/v1/admin/error-logs", b"", headers={"X-Real-IP": "203.0.113.44"}, client_ip="127.0.0.1"
+            )
+            self.assertEqual(c_ext, 401)
+            c_loc, _, _ = gw.dispatch_raw(
+                "GET", "/api/v1/admin/error-logs", b"", headers={}, client_ip="127.0.0.1"
+            )
+            self.assertEqual(c_loc, 200)
+
+        # 2) Strict CORS allowlist (ZERO wildcard `*`)
+        _, h_prod, _ = gw.dispatch_raw("GET", "/api/v1/health", headers={"Origin": "https://bivvia.com"})
+        self.assertEqual(h_prod.get("Access-Control-Allow-Origin"), "https://bivvia.com")
+        self.assertEqual(h_prod.get("Vary"), "Origin")
+
+        _, h_dev, _ = gw.dispatch_raw("GET", "/api/v1/health", headers={"Origin": "http://localhost:5173"})
+        self.assertEqual(h_dev.get("Access-Control-Allow-Origin"), "http://localhost:5173")
+
+        _, h_evil, _ = gw.dispatch_raw("GET", "/api/v1/health", headers={"Origin": "https://evil-attacker.example"})
+        self.assertNotIn("Access-Control-Allow-Origin", h_evil)
+        self.assertEqual(h_evil.get("Vary"), "Origin")
+
+        _, h_no_org, _ = gw.dispatch_raw("GET", "/api/v1/health", headers={})
+        self.assertNotIn("Access-Control-Allow-Origin", h_no_org)
+
+        # 3) Sliding-window per-IP rate limiting + daily AI budget
+        offline_env = {
+            "DASHSCOPE_API_KEY": "",
+            "POPBOOK_SOLVER_API_KEY": "",
+            "DEEPSEEK_API_KEY": "",
+            "OPENAI_API_KEY": "",
+            "ARK_API_KEY": "",
+        }
+        gw_rl = PopbookGatewayService(
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            tts_service=SynthesizeTTSService(provider_mode="offline_stub"),
+            rate_limit_enabled=True,
+        )
+        with mock.patch.dict(os.environ, offline_env):
+            # 3a) AI endpoint: 15 allowed, 16th -> 429 with friendly Chinese message
+            sim_body = json.dumps({"stem": "用竖式计算 38 + 27"}).encode("utf-8")
+            for idx in range(15):
+                code_i, _, _ = gw_rl.dispatch_raw(
+                    "POST", "/api/v1/practice/similar", sim_body, headers={"X-Real-IP": "198.51.100.21"}
+                )
+                self.assertEqual(code_i, 200, msg=f"AI call #{idx + 1} should succeed")
+            code_16, hdrs_16, body_16 = gw_rl.dispatch_raw(
+                "POST", "/api/v1/practice/similar", sim_body, headers={"X-Real-IP": "198.51.100.21"}
+            )
+            self.assertEqual(code_16, 429)
+            self.assertIn("Retry-After", hdrs_16)
+            j16 = json.loads(body_16.decode("utf-8"))
+            self.assertEqual(j16["ui_message"], "请求有点太频繁啦，休息几秒钟再试哦！")
+
+            # 3b) Feedback endpoint: 10 allowed, 11th -> 429
+            fb_b = json.dumps({"session_id": "s1", "reason": "r", "comment": "c"}).encode("utf-8")
+            for _ in range(10):
+                c_f, _, _ = gw_rl.dispatch_raw("POST", "/api/v1/feedback", fb_b, headers={"X-Real-IP": "198.51.100.22"})
+                self.assertEqual(c_f, 200)
+            c_f11, _, _ = gw_rl.dispatch_raw("POST", "/api/v1/feedback", fb_b, headers={"X-Real-IP": "198.51.100.22"})
+            self.assertEqual(c_f11, 429)
+
+            # 3c) TTS endpoint: 60 allowed, 61st -> 429
+            for _ in range(60):
+                c_t, _, _ = gw_rl.dispatch_raw("GET", "/api/v1/tts?text=你好", headers={"X-Real-IP": "198.51.100.23"})
+                self.assertEqual(c_t, 200)
+            c_t61, _, _ = gw_rl.dispatch_raw("GET", "/api/v1/tts?text=你好", headers={"X-Real-IP": "198.51.100.23"})
+            self.assertEqual(c_t61, 429)
+
+            # 3d) Global daily AI budget fuse
+            gw_daily = PopbookGatewayService(
+                vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
+                live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+                rate_limit_enabled=True,
+                daily_ai_limit=2,
+            )
+            c_d1, _, _ = gw_daily.dispatch_raw("POST", "/api/v1/practice/similar", sim_body, headers={"X-Real-IP": "198.51.100.31"})
+            c_d2, _, _ = gw_daily.dispatch_raw("POST", "/api/v1/practice/similar", sim_body, headers={"X-Real-IP": "198.51.100.32"})
+            c_d3, _, b_d3 = gw_daily.dispatch_raw("POST", "/api/v1/practice/similar", sim_body, headers={"X-Real-IP": "198.51.100.33"})
+            self.assertEqual((c_d1, c_d2, c_d3), (200, 200, 429))
+            self.assertEqual(json.loads(b_d3.decode("utf-8"))["error"], "daily_ai_budget_exceeded")
+
+            # 4) `POST /api/v1/practice/similar` returns brand-new different-number & scenario validated practice item
+            ring_toss = (
+                "游乐场套圈游戏中，小亮套中了两个不同的动物，总得分是52分。"
+                "场地上的动物得分分别为：小鹿11分、小熊13分、小兔16分、小狗20分、"
+                "白鹅29分、小猴32分、小猫36分、小羊41分。请找出所有满足两个得分相加等于52的组合。"
+            )
+            c_sim, _, b_sim = gw.dispatch_raw(
+                "POST",
+                "/api/v1/practice/similar",
+                json.dumps({"stem": ring_toss, "title": "游乐场套圈", "render_mode": "planar_25d", "subtype": "dynamic_scene"}).encode("utf-8"),
+            )
+            self.assertEqual(c_sim, 200)
+            resp_sim = json.loads(b_sim.decode("utf-8"))
+            self.assertEqual(resp_sim["status"], "OK")
+            self.assertIn("problem_item", resp_sim)
+            ms_sim = resp_sim["multimodal_spec"]
+            self.assertEqual(ms_sim["render_mode"], "planar_25d")
+            self.assertEqual(ms_sim["subtype"], "dynamic_scene")
+            self.assertNotEqual(ms_sim["stem"], ring_toss)
+            self.assertNotIn("52分", ms_sim["stem"])
+            self.assertFalse(has_any_placeholder(ms_sim))
+            self.assertGreaterEqual(len(ms_sim["payload"]["entities"]), 2)
+            self.assertEqual(len(ms_sim["payload"]["sceneSteps"]), 4)
+            self.assertEqual(resp_sim["problem_item"]["stemText"], ms_sim["stem"])
+
+    def test_14_single_shot_vision_fast_path_and_no_dev_jargon_title(self) -> None:
+        """
+        Verifies:
+        1) Single-shot vision fast path solves a real uploaded photo in 1 call (0 second serial LLM calls, 0 volces.com).
+        2) `NON_MATH` photo fuses cleanly in 1 single vision call.
+        3) Dev-jargon fallback title `"小学数学数量关系 3D 建模推演"` is completely eliminated from `math_kernel.py`.
+        """
+        import io
+        import os
+        import urllib.request
+        from unittest import mock
+        from server.math_kernel import parse_extended_elementary_math
+        from server.multimodal_lesson_schema import generate_multimodal_spec_from_image_via_llm
+        from server.vlm_adapter import DualVLMAdapter
+
+        # 1) Dev-jargon title check in `parse_extended_elementary_math`
+        res_g10 = parse_extended_elementary_math(
+            "花园里有15朵红花，又开了8朵，一共有多少朵花？",
+            "花园里有15朵红花，又开了8朵，一共有多少朵花？",
+        )
+        self.assertIsNotNone(res_g10)
+        assert res_g10 is not None
+        self.assertNotIn("3D 建模推演", res_g10["title"])
+
+        # 2) `generate_multimodal_spec_from_image_via_llm` sends `enable_thinking=False` to DashScope (0 volces.com!)
+        captured_reqs: List[Tuple[str, Dict[str, Any]]] = []
+
+        class _FakeResp:
+            def __init__(self, body: bytes) -> None:
+                self._buf = io.BytesIO(body)
+
+            def read(self) -> bytes:
+                return self._buf.read()
+
+            def __enter__(self) -> "_FakeResp":
+                return self
+
+            def __exit__(self, *_a: Any) -> None:
+                return None
+
+        fake_vision_json = {
+            "choices": [
+                {
+                    "message": {
+                        "content": json.dumps(
+                            {
+                                "status": "SOLVED",
+                                "dedicated_3d_family": None,
+                                "schema_version": "1.1",
+                                "render_mode": "planar_25d",
+                                "subtype": "dynamic_scene",
+                                "title": "套圈凑52分",
+                                "stem": "游乐场套圈，小鹿11分、小熊13分、小兔16分、小羊41分，套中两个不同动物总得分52分，套中了哪两个？",
+                                "answer": "小鹿和小羊（11+41=52分）",
+                                "formula_summary": "11 + 41 = 52（分）",
+                                "thinking_guide": {
+                                    "key_clues": ["小鹿11分", "小羊41分", "总得分52分"],
+                                    "step1_understand": "从动物里找两个不同动物，得分相加刚好等于52分。",
+                                    "step2_breakthrough": "看52的个位是2，11的个位1加41的个位1正好凑成2！",
+                                    "step3_derivation": ["① 算小鹿和小羊：11 + 41 = 52（分）"],
+                                    "step4_takeaway": "凑数先看个位！答：套中了小鹿和小羊。",
+                                },
+                                "socratic_quiz": {
+                                    "question": "哪两个动物加起来刚好52分？",
+                                    "options": ["小鹿和小羊", "小鹿和小熊", "小兔和小熊"],
+                                    "answer": "小鹿和小羊",
+                                    "explanation": "11 + 41 = 52分。",
+                                },
+                                "payload": {
+                                    "backdrop": "carnival",
+                                    "banner": "套中2个不同动物 = 52分",
+                                    "entities": [
+                                        {"id": "e1", "label": "小鹿", "value": "11分", "emoji": "🦌"},
+                                        {"id": "e2", "label": "小熊", "value": "13分", "emoji": "🐻"},
+                                        {"id": "e3", "label": "小兔", "value": "16分", "emoji": "🐰"},
+                                        {"id": "e4", "label": "小羊", "value": "41分", "emoji": "🐑"},
+                                    ],
+                                    "sceneSteps": [
+                                        {"caption": "看看场上的4只动物得分", "highlightIds": ["e1", "e2", "e3", "e4"]},
+                                        {"caption": "试小鹿11分和小羊41分", "highlightIds": ["e1", "e4"], "ringIds": ["e1", "e4"], "arcs": [{"from": "e1", "to": "e4", "label": "11+41=52", "color": "#ef4444"}]},
+                                        {"caption": "11+41=52分，正好凑成！", "highlightIds": ["e1", "e4"], "ringIds": ["e1", "e4"], "arcs": [{"from": "e1", "to": "e4", "label": "11+41=52", "color": "#ef4444"}], "crossIds": ["e2", "e3"]},
+                                        {"caption": "答：套中了小鹿和小羊！", "highlightIds": ["e1", "e4"], "ringIds": ["e1", "e4"], "arcs": [{"from": "e1", "to": "e4", "label": "11+41=52", "color": "#ef4444"}]},
+                                    ],
+                                },
+                            },
+                            ensure_ascii=False,
+                        )
+                    }
+                }
+            ],
+            "usage": {"prompt_tokens": 920, "completion_tokens": 410},
+        }
+
+        def fake_vision_open(req: Any, timeout: float = 18.0) -> _FakeResp:
+            body = json.loads(req.data.decode("utf-8"))
+            captured_reqs.append((str(req.full_url), body))
+            return _FakeResp(json.dumps(fake_vision_json, ensure_ascii=False).encode("utf-8"))
+
+        ds_env = {
+            "DASHSCOPE_API_KEY": "sk-dashscope-vision-test",
+            "DASHSCOPE_VLM_MODEL": "",
+            "POPBOOK_SOLVER_API_KEY": "",
+            "ARK_API_KEY": "ark-must-never-be-called",
+        }
+        tiny_png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        with mock.patch.dict(os.environ, ds_env), mock.patch.object(urllib.request, "urlopen", side_effect=fake_vision_open):
+            spec_v, tel_v = generate_multimodal_spec_from_image_via_llm(tiny_png)
+            self.assertIsNotNone(spec_v)
+            assert spec_v is not None
+            self.assertTrue(tel_v["ok"])
+            self.assertTrue(tel_v["single_shot_vision"])
+            self.assertEqual(len(captured_reqs), 1)
+            self.assertIn("dashscope.aliyuncs.com", captured_reqs[0][0])
+            self.assertNotIn("volces.com", captured_reqs[0][0])
+            self.assertEqual(captured_reqs[0][1]["model"], "qwen3.5-flash")
+            self.assertIs(captured_reqs[0][1].get("enable_thinking"), False)
+            self.assertEqual(spec_v["render_mode"], "planar_25d")
+            self.assertEqual(spec_v["subtype"], "dynamic_scene")
+            self.assertEqual(len(spec_v["payload"]["entities"]), 4)
+
+        # 2b) `_reconcile_dynamic_scene_pairing_truth` repairs scratchpad leak & missing arcs deterministically
+        from server.multimodal_lesson_schema import _reconcile_dynamic_scene_pairing_truth
+
+        dirty_spec = validate_and_normalize_multimodal_spec(
+            {
+                "render_mode": "planar_25d",
+                "subtype": "dynamic_scene",
+                "title": "文具店凑45元",
+                "stem": "文具店里铅笔盒8元、彩笔12元、笔记本15元、尺子套装17元、橡皮泥20元、水彩颜料23元、地球仪25元、台灯28元，两样相加正好等于45元。",
+                "answer": "①铅笔盒+台灯(8+28=36错); 重新计算: 17+28=45",
+                "formula_summary": "8+28=36错",
+                "payload": {},
+            }
+        )
+        cleaned_spec = _reconcile_dynamic_scene_pairing_truth(dirty_spec)
+        self.assertNotIn("重新计算", cleaned_spec["answer"])
+        self.assertNotIn("错", cleaned_spec["answer"])
+        self.assertIn("17+28=45", cleaned_spec["formula_summary"])
+        self.assertIn("20+25=45", cleaned_spec["formula_summary"])
+        clean_arcs = {a["label"] for a in cleaned_spec["payload"]["sceneSteps"][2]["arcs"]}
+        self.assertEqual(clean_arcs, {"17+28=45", "20+25=45"})
+
+        # 3) Gateway `handle_scan_solve` uses single-shot vision directly (1 call, 0 second serial LLM call!)
+        ss_calls = []
+        second_llm_calls = []
+
+        def stub_single_shot(img: str, *, stem_hint: Any = None) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
+            ss_calls.append(img[:24])
+            if stem_hint == "NON_MATH_TEST":
+                return None, {"ok": True, "status": "NON_MATH", "stem": "", "provider": "dashscope", "model": "qwen3.8-flash"}
+            return spec_v, {"ok": True, "status": "SOLVED", "stem": spec_v["stem"], "provider": "dashscope", "model": "qwen3.8-flash", "input_tokens": 920, "output_tokens": 410}
+
+        def spy_second_llm(*args: Any, **kwargs: Any) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
+            second_llm_calls.append(args)
+            return None, {"ok": False}
+
+        gw_ss = PopbookGatewayService(
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            vision_single_shot_generator=stub_single_shot,
+            multimodal_ark_generator=spy_second_llm,
+        )
+        code_ok, resp_ok = gw_ss.handle_scan_solve(
+            {"client_id": "cli_ss_1", "client_seq_id": 1, "image_base64": tiny_png}
+        )
+        self.assertEqual(code_ok, 200)
+        self.assertEqual(resp_ok["status"], "OK")
+        self.assertEqual(resp_ok["route_path"], "VLM_SOLVED")
+        self.assertTrue(resp_ok["telemetry"]["single_shot_vision"])
+        self.assertEqual(len(ss_calls), 1)
+        self.assertEqual(len(second_llm_calls), 0, msg="Single-shot vision MUST NOT trigger a 2nd serial LLM call!")
+        self.assertEqual(resp_ok["multimodal_spec"]["subtype"], "dynamic_scene")
+
+        code_nm, resp_nm = gw_ss.handle_scan_solve(
+            {"client_id": "cli_ss_2", "client_seq_id": 1, "image_base64": tiny_png, "stem_text": "NON_MATH_TEST"}
+        )
+        self.assertEqual(code_nm, 200)
+        self.assertEqual(resp_nm["status"], "FUSED_OUT_OF_SCOPE")
+        self.assertEqual(resp_nm["out_of_scope_reason"], "non_math_image")
+
+    def test_15_adversarial_review_security_lru_client_log_deadline_and_clean_copy(self) -> None:
+        """
+        Adversarial regression suite closing all gstack-review findings:
+        1) Forged `X-Real-IP: 127.0.0.1` / `X-Forwarded-For: 127.0.0.1` / `Forwarded` headers MUST return 401 on admin routes!
+        2) `_extract_client_ip` ignores spoofed headers on non-loopback sockets and parses rightmost non-loopback XFF on trusted proxy.
+        3) `SlidingWindowRateLimiter(max_keys=64)` bounds memory at <= 64 under 500-IP flood in O(1) LRU.
+        4) `POST /api/v1/logs/client-error` enforces 30/min rate limit (31st -> 429) and truncates oversized strings.
+        5) `POST /api/v1/practice/similar` aligns `followUpQuiz`, `socratic_quiz`, and 4-step `acts` on `problem_item`.
+        6) `server/api.py` never leaks `volces.com`, `ARK_VLM_MODEL`, or `volc_doubao_live_3d` in user-facing responses.
+        7) Deadline budget in `generate_multimodal_spec_from_image_via_llm` aborts retries when remaining budget < 1.5s.
+        """
+        import os
+        import time
+        import urllib.error
+        import urllib.request
+        from unittest import mock
+        from server.api import SlidingWindowRateLimiter, _extract_client_ip
+        from server.multimodal_lesson_schema import generate_multimodal_spec_from_image_via_llm
+        from server.vlm_adapter import DualVLMAdapter
+
+        gw = PopbookGatewayService(
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            rate_limit_enabled=True,
+        )
+
+        # 1) Forged loopback proxy headers MUST NEVER bypass admin auth when POPBOOK_ADMIN_TOKEN is unset!
+        with mock.patch.dict(os.environ, {"POPBOOK_ADMIN_TOKEN": ""}):
+            spoof_cases = [
+                ({"X-Real-IP": "127.0.0.1"}, "127.0.0.1"),
+                ({"X-Real-IP": "127.0.0.1"}, "203.0.113.5"),
+                ({"X-Forwarded-For": "127.0.0.1"}, "127.0.0.1"),
+                ({"X-Forwarded-For": "127.0.0.1, 127.0.0.1"}, "127.0.0.1"),
+                ({"Forwarded": "for=127.0.0.1"}, "127.0.0.1"),
+                ({}, "203.0.113.5"),
+            ]
+            for hdrs, sock_ip in spoof_cases:
+                code_atk, _, body_atk = gw.dispatch_raw(
+                    "GET", "/api/v1/admin/engine-flags", b"", headers=hdrs, client_ip=sock_ip
+                )
+                self.assertEqual(code_atk, 401, msg=f"Bypass detected for headers={hdrs}, sock={sock_ip}")
+                self.assertEqual(json.loads(body_atk.decode("utf-8"))["error"], "admin_auth_required")
+
+            # Strict kill-switch `POPBOOK_ALLOW_UNAUTH_LOCAL_ADMIN=0` blocks even direct local loopback
+            with mock.patch.dict(os.environ, {"POPBOOK_ALLOW_UNAUTH_LOCAL_ADMIN": "0"}):
+                c_kill, _, _ = gw.dispatch_raw(
+                    "GET", "/api/v1/admin/engine-flags", b"", headers={}, client_ip="127.0.0.1"
+                )
+                self.assertEqual(c_kill, 401)
+
+        # 2) `_extract_client_ip` trust boundary
+        self.assertEqual(
+            _extract_client_ip({"X-Real-IP": "1.2.3.4", "X-Forwarded-For": "5.6.7.8"}, remote_addr="198.51.100.77"),
+            "198.51.100.77",
+        )
+        self.assertEqual(
+            _extract_client_ip({"X-Forwarded-For": "1.2.3.4, 203.0.113.55, 127.0.0.1"}, remote_addr="127.0.0.1"),
+            "203.0.113.55",
+        )
+        # Direct public client spoofing rotating XFF headers CANNOT bypass rate limit!
+        log_payload = json.dumps({"message": "ui err"}).encode("utf-8")
+        for idx in range(30):
+            c_ok, _, _ = gw.dispatch_raw(
+                "POST",
+                "/api/v1/logs/client-error",
+                log_payload,
+                headers={"X-Forwarded-For": f"10.0.0.{idx + 1}", "X-Real-IP": f"10.0.1.{idx + 1}"},
+                client_ip="198.51.100.88",
+            )
+            self.assertEqual(c_ok, 200, msg=f"client-error #{idx + 1} should pass")
+        c_31, _, b_31 = gw.dispatch_raw(
+            "POST",
+            "/api/v1/logs/client-error",
+            log_payload,
+            headers={"X-Forwarded-For": "10.0.0.99", "X-Real-IP": "10.0.1.99"},
+            client_ip="198.51.100.88",
+        )
+        self.assertEqual(c_31, 429)
+        self.assertEqual(json.loads(b_31.decode("utf-8"))["ui_message"], "请求有点太频繁啦，休息几秒钟再试哦！")
+
+        # 3) Bounded O(1) LRU `SlidingWindowRateLimiter(max_keys=64)` survives 500-IP flood with len <= 64
+        rl_lru = SlidingWindowRateLimiter(max_keys=64)
+        base_t = time.monotonic()
+        for idx in range(500):
+            ok, reason, _ = rl_lru.check_and_record("tts", f"203.0.{idx // 256}.{idx % 256}", now_ts=base_t)
+            self.assertTrue(ok)
+            self.assertIsNone(reason)
+        self.assertLessEqual(len(rl_lru._windows), 64)
+
+        # 4) `handle_practice_similar` aligns `followUpQuiz`, `socratic_quiz`, and 4-step `acts` on `problem_item`
+        with mock.patch.dict(os.environ, {"DASHSCOPE_API_KEY": "", "POPBOOK_SOLVER_API_KEY": "", "DEEPSEEK_API_KEY": "", "OPENAI_API_KEY": ""}):
+            c_ps, resp_ps = gw.handle_practice_similar({"stem": "用竖式计算 46 + 38"})
+            self.assertEqual(c_ps, 200)
+            p_item = resp_ps["problem_item"]
+            self.assertIn("followUpQuiz", p_item)
+            self.assertIn("socratic_quiz", p_item)
+            self.assertIn("acts", p_item)
+            self.assertEqual(len(p_item["acts"]), 4)
+            self.assertTrue(p_item["followUpQuiz"]["question"])
+            self.assertTrue(p_item["followUpQuiz"]["answer"])
+
+        # 5) Zero legacy `volces.com` / `ARK_VLM_MODEL` / `volc_doubao_live_3d` in user-facing api.py strings
+        api_src = (PROJECT_ROOT / "server" / "api.py").read_text(encoding="utf-8")
+        self.assertNotIn("volc_doubao_live_3d", api_src)
+        self.assertNotIn("ARK_VLM_MODEL=ep-xxxx", api_src)
+        self.assertNotIn("*.volces.com", api_src)
+
+        # 6) Deadline budget stops failover retries once remaining < 1.5s
+        call_timeouts: List[float] = []
+
+        def slow_403_open(req: Any, timeout: float = 18.0) -> Any:
+            call_timeouts.append(timeout)
+            time.sleep(0.7)
+            raise urllib.error.HTTPError(str(req.full_url), 403, "Forbidden", hdrs=None, fp=None)
+
+        tiny_png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        with mock.patch.dict(os.environ, {"DASHSCOPE_API_KEY": "sk-deadline-test", "DASHSCOPE_VLM_MODEL": ""}), mock.patch.object(
+            urllib.request, "urlopen", side_effect=slow_403_open
+        ):
+            sp_dl, tel_dl = generate_multimodal_spec_from_image_via_llm(tiny_png, timeout=2.0)
+            self.assertIsNone(sp_dl)
+            self.assertEqual(len(call_timeouts), 1, msg="Must abort failover once remaining deadline < 1.5s")
+            self.assertEqual(tel_dl["error"], "deadline_budget_exhausted")
+
 
 if __name__ == "__main__":
     unittest.main()

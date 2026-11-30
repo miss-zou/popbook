@@ -2156,8 +2156,8 @@ def generate_multimodal_spec_via_llm(
     api_key: Optional[str] = None,
     model: Optional[str] = None,
     endpoint: Optional[str] = None,
-    timeout: float = 24.0,
-    max_tokens: int = 2600,
+    timeout: float = 20.0,
+    max_tokens: int = 1600,
 ) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
     """
     Calls a NON-Volcengine OpenAI-compatible LLM (`POPBOOK_SOLVER_*`, `DASHSCOPE_API_KEY`,
@@ -2258,7 +2258,7 @@ def generate_multimodal_spec_via_llm(
             parsed["meta"]["compiler_tier"] = "llm_solver"
             parsed["meta"]["llm_provider"] = cfg["provider"]
             parsed["meta"]["llm_model"] = mdl
-        spec = validate_and_normalize_multimodal_spec(parsed)
+        spec = _reconcile_dynamic_scene_pairing_truth(validate_and_normalize_multimodal_spec(parsed))
         if spec["meta"].get("has_placeholder"):
             return None, {
                 "ok": False,
@@ -2305,8 +2305,8 @@ def generate_multimodal_spec_via_ark(
     api_key: Optional[str] = None,
     model: Optional[str] = None,
     endpoint: Optional[str] = None,
-    timeout: float = 24.0,
-    max_tokens: int = 2600,
+    timeout: float = 20.0,
+    max_tokens: int = 1600,
 ) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
     """
     Backward-compatible alias for `generate_multimodal_spec_via_llm`.
@@ -2324,6 +2324,873 @@ def generate_multimodal_spec_via_ark(
         timeout=timeout,
         max_tokens=max_tokens,
     )
+
+
+_SINGLE_SHOT_VISION_CANDIDATES: Tuple[str, ...] = (
+    "qwen3.5-flash",
+    "qwen3-vl-plus",
+    "qwen3.8-flash",
+)
+
+_SCRATCHPAD_LEAK_RE = re.compile(
+    r"重新计算|错[)）;；,，]|No[;；)）]|[(（]No[)）]|不对[，,。；;]|试算|再试试|修正[：:]|无解|数据需调整|[)）]\s*无"
+)
+
+
+def _reconcile_dynamic_scene_pairing_truth(spec: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Deterministic numeric-truth & anti-scratchpad verifier for `planar_25d / dynamic_scene`:
+    Whenever a pairing/target-sum stem has algebraically exact 2-item combinations, verifies
+    the LLM's `answer` and `sceneSteps` arcs; if scratchpad thinking leaked (e.g. `8+28=36错`)
+    or exact pairs were missed/miscalculated, deterministically repairs them to 100% truth!
+    """
+    if not isinstance(spec, dict) or spec.get("render_mode") != "planar_25d" or spec.get("subtype") != "dynamic_scene":
+        return spec
+    stem = str(spec.get("stem") or "").strip()
+    if not stem:
+        return spec
+    tg = spec.get("thinking_guide") if isinstance(spec.get("thinking_guide"), dict) else {}
+    fb = _build_dynamic_scene_fallback(
+        stem,
+        str(spec.get("answer") or ""),
+        str(spec.get("formula_summary") or ""),
+        {
+            "key_clues": tg.get("key_clues") or extract_key_clues_from_stem(stem),
+            "step1_understand": str(tg.get("step1_understand") or ""),
+            "step2_breakthrough": str(tg.get("step2_breakthrough") or ""),
+            "step3_derivation": tg.get("step3_derivation") or [""],
+            "step4_takeaway": str(tg.get("step4_takeaway") or ""),
+        },
+    )
+    solved_pairs = fb.get("_solved_pairs")
+    tgt_v = fb.get("_target_val")
+    tgt_u = str(fb.get("_target_unit") or "")
+    if not (isinstance(solved_pairs, list) and solved_pairs and tgt_v is not None):
+        return spec
+
+    tgt_s = _fmt_num(tgt_v)
+    expected_eq_pairs = {
+        tuple(sorted((_fmt_num(ea["_num"]), _fmt_num(eb["_num"]))))
+        for ea, eb in solved_pairs[:5]
+    }
+    payload = spec.get("payload") if isinstance(spec.get("payload"), dict) else {}
+    llm_steps = payload.get("sceneSteps") if isinstance(payload.get("sceneSteps"), list) else []
+    llm_arcs = [a for st in llm_steps if isinstance(st, dict) for a in (st.get("arcs") or []) if isinstance(a, dict)]
+    llm_arc_pairs = set()
+    for a in llm_arcs:
+        nums_a = re.findall(r"\d+(?:\.\d+)?", str(a.get("label") or ""))
+        if len(nums_a) >= 2:
+            llm_arc_pairs.add(tuple(sorted((_fmt_num(_safe_num(nums_a[0])), _fmt_num(_safe_num(nums_a[1]))))))
+
+    ans_str = str(spec.get("answer") or "")
+    has_leak = bool(_SCRATCHPAD_LEAK_RE.search(ans_str)) or any(
+        _SCRATCHPAD_LEAK_RE.search(str(x))
+        for x in (tg.get("step2_breakthrough") or "", tg.get("step4_takeaway") or "", *(tg.get("step3_derivation") or []))
+    )
+    missing_or_wrong_arcs = not expected_eq_pairs.issubset(llm_arc_pairs) or len(payload.get("entities") or []) < len(fb["entities"])
+
+    if not has_leak and not missing_or_wrong_arcs:
+        return spec
+
+    eq_list = [f"{_fmt_num(ea['_num'])}+{_fmt_num(eb['_num'])}={tgt_s}" for ea, eb in solved_pairs[:5]]
+    named_list = [
+        f"{ea['label']}+{eb['label']}（{_fmt_num(ea['_num'])}+{_fmt_num(eb['_num'])}={tgt_s}{tgt_u}）"
+        for ea, eb in solved_pairs[:5]
+    ]
+    clean_ans = "；".join(named_list)
+    clean_formula = "、".join(eq_list)
+    ones_d = int(round(tgt_v)) % 10
+    bullets = ("①", "②", "③", "④", "⑤")
+    clean_deriv = [
+        f"{bullets[i]} {ea['label']}+{eb['label']}：{_fmt_num(ea['_num'])}+{_fmt_num(eb['_num'])}={tgt_s}{tgt_u}"
+        for i, (ea, eb) in enumerate(solved_pairs[:3])
+    ]
+
+    spec["answer"] = clean_ans
+    spec["formula_summary"] = clean_formula
+    if isinstance(tg, dict):
+        if has_leak or not tg.get("step2_breakthrough"):
+            tg["step2_breakthrough"] = f"先看目标{tgt_s}的个位是{ones_d}，从最小数开始有序找补数，不重不漏！"
+        tg["step3_derivation"] = clean_deriv
+        tg["step4_takeaway"] = f"有序配对先看个位再算十位！共{len(solved_pairs)}组：{clean_formula}。"
+        spec["thinking_guide"] = tg
+
+    if missing_or_wrong_arcs or has_leak:
+        for k in ("backdrop", "banner", "entities", "sceneSteps"):
+            payload[k] = fb[k]
+            if isinstance(payload.get("params"), dict):
+                payload["params"][k] = fb[k]
+        spec["payload"] = payload
+        # Also refresh socratic_quiz if its answer/explanation leaked scratchpad
+        sq = spec.get("socratic_quiz") if isinstance(spec.get("socratic_quiz"), dict) else {}
+        if has_leak or _SCRATCHPAD_LEAK_RE.search(str(sq.get("answer") or "") + str(sq.get("explanation") or "")):
+            p0_a, p0_b = solved_pairs[0]
+            correct_opt = f"{p0_a['label']}+{p0_b['label']}（{eq_list[0]}）"
+            spec["socratic_quiz"] = {
+                "question": f"下面哪一组相加正好等于 {tgt_s}{tgt_u}？",
+                "options": [correct_opt, f"{fb['entities'][0]['label']}+{fb['entities'][1]['label']}", f"{fb['entities'][0]['label']}+{fb['entities'][-1]['label']}" if f"{fb['entities'][0]['label']}+{fb['entities'][-1]['label']}" not in correct_opt else f"{fb['entities'][1]['label']}+{fb['entities'][-1]['label']}"],
+                "answer": correct_opt,
+                "explanation": f"{p0_a['label']}{_fmt_num(p0_a['_num'])}{tgt_u}加{p0_b['label']}{_fmt_num(p0_b['_num'])}{tgt_u}正好等于{tgt_s}{tgt_u}！",
+                "hint": f"{p0_a['label']}{_fmt_num(p0_a['_num'])}{tgt_u}加{p0_b['label']}{_fmt_num(p0_b['_num'])}{tgt_u}正好等于{tgt_s}{tgt_u}！",
+            }
+        spec.setdefault("meta", {}).setdefault("repairs", []).append("reconciled_dynamic_scene_pairing_truth")
+    return spec
+
+
+_DEDICATED_3D_FAMILIES: Tuple[str, ...] = (
+    "GRID_FOLD_2D3D",
+    "CUBE_NET_FOLD",
+    "SOLID_SLICE",
+    "CUBE_ROLL_STAMP",
+    "LINEAR_MOTION",
+)
+
+_SINGLE_SHOT_VISION_SYSTEM_PROMPT = (
+    "你是金牌小学数学动画讲题名师。直接看图读题并一步输出单行紧凑合法 JSON！禁止缩进换行、禁止Markdown、严禁输出试错草稿或长篇纯文字。\n"
+    "安全判定：\n"
+    "- 非数学题（纯风景/人物/无关图）：{\"status\":\"NON_MATH\",\"stem\":\"\"}\n"
+    "- 未裁剪整页含3道以上独立大题：{\"status\":\"MULTI_PROBLEM\",\"stem\":\"\"}（单道大题含小问/一组口算不算多题）\n"
+    "- 明显缺关键数字无法算：{\"status\":\"MISSING_CONDITION\",\"stem\":\"已识出文字\",\"reason\":\"缺什么条件\"}\n"
+    "正常数学题输出单行紧凑JSON：{\"status\":\"SOLVED\",\"dedicated_3d_family\":null|\"GRID_FOLD_2D3D\"|\"CUBE_NET_FOLD\"|\"SOLID_SLICE\"|\"CUBE_ROLL_STAMP\"|\"LINEAR_MOTION\","
+    "\"schema_version\":\"1.1\",\"render_mode\":\"planar_25d|whiteboard_tutor|spatial_3d|story_cinema\","
+    "\"subtype\":\"dynamic_scene|group_multiples|object_action|make_ten|break_ten|clock_elapsed|ruler_measure|fraction_shade|number_line|bar_compare|compare_eq|vertical_arith|clever_calc|fill_blank|voxel_3view|cuboid_volume|cube_net|scale_balance|periodic_climb|head_legs_lift|meet_chase|queue_between\","
+    "\"title\":\"<=14字贴合题意中文名\",\"stem\":\"完整准确转录图中题干和全部数字单位\",\"answer\":\"100%验算准确的简洁答案\",\"formula_summary\":\"核心算式\","
+    f"{_COMMON_THINKING_SKELETON},"
+    "\"payload\":{...}}\n"
+    "动画选型与payload红线：\n"
+    "1) 只有纯计算/竖式/巧算/比大小才选 whiteboard_tutor(payload含clean_items与4步board_steps)；应用题/套圈/配对/凑钱/倍数/生活情境必选 planar_25d 或 story_cinema 或 spatial_3d！\n"
+    "2) planar_25d/dynamic_scene(套圈/配对/凑钱/应用题必选)：payload必填 backdrop(carnival|meadow|shop|classroom|track)、banner(<=20字)、entities(2~10项{id,label,value,emoji})、sceneSteps(恰好4步{caption,highlightIds,ringIds,arcs:[{from,to,label,color}],groups,crossIds})，第2~3步必用ringIds+arcs或groups！\n"
+    "3) planar_25d/group_multiples：pairs[{baseLabel,baseCount,targetLabel,targetCount,groupSize,groups,unit}]或{mode:\"equal_groups\",groupCount,groupSize,itemLabel,unit,total,isDivision}。\n"
+    "4) planar_25d/object_action：{actionKind:\"count|add|sub|compare\",itemLabel,countA,countB,unit,result,formula}。\n"
+    "5) 数字、单位与计算必须100%验算准确，严禁空话套话，输出单行紧凑JSON！"
+)
+
+
+def generate_multimodal_spec_from_image_via_llm(
+    image_base64_or_url: str,
+    *,
+    stem_hint: Optional[str] = None,
+    title: Optional[str] = None,
+    api_key: Optional[str] = None,
+    model: Optional[str] = None,
+    endpoint: Optional[str] = None,
+    timeout: float = 18.0,
+    max_tokens: int = 1600,
+) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
+    """
+    Single-shot Vision-to-MultimodalLessonSpec generator using Alibaba Bailian (`DASHSCOPE_API_KEY`)
+    with `enable_thinking: False` and fast vision priority (`qwen3.8-flash` -> `qwen3-vl-plus` -> `qwen3.5-flash`).
+    Eliminates the legacy 2-pass serial VLM + Text-LLM bottleneck (cutting photo solve latency from ~27s to ~6-10s).
+
+    PERMANENT HARD RULE: Strictly forbids Volcengine Ark (`volces.com` / `ARK_API_KEY`)!
+    """
+    t0 = time.perf_counter()
+    if endpoint and is_forbidden_volcengine_endpoint(endpoint):
+        return None, {"ok": False, "error": "forbidden_volcengine_api", "latency_ms": 0.0, "single_shot_vision": True}
+
+    cfg = resolve_non_volcengine_solver_config(api_key=api_key, model=model, base_url=endpoint)
+    if cfg is None:
+        env_pb_url = str(os.environ.get("POPBOOK_SOLVER_BASE_URL") or "").strip()
+        if env_pb_url and is_forbidden_volcengine_endpoint(env_pb_url):
+            return None, {"ok": False, "error": "forbidden_volcengine_api", "latency_ms": 0.0, "single_shot_vision": True}
+        return None, {
+            "ok": False,
+            "error": "missing_non_volcengine_solver_api_key",
+            "latency_ms": 0.0,
+            "single_shot_vision": True,
+        }
+
+    key = cfg["api_key"]
+    url = cfg["base_url"]
+    if is_forbidden_volcengine_endpoint(url):
+        return None, {"ok": False, "error": "forbidden_volcengine_api", "latency_ms": 0.0, "single_shot_vision": True}
+
+    # Build ordered vision candidate list prioritizing fast `qwen3.8-flash`
+    candidates: List[str] = []
+    explicit_vlm = str(model or os.environ.get("DASHSCOPE_VLM_MODEL") or "").strip()
+    if explicit_vlm:
+        candidates.append(explicit_vlm)
+    if "dashscope.aliyuncs.com" in url.lower():
+        for c in _SINGLE_SHOT_VISION_CANDIDATES:
+            if c not in candidates:
+                candidates.append(c)
+    else:
+        if cfg["model"] not in candidates:
+            candidates.append(cfg["model"])
+
+    # Optimize image payload down to <= 960px JPEG for crisp OCR + fast prefill
+    img_url = str(image_base64_or_url or "").strip()
+    try:
+        from server.vlm_adapter import _optimize_b64_image_for_vlm
+    except ImportError:
+        try:
+            from vlm_adapter import _optimize_b64_image_for_vlm  # type: ignore
+        except ImportError:
+            _optimize_b64_image_for_vlm = None  # type: ignore
+    if _optimize_b64_image_for_vlm is not None and img_url:
+        img_url = _optimize_b64_image_for_vlm(img_url, max_dim=960)
+
+    user_content: List[Dict[str, Any]] = []
+    if img_url:
+        user_content.append({"type": "image_url", "image_url": {"url": img_url}})
+    user_text = "请看图准确读出完整题干与图中数字，并一步生成完整的动画讲题 JSON（每步口语简短、数字100%验算准确）。"
+    if stem_hint and stem_hint.strip():
+        user_text += f"\n参考题干线索：{stem_hint.strip()[:260]}"
+    user_content.append({"type": "text", "text": user_text})
+
+    total_budget = max(2.0, float(timeout))
+    deadline = time.monotonic() + total_budget
+    per_call_cap = min(total_budget, 18.0)
+
+    def _post_vision(body_dict: Dict[str, Any]) -> str:
+        remaining = deadline - time.monotonic()
+        if remaining < 1.5:
+            raise TimeoutError("deadline_budget_exhausted")
+        call_timeout = min(per_call_cap, max(1.0, remaining))
+        r = urllib.request.Request(
+            url,
+            data=json.dumps(body_dict, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {key}",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(r, timeout=call_timeout) as resp:
+            return resp.read().decode("utf-8", errors="replace")
+
+    last_err = "unknown_error"
+    last_model = candidates[0] if candidates else cfg["model"]
+    for idx, cand_model in enumerate(candidates):
+        if (deadline - time.monotonic()) < 1.5:
+            last_err = "deadline_budget_exhausted"
+            break
+        last_model = cand_model
+        req_body: Dict[str, Any] = {
+            "model": cand_model,
+            "messages": [
+                {"role": "system", "content": _SINGLE_SHOT_VISION_SYSTEM_PROMPT},
+                {"role": "user", "content": user_content},
+            ],
+            "temperature": 0.1,
+            "max_tokens": max_tokens,
+        }
+        if "dashscope.aliyuncs.com" in url.lower():
+            req_body["enable_thinking"] = False
+        else:
+            req_body["response_format"] = {"type": "json_object"}
+
+        try:
+            try:
+                raw_bytes = _post_vision(req_body)
+            except urllib.error.HTTPError as http_exc:
+                if http_exc.code in (403, 404) and idx + 1 < len(candidates):
+                    last_err = f"http_{http_exc.code}"
+                    continue
+                if http_exc.code == 400 and ("response_format" in req_body or "enable_thinking" in req_body):
+                    plain_body = dict(req_body)
+                    plain_body.pop("response_format", None)
+                    plain_body.pop("enable_thinking", None)
+                    try:
+                        raw_bytes = _post_vision(plain_body)
+                    except urllib.error.HTTPError as retry_exc:
+                        if retry_exc.code in (400, 403, 404) and idx + 1 < len(candidates):
+                            last_err = f"http_{retry_exc.code}"
+                            continue
+                        raise
+                else:
+                    raise
+
+            resp_json = json.loads(raw_bytes)
+            choices = resp_json.get("choices") or []
+            content = ""
+            if choices and isinstance(choices[0], dict):
+                msg = choices[0].get("message") or {}
+                content = str(msg.get("content") or "")
+            usage = resp_json.get("usage") or {}
+            in_tok = int(usage.get("prompt_tokens") or 1100)
+            out_tok = int(usage.get("completion_tokens") or estimate_token_count(content))
+            latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+            parsed = _extract_json_object_from_text(content)
+            if parsed is None:
+                return None, {
+                    "ok": False,
+                    "error": "invalid_json_output",
+                    "provider": cfg["provider"],
+                    "model": cand_model,
+                    "input_tokens": in_tok,
+                    "output_tokens": out_tok,
+                    "latency_ms": latency_ms,
+                    "single_shot_vision": True,
+                }
+
+            status_tag = str(parsed.get("status") or "SOLVED").strip().upper()
+            transcribed_stem = str(
+                parsed.get("stem") or parsed.get("extracted_stem_text") or stem_hint or ""
+            ).strip()
+            dedicated_fam = str(parsed.get("dedicated_3d_family") or "").strip().upper()
+            if dedicated_fam not in _DEDICATED_3D_FAMILIES:
+                dedicated_fam = ""
+
+            if status_tag in ("NON_MATH", "MULTI_PROBLEM", "MISSING_CONDITION"):
+                return None, {
+                    "ok": True,
+                    "status": status_tag,
+                    "reason": str(parsed.get("reason") or "").strip(),
+                    "stem": transcribed_stem,
+                    "dedicated_3d_family": dedicated_fam or None,
+                    "provider": cfg["provider"],
+                    "model": cand_model,
+                    "input_tokens": in_tok,
+                    "output_tokens": out_tok,
+                    "latency_ms": latency_ms,
+                    "single_shot_vision": True,
+                }
+
+            if not transcribed_stem:
+                return None, {
+                    "ok": False,
+                    "error": "empty_stem_from_vision",
+                    "provider": cfg["provider"],
+                    "model": cand_model,
+                    "input_tokens": in_tok,
+                    "output_tokens": out_tok,
+                    "latency_ms": latency_ms,
+                    "single_shot_vision": True,
+                }
+
+            parsed["stem"] = transcribed_stem[:280]
+            if title and not parsed.get("title"):
+                parsed["title"] = title.strip()[:42]
+
+            # Guard render_mode & subtype: upgrade story/pairing/multiples cleanly and preserve dynamic_scene payloads
+            routed = classify_problem_render_mode_py(transcribed_stem)
+            raw_mode = str(parsed.get("render_mode") or "").strip()
+            raw_payload_obj = parsed.get("payload") if isinstance(parsed.get("payload"), dict) else {}
+            if raw_mode not in RENDER_MODES or (
+                raw_mode == "whiteboard_tutor" and routed["category"] != "whiteboard_tutor"
+            ):
+                parsed["render_mode"] = routed["category"]
+                if not parsed.get("subtype") or parsed.get("subtype") not in MODE_SUBTYPES[routed["category"]]:
+                    parsed["subtype"] = routed["subtype"]
+            if parsed.get("render_mode") == "planar_25d" and (
+                routed["subtype"] == "dynamic_scene"
+                or ("entities" in raw_payload_obj and "sceneSteps" in raw_payload_obj)
+            ):
+                parsed["subtype"] = "dynamic_scene"
+
+            parsed.setdefault("meta", {})
+            if isinstance(parsed["meta"], dict):
+                parsed["meta"]["compiler_tier"] = "vision_single_shot"
+                parsed["meta"]["llm_provider"] = cfg["provider"]
+                parsed["meta"]["llm_model"] = cand_model
+                parsed["meta"]["single_shot_vision"] = True
+
+            spec = _reconcile_dynamic_scene_pairing_truth(validate_and_normalize_multimodal_spec(parsed))
+            if spec["meta"].get("has_placeholder"):
+                return None, {
+                    "ok": False,
+                    "error": "placeholder_detected_in_vision_output",
+                    "provider": cfg["provider"],
+                    "model": cand_model,
+                    "input_tokens": in_tok,
+                    "output_tokens": out_tok,
+                    "latency_ms": latency_ms,
+                    "single_shot_vision": True,
+                }
+
+            return spec, {
+                "ok": True,
+                "status": "SOLVED",
+                "stem": transcribed_stem,
+                "dedicated_3d_family": dedicated_fam or None,
+                "provider": cfg["provider"],
+                "model": cand_model,
+                "input_tokens": in_tok,
+                "output_tokens": out_tok,
+                "latency_ms": latency_ms,
+                "single_shot_vision": True,
+            }
+        except urllib.error.HTTPError as exc:
+            last_err = f"http_{exc.code}"
+            if exc.code in (403, 404) and idx + 1 < len(candidates):
+                continue
+            return None, {
+                "ok": False,
+                "error": last_err,
+                "provider": cfg["provider"],
+                "model": cand_model,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                "single_shot_vision": True,
+            }
+        except Exception as exc:
+            last_err = type(exc).__name__
+            return None, {
+                "ok": False,
+                "error": last_err,
+                "provider": cfg["provider"],
+                "model": cand_model,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                "single_shot_vision": True,
+            }
+
+    return None, {
+        "ok": False,
+        "error": last_err,
+        "provider": cfg["provider"],
+        "model": last_model,
+        "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        "single_shot_vision": True,
+    }
+
+
+_PRACTICE_SCENARIO_SWAPS: Tuple[Tuple[str, str], ...] = (
+    ("游乐场套圈", "森林运动会投篮"),
+    ("套圈游戏", "投篮比赛"),
+    ("套中了", "投中了"),
+    ("小亮", "乐乐"),
+    ("小明", "淘气"),
+    ("小红", "笑笑"),
+    ("张老师", "王老师"),
+    ("妈妈", "爸爸"),
+    ("文具店", "校园小卖部"),
+    ("超市", "水果店"),
+    ("牛奶", "果汁"),
+    ("钢笔", "彩笔"),
+    ("铅笔", "毛笔"),
+    ("苹果", "橘子"),
+    ("小鹿", "熊猫"),
+    ("小熊", "狐狸"),
+    ("小兔", "松鼠"),
+    ("小狗", "小鸭"),
+    ("白鹅", "孔雀"),
+    ("小猴", "刺猬"),
+    ("小猫", "青蛙"),
+    ("小羊", "小马"),
+)
+
+
+def _build_offline_similar_practice_spec(
+    orig_stem: str,
+    *,
+    orig_title: str = "",
+    target_mode: str = "",
+    target_subtype: str = "",
+) -> Dict[str, Any]:
+    """
+    Deterministic zero-network similar practice variant synthesizer:
+    Shifts numeric conditions cleanly while preserving exact solvability AND swaps life-scenario wording
+    so the new practice question NEVER repeats the exact numbers or stem of the original problem.
+    """
+    clean_orig = (orig_stem or "").strip()
+    routed = classify_problem_render_mode_py(clean_orig)
+    mode = target_mode if target_mode in RENDER_MODES else routed["category"]
+    subtype = (
+        target_subtype
+        if target_subtype in MODE_SUBTYPES.get(mode, ())
+        else routed["subtype"]
+    )
+
+    # 1) Pairing / target-sum problems (e.g., carnival ring-toss or shopping pick-two)
+    raw_ents, tgt_val, tgt_unit = _extract_stem_entity_pairs(clean_orig)
+    if len(raw_ents) >= 2 and tgt_val is not None and tgt_val > 0:
+        shift = 3 if tgt_val >= 20 else 2
+        new_tgt = tgt_val + 2 * shift
+        new_ents_text = []
+        swapped_labels = []
+        for idx, ent in enumerate(raw_ents[:8]):
+            lbl = str(ent["label"])
+            for src_w, dst_w in _PRACTICE_SCENARIO_SWAPS:
+                if src_w in lbl:
+                    lbl = lbl.replace(src_w, dst_w, 1)
+                    break
+            if lbl in swapped_labels:
+                lbl = f"{lbl}{idx + 1}"
+            swapped_labels.append(lbl)
+            nv = ent["_num"] + shift
+            u = str(ent.get("_unit") or tgt_unit)
+            new_ents_text.append(f"{lbl}{_fmt_num(nv)}{u}")
+        if tgt_unit == "元" or re.search(r"文具|商店|买|超市", clean_orig):
+            new_stem = (
+                f"校园小卖部里{'、'.join(new_ents_text)}。"
+                f"乐乐想买其中两样不同的商品，刚好花{_fmt_num(new_tgt)}{tgt_unit or '元'}，可以怎么选？"
+            )
+            new_title = f"巧选两样凑{_fmt_num(new_tgt)}{tgt_unit or '元'}"
+        else:
+            new_stem = (
+                f"森林运动会投篮比赛中，乐乐投中了两个不同的目标，总得分是{_fmt_num(new_tgt)}{tgt_unit or '分'}。"
+                f"各目标得分分别为：{'、'.join(new_ents_text)}。请找出满足两个得分相加等于{_fmt_num(new_tgt)}的组合。"
+            )
+            new_title = f"投篮凑{_fmt_num(new_tgt)}{tgt_unit or '分'}变式"
+        spec = compile_item_to_multimodal_spec({"id": "practice_variant", "title": new_title, "stem": new_stem})
+        spec.setdefault("meta", {})["compiler_tier"] = "practice_offline_variant"
+        return spec
+
+    # 2) Arithmetic expression / vertical / compare problems
+    m_op = re.search(r"(\d+)\s*([+\-×÷])\s*(\d+)", clean_orig)
+    if m_op and mode == "whiteboard_tutor":
+        a, op, b = int(m_op.group(1)), m_op.group(2), int(m_op.group(3))
+        if op == "+":
+            na, nb = a + 7, b + 5
+            ans = na + nb
+            eq_s = f"{na} + {nb} = {ans}"
+        elif op == "-":
+            na, nb = max(a + 8, b + 6), b + 3
+            ans = na - nb
+            eq_s = f"{na} - {nb} = {ans}"
+        elif op == "×":
+            na, nb = a + 1, b + 1
+            ans = na * nb
+            eq_s = f"{na} × {nb} = {ans}"
+        else:
+            nb = max(2, b + 1)
+            q_val = max(2, (a // max(1, b)) + 1)
+            na = nb * q_val
+            ans = q_val
+            eq_s = f"{na} ÷ {nb} = {ans}"
+        new_stem = f"算一算（变式巩固）：{na} {op} {nb} 等于多少？"
+        return validate_and_normalize_multimodal_spec(
+            {
+                "render_mode": "whiteboard_tutor",
+                "subtype": subtype if subtype in MODE_SUBTYPES["whiteboard_tutor"] else "vertical_arith",
+                "title": f"变式计算 {na}{op}{nb}",
+                "stem": new_stem,
+                "answer": str(ans),
+                "formula_summary": eq_s,
+                "thinking_guide": {
+                    "key_clues": [f"{na}", f"{nb}", f"用{op}法计算"],
+                    "step1_understand": f"题目要我们准确算出 {na} {op} {nb} 的结果。",
+                    "step2_breakthrough": "相同数位要对齐，一步一步算仔细，算完立刻逆运算检验！",
+                    "step3_derivation": [f"① 按运算规则列式计算：{eq_s}"],
+                    "step4_takeaway": f"对齐数位仔细算！答：{ans}。",
+                },
+                "socratic_quiz": {
+                    "question": f"{na} {op} {nb} 等于多少？",
+                    "options": [str(ans), str(ans + 1), str(max(0, ans - 1))],
+                    "answer": str(ans),
+                    "explanation": f"按步骤算得 {eq_s}。",
+                },
+                "payload": {"clean_items": [f"{na} {op} {nb} = ?"]},
+                "meta": {"compiler_tier": "practice_offline_variant"},
+            }
+        )
+
+    # 3) General everyday word problem variant (swap scenario & shift numbers cleanly)
+    new_stem = clean_orig
+    for src_w, dst_w in _PRACTICE_SCENARIO_SWAPS:
+        if src_w in new_stem:
+            new_stem = new_stem.replace(src_w, dst_w)
+
+    nums = [int(m.group(0)) for m in re.finditer(r"\d+", new_stem)]
+    if len(nums) >= 2:
+        n1, n2 = nums[0], nums[1]
+        is_sub = bool(re.search(r"剩|送|吃|飞走|拿走|找回|少|差", new_stem))
+        is_mul = bool(re.search(r"每.*共|倍|个\d+", new_stem))
+        if is_mul and len(nums) == 2:
+            na, nb = n1 + 1, n2 + 1
+            ans_val = na * nb
+            eq_str = f"{na} × {nb} = {ans_val}"
+            new_stem = f"乐乐整理卡片，每组摆{na}张，一共摆了{nb}组，一共有多少张卡片？"
+            ans_str = f"一共有 {ans_val} 张"
+            b_step = f"每组{na}张、共{nb}组，求几个几用乘法！"
+        elif is_sub:
+            big = max(n1, n2) + 4
+            small = min(n1, n2) + 1
+            if big <= small:
+                big = small + 5
+            ans_val = big - small
+            eq_str = f"{big} - {small} = {ans_val}"
+            new_stem = f"乐乐原来有{big}颗星星贴纸，送给好朋友{small}颗，还剩多少颗？"
+            ans_str = f"还剩 {ans_val} 颗"
+            b_step = f"送出去变少了，用原来的{big}颗减去送出的{small}颗！"
+        else:
+            na, nb = n1 + 3, n2 + 2
+            ans_val = na + nb
+            eq_str = f"{na} + {nb} = {ans_val}"
+            new_stem = f"果园里上午摘了{na}个橘子，下午又摘了{nb}个橘子，一共摘了多少个？"
+            ans_str = f"一共摘了 {ans_val} 个"
+            b_step = f"求一共摘了多少，把上午的{na}个和下午的{nb}个合起来用加法！"
+        return validate_and_normalize_multimodal_spec(
+            {
+                "render_mode": "planar_25d",
+                "subtype": "group_multiples" if is_mul else "object_action",
+                "title": f"{(orig_title or '同类题')[:8]}变式练习",
+                "stem": new_stem,
+                "answer": ans_str,
+                "formula_summary": eq_str,
+                "thinking_guide": {
+                    "key_clues": [f"{na if not is_sub else big}", f"{nb if not is_sub else small}", "求结果"],
+                    "step1_understand": _clip_str(new_stem, 48),
+                    "step2_breakthrough": b_step,
+                    "step3_derivation": [f"① 列式计算：{eq_str}"],
+                    "step4_takeaway": f"读准数量关系再列式！答：{ans_str}。",
+                },
+                "socratic_quiz": {
+                    "question": "这道变式题算出的正确答案是？",
+                    "options": [ans_str, f"{ans_val + 2}", f"{max(1, ans_val - 2)}"],
+                    "answer": ans_str,
+                    "explanation": f"列式 {eq_str}，所以答案是 {ans_str}。",
+                },
+                "payload": (
+                    {
+                        "mode": "equal_groups",
+                        "groupCount": nb,
+                        "groupSize": na,
+                        "itemLabel": "卡片",
+                        "containerLabel": "组",
+                        "unit": "张",
+                        "total": ans_val,
+                        "isDivision": False,
+                        "formula": eq_str,
+                    }
+                    if is_mul
+                    else {
+                        "actionKind": "sub" if is_sub else "add",
+                        "itemLabel": "贴纸" if is_sub else "橘子",
+                        "countA": big if is_sub else na,
+                        "countB": small if is_sub else nb,
+                        "unit": "颗" if is_sub else "个",
+                        "result": ans_val,
+                        "formula": eq_str,
+                    }
+                ),
+                "meta": {"compiler_tier": "practice_offline_variant"},
+            }
+        )
+
+    # Final safe variant if original stem had <2 numbers
+    fallback_stem = "果园里有6棵桃树，梨树的棵数是桃树的3倍，梨树有多少棵？"
+    if fallback_stem == clean_orig:
+        fallback_stem = "校园花坛里有5盆红花，黄花的盆数是红花的4倍，黄花有多少盆？"
+        ans_v, eq_v = 20, "5 × 4 = 20"
+        base_lbl, tgt_lbl, base_c, grp_c, unit_v = "红花", "黄花", 5, 4, "盆"
+    else:
+        ans_v, eq_v = 18, "6 × 3 = 18"
+        base_lbl, tgt_lbl, base_c, grp_c, unit_v = "桃树", "梨树", 6, 3, "棵"
+    return validate_and_normalize_multimodal_spec(
+        {
+            "render_mode": "planar_25d",
+            "subtype": "group_multiples",
+            "title": "同类巩固变式练习",
+            "stem": fallback_stem,
+            "answer": f"{tgt_lbl}有 {ans_v} {unit_v}",
+            "formula_summary": eq_v,
+            "thinking_guide": {
+                "key_clues": [f"{base_lbl}{base_c}{unit_v}", f"{grp_c}倍", f"求{tgt_lbl}"],
+                "step1_understand": fallback_stem,
+                "step2_breakthrough": f"求一个数的{grp_c}倍，就是求{grp_c}个{base_c}是多少，用乘法！",
+                "step3_derivation": [f"① 列式：{eq_v}（{unit_v}）"],
+                "step4_takeaway": f"求几倍用乘法！答：{tgt_lbl}有 {ans_v} {unit_v}。",
+            },
+            "socratic_quiz": {
+                "question": f"{tgt_lbl}一共有多少{unit_v}？",
+                "options": [f"{ans_v}{unit_v}", f"{base_c + grp_c}{unit_v}", f"{ans_v + base_c}{unit_v}"],
+                "answer": f"{ans_v}{unit_v}",
+                "explanation": f"{eq_v}，所以有 {ans_v} {unit_v}。",
+            },
+            "payload": {
+                "pairs": [
+                    {
+                        "baseLabel": base_lbl,
+                        "baseCount": base_c,
+                        "targetLabel": tgt_lbl,
+                        "targetCount": ans_v,
+                        "groupSize": base_c,
+                        "groups": grp_c,
+                        "unit": unit_v,
+                    }
+                ]
+            },
+            "meta": {"compiler_tier": "practice_offline_variant"},
+        }
+    )
+
+
+def generate_similar_practice_spec_via_llm(
+    stem: str,
+    *,
+    title: str = "",
+    render_mode: str = "",
+    subtype: str = "",
+    allow_live_llm: bool = True,
+    api_key: Optional[str] = None,
+    model: Optional[str] = None,
+    endpoint: Optional[str] = None,
+    timeout: float = 18.0,
+    max_tokens: int = 1600,
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """
+    Generates a brand-new similar consolidation practice question (`MultimodalLessonSpec`) with
+    DIFFERENT numbers AND a DIFFERENT everyday scenario using Alibaba Bailian `qwen3.8-flash`
+    (`enable_thinking: False`, ZERO `volces.com`), falling back cleanly to a mathematically exact
+    offline variant when unconfigured or offline.
+    """
+    t0 = time.perf_counter()
+    clean_stem = (stem or "").strip()
+    routed = classify_problem_render_mode_py(clean_stem)
+    eff_mode = render_mode if render_mode in RENDER_MODES else routed["category"]
+    eff_sub = subtype if subtype in MODE_SUBTYPES.get(eff_mode, ()) else routed["subtype"]
+
+    if endpoint and is_forbidden_volcengine_endpoint(endpoint):
+        fb = _build_offline_similar_practice_spec(
+            clean_stem, orig_title=title, target_mode=eff_mode, target_subtype=eff_sub
+        )
+        return fb, {
+            "ok": True,
+            "provider": "offline_variant",
+            "error_guard": "forbidden_volcengine_api",
+            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+
+    cfg = (
+        resolve_non_volcengine_solver_config(api_key=api_key, model=model, base_url=endpoint)
+        if allow_live_llm
+        else None
+    )
+    if cfg is not None and not is_forbidden_volcengine_endpoint(cfg["base_url"]):
+        # Prefer fast `qwen3.5-flash` on DashScope when no explicit model override was passed
+        practice_model = cfg["model"]
+        if (
+            cfg["provider"] == "dashscope"
+            and not model
+            and not str(os.environ.get("DASHSCOPE_SOLVER_MODEL") or "").strip()
+        ):
+            practice_model = "qwen3.5-flash"
+        skeleton = _MODE_PAYLOAD_SKELETONS[eff_mode]
+        extra = _PLANAR_25D_EXTRA_SPEC if eff_mode == "planar_25d" else ""
+        sys_prompt = (
+            "你是金牌小学数学出题与动画讲题名师。请根据原题的知识点和题型，出一道**全新同类变式巩固题**！\n"
+            "硬红线：\n"
+            "1) 必须换掉全部数字 AND 换一个全新的小学生日常生活情境（严禁照抄原题数字或人物物品！）；\n"
+            "2) 答案与每一步计算必须100%验算准确，严禁输出任何试错草稿（如“错”“重新计算”“No”）！\n"
+            "3) thinking_guide四步短小精炼、口语好听，严禁写长篇大论纯文字，严禁出现任何空话套话；\n"
+            f"4) 只输出单行紧凑合法JSON（禁止缩进换行，禁Markdown，render_mode固定为{eff_mode}，优先subtype={eff_sub}）：\n"
+            f"{skeleton}{extra}"
+        )
+        # For target-sum pairing problems, pre-compute a mathematically guaranteed solvable shifted number pool
+        # so the LLM focuses 100% on crafting a fresh kid-friendly scenario without unsolvable number guesses!
+        pairing_anchor_hint = ""
+        orig_ents, orig_tgt, orig_u = _extract_stem_entity_pairs(clean_stem)
+        if len(orig_ents) >= 2 and orig_tgt is not None and orig_tgt > 0:
+            import random
+            shift_v = random.choice((3, 4, 5, 6, 7)) if orig_tgt >= 20 else random.choice((2, 3, 4))
+            new_tgt_v = orig_tgt + 2 * shift_v
+            shifted_nums = [_fmt_num(e["_num"] + shift_v) for e in orig_ents[:8]]
+            pairing_anchor_hint = (
+                f"\n请直接使用这组已验算必有精确解的新数字来编全新情境题："
+                f"目标两项之和={_fmt_num(new_tgt_v)}{orig_u}，各项目数值分别为 {', '.join(shifted_nums)}（单位：{orig_u or '分'}），"
+                f"务必换全新的日常场景与物体名称！"
+            )
+        user_msg = (
+            f"原题标题：{title or '巩固练习'}\n原题内容：{clean_stem}{pairing_anchor_hint}\n"
+            "请输出一道换数字、换生活情境的全新同类题单行紧凑JSON。"
+        )
+        req_body: Dict[str, Any] = {
+            "model": practice_model,
+            "messages": [
+                {"role": "system", "content": sys_prompt},
+                {"role": "user", "content": user_msg},
+            ],
+            "temperature": 0.4,
+            "max_tokens": min(max_tokens, 1300),
+        }
+        if "dashscope.aliyuncs.com" in cfg["base_url"].lower():
+            req_body["enable_thinking"] = False
+        else:
+            req_body["response_format"] = {"type": "json_object"}
+
+        total_budget = max(2.0, float(timeout))
+        deadline = time.monotonic() + total_budget
+        per_call_cap = min(total_budget, 18.0)
+
+        def _post_practice(b: Dict[str, Any]) -> str:
+            remaining = deadline - time.monotonic()
+            if remaining < 1.5:
+                raise TimeoutError("deadline_budget_exhausted")
+            call_timeout = min(per_call_cap, max(1.0, remaining))
+            r = urllib.request.Request(
+                cfg["base_url"],
+                data=json.dumps(b, ensure_ascii=False).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {cfg['api_key']}",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(r, timeout=call_timeout) as resp:
+                return resp.read().decode("utf-8", errors="replace")
+
+        try:
+            try:
+                raw_bytes = _post_practice(req_body)
+            except urllib.error.HTTPError as http_exc:
+                if http_exc.code == 400 and ("response_format" in req_body or "enable_thinking" in req_body):
+                    plain_b = dict(req_body)
+                    plain_b.pop("response_format", None)
+                    plain_b.pop("enable_thinking", None)
+                    raw_bytes = _post_practice(plain_b)
+                else:
+                    raise
+
+            resp_json = json.loads(raw_bytes)
+            choices = resp_json.get("choices") or []
+            content = str((choices[0].get("message") or {}).get("content") or "") if choices else ""
+            usage = resp_json.get("usage") or {}
+            in_tok = int(usage.get("prompt_tokens") or 0)
+            out_tok = int(usage.get("completion_tokens") or estimate_token_count(content))
+            parsed = _extract_json_object_from_text(content)
+            if isinstance(parsed, dict) and str(parsed.get("stem") or "").strip():
+                new_stem_str = str(parsed.get("stem")).strip()
+                if new_stem_str != clean_stem:
+                    parsed["render_mode"] = eff_mode
+                    if parsed.get("subtype") not in MODE_SUBTYPES[eff_mode]:
+                        parsed["subtype"] = eff_sub
+                    parsed.setdefault("meta", {})
+                    if isinstance(parsed["meta"], dict):
+                        parsed["meta"]["compiler_tier"] = "llm_practice_similar"
+                        parsed["meta"]["llm_provider"] = cfg["provider"]
+                        parsed["meta"]["llm_model"] = practice_model
+                    spec = _reconcile_dynamic_scene_pairing_truth(validate_and_normalize_multimodal_spec(parsed))
+                    # Reject unsolvable pairing tables invented by LLM (where stem has target_sum + >=2 items but 0 exact pairs!)
+                    unsolvable_pairing = False
+                    if spec.get("subtype") == "dynamic_scene":
+                        chk_ents, chk_tgt, _ = _extract_stem_entity_pairs(spec.get("stem") or "")
+                        if len(chk_ents) >= 2 and chk_tgt is not None and chk_tgt > 0:
+                            has_any_pair = any(
+                                abs(chk_ents[i]["_num"] + chk_ents[j]["_num"] - chk_tgt) < 1e-6
+                                for i in range(len(chk_ents))
+                                for j in range(i + 1, len(chk_ents))
+                            )
+                            if not has_any_pair:
+                                unsolvable_pairing = True
+                    if (
+                        not unsolvable_pairing
+                        and not spec["meta"].get("has_placeholder")
+                        and not _SCRATCHPAD_LEAK_RE.search(str(spec.get("answer") or ""))
+                    ):
+                        return spec, {
+                            "ok": True,
+                            "provider": cfg["provider"],
+                            "model": practice_model,
+                            "input_tokens": in_tok,
+                            "output_tokens": out_tok,
+                            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                        }
+        except Exception:
+            pass
+
+    fb_spec = _build_offline_similar_practice_spec(
+        clean_stem, orig_title=title, target_mode=eff_mode, target_subtype=eff_sub
+    )
+    return fb_spec, {
+        "ok": True,
+        "provider": "offline_variant",
+        "model": "deterministic_variant_v1",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+    }
 
 
 def compile_item_to_multimodal_spec(

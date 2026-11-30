@@ -2,20 +2,20 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { DetectedPageProblemBox, PageRectificationMeta } from '../core/apiClient';
 import type { NormalizedCropRect } from './FamilyTrialLoop';
 import { Live3DGeneratingProgress } from './Live3DGeneratingProgress';
+import {
+  buildPaddedCropRectFromBbox as buildPaddedCropRectFromBboxCore,
+  getDetectedProblemKey,
+} from '../core/scanHelpers';
 
 /* ============================================================================
  * 1. Pure Helpers (Unit-Tested & Reused by App.tsx)
  * ============================================================================ */
 
+export { getDetectedProblemKey };
+
 function clampUnit(v: number): number {
   if (!Number.isFinite(v)) return 0;
   return Math.min(1, Math.max(0, v));
-}
-
-export function getDetectedProblemKey(problem: DetectedPageProblemBox): string {
-  return problem.matched_bank_item?.id
-    ? `bank:${problem.matched_bank_item.id}`
-    : `box:${problem.index}`;
 }
 
 export function isDetectedProblemVisited(
@@ -37,29 +37,7 @@ export function buildPaddedCropRectFromBbox(
   bbox: [number, number, number, number],
   pad = 0.025
 ): NormalizedCropRect {
-  const rawX1 = clampUnit(Math.min(bbox[0], bbox[2]));
-  const rawY1 = clampUnit(Math.min(bbox[1], bbox[3]));
-  const rawX2 = clampUnit(Math.max(bbox[0], bbox[2]));
-  const rawY2 = clampUnit(Math.max(bbox[1], bbox[3]));
-
-  const safePad = Math.max(0, Math.min(0.2, pad));
-  let left = clampUnit(rawX1 - safePad);
-  let top = clampUnit(rawY1 - safePad);
-  const right = clampUnit(rawX2 + safePad);
-  const bottom = clampUnit(rawY2 + safePad);
-
-  const minSpan = 0.05;
-  const w = Math.max(minSpan, right - left);
-  const h = Math.max(minSpan, bottom - top);
-  if (left + w > 1) left = Math.max(0, 1 - w);
-  if (top + h > 1) top = Math.max(0, 1 - h);
-
-  return {
-    x: Number(left.toFixed(4)),
-    y: Number(top.toFixed(4)),
-    w: Number(Math.min(1 - left, w).toFixed(4)),
-    h: Number(Math.min(1 - top, h).toFixed(4)),
-  };
+  return buildPaddedCropRectFromBboxCore(bbox, pad);
 }
 
 /**

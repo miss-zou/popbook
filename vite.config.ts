@@ -593,10 +593,45 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
-          'three-core': ['three'],
-          'r3f-vendor': ['@react-three/fiber', '@react-three/drei'],
+        manualChunks(id) {
+          const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('vite/preload-helper')) {
+            return 'react-vendor';
+          }
+          if (normalized.includes('/node_modules/')) {
+            if (/\/node_modules\/(react|react-dom|scheduler)\//.test(normalized)) {
+              return 'react-vendor';
+            }
+            if (/\/node_modules\/three\//.test(normalized)) {
+              return 'three-core';
+            }
+            if (
+              /\/node_modules\/(@react-three|troika|suspend-react|maath|zustand)\//.test(
+                normalized
+              )
+            ) {
+              return 'r3f-vendor';
+            }
+            if (/\/node_modules\/lucide-react\//.test(normalized)) {
+              return 'lucide-icons';
+            }
+          }
+          if (/\/src\/data\/bsdb_/.test(normalized)) {
+            return 'catalog-data';
+          }
+          if (
+            /\/src\/core\/(solvers|cubeRollSolver|numberAlgebraSolvers|logicMotionExtSolvers|geometrySolidExtSolvers|dataUniversalSolvers|curriculumCompleteSolvers|solutionScript|narrator)\.ts$/.test(
+              normalized
+            )
+          ) {
+            return 'math-solvers';
+          }
+          if (
+            /\/src\/(core\/apiClient|data\/fullBookCatalogLoader)\.ts$/.test(normalized)
+          ) {
+            return 'api-gateway';
+          }
+          return undefined;
         },
       },
     },

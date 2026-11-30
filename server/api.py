@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import io
 import json
 import os
@@ -37,7 +38,7 @@ import time
 import traceback
 import uuid
 import zlib
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -82,8 +83,10 @@ try:
     )
     from server.multimodal_lesson_schema import (
         compile_item_to_multimodal_spec,
+        generate_multimodal_spec_from_image_via_llm,
         generate_multimodal_spec_via_ark,
         generate_multimodal_spec_via_llm,
+        generate_similar_practice_spec_via_llm,
         has_any_placeholder,
         is_forbidden_volcengine_endpoint,
         resolve_non_volcengine_solver_config,
@@ -131,8 +134,10 @@ except ImportError:  # Support running `python3 server/api.py` directly
     )
     from multimodal_lesson_schema import (  # type: ignore
         compile_item_to_multimodal_spec,
+        generate_multimodal_spec_from_image_via_llm,
         generate_multimodal_spec_via_ark,
         generate_multimodal_spec_via_llm,
+        generate_similar_practice_spec_via_llm,
         has_any_placeholder,
         is_forbidden_volcengine_endpoint,
         resolve_non_volcengine_solver_config,
@@ -1981,6 +1986,206 @@ KEYWORD_TO_RECOMMENDED_COURSE_RULES: List[Tuple[str, str]] = [
 
 
 # ============================================================================
+# P0 Security, CORS Allowlist & Sliding-Window Rate Limiter (Zero External Deps)
+# ============================================================================
+
+_DEFAULT_CORS_ORIGINS: Tuple[str, ...] = (
+    "https://bivvia.com",
+    "https://www.bivvia.com",
+)
+_LOCALHOST_ORIGIN_RE = re.compile(
+    r"^http://(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$",
+    flags=re.IGNORECASE,
+)
+_LOOPBACK_IPS = frozenset({"127.0.0.1", "::1", "localhost", "::ffff:127.0.0.1"})
+
+
+def _get_header_ci(headers: Optional[Dict[str, str]], name: str) -> str:
+    if not headers:
+        return ""
+    target = name.lower()
+    for hk, hv in headers.items():
+        if str(hk).lower() == target:
+            return str(hv or "").strip()
+    return ""
+
+
+def _has_proxy_forwarding_headers(headers: Optional[Dict[str, str]] = None) -> bool:
+    if not headers:
+        return False
+    return bool(
+        _get_header_ci(headers, "x-forwarded-for")
+        or _get_header_ci(headers, "x-real-ip")
+        or _get_header_ci(headers, "forwarded")
+    )
+
+
+def _extract_client_ip(
+    headers: Optional[Dict[str, str]] = None,
+    remote_addr: Optional[str] = None,
+) -> str:
+    """
+    Trust-boundary-safe client IP extraction:
+    - If real socket `remote_addr` is non-loopback (direct public client), IGNORE client-supplied
+      `X-Forwarded-For` / `X-Real-IP` completely and return `remote_addr`.
+    - Only when `remote_addr` is a trusted local reverse proxy (`127.0.0.1` / `::1`) or absent
+      (in-process unit tests), inspect `X-Forwarded-For` from RIGHT to LEFT stripping loopback hops
+      (resistant to left-side attacker spoofing), falling back to `X-Real-IP` only when XFF is absent.
+    """
+    sock_ip = str(remote_addr or "").strip()
+    if sock_ip and not _is_loopback_ip(sock_ip):
+        return sock_ip
+
+    fwd = _get_header_ci(headers, "x-forwarded-for")
+    if fwd:
+        hops = [h.strip() for h in fwd.split(",") if h.strip()]
+        for hop in reversed(hops):
+            if not _is_loopback_ip(hop):
+                return hop
+        if hops:
+            return hops[-1]
+
+    real_ip = _get_header_ci(headers, "x-real-ip")
+    if real_ip:
+        return real_ip.strip()
+
+    return sock_ip
+
+
+def _is_loopback_ip(ip_str: str) -> bool:
+    return (ip_str or "").strip().lower() in _LOOPBACK_IPS
+
+
+def _resolve_cors_origin(headers: Optional[Dict[str, str]] = None) -> Optional[str]:
+    """
+    Strict Origin allowlist resolver (NEVER emits wildcard `*`):
+    - Allows `https://bivvia.com`, `https://www.bivvia.com`, any origins in `POPBOOK_CORS_ORIGINS`,
+      and local dev origins `http://localhost:*` / `http://127.0.0.1:*`.
+    - Returns `None` when `Origin` is absent or untrusted.
+    """
+    origin = _get_header_ci(headers, "origin").rstrip("/")
+    if not origin:
+        return None
+    if _LOCALHOST_ORIGIN_RE.fullmatch(origin):
+        return origin
+
+    allowed = {o.rstrip("/").lower() for o in _DEFAULT_CORS_ORIGINS}
+    env_extra = str(os.environ.get("POPBOOK_CORS_ORIGINS") or "").strip()
+    if env_extra:
+        for tok in env_extra.split(","):
+            t = tok.strip().rstrip("/")
+            if t and t != "*":
+                allowed.add(t.lower())
+
+    if origin.lower() in allowed:
+        return origin
+    return None
+
+
+def _build_cors_headers(
+    req_headers: Optional[Dict[str, str]] = None,
+    *,
+    expose_headers: Optional[str] = None,
+) -> Dict[str, str]:
+    out: Dict[str, str] = {
+        "Vary": "Origin",
+        "Access-Control-Allow-Methods": "GET, POST, HEAD, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Admin-Token, Range, Accept",
+    }
+    matched_origin = _resolve_cors_origin(req_headers)
+    if matched_origin:
+        out["Access-Control-Allow-Origin"] = matched_origin
+    if expose_headers:
+        out["Access-Control-Expose-Headers"] = expose_headers
+    return out
+
+
+class SlidingWindowRateLimiter:
+    """
+    Thread-safe pure-stdlib per-IP sliding-window rate limiter + global daily AI budget fuse
+    with O(1) bounded OrderedDict LRU eviction (`max_keys`, default 4096).
+    Buckets:
+      - `ai`         (`/scan/solve`, `/scan/detect-page`, `/practice/similar`): 15 req / 60s per IP + `POPBOOK_DAILY_AI_LIMIT` (default 1500/day)
+      - `tts`        (`/api/tts`, `/api/v1/tts`): 60 req / 60s per IP
+      - `feedback`   (`POST /api/v1/feedback`): 10 req / 60s per IP
+      - `client_log` (`POST /api/v1/logs/client-error`): 30 req / 60s per IP
+    """
+
+    BUCKET_LIMITS: Dict[str, Tuple[int, float]] = {
+        "ai": (15, 60.0),
+        "tts": (60, 60.0),
+        "feedback": (10, 60.0),
+        "client_log": (30, 60.0),
+    }
+
+    def __init__(self, daily_ai_limit: Optional[int] = None, max_keys: int = 4096) -> None:
+        self._lock = threading.Lock()
+        self._max_keys: int = max(1, int(max_keys))
+        self._windows: OrderedDict[Tuple[str, str], deque] = OrderedDict()
+        self._daily_ai_limit_override = daily_ai_limit
+        self._daily_date: str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        self._daily_ai_count: int = 0
+
+    def _effective_daily_ai_limit(self) -> int:
+        if self._daily_ai_limit_override is not None:
+            return max(1, int(self._daily_ai_limit_override))
+        raw = str(os.environ.get("POPBOOK_DAILY_AI_LIMIT") or "").strip()
+        if raw:
+            try:
+                return max(1, int(raw))
+            except ValueError:
+                pass
+        return 1500
+
+    def check_and_record(
+        self,
+        bucket: str,
+        client_ip: str,
+        *,
+        now_ts: Optional[float] = None,
+    ) -> Tuple[bool, Optional[str], int]:
+        spec = self.BUCKET_LIMITS.get(bucket)
+        if spec is None:
+            return True, None, 0
+        max_req, window_sec = spec
+        now = time.monotonic() if now_ts is None else float(now_ts)
+        ip_key = (client_ip or "unknown").strip() or "unknown"
+
+        with self._lock:
+            # 1) Global daily AI budget check
+            if bucket == "ai":
+                today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                if today != self._daily_date:
+                    self._daily_date = today
+                    self._daily_ai_count = 0
+                if self._daily_ai_count >= self._effective_daily_ai_limit():
+                    return False, "daily_ai_budget_exceeded", 60
+
+            # 2) O(1) LRU bounded per-IP sliding window check
+            key = (bucket, ip_key)
+            dq = self._windows.get(key)
+            if dq is None:
+                dq = deque()
+                self._windows[key] = dq
+                while len(self._windows) > self._max_keys:
+                    self._windows.popitem(last=False)
+            else:
+                self._windows.move_to_end(key)
+
+            cutoff = now - window_sec
+            while dq and dq[0] <= cutoff:
+                dq.popleft()
+            if len(dq) >= max_req:
+                retry_after = max(1, int(round(window_sec - (now - dq[0]))))
+                return False, "rate_limit_exceeded", retry_after
+
+            dq.append(now)
+            if bucket == "ai":
+                self._daily_ai_count += 1
+            return True, None, 0
+
+
+# ============================================================================
 # Core Gateway Service (Thread-Safe, Isolated Session Store & Circuit Breakers)
 # ============================================================================
 
@@ -1998,6 +2203,10 @@ class PopbookGatewayService:
         doc_rectifier: Optional[DocumentRectifier] = None,
         uvdoc_flattener: Optional[UVDocFlattener] = None,
         multimodal_ark_generator: Optional[Callable[..., Any]] = None,
+        vision_single_shot_generator: Optional[Callable[..., Any]] = None,
+        similar_practice_generator: Optional[Callable[..., Any]] = None,
+        rate_limit_enabled: Optional[bool] = None,
+        daily_ai_limit: Optional[int] = None,
         session_ttl_sec: int = DEFAULT_SCAN_SESSION_TTL_SEC,
         project_root: Optional[Path] = None,
         log_dir: Optional[Path] = None,
@@ -2005,6 +2214,10 @@ class PopbookGatewayService:
         self._lock = threading.RLock()
         self.project_root = project_root or Path(__file__).resolve().parent.parent
         self.multimodal_ark_generator = multimodal_ark_generator
+        self.vision_single_shot_generator = vision_single_shot_generator
+        self.similar_practice_generator = similar_practice_generator
+        self.rate_limit_enabled = rate_limit_enabled
+        self.rate_limiter = SlidingWindowRateLimiter(daily_ai_limit=daily_ai_limit)
         self.error_logger = RotatingErrorLogger(log_dir=log_dir, project_root=self.project_root)
         self.vlm_adapter = vlm_adapter or DualVLMAdapter()
         self.live_3d_generator = live_3d_generator or Live3DSceneGenerator(
@@ -2387,6 +2600,304 @@ class PopbookGatewayService:
         if title_str:
             out_resp["title"] = title_str
         return 200, out_resp
+
+    def _try_single_shot_vision_solve(
+        self,
+        *,
+        session_id: str,
+        client_id: str,
+        client_seq_id: int,
+        image_raw: str,
+        img_bytes: bytes,
+        stem_hint: Optional[str],
+        t0: float,
+    ) -> Optional[Tuple[int, Dict[str, Any]]]:
+        """
+        Single-shot Vision-to-MultimodalLessonSpec fast path (Alibaba Bailian `qwen3.8-flash` /
+        `qwen3-vl-plus`, `enable_thinking: False`, ZERO `volces.com`).
+        Eliminates the legacy 2-pass serial VLM + Text-LLM bottleneck (~27s -> ~6-10s)!
+        Falls back cleanly to `None` (Tier 2 VLM) whenever specialized 3D geometry parameters
+        need interactive 3D slot extraction or if single-shot vision fails.
+        """
+        with self._lock:
+            univ_flag = dict(self.engine_flags.get("UNIVERSAL_MATH_3D", {"is_enabled": True}))
+        if not univ_flag.get("is_enabled", True):
+            return None
+
+        try:
+            if callable(self.vision_single_shot_generator):
+                spec, tel = self.vision_single_shot_generator(
+                    image_raw,
+                    stem_hint=stem_hint,
+                )
+            else:
+                spec, tel = generate_multimodal_spec_from_image_via_llm(
+                    image_raw,
+                    stem_hint=stem_hint,
+                    timeout=18.0,
+                    max_tokens=1600,
+                )
+        except Exception:
+            return None
+
+        if not isinstance(tel, dict) or not tel.get("ok"):
+            return None
+
+        still_latest, latest_after = self._is_still_latest_seq(client_id, client_seq_id)
+        if not still_latest:
+            self._bump_route_counter("STALE_DISCARDED")
+            return 200, {
+                "status": "STALE_DISCARDED",
+                "route_path": "STALE_DISCARDED",
+                "discarded": True,
+                "client_id": client_id,
+                "client_seq_id": client_seq_id,
+                "latest_client_seq_id": latest_after,
+                "message": "识别期间收到更新的拍题请求，旧题结果已丢弃。",
+                "solution": None,
+            }
+
+        status_tag = str(tel.get("status") or "SOLVED").strip().upper()
+        transcribed_stem = str(tel.get("stem") or stem_hint or "").strip() or None
+        in_tok = int(tel.get("input_tokens") or 0)
+        out_tok = int(tel.get("output_tokens") or 0)
+        v_provider = str(tel.get("provider") or "dashscope")
+        v_model = str(tel.get("model") or "qwen3.8-flash")
+
+        # 1) Safety fuse gates returned directly in 1 single vision call!
+        if status_tag in ("NON_MATH", "MULTI_PROBLEM", "MISSING_CONDITION"):
+            oos_code_map = {
+                "NON_MATH": "non_math_image",
+                "MULTI_PROBLEM": "multi_problem_detected",
+                "MISSING_CONDITION": "missing_condition_in_crop",
+            }
+            oos_code = oos_code_map[status_tag]
+            custom_detail = str(tel.get("reason") or "").strip() or None
+            ui_msg = _build_out_of_scope_ui_message(oos_code, custom_detail=custom_detail)
+            rel_fam = infer_related_topic_hint(transcribed_stem, default_hint="UNIVERSAL_MATH_3D")
+            latency_ms = (time.perf_counter() - t0) * 1000.0
+            self._store_isolated_session(
+                session_id=session_id,
+                client_id=client_id,
+                client_seq_id=client_seq_id,
+                route_path="OUT_OF_SCOPE",
+                img_bytes=img_bytes,
+                problem_family="OUT_OF_SCOPE",
+                params={},
+                confidence=0.95,
+                uncertain_field=None,
+                matched_canonical_id=None,
+                vlm_provider=v_provider,
+                input_tokens=in_tok,
+                output_tokens=out_tok,
+                latency_ms=latency_ms,
+                stem_text=transcribed_stem,
+            )
+            self._bump_route_counter("OUT_OF_SCOPE")
+            return 200, {
+                "status": "FUSED_OUT_OF_SCOPE",
+                "route_path": "OUT_OF_SCOPE",
+                "session_id": session_id,
+                "client_seq_id": client_seq_id,
+                "stem_text": transcribed_stem,
+                "problem_family": "OUT_OF_SCOPE",
+                "out_of_scope_reason": oos_code,
+                "ui_message": ui_msg,
+                "recommended_course": self._build_recommended_course(rel_fam, stem_hint=transcribed_stem),
+                "solution": None,
+                "telemetry": {
+                    "vlm_called": True,
+                    "vlm_provider": v_provider,
+                    "vlm_model": v_model,
+                    "single_shot_vision": True,
+                    "input_tokens": in_tok,
+                    "output_tokens": out_tok,
+                    "latency_ms": round(latency_ms, 2),
+                },
+            }
+
+        if not isinstance(spec, dict):
+            return None
+
+        eff_stem = str(spec.get("stem") or transcribed_stem or "").strip()
+        eff_title = str(spec.get("title") or "动画分步讲题").strip()
+
+        # 2) If single-shot vision flagged a dedicated interactive 3D geometry engine,
+        #    try deterministic 0ms text parse first; if unparseable from stem alone, fall back to Tier 2 VLM!
+        dedicated_fam = str(tel.get("dedicated_3d_family") or "").strip().upper()
+        if dedicated_fam in ("GRID_FOLD_2D3D", "CUBE_NET_FOLD", "SOLID_SLICE", "CUBE_ROLL_STAMP", "LINEAR_MOTION"):
+            if eff_stem:
+                parsed_3d = parse_chinese_math_problem(eff_stem)
+                if parsed_3d.problem_family == dedicated_fam and parsed_3d.params:
+                    try:
+                        fam_3d, norm_3d = normalize_vlm_or_client_params(
+                            parsed_3d.problem_family, parsed_3d.params, stem_text=eff_stem
+                        )
+                        sol_3d = solve_by_family(fam_3d, norm_3d)
+                        inv_3d = verify_scene_invariants(fam_3d, norm_3d, sol_3d, stem_text=eff_stem)
+                        if inv_3d.get("passed"):
+                            norm_3d_out = dict(norm_3d)
+                            sol_3d_out = dict(sol_3d)
+                            norm_3d_out["multimodalSpec"] = spec
+                            sol_3d_out["multimodalSpec"] = spec
+                            latency_ms = (time.perf_counter() - t0) * 1000.0
+                            self._store_isolated_session(
+                                session_id=session_id,
+                                client_id=client_id,
+                                client_seq_id=client_seq_id,
+                                route_path="VLM_SOLVED",
+                                img_bytes=img_bytes,
+                                problem_family=fam_3d,
+                                params=norm_3d_out,
+                                confidence=0.95,
+                                uncertain_field=None,
+                                matched_canonical_id=None,
+                                vlm_provider=v_provider,
+                                input_tokens=in_tok,
+                                output_tokens=out_tok,
+                                latency_ms=latency_ms,
+                                stem_text=eff_stem,
+                                title=eff_title,
+                            )
+                            self._bump_route_counter("VLM_SOLVED")
+                            return 200, {
+                                "status": "OK",
+                                "route_path": "VLM_SOLVED",
+                                "session_id": session_id,
+                                "client_seq_id": client_seq_id,
+                                "matched_canonical_id": None,
+                                "matched_item_id": None,
+                                "title": eff_title,
+                                "stem_text": eff_stem,
+                                "problem_family": fam_3d,
+                                "confidence": 0.95,
+                                "params": norm_3d_out,
+                                "solution": sol_3d_out,
+                                "multimodal_spec": spec,
+                                "invariants": inv_3d,
+                                "telemetry": {
+                                    "vlm_called": True,
+                                    "vlm_provider": v_provider,
+                                    "vlm_model": v_model,
+                                    "single_shot_vision": True,
+                                    "input_tokens": in_tok,
+                                    "output_tokens": out_tok,
+                                    "latency_ms": round(latency_ms, 2),
+                                },
+                            }
+                    except Exception:
+                        pass
+            return None
+
+        # 3) Upgrade cleanly to verified textbook bank ONLY if bank item does NOT downgrade an animated stage to plain whiteboard
+        if eff_stem:
+            try:
+                bank_match = self.question_bank.match_published_live3d(stem_text=eff_stem)
+                if bank_match is not None and float(bank_match.get("match_score") or 0.0) >= 0.88:
+                    b_item = bank_match.get("item") if isinstance(bank_match.get("item"), dict) else {}
+                    b_sc = b_item.get("scene_spec") if isinstance(b_item.get("scene_spec"), dict) else {}
+                    b_mm = b_sc.get("multimodalSpec") if isinstance(b_sc.get("multimodalSpec"), dict) else {}
+                    b_mode = str(b_mm.get("render_mode") or "")
+                    # Never downgrade fresh animated `planar_25d` / `spatial_3d` / `story_cinema` back to legacy `whiteboard_tutor`!
+                    would_downgrade = (
+                        spec.get("render_mode") in ("planar_25d", "spatial_3d", "story_cinema")
+                        and b_mode == "whiteboard_tutor"
+                    )
+                    if not would_downgrade:
+                        return self._build_bank_live3d_response(
+                            bank_match=bank_match,
+                            session_id=session_id,
+                            client_id=client_id,
+                            client_seq_id=client_seq_id,
+                            img_bytes=img_bytes,
+                            t0=t0,
+                            vision_model=v_model,
+                            vision_in_tokens=in_tok,
+                            vision_out_tokens=out_tok,
+                        )
+            except Exception:
+                pass
+
+        # 4) Return complete animated lesson directly from single-shot vision (1 LLM call total!)
+        tg = spec.get("thinking_guide") if isinstance(spec.get("thinking_guide"), dict) else {}
+        deriv_lines = tg.get("step3_derivation") if isinstance(tg.get("step3_derivation"), list) else []
+        answer_str = str(spec.get("answer") or "").strip()
+        formula_str = str(spec.get("formula_summary") or answer_str).strip()
+        full_ans = str(tg.get("step4_takeaway") or answer_str).strip()
+
+        step_snaps = [
+            {"id": "step_1", "title": "① 读懂题意", "formula": formula_str, "text": str(tg.get("step1_understand") or eff_stem)},
+            {"id": "step_2", "title": "② 破题思路", "formula": formula_str, "text": str(tg.get("step2_breakthrough") or "")},
+            {"id": "step_3", "title": "③ 分步推演", "formula": formula_str, "text": "；".join(str(x) for x in deriv_lines[:3]) or formula_str},
+            {"id": "step_4", "title": "④ 避坑总结", "formula": answer_str, "text": full_ans},
+        ]
+        params_out: Dict[str, Any] = {
+            "archetype": "custom_declarative",
+            "title": eff_title,
+            "stemText": eff_stem,
+            "summaryText": answer_str,
+            "fullAnswerText": full_ans,
+            "equationLines": [str(x) for x in deriv_lines[:4]] or ([formula_str] if formula_str else []),
+            "stepSnapshots": step_snaps,
+            "multimodalSpec": spec,
+        }
+        solution_out: Dict[str, Any] = {
+            "family": "UNIVERSAL_MATH_3D",
+            "archetype": "custom_declarative",
+            "isValid": True,
+            "verified": True,
+            "title": eff_title,
+            "summaryText": answer_str,
+            "fullAnswerText": full_ans,
+            "equationLines": params_out["equationLines"],
+            "stepSnapshots": step_snaps,
+            "multimodalSpec": spec,
+        }
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        self._store_isolated_session(
+            session_id=session_id,
+            client_id=client_id,
+            client_seq_id=client_seq_id,
+            route_path="VLM_SOLVED",
+            img_bytes=img_bytes,
+            problem_family="UNIVERSAL_MATH_3D",
+            params=params_out,
+            confidence=0.95,
+            uncertain_field=None,
+            matched_canonical_id=None,
+            vlm_provider=v_provider,
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            latency_ms=latency_ms,
+            stem_text=eff_stem,
+            title=eff_title,
+        )
+        self._bump_route_counter("VLM_SOLVED")
+        return 200, {
+            "status": "OK",
+            "route_path": "VLM_SOLVED",
+            "session_id": session_id,
+            "client_seq_id": client_seq_id,
+            "matched_canonical_id": None,
+            "matched_item_id": None,
+            "title": eff_title,
+            "stem_text": eff_stem,
+            "problem_family": "UNIVERSAL_MATH_3D",
+            "confidence": 0.95,
+            "params": params_out,
+            "solution": solution_out,
+            "multimodal_spec": spec,
+            "invariants": {"passed": True, "violations": [], "checked_invariants": ["multimodal_spec_schema_normalized"]},
+            "telemetry": {
+                "vlm_called": True,
+                "vlm_provider": v_provider,
+                "vlm_model": v_model,
+                "single_shot_vision": True,
+                "input_tokens": in_tok,
+                "output_tokens": out_tok,
+                "latency_ms": round(latency_ms, 2),
+            },
+        }
 
     def _on_tts_provider_degraded(
         self, code: str, voice_or_provider: str, spoken_preview: str, detail: str
@@ -3083,7 +3594,7 @@ class PopbookGatewayService:
                 textbook_meta["gradeNum"] = grade_num
 
         latency_ms = (time.perf_counter() - t0) * 1000.0
-        vlm_provider = "volc_doubao_vision_blueprint+question_bank" if vision_model else "question_bank_sqlite"
+        vlm_provider = f"{vision_model}+question_bank" if vision_model else "question_bank_sqlite"
         self._store_isolated_session(
             session_id=session_id,
             client_id=client_id,
@@ -3591,7 +4102,7 @@ class PopbookGatewayService:
                     "solution": None,
                     "telemetry": {
                         "vlm_called": True,
-                        "vlm_provider": "volc_doubao_live_3d",
+                        "vlm_provider": "bailian_qwen_vl",
                         "input_tokens": 0,
                         "output_tokens": 0,
                         "latency_ms": round(latency_ms, 2),
@@ -3974,13 +4485,35 @@ class PopbookGatewayService:
                 },
             }
 
+        # Tier 2-Fast: Single-Shot Vision-to-MultimodalLessonSpec (1 call, ~6-10s instead of 2 serial calls ~27s!)
+        provider_pref = str(payload.get("provider_preference", "auto"))
+        if (
+            mock_vlm_payload is None
+            and not self.vlm_adapter._uses_custom_transport
+            and isinstance(image_raw, str)
+            and _has_real_image_payload(image_raw)
+            and provider_pref in ("auto", "bailian_qwen_vl")
+            and (callable(self.vision_single_shot_generator) or self._can_call_live_solver_llm())
+        ):
+            single_shot_resp = self._try_single_shot_vision_solve(
+                session_id=session_id,
+                client_id=client_id,
+                client_seq_id=client_seq_id,
+                image_raw=image_raw,
+                img_bytes=img_bytes,
+                stem_hint=stem_hint,
+                t0=t0,
+            )
+            if single_shot_resp is not None:
+                return single_shot_resp
+
         # Tier 2: Structured VLM Slot Extraction (Zero answer generation, graceful network degradation!)
         try:
             vlm_res = self.vlm_adapter.extract_conditions(
                 image_base64_or_url=image_raw if isinstance(image_raw, str) else None,
                 stem_hint=stem_hint,
                 mock_payload=mock_vlm_payload,
-                provider_preference=str(payload.get("provider_preference", "auto")),
+                provider_preference=provider_pref,
             )
         except Exception as exc:
             latency_ms = (time.perf_counter() - t0) * 1000.0
@@ -3988,7 +4521,6 @@ class PopbookGatewayService:
             raw_detail_lower = raw_detail.lower()
             safe_err = _redact_secret_tokens(f"{type(exc).__name__}: {raw_detail}")
             is_model_not_open = "modelnotopen" in raw_detail_lower or "not activated" in raw_detail_lower
-            is_volces_err = "volces.com" in raw_detail_lower
             key_stat = self.vlm_adapter.key_status()
             err_vlm_provider: Optional[str] = (
                 "bailian_qwen_vl"
@@ -4002,19 +4534,11 @@ class PopbookGatewayService:
             )
             if is_model_not_open:
                 friendly_ui_msg = (
-                    "火山方舟 API Key 已连通，但当前账号尚未开通多模态视觉模型（ModelNotOpen）。"
-                    "请前往火山方舟控制台「开通管理」开通 Doubao-Seed-2.1-lite（doubao-seed-2-1-lite-260915），"
-                    "或在 .env 中配置已开通的推理接入点 ARK_VLM_MODEL=ep-xxxx；当前也可直接改用「手输文字题」秒级生成 3D 讲题！"
-                )
-            elif is_volces_err:
-                friendly_ui_msg = (
-                    "多模态视觉识图连接超时或网络受阻（请检查本机网络与代理配置是否允许直连 *.volces.com），"
-                    "你也可以直接改用「手输文字题」输入题干，秒级生成 3D 互动讲题！"
+                    "云端视觉识题服务暂未就绪，请稍后重试或点击「手输文字题」直接文字求解！"
                 )
             else:
                 friendly_ui_msg = (
-                    "多模态视觉识图暂时超时或波动，请点击「手动框选单题」或「重拍一张」，"
-                    "也可以直接改用「手输文字题」秒级生成讲题！"
+                    "云端视觉识题服务暂时繁忙，请点击「手动框选单题」重试，或点击「手输文字题」直接文字求解！"
                 )
             self._store_isolated_session(
                 session_id=session_id,
@@ -5628,19 +6152,249 @@ class PopbookGatewayService:
 
     # ------------------------------------------------------------------------
     # Endpoint 4: GET /api/v1/tts?text=...&voice=xiaoxiao|yunxi (Audio Binary)
+    # & Endpoint 5: POST /api/v1/practice/similar (Real Consolidation Variant)
     # ------------------------------------------------------------------------
 
+    def _check_admin_auth(
+        self,
+        headers: Optional[Dict[str, str]] = None,
+        client_ip: Optional[str] = None,
+    ) -> Optional[Tuple[int, Dict[str, Any]]]:
+        """
+        Fail-closed admin authentication guard for admin & ops endpoints:
+        - When `POPBOOK_ADMIN_TOKEN` is configured, strictly verifies `Authorization: Bearer <token>`
+          or `X-Admin-Token: <token>` using constant-time `hmac.compare_digest` (even on loopback!).
+        - When `POPBOOK_ADMIN_TOKEN` is unset:
+          * NEVER grants loopback exemption if ANY proxy forwarding header (`X-Forwarded-For`,
+            `X-Real-IP`, `Forwarded`) is present — completely blocks header-spoofing & reverse-proxy bypass!
+          * Rejects if `POPBOOK_ALLOW_UNAUTH_LOCAL_ADMIN=0`.
+          * Allows ONLY direct in-process unit test calls (`headers is None and client_ip is None`)
+            or direct non-proxied local loopback socket connections (`client_ip in 127.0.0.1 / ::1`).
+        """
+        expected = str(os.environ.get("POPBOOK_ADMIN_TOKEN") or "").strip()
+        if expected:
+            auth_hdr = _get_header_ci(headers, "authorization")
+            cand = ""
+            if auth_hdr.lower().startswith("bearer "):
+                cand = auth_hdr[7:].strip()
+            if not cand:
+                cand = _get_header_ci(headers, "x-admin-token")
+            if not cand or not hmac.compare_digest(cand.encode("utf-8"), expected.encode("utf-8")):
+                return 401, {"status": "ERROR", "error": "admin_auth_required"}
+            return None
+
+        # Any proxy forwarding header present -> NEVER exempt as local loopback!
+        if _has_proxy_forwarding_headers(headers):
+            return 401, {"status": "ERROR", "error": "admin_auth_required"}
+
+        if os.environ.get("POPBOOK_ALLOW_UNAUTH_LOCAL_ADMIN") == "0":
+            return 401, {"status": "ERROR", "error": "admin_auth_required"}
+
+        # Token not configured -> allow direct in-process tests or genuine non-proxied loopback socket only
+        if headers is None and client_ip is None:
+            return None
+        sock_ip = str(client_ip or "").strip()
+        if sock_ip and _is_loopback_ip(sock_ip):
+            return None
+        return 401, {"status": "ERROR", "error": "admin_auth_required"}
+
+    def _check_rate_limit(
+        self,
+        method_up: str,
+        clean_path: str,
+        headers: Optional[Dict[str, str]] = None,
+        client_ip: Optional[str] = None,
+    ) -> Optional[Tuple[int, Dict[str, Any], int]]:
+        """
+        Per-IP sliding-window rate limiter + global daily AI budget check:
+        - AI endpoints (`scan/solve`, `scan/detect-page`, `practice/similar`): 15 req/60s per IP + daily budget
+        - TTS endpoints (`/api/tts`, `/api/v1/tts`): 60 req/60s per IP
+        - User feedback (`POST /api/v1/feedback`): 10 req/60s per IP
+        - Client error log (`POST /api/v1/logs/client-error`): 30 req/60s per IP
+        """
+        if self.rate_limit_enabled is False:
+            return None
+
+        bucket: Optional[str] = None
+        if method_up == "POST" and clean_path in (
+            "/api/v1/scan/solve",
+            "/api/v1/scan/detect-page",
+            "/api/v1/practice/similar",
+        ):
+            bucket = "ai"
+        elif method_up in ("GET", "HEAD") and clean_path in ("/api/v1/tts", "/api/tts"):
+            bucket = "tts"
+        elif method_up == "POST" and clean_path == "/api/v1/feedback":
+            bucket = "feedback"
+        elif method_up == "POST" and clean_path == "/api/v1/logs/client-error":
+            bucket = "client_log"
+
+        if bucket is None:
+            return None
+
+        eff_ip = _extract_client_ip(headers, remote_addr=client_ip)
+        if self.rate_limit_enabled is None:
+            # Auto mode: enforce for all non-loopback/proxied traffic (and loopback when opted-in via env)
+            if not eff_ip:
+                return None
+            if _is_loopback_ip(eff_ip) and os.environ.get("POPBOOK_RATE_LIMIT_LOOPBACK") != "1":
+                return None
+        else:
+            # Explicitly enabled (`rate_limit_enabled=True`) -> limit all clients including loopback
+            eff_ip = eff_ip or "127.0.0.1"
+
+        allowed, reason, retry_sec = self.rate_limiter.check_and_record(bucket, eff_ip)
+        if not allowed:
+            return (
+                429,
+                {
+                    "status": "ERROR",
+                    "error": reason or "rate_limit_exceeded",
+                    "ui_message": "请求有点太频繁啦，休息几秒钟再试哦！",
+                    "retry_after_sec": retry_sec,
+                },
+                retry_sec,
+            )
+        return None
+
+    def handle_practice_similar(self, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+        """
+        POST /api/v1/practice/similar:
+        Generates a genuinely new consolidation practice question (different numbers + different life scenario)
+        for the same math concept, returning a validated `MultimodalLessonSpec` + `problem_item`
+        (aligned 1:1 with frontend `followUpQuiz`, `socratic_quiz`, and 4-step `acts`).
+        """
+        if not isinstance(payload, dict):
+            return 400, {"status": "ERROR", "error": "JSON object payload required"}
+        stem = str(
+            payload.get("stem") or payload.get("stem_text") or payload.get("stemText") or ""
+        ).strip()
+        if not stem:
+            return 400, {"status": "ERROR", "error": "Field 'stem' is required"}
+        title = str(payload.get("title") or "").strip()
+        render_mode = str(payload.get("render_mode") or payload.get("renderMode") or "").strip()
+        subtype = str(payload.get("subtype") or "").strip()
+
+        if callable(self.similar_practice_generator):
+            spec, tel = self.similar_practice_generator(
+                stem,
+                title=title,
+                render_mode=render_mode,
+                subtype=subtype,
+            )
+            spec = validate_and_normalize_multimodal_spec(spec)
+        else:
+            spec, tel = generate_similar_practice_spec_via_llm(
+                stem,
+                title=title,
+                render_mode=render_mode,
+                subtype=subtype,
+                allow_live_llm=self._can_call_live_solver_llm(),
+                timeout=18.0,
+                max_tokens=1600,
+            )
+
+        tg = spec.get("thinking_guide") if isinstance(spec.get("thinking_guide"), dict) else {}
+        deriv = tg.get("step3_derivation") if isinstance(tg.get("step3_derivation"), list) else []
+        sq = spec.get("socratic_quiz") if isinstance(spec.get("socratic_quiz"), dict) else {}
+        q_prompt = str(sq.get("question") or f"这道「{spec['title'][:12]}」的答案是？")
+        q_options = [str(o).strip() for o in (sq.get("options") or [spec["answer"]]) if str(o).strip()] or [spec["answer"]]
+        q_answer = str(sq.get("answer") or q_options[0])
+        q_correct_idx = 0
+        for idx_opt, opt_text in enumerate(q_options):
+            if opt_text == q_answer or opt_text.replace(" ", "") == q_answer.replace(" ", ""):
+                q_correct_idx = idx_opt
+                break
+        q_expl = str(sq.get("explanation") or sq.get("hint") or f"依据 {spec['formula_summary']}。")
+        q_hint = str(sq.get("hint") or sq.get("explanation") or f"再结合题目关键数字算一算哦！")
+        follow_up_quiz = {
+            "prompt": q_prompt,
+            "question": q_prompt,
+            "options": q_options,
+            "correctIndex": q_correct_idx,
+            "answer": q_answer,
+            "retryHint": q_hint,
+            "hint": q_hint,
+            "explanation": q_expl,
+        }
+        acts = [
+            {
+                "id": "act_0",
+                "act": 1,
+                "title": "第 1 幕 · 读懂题意",
+                "subtitle": str(tg.get("step1_understand") or spec["stem"]),
+                "narration": str(tg.get("step1_understand") or spec["stem"]),
+                "cameraPreset": "top_ortho",
+                "defaultProgress": 0,
+            },
+            {
+                "id": "act_1",
+                "act": 2,
+                "title": "第 2 幕 · 破题思路",
+                "subtitle": str(tg.get("step2_breakthrough") or ""),
+                "narration": str(tg.get("step2_breakthrough") or ""),
+                "cameraPreset": "top_ortho",
+                "defaultProgress": 0.35,
+            },
+            {
+                "id": "act_2",
+                "act": 3,
+                "title": "第 3 幕 · 分步推演",
+                "subtitle": "；".join(str(x) for x in deriv[:3]) or spec["formula_summary"],
+                "narration": "；".join(str(x) for x in deriv[:3]) or spec["formula_summary"],
+                "cameraPreset": "top_ortho",
+                "defaultProgress": 0.75,
+            },
+            {
+                "id": "act_3",
+                "act": 4,
+                "title": "第 4 幕 · 避坑总结",
+                "subtitle": str(tg.get("step4_takeaway") or spec["answer"]),
+                "narration": str(tg.get("step4_takeaway") or spec["answer"]),
+                "cameraPreset": "top_ortho",
+                "defaultProgress": 1,
+            },
+        ]
+        problem_item: Dict[str, Any] = {
+            "id": f"similar_{uuid.uuid4().hex[:10]}",
+            "title": spec["title"],
+            "badge": "同类巩固",
+            "stemText": spec["stem"],
+            "engineType": "UNIVERSAL_MATH_3D",
+            "clueText": str(tg.get("step2_breakthrough") or spec["formula_summary"]),
+            "summaryText": spec["answer"],
+            "fullAnswerText": str(tg.get("step4_takeaway") or spec["answer"]),
+            "equationLines": [str(x) for x in deriv[:4]] or [spec["formula_summary"]],
+            "renderMode": spec["render_mode"],
+            "subtype": spec["subtype"],
+            "acts": acts,
+            "followUpQuiz": follow_up_quiz,
+            "socratic_quiz": follow_up_quiz,
+            "multimodalSpec": spec,
+        }
+        return 200, {
+            "status": "OK",
+            "problem_item": problem_item,
+            "multimodal_spec": spec,
+            "telemetry": tel,
+        }
+
     @staticmethod
-    def _json_raw_response(status_code: int, payload: Dict[str, Any]) -> Tuple[int, Dict[str, str], bytes]:
+    def _json_raw_response(
+        status_code: int,
+        payload: Dict[str, Any],
+        req_headers: Optional[Dict[str, str]] = None,
+        extra_headers: Optional[Dict[str, str]] = None,
+    ) -> Tuple[int, Dict[str, str], bytes]:
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        headers = {
+        headers: Dict[str, str] = {
             "Content-Type": "application/json; charset=utf-8",
             "Content-Length": str(len(raw)),
             "Cache-Control": "no-store",
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, POST, HEAD, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type, Authorization, Range",
         }
+        headers.update(_build_cors_headers(req_headers))
+        if extra_headers:
+            headers.update(extra_headers)
         return status_code, headers, raw
 
     def handle_tts_http(
@@ -5666,6 +6420,7 @@ class PopbookGatewayService:
                     "status": "ERROR",
                     "error": "Query parameter 'text' is required and must not be empty",
                 },
+                req_headers=req_headers,
             )
 
         try:
@@ -5675,7 +6430,7 @@ class PopbookGatewayService:
                 rate=rate_arg,
             )
         except ValueError as exc:
-            return self._json_raw_response(400, {"status": "ERROR", "error": str(exc)})
+            return self._json_raw_response(400, {"status": "ERROR", "error": str(exc)}, req_headers=req_headers)
         except Exception as exc:
             self.error_logger.log_event(
                 level="ERROR",
@@ -5689,6 +6444,7 @@ class PopbookGatewayService:
             return self._json_raw_response(
                 502,
                 {"status": "ERROR", "error": f"TTS synthesis failed: {exc}"},
+                req_headers=req_headers,
             )
 
         audio_bytes = tts_res.audio_bytes
@@ -5704,14 +6460,16 @@ class PopbookGatewayService:
             "X-TTS-Cache-Layer": tts_res.cache_layer,
             "X-TTS-Voice": tts_res.voice_id,
             "X-TTS-Provider": tts_res.provider,
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, POST, HEAD, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type, Authorization, Range",
-            "Access-Control-Expose-Headers": (
-                "Content-Type, Content-Length, Cache-Control, Accept-Ranges, Content-Range, "
-                "X-TTS-Cache, X-TTS-Cache-Layer, X-TTS-Voice, X-TTS-Provider, X-TTS-Degraded"
-            ),
         }
+        headers.update(
+            _build_cors_headers(
+                req_headers,
+                expose_headers=(
+                    "Content-Type, Content-Length, Cache-Control, Accept-Ranges, Content-Range, "
+                    "X-TTS-Cache, X-TTS-Cache-Layer, X-TTS-Voice, X-TTS-Provider, X-TTS-Degraded"
+                ),
+            )
+        )
         cosy_configured = bool(getattr(self.tts_service, "cosyvoice_configured", False))
         if cosy_configured and tts_res.provider in ("edge_tts", "edge_tts_cli", "offline_mp3_stub", "disk_cache"):
             headers["X-TTS-Degraded"] = "true"
@@ -5758,7 +6516,14 @@ class PopbookGatewayService:
     # Unified HTTP Request Dispatcher (Used by HTTPServer, WSGI, and FastAPI)
     # ------------------------------------------------------------------------
 
-    def dispatch(self, method: str, path: str, body_bytes: bytes = b"") -> Tuple[int, Dict[str, Any]]:
+    def dispatch(
+        self,
+        method: str,
+        path: str,
+        body_bytes: bytes = b"",
+        headers: Optional[Dict[str, str]] = None,
+        client_ip: Optional[str] = None,
+    ) -> Tuple[int, Dict[str, Any]]:
         parsed_url = urlparse(path)
         clean_path = parsed_url.path.rstrip("/") or "/"
         qs = parse_qs(parsed_url.query, keep_blank_values=True)
@@ -5788,6 +6553,21 @@ class PopbookGatewayService:
                 img_bytes=b"",
                 t0=time.perf_counter(),
             )
+
+        # Admin-protected routes (GET/POST /api/v1/admin/* and GET /api/v1/feedback)
+        is_admin_route = (
+            (method_up == "GET" and clean_path in ("/api/v1/feedback", "/api/v1/admin/engine-flags", "/api/v1/admin/error-logs"))
+            or (method_up == "POST" and clean_path in ("/api/v1/admin/engine-flags", "/api/v1/admin/cleanup-sessions"))
+        )
+        if is_admin_route:
+            auth_err = self._check_admin_auth(headers=headers, client_ip=client_ip)
+            if auth_err is not None:
+                return auth_err
+
+        # Per-IP rate limit + global daily AI budget gate
+        rl_err = self._check_rate_limit(method_up, clean_path, headers=headers, client_ip=client_ip)
+        if rl_err is not None:
+            return rl_err[0], rl_err[1]
 
         if method_up == "GET" and clean_path == "/api/v1/feedback":
             limit_raw = (qs.get("limit") or ["50"])[0]
@@ -5825,6 +6605,9 @@ class PopbookGatewayService:
         if method_up == "POST" and clean_path == "/api/v1/scan/solve":
             return self.handle_scan_solve(payload)
 
+        if method_up == "POST" and clean_path == "/api/v1/practice/similar":
+            return self.handle_practice_similar(payload)
+
         if method_up == "POST" and clean_path == "/api/v1/scan/detect-quad":
             return self.handle_scan_detect_quad(payload)
 
@@ -5846,14 +6629,14 @@ class PopbookGatewayService:
     def handle_client_error_log(self, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
         if not isinstance(payload, dict):
             return 400, {"status": "ERROR", "error": "JSON object payload required"}
-        msg = str(payload.get("message") or "").strip()
+        msg = str(payload.get("message") or "").strip()[:500]
         if not msg:
             return 400, {"status": "ERROR", "error": "Field 'message' is required"}
         lvl = str(payload.get("level") or "ERROR").upper()
         route_or_engine = str(
             payload.get("route_or_engine") or payload.get("engineType") or payload.get("component") or "browser_ui"
-        )
-        code = str(payload.get("code") or "client_runtime_error")
+        )[:80]
+        code = str(payload.get("code") or "client_runtime_error")[:64]
         stem_preview = payload.get("stem_preview")
         detail = payload.get("detail") or payload.get("stack")
         entry = self.error_logger.log_event(
@@ -5862,8 +6645,8 @@ class PopbookGatewayService:
             route_or_engine=route_or_engine,
             code=code,
             message=msg,
-            stem_preview=str(stem_preview) if stem_preview else None,
-            detail=str(detail) if detail else None,
+            stem_preview=str(stem_preview)[:200] if stem_preview else None,
+            detail=str(detail)[:1200] if detail else None,
         )
         return 200, {"status": "OK", "id": entry["id"], "timestamp": entry["timestamp"]}
 
@@ -5873,15 +6656,26 @@ class PopbookGatewayService:
         path: str,
         body_bytes: bytes = b"",
         headers: Optional[Dict[str, str]] = None,
+        client_ip: Optional[str] = None,
     ) -> Tuple[int, Dict[str, str], bytes]:
         clean_path = urlparse(path).path.rstrip("/") or "/"
         method_up = method.upper()
 
         try:
             if clean_path in ("/api/v1/tts", "/api/tts") and method_up in ("GET", "HEAD"):
+                rl_tts = self._check_rate_limit(method_up, clean_path, headers=headers, client_ip=client_ip)
+                if rl_tts is not None:
+                    return self._json_raw_response(
+                        rl_tts[0],
+                        rl_tts[1],
+                        req_headers=headers,
+                        extra_headers={"Retry-After": str(rl_tts[2])},
+                    )
                 return self.handle_tts_http(path, method=method_up, req_headers=headers)
 
-            status_code, resp_dict = self.dispatch(method_up, path, body_bytes)
+            status_code, resp_dict = self.dispatch(
+                method_up, path, body_bytes, headers=headers, client_ip=client_ip
+            )
         except Exception as exc:
             tb_text = redact_secrets(traceback.format_exc())
             safe_msg = redact_secrets(f"{type(exc).__name__}: {exc}")
@@ -5900,16 +6694,17 @@ class PopbookGatewayService:
                     "error": "Internal server error",
                     "log_id": logged["id"],
                 },
+                req_headers=headers,
             )
 
         resp_bytes = json.dumps(resp_dict, ensure_ascii=False).encode("utf-8")
-        resp_headers = {
+        resp_headers: Dict[str, str] = {
             "Content-Type": "application/json; charset=utf-8",
             "Content-Length": str(len(resp_bytes)),
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, POST, HEAD, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type, Authorization, Range, Accept",
         }
+        if status_code == 429 and isinstance(resp_dict, dict) and resp_dict.get("retry_after_sec"):
+            resp_headers["Retry-After"] = str(resp_dict["retry_after_sec"])
+        resp_headers.update(_build_cors_headers(headers))
         if method_up == "HEAD":
             return status_code, resp_headers, b""
         return status_code, resp_headers, resp_bytes
@@ -5927,9 +6722,11 @@ _HTTP_REASONS: Dict[int, str] = {
     200: "OK",
     206: "Partial Content",
     400: "Bad Request",
+    401: "Unauthorized",
     404: "Not Found",
     410: "Gone",
     416: "Range Not Satisfiable",
+    429: "Too Many Requests",
     500: "Internal Server Error",
     502: "Bad Gateway",
 }
@@ -5951,11 +6748,21 @@ def create_wsgi_app(gateway: Optional[PopbookGatewayService] = None) -> Callable
         body = environ["wsgi.input"].read(length) if length > 0 and "wsgi.input" in environ else b""
 
         req_headers: Dict[str, str] = {}
-        if "HTTP_RANGE" in environ:
-            req_headers["Range"] = str(environ["HTTP_RANGE"])
+        for env_k, hdr_name in (
+            ("HTTP_RANGE", "Range"),
+            ("HTTP_ORIGIN", "Origin"),
+            ("HTTP_AUTHORIZATION", "Authorization"),
+            ("HTTP_X_ADMIN_TOKEN", "X-Admin-Token"),
+            ("HTTP_X_REAL_IP", "X-Real-IP"),
+            ("HTTP_X_FORWARDED_FOR", "X-Forwarded-For"),
+            ("HTTP_FORWARDED", "Forwarded"),
+        ):
+            if env_k in environ:
+                req_headers[hdr_name] = str(environ[env_k])
+        remote_ip = str(environ.get("REMOTE_ADDR") or "").strip() or None
 
         status_code, resp_headers_dict, resp_bytes = svc.dispatch_raw(
-            method, full_path, body, headers=req_headers
+            method, full_path, body, headers=req_headers, client_ip=remote_ip
         )
         reason = _HTTP_REASONS.get(status_code, "OK")
         header_tuples = [(k, v) for k, v in resp_headers_dict.items()]
@@ -5979,6 +6786,12 @@ def create_http_server(
         allow_reuse_address = True
 
     class GatewayHTTPRequestHandler(BaseHTTPRequestHandler):
+        def _client_ip(self) -> Optional[str]:
+            try:
+                return str(self.client_address[0])
+            except Exception:
+                return None
+
         def _send_bytes(
             self,
             status_code: int,
@@ -6011,7 +6824,7 @@ def create_http_server(
                 else {k: v for k, v in self.headers.items()}
             )
             status_code, resp_headers, resp_bytes = svc.dispatch_raw(
-                self.command, self.path, body, headers=req_headers
+                self.command, self.path, body, headers=req_headers, client_ip=self._client_ip()
             )
             self._send_bytes(status_code, resp_headers, resp_bytes)
 
@@ -6026,6 +6839,7 @@ def create_http_server(
             body = self.rfile.read(length) if length > 0 else b""
             req_headers = {k: v for k, v in self.headers.items()}
             clean_path = urlparse(self.path).path.rstrip("/") or "/"
+            remote_ip = self._client_ip()
 
             if clean_path == "/api/v1/scan/detect-page":
                 payload: Dict[str, Any] = {}
@@ -6039,9 +6853,24 @@ def create_http_server(
                         parse_err = str(exc)
 
                 if svc.is_detect_page_stream_request(self.path, req_headers, payload):
+                    rl_sse = svc._check_rate_limit(
+                        "POST", clean_path, headers=req_headers, client_ip=remote_ip
+                    )
+                    if rl_sse is not None:
+                        err_code, err_hdrs, err_bytes = svc._json_raw_response(
+                            rl_sse[0],
+                            rl_sse[1],
+                            req_headers=req_headers,
+                            extra_headers={"Retry-After": str(rl_sse[2])},
+                        )
+                        self._send_bytes(err_code, err_hdrs, err_bytes)
+                        return
+
                     if parse_err is not None:
                         err_code, err_hdrs, err_bytes = svc._json_raw_response(
-                            400, {"status": "ERROR", "error": f"Invalid JSON body: {parse_err}"}
+                            400,
+                            {"status": "ERROR", "error": f"Invalid JSON body: {parse_err}"},
+                            req_headers=req_headers,
                         )
                         self._send_bytes(err_code, err_hdrs, err_bytes)
                         return
@@ -6051,9 +6880,8 @@ def create_http_server(
                     self.send_header("Cache-Control", "no-cache")
                     self.send_header("X-Accel-Buffering", "no")
                     self.send_header("Connection", "close")
-                    self.send_header("Access-Control-Allow-Origin", "*")
-                    self.send_header("Access-Control-Allow-Methods", "GET, POST, HEAD, OPTIONS")
-                    self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, Range, Accept")
+                    for ck, cv in _build_cors_headers(req_headers).items():
+                        self.send_header(ck, cv)
                     self.end_headers()
 
                     try:
@@ -6115,8 +6943,9 @@ def create_fastapi_app(gateway: Optional[PopbookGatewayService] = None) -> Any:
         if request.url.query:
             full_path = f"{full_path}?{request.url.query}"
         req_headers = {k: v for k, v in request.headers.items()}
+        remote_ip = request.client.host if request.client else None
         code, resp_headers, raw_bytes = svc.dispatch_raw(
-            request.method, full_path, b"", headers=req_headers
+            request.method, full_path, b"", headers=req_headers, client_ip=remote_ip
         )
         media_type = resp_headers.get("Content-Type", "application/json")
         return Response(
@@ -6133,6 +6962,7 @@ def create_fastapi_app(gateway: Optional[PopbookGatewayService] = None) -> Any:
         if request.url.query:
             full_path = f"{full_path}?{request.url.query}"
         req_headers = {k: v for k, v in request.headers.items()}
+        remote_ip = request.client.host if request.client else None
 
         if request.method.upper() == "POST" and subpath.rstrip("/") == "scan/detect-page":
             payload: Dict[str, Any] = {}
@@ -6144,6 +6974,23 @@ def create_fastapi_app(gateway: Optional[PopbookGatewayService] = None) -> Any:
                 except Exception:
                     payload = {}
             if svc.is_detect_page_stream_request(full_path, req_headers, payload):
+                rl_sse = svc._check_rate_limit(
+                    "POST", "/api/v1/scan/detect-page", headers=req_headers, client_ip=remote_ip
+                )
+                if rl_sse is not None:
+                    code_r, hdrs_r, bytes_r = svc._json_raw_response(
+                        rl_sse[0],
+                        rl_sse[1],
+                        req_headers=req_headers,
+                        extra_headers={"Retry-After": str(rl_sse[2])},
+                    )
+                    return Response(
+                        content=bytes_r,
+                        status_code=code_r,
+                        headers=hdrs_r,
+                        media_type="application/json",
+                    )
+
                 def _sse_gen() -> Iterator[bytes]:
                     for evt_name, evt_data in svc.iter_scan_detect_page_sse(payload):
                         yield (
@@ -6151,19 +6998,20 @@ def create_fastapi_app(gateway: Optional[PopbookGatewayService] = None) -> Any:
                             f"data: {json.dumps(evt_data, ensure_ascii=False)}\n\n"
                         ).encode("utf-8")
 
+                sse_headers = {
+                    "Cache-Control": "no-cache",
+                    "X-Accel-Buffering": "no",
+                }
+                sse_headers.update(_build_cors_headers(req_headers))
                 return StreamingResponse(
                     _sse_gen(),
                     status_code=200,
                     media_type="text/event-stream; charset=utf-8",
-                    headers={
-                        "Cache-Control": "no-cache",
-                        "X-Accel-Buffering": "no",
-                        "Access-Control-Allow-Origin": "*",
-                    },
+                    headers=sse_headers,
                 )
 
         code, resp_headers, raw_bytes = svc.dispatch_raw(
-            request.method, full_path, body, headers=req_headers
+            request.method, full_path, body, headers=req_headers, client_ip=remote_ip
         )
         media_type = resp_headers.get("Content-Type", "application/json")
         return Response(

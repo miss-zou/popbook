@@ -330,6 +330,52 @@ export function extractRawMultimodalSpec(
  * 4. Normalize Raw Spec (Snake/Camel Safe + Zero Missing Required Fields)
  * ============================================================================ */
 
+export function resolveQuizCorrectIndex(
+  rawQuiz: Record<string, unknown>,
+  options: string[]
+): number {
+  if (options.length === 0) return 0;
+  const idxRaw = pickNum(rawQuiz.correct_index ?? rawQuiz.correctIndex);
+  if (idxRaw !== null && idxRaw >= 0 && idxRaw < options.length) {
+    return Math.floor(idxRaw);
+  }
+
+  const answerText = pickStr(rawQuiz.answer, rawQuiz.correct_answer, rawQuiz.correctAnswer);
+  if (answerText) {
+    const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase();
+    const normAns = norm(answerText);
+
+    // 1) Exact match (ignoring whitespace/case)
+    const exactIdx = options.findIndex((opt) => norm(opt) === normAns);
+    if (exactIdx >= 0) return exactIdx;
+
+    // 2) Option letter match (e.g. "B" or "B." or "选C")
+    const letterMatch = answerText.trim().match(/^(?:选\s*)?([A-Da-d])(?:[.、)）\s]|$)/);
+    if (letterMatch) {
+      const letterIdx = letterMatch[1].toUpperCase().charCodeAt(0) - 65;
+      if (letterIdx >= 0 && letterIdx < options.length) {
+        return letterIdx;
+      }
+    }
+
+    // 3) Normalized substring containment match (strip leading "A."/"B、" labels too)
+    const stripLabel = (s: string) => norm(s).replace(/^[a-d][.、)）:：]/, '');
+    const cleanAns = stripLabel(answerText);
+    if (cleanAns.length > 0) {
+      const strippedExact = options.findIndex((opt) => stripLabel(opt) === cleanAns);
+      if (strippedExact >= 0) return strippedExact;
+
+      const containsIdx = options.findIndex((opt) => {
+        const cleanOpt = stripLabel(opt);
+        return cleanOpt.length > 0 && (cleanOpt.includes(cleanAns) || cleanAns.includes(cleanOpt));
+      });
+      if (containsIdx >= 0) return containsIdx;
+    }
+  }
+
+  return 0;
+}
+
 function normalizeQuiz(
   rawQuiz: unknown,
   fallbackQuiz: MultimodalQuizSpec
@@ -337,10 +383,8 @@ function normalizeQuiz(
   if (!isRecord(rawQuiz)) return fallbackQuiz;
   const prompt = pickStr(rawQuiz.prompt, rawQuiz.question);
   const options = pickStrArray(rawQuiz.options, rawQuiz.choices);
-  const idxRaw = pickNum(rawQuiz.correct_index ?? rawQuiz.correctIndex);
   if (!prompt || options.length < 2) return fallbackQuiz;
-  const correctIndex =
-    idxRaw !== null && idxRaw >= 0 && idxRaw < options.length ? Math.floor(idxRaw) : 0;
+  const correctIndex = resolveQuizCorrectIndex(rawQuiz, options);
   return {
     prompt,
     options,
@@ -349,8 +393,13 @@ function normalizeQuiz(
       pickStr(rawQuiz.feedback_correct, rawQuiz.feedbackCorrect, rawQuiz.explanation) ||
       fallbackQuiz.feedback_correct,
     feedback_retry:
-      pickStr(rawQuiz.feedback_retry, rawQuiz.feedbackRetry, rawQuiz.retryHint) ||
-      fallbackQuiz.feedback_retry,
+      pickStr(
+        rawQuiz.feedback_retry,
+        rawQuiz.feedbackRetry,
+        rawQuiz.retry_hint,
+        rawQuiz.retryHint,
+        rawQuiz.hint
+      ) || fallbackQuiz.feedback_retry,
   };
 }
 

@@ -6,9 +6,8 @@ import {
   Clock,
   Eraser,
   HelpCircle,
-  Keyboard,
-  Rocket,
   ShieldAlert,
+  Sparkles,
 } from 'lucide-react';
 import {
   CloudScanSolveResult,
@@ -17,9 +16,12 @@ import {
   solveScanViaCloud,
 } from '../core/apiClient';
 import { PopbookProblemItem } from '../core/schema';
+import { hasQaLabQueryParam } from '../core/scanHelpers';
 import { POPBOOK_LIBRARY } from '../data/bsdb_library';
 import { RecognizedStemConfirmBanner } from './FamilyTrialLoop';
 import { Live3DGeneratingProgress } from './Live3DGeneratingProgress';
+
+export { hasQaLabQueryParam };
 
 export interface TextProblemSampleCapsule {
   id: string;
@@ -30,11 +32,33 @@ export interface TextProblemSampleCapsule {
 
 export const DEFAULT_TEXT_PROBLEM_CAPSULES: TextProblemSampleCapsule[] = [
   {
-    id: 'make_ten_9_6',
-    label: '🧮 凑十法：9+6等于几',
-    fillText: '凑十法：9+6等于几',
+    id: 'ring_toss_52',
+    label: '🎯 套圈凑 52 分',
+    fillText:
+      '套圈游戏：小狗26分、小猫24分、小鸭18分、小鹅34分、企鹅28分、小猴15分，淘气套中了两个小动物，一共得了52分，他套中的可能是哪两个？',
     tone: 'normal',
   },
+  {
+    id: 'animal_multiples',
+    label: '🐿️ 小动物倍数',
+    fillText: '松鼠有2只，小鸡有8只，小鸡的只数是松鼠的几倍？',
+    tone: 'normal',
+  },
+  {
+    id: 'chicken_rabbit_8_26',
+    label: '🐓 鸡兔同笼',
+    fillText: '鸡兔同笼，一共有8个头、26条腿，鸡和兔各有多少只？',
+    tone: 'normal',
+  },
+  {
+    id: 'make_ten_9_6',
+    label: '🧮 凑十法 9 + 6',
+    fillText: '凑十法：9 + 6 等于几？',
+    tone: 'normal',
+  },
+];
+
+export const QA_LAB_TEXT_PROBLEM_CAPSULES: TextProblemSampleCapsule[] = [
   {
     id: 'sum_mult_160',
     label: '🌳 和倍：桃梨共160棵桃比梨3倍多20',
@@ -51,72 +75,6 @@ export const DEFAULT_TEXT_PROBLEM_CAPSULES: TextProblemSampleCapsule[] = [
     id: 'eq_3x_5_20',
     label: '⚖️ 方程：3x+5=20',
     fillText: '方程：3x+5=20',
-    tone: 'normal',
-  },
-  {
-    id: 'chicken_rabbit_8_26',
-    label: '🐓 鸡兔同笼：8头26足',
-    fillText: '鸡兔同笼：8头26足',
-    tone: 'normal',
-  },
-  {
-    id: 'train_bridge_420',
-    label: '🚆 过桥：桥长420米火车长180米每秒20米',
-    fillText: '桥长420米火车长180米每秒20米',
-    tone: 'normal',
-  },
-  {
-    id: 'circle_area_r4',
-    label: '⭕ 圆面积：半径4厘米求圆面积',
-    fillText: '半径4厘米求圆面积',
-    tone: 'normal',
-  },
-  {
-    id: 'water_disp_50_2',
-    label: '🪨 排水：底面积50平方厘米水升2厘米',
-    fillText: '底面积50平方厘米水升2厘米',
-    tone: 'normal',
-  },
-  {
-    id: 'cone_vol_12_9',
-    label: '🍦 圆锥：底面积12高9求圆锥体积',
-    fillText: '底面积12高9求圆锥体积',
-    tone: 'normal',
-  },
-  {
-    id: 'tea_optim_8_2_1',
-    label: '🍵 统筹：烧水8分洗茶杯2分找茶叶1分',
-    fillText: '烧水8分洗茶杯2分找茶叶1分',
-    tone: 'normal',
-  },
-  {
-    id: 'clock_angle_3_30',
-    label: '🕒 钟面夹角：3点30分时针和分针夹角是多少度',
-    fillText: '3点30分时针和分针夹角是多少度',
-    tone: 'normal',
-  },
-  {
-    id: 'clock_elapsed_840_925',
-    label: '⏱️ 经过时间：上午8:40到9:25经过了多少分钟',
-    fillText: '上午8:40到9:25经过了多少分钟',
-    tone: 'normal',
-  },
-  {
-    id: 'shadow_sq_cir_8',
-    label: '🌗 外方内圆：边长8厘米正方形内最大圆求四角阴影面积',
-    fillText: '外方内圆边长8厘米正方形内最大圆求四角阴影面积',
-    tone: 'normal',
-  },
-  {
-    id: 'map_scale_500k',
-    label: '🗺️ 比例尺：比例尺1:500000图上4厘米求实际多少千米',
-    fillText: '比例尺1:500000图上4厘米求实际多少千米',
-    tone: 'normal',
-  },
-  {
-    id: 'pigeonhole_7_3',
-    label: '🕊️ 抽屉原理：把7本书放进3个抽屉总有一个至少放几本',
-    fillText: '把7本书放进3个抽屉总有一个抽屉至少放几本',
     tone: 'normal',
   },
   {
@@ -153,6 +111,8 @@ export interface TextProblemInputProps {
   onOpenRecommendedCourse?: (canonicalItemId: string) => void;
   initialText?: string;
   compact?: boolean;
+  /** Optional explicit override for QA lab capsules/telemetry (defaults to URL `?qaLab=1`) */
+  showQaLab?: boolean;
 }
 
 function buildTwoConfirmChoices(
@@ -192,7 +152,12 @@ export const TextProblemInput: React.FC<TextProblemInputProps> = ({
   onOpenRecommendedCourse,
   initialText = '',
   compact = false,
+  showQaLab,
 }) => {
+  const qaLabEnabled = showQaLab ?? hasQaLabQueryParam();
+  const visibleCapsules = qaLabEnabled
+    ? [...DEFAULT_TEXT_PROBLEM_CAPSULES, ...QA_LAB_TEXT_PROBLEM_CAPSULES]
+    : DEFAULT_TEXT_PROBLEM_CAPSULES;
   const [rawText, setRawText] = useState<string>(initialText);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isConfirming, setIsConfirming] = useState<boolean>(false);
@@ -208,7 +173,7 @@ export const TextProblemInput: React.FC<TextProblemInputProps> = ({
   const handleSubmit = async (overrideText?: string) => {
     const textToSolve = (overrideText ?? rawText).trim();
     if (!textToSolve) {
-      setValidationHint('请先输入或点上方胶囊填入一道小学数学题干');
+      setValidationHint('请先输入题目，或点下方示例试一试');
       return;
     }
     setValidationHint(null);
@@ -278,69 +243,88 @@ export const TextProblemInput: React.FC<TextProblemInputProps> = ({
 
   return (
     <div
+      data-testid="text-problem-input-card"
       style={{
         background: '#ffffff',
-        border: '1.5px solid #cbd5e1',
-        borderRadius: 16,
-        padding: compact ? '12px' : '14px',
+        border: '1px solid rgba(148, 163, 184, 0.25)',
+        borderRadius: 20,
+        padding: compact ? '16px' : '18px',
         display: 'flex',
         flexDirection: 'column',
-        gap: 10,
-        boxShadow: '0 4px 14px rgba(15, 23, 42, 0.04)',
+        gap: 14,
+        boxShadow: '0 8px 28px rgba(15, 23, 42, 0.06)',
       }}
     >
-      {/* Header Row */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 8,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div
+      {/* Rounded White Textarea Input */}
+      <div style={{ position: 'relative' }}>
+        <textarea
+          data-testid="text-problem-textarea"
+          value={rawText}
+          onChange={(e) => {
+            setRawText(e.target.value);
+            if (validationHint) setValidationHint(null);
+          }}
+          rows={compact ? 4 : 5}
+          placeholder="输入或粘贴一道小学数学题，AI 老师马上画动画讲给你听…"
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: 13.5,
-            fontWeight: 800,
+            width: '100%',
+            boxSizing: 'border-box',
+            borderRadius: 16,
+            border: '1.5px solid #cbd5e1',
+            background: '#ffffff',
+            padding: '13px 14px 30px',
+            fontSize: 15,
+            lineHeight: 1.6,
             color: '#0f172a',
+            resize: 'vertical',
+            fontFamily: 'inherit',
+            outline: 'none',
+            boxShadow: 'inset 0 1px 3px rgba(15, 23, 42, 0.03)',
           }}
-        >
-          <Keyboard size={16} color="#2563eb" />
-          <span>纯文字题手输 / 粘贴读题</span>
-        </div>
-        <span
-          style={{
-            fontSize: 10.5,
-            fontWeight: 700,
-            color: '#1d4ed8',
-            background: '#eff6ff',
-            border: '1px solid #bfdbfe',
-            borderRadius: 999,
-            padding: '2px 8px',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          相机受限可用 · 0幻觉确定性求解
-        </span>
+        />
+        {rawText.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setRawText('');
+              setLastResult(null);
+              setValidationHint(null);
+            }}
+            style={{
+              position: 'absolute',
+              right: 10,
+              bottom: 9,
+              border: 'none',
+              background: 'transparent',
+              color: '#64748b',
+              fontSize: 12,
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 3,
+              cursor: 'pointer',
+              padding: '2px 5px',
+            }}
+          >
+            <Eraser size={13} /> 清空
+          </button>
+        )}
       </div>
 
-      {/* Quick-Fill Sample Capsules */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>
-          👇 点选课外新题示例一键填入（或直接手输任意数字变式）：
+      {/* 4 Clean Kid-Friendly Sample Capsules (+ QA capsules ONLY with ?qaLab=1) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>
+          不知道输什么？点一道试试：
         </div>
         <div
+          data-testid="text-problem-capsules"
           style={{
             display: 'flex',
             flexWrap: 'wrap',
-            gap: 6,
+            gap: 8,
           }}
         >
-          {DEFAULT_TEXT_PROBLEM_CAPSULES.map((cap) => {
+          {visibleCapsules.map((cap) => {
             const isSelected = rawText.trim() === cap.fillText;
             const borderCol =
               cap.tone === 'fuse'
@@ -349,7 +333,7 @@ export const TextProblemInput: React.FC<TextProblemInputProps> = ({
                   ? '#fcd34d'
                   : isSelected
                     ? '#2563eb'
-                    : '#cbd5e1';
+                    : '#e2e8f0';
             const bgCol =
               cap.tone === 'fuse'
                 ? isSelected
@@ -360,7 +344,7 @@ export const TextProblemInput: React.FC<TextProblemInputProps> = ({
                     ? '#fef3c7'
                     : '#fffbeb'
                   : isSelected
-                    ? '#dbeafe'
+                    ? '#eff6ff'
                     : '#f8fafc';
             const textCol =
               cap.tone === 'fuse'
@@ -381,11 +365,12 @@ export const TextProblemInput: React.FC<TextProblemInputProps> = ({
                   background: bgCol,
                   color: textCol,
                   borderRadius: 999,
-                  padding: '4px 9px',
-                  fontSize: 11.5,
+                  padding: '6px 12px',
+                  fontSize: 12.5,
                   fontWeight: 700,
                   lineHeight: 1.3,
                   cursor: 'pointer',
+                  fontFamily: 'inherit',
                 }}
               >
                 {cap.label}
@@ -395,64 +380,10 @@ export const TextProblemInput: React.FC<TextProblemInputProps> = ({
         </div>
       </div>
 
-      {/* Textarea Input */}
-      <div style={{ position: 'relative' }}>
-        <textarea
-          value={rawText}
-          onChange={(e) => {
-            setRawText(e.target.value);
-            if (validationHint) setValidationHint(null);
-          }}
-          rows={compact ? 2 : 3}
-          placeholder="在此手输或粘贴数学题干，例如：600米甲75乙45相向 / 圆柱斜切35度 / 450米兄80妹50同向追赶…"
-          style={{
-            width: '100%',
-            boxSizing: 'border-box',
-            borderRadius: 12,
-            border: '1.5px solid #94a3b8',
-            background: '#f8fafc',
-            padding: '9px 11px 24px',
-            fontSize: 13,
-            lineHeight: 1.5,
-            color: '#0f172a',
-            resize: 'vertical',
-            fontFamily: 'inherit',
-            outline: 'none',
-          }}
-        />
-        {rawText.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setRawText('');
-              setLastResult(null);
-              setValidationHint(null);
-            }}
-            style={{
-              position: 'absolute',
-              right: 8,
-              bottom: 7,
-              border: 'none',
-              background: 'transparent',
-              color: '#64748b',
-              fontSize: 11,
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 3,
-              cursor: 'pointer',
-              padding: '2px 4px',
-            }}
-          >
-            <Eraser size={12} /> 清空
-          </button>
-        )}
-      </div>
-
       {validationHint && (
         <div
           style={{
-            fontSize: 11.5,
+            fontSize: 12,
             fontWeight: 700,
             color: '#dc2626',
             display: 'flex',
@@ -460,40 +391,42 @@ export const TextProblemInput: React.FC<TextProblemInputProps> = ({
             gap: 5,
           }}
         >
-          <AlertTriangle size={13} /> {validationHint}
+          <AlertTriangle size={14} /> {validationHint}
         </div>
       )}
 
       {/* Primary Action Button */}
       <button
         type="button"
+        data-testid="text-problem-submit-btn"
         disabled={isSubmitting}
         onClick={() => void handleSubmit()}
         style={{
           width: '100%',
           border: 'none',
-          borderRadius: 12,
-          padding: '11px 14px',
-          background: 'linear-gradient(135deg, #4f46e5 0%, #2563eb 100%)',
+          borderRadius: 14,
+          padding: '13px 16px',
+          background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
           color: '#ffffff',
-          fontSize: 14,
+          fontSize: 15,
           fontWeight: 800,
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
           gap: 7,
-          boxShadow: '0 4px 12px rgba(79, 70, 229, 0.25)',
+          boxShadow: '0 6px 18px rgba(37, 99, 235, 0.28)',
           cursor: isSubmitting ? 'wait' : 'pointer',
+          fontFamily: 'inherit',
         }}
       >
-        <Rocket size={16} />
-        <span>{isSubmitting ? '✨ 正在实时编写专属 Three.js 3D 场景…' : '🚀 实时生成专属 3D 讲题'}</span>
+        <Sparkles size={16} />
+        <span>{isSubmitting ? '✨ 正在为你准备动画讲题…' : '开始动画讲题'}</span>
       </button>
 
       {isSubmitting && <Live3DGeneratingProgress compact />}
 
-      {/* Real Recognition Latency Telemetry Strip */}
-      {lastResult && !lastResult.discarded && (
+      {/* Recognition Latency Telemetry Strip — QA Lab ONLY (?qaLab=1) */}
+      {qaLabEnabled && lastResult && !lastResult.discarded && (
         <div
           style={{
             display: 'flex',
@@ -704,3 +637,5 @@ export const TextProblemInput: React.FC<TextProblemInputProps> = ({
     </div>
   );
 };
+
+export default TextProblemInput;

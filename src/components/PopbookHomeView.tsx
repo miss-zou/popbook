@@ -14,12 +14,26 @@ export interface PopbookHomeViewProps {
   onOpenPrivacyModal: () => void;
 }
 
+export function hasAdminQueryParam(search?: string): boolean {
+  const qs =
+    typeof search === 'string'
+      ? search
+      : typeof window !== 'undefined'
+        ? window.location.search
+        : '';
+  try {
+    return new URLSearchParams(qs).get('admin') === '1';
+  } catch {
+    return false;
+  }
+}
+
 /** Curated 1/4 fraction animation lesson launched by Card 2 ("数与运算 · 认识分数") */
 export const HOME_FRACTION_EXAMPLE_ITEM: PopbookProblemItem = {
   id: 'home_example_fraction_quarter',
   title: '认识分数 · 1/4',
   badge: '数与运算 · 精选示例',
-  stemText: '把一块圆饼平均分成 4 份，取出其中的 1 份，这一份占整块圆饼的几分之几？（1/4）',
+  stemText: '把一块圆饼平均分成 4 份，取出其中的 1 份，这一份占整块圆饼的几分之几？',
   engineType: 'PIE_PIGEONHOLE_3D',
   acts: [
     {
@@ -43,11 +57,11 @@ export const HOME_FRACTION_EXAMPLE_ITEM: PopbookProblemItem = {
     render_mode: 'planar_25d',
     subtype: 'fraction_shade',
     title: '认识分数 · 1/4',
-    stem: '把一块圆饼平均分成 4 份，取出其中的 1 份，这一份占整块圆饼的几分之几？（1/4）',
+    stem: '把一块圆饼平均分成 4 份，取出其中的 1 份，这一份占整块圆饼的几分之几？',
     answer: '1/4',
     formula_summary: '平均分成 4 份，取 1 份 = 1/4',
     thinking_guide: {
-      key_clues: ['平均分成 4 份', '取出其中的 1 份', '1/4'],
+      key_clues: ['平均分成 4 份', '取出其中的 1 份', '几分之几'],
       step1_understand: '把这块完整的圆饼当作一个整体 1，要先看清它被平均分成了 4 份，取出其中 1 份。',
       step2_breakthrough: '认识分数的关键是「平均分」！两条互相垂直的直径把圆饼分成 4 个完全一样大的扇形，每一份大小都相等。',
       step3_derivation: [
@@ -334,7 +348,20 @@ const DayNightLessonModal: React.FC<{
       <div className="pb-home-dialog" role="dialog" aria-modal="true" aria-labelledby="pb-dn-title">
         <div className="pb-home-modalbody">
           <div className="pb-home-modalhead">
-            <h2 id="pb-dn-title">昼夜交替</h2>
+            <div>
+              <h2 id="pb-dn-title">昼夜交替</h2>
+              <div
+                data-testid="daynight-scope-note"
+                style={{
+                  fontSize: 11.5,
+                  color: '#64748b',
+                  marginTop: 3,
+                  fontWeight: 600,
+                }}
+              >
+                科普动画预览 · 拍题功能当前专注小学数学
+              </div>
+            </div>
             <button
               type="button"
               className="pb-home-close"
@@ -781,26 +808,28 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
                 >
                   家长须知与隐私说明
                 </button>
-                <button
-                  type="button"
-                  data-testid="home-open-admin-btn"
-                  onClick={() => {
-                    setAboutOpen(false);
-                    onOpenAdminConsole();
-                  }}
-                  style={{
-                    background: '#f1f5f9',
-                    border: '1px solid #dbe4ef',
-                    borderRadius: 9,
-                    padding: '6px 12px',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: '#475569',
-                    cursor: 'pointer',
-                  }}
-                >
-                  运维控制台
-                </button>
+                {hasAdminQueryParam() && (
+                  <button
+                    type="button"
+                    data-testid="home-open-admin-btn"
+                    onClick={() => {
+                      setAboutOpen(false);
+                      onOpenAdminConsole();
+                    }}
+                    style={{
+                      background: '#f1f5f9',
+                      border: '1px solid #dbe4ef',
+                      borderRadius: 9,
+                      padding: '6px 12px',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: '#475569',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    运维控制台
+                  </button>
+                )}
               </div>
             </div>
           </div>

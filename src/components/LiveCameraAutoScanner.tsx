@@ -5,6 +5,10 @@ import {
   Quad4,
   smoothQuadEma,
 } from '../core/liveDocQuadTracker';
+import {
+  PostCameraCloseContext,
+  resolvePostCameraCloseDestination,
+} from '../core/scanHelpers';
 
 /* ============================================================================
  * 1. Pure Stability, Sharpness & Frame-Capture Helpers (Unit-Tested)
@@ -70,30 +74,8 @@ export function isMediaStreamVideoLive(
   return tracks.every((t) => t.readyState === 'live');
 }
 
-export interface PostCameraCloseContext {
-  view: 'home' | 'library' | 'scan_modal' | 'player';
-  scanStage: 'pick' | 'corner_adjust' | 'crop' | 'matching' | 'page_boxes' | 'confirm' | 'out_of_scope';
-  hasPageBoxes: boolean;
-}
-
-/**
- * Pure state-transition guard when closing LiveCameraAutoScanner (✕ / visibilitychange / album or system-camera handoff).
- * Ensures an invalidated or NON_MATH-retried `scan_modal/matching` view NEVER exposes an orphaned infinite spinner.
- */
-export function resolvePostCameraCloseDestination(
-  ctx: PostCameraCloseContext
-): { nextView: PostCameraCloseContext['view']; nextScanStage: PostCameraCloseContext['scanStage'] } {
-  if (ctx.view === 'scan_modal' && ctx.scanStage === 'matching') {
-    if (ctx.hasPageBoxes) {
-      return { nextView: 'scan_modal', nextScanStage: 'page_boxes' };
-    }
-    return { nextView: 'home', nextScanStage: 'pick' };
-  }
-  if (ctx.view === 'scan_modal' && ctx.scanStage === 'page_boxes' && !ctx.hasPageBoxes) {
-    return { nextView: 'home', nextScanStage: 'pick' };
-  }
-  return { nextView: ctx.view, nextScanStage: ctx.scanStage };
-}
+export { resolvePostCameraCloseDestination };
+export type { PostCameraCloseContext };
 
 /**
  * Pure frame stability & sharpness evaluator for hands-free auto-capture.

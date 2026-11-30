@@ -20,6 +20,7 @@ import {
 import { PopbookProblemItem } from '../core/schema';
 import {
   AdminErrorLogsResponse,
+  clearAdminApiToken,
   CloudEngineKey,
   EngineFlagEntry,
   ErrorLogSource,
@@ -27,6 +28,8 @@ import {
   fetchEngineFlags,
   fetchGatewayHealthAndStats,
   GatewayHealthAndStats,
+  getAdminApiToken,
+  setAdminApiToken,
   triggerGatewaySessionCleanup,
   updateEngineFlag,
 } from '../core/apiClient';
@@ -237,6 +240,10 @@ export const TeacherAdminConsole: React.FC<TeacherAdminConsoleProps> = ({
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [errorLogSourceFilter, setErrorLogSourceFilter] = useState<'all' | ErrorLogSource>('all');
   const [errorLogsData, setErrorLogsData] = useState<AdminErrorLogsResponse | null>(null);
+  const [authRequired, setAuthRequired] = useState<boolean>(false);
+  const [adminTokenInput, setAdminTokenInput] = useState<string>(() => getAdminApiToken());
+  const [showTokenEditor, setShowTokenEditor] = useState<boolean>(false);
+  const [hasSavedToken, setHasSavedToken] = useState<boolean>(() => Boolean(getAdminApiToken()));
 
   const refreshAll = useCallback(async () => {
     setIsLoading(true);
@@ -246,6 +253,13 @@ export const TeacherAdminConsole: React.FC<TeacherAdminConsoleProps> = ({
         fetchGatewayHealthAndStats(),
         fetchAdminErrorLogs(60, errorLogSourceFilter),
       ]);
+      const anyUnauthorized = Boolean(
+        flagsRes.authRequired || statsRes.authRequired || errLogsRes.authRequired
+      );
+      setAuthRequired(anyUnauthorized);
+      if (anyUnauthorized) {
+        setShowTokenEditor(true);
+      }
       setEngineList(Object.values(flagsRes.engines));
       setFlagsOnline(flagsRes.gatewayOnline);
       setAuditCount(flagsRes.auditLogCount);
@@ -258,6 +272,9 @@ export const TeacherAdminConsole: React.FC<TeacherAdminConsoleProps> = ({
 
   useEffect(() => {
     if (open) {
+      const current = getAdminApiToken();
+      setAdminTokenInput(current);
+      setHasSavedToken(Boolean(current));
       void refreshAll();
     }
   }, [open, refreshAll]);
@@ -270,6 +287,27 @@ export const TeacherAdminConsole: React.FC<TeacherAdminConsoleProps> = ({
 
   if (!open) return null;
 
+  const handleUnlockAdminToken = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const cleaned = adminTokenInput.trim();
+    if (!cleaned) {
+      setToastMsg('⚠️ 请先输入管理员鉴权口令');
+      return;
+    }
+    setAdminApiToken(cleaned);
+    setHasSavedToken(true);
+    setShowTokenEditor(false);
+    await refreshAll();
+  };
+
+  const handleClearAdminToken = async () => {
+    clearAdminApiToken();
+    setAdminTokenInput('');
+    setHasSavedToken(false);
+    setToastMsg('🔓 已清除当前标签页的管理员口令');
+    await refreshAll();
+  };
+
   const handleToggleEngine = async (
     engineType: CloudEngineKey,
     nextEnabled: boolean,
@@ -278,6 +316,13 @@ export const TeacherAdminConsole: React.FC<TeacherAdminConsoleProps> = ({
     setUpdatingEngine(engineType);
     try {
       const res = await updateEngineFlag(engineType, nextEnabled, reasonText);
+      if (res.authRequired) {
+        setAuthRequired(true);
+        setShowTokenEditor(true);
+        setToastMsg('🔒 鉴权失败（HTTP 401）：请先在顶部输入管理员口令解锁管理台');
+        return;
+      }
+      setAuthRequired(false);
       setEngineList(Object.values(res.engines));
       setFlagsOnline(res.gatewayOnline);
       setAuditCount(res.auditLogCount);
@@ -306,6 +351,12 @@ export const TeacherAdminConsole: React.FC<TeacherAdminConsoleProps> = ({
           true,
           '教研一键恢复全部题型正常开放'
         );
+        if (res.authRequired) {
+          setAuthRequired(true);
+          setShowTokenEditor(true);
+          setToastMsg('🔒 鉴权失败（HTTP 401）：请先输入管理员口令后再恢复题型');
+          return;
+        }
         latestList = Object.values(res.engines);
         setAuditCount(res.auditLogCount);
       }
@@ -320,6 +371,12 @@ export const TeacherAdminConsole: React.FC<TeacherAdminConsoleProps> = ({
 
   const handleCleanupSessions = async () => {
     const res = await triggerGatewaySessionCleanup();
+    if (res.authRequired) {
+      setAuthRequired(true);
+      setShowTokenEditor(true);
+      setToastMsg('🔒 清理会话需要管理员鉴权（HTTP 401），请先在顶部输入口令');
+      return;
+    }
     if (res.ok) {
       setToastMsg(`🧹 已清理过期短期会话 ${res.purgedSessions} 条（剩余活跃 ${res.remainingSessions} 条）`);
       await refreshAll();
@@ -485,13 +542,164 @@ export const TeacherAdminConsole: React.FC<TeacherAdminConsoleProps> = ({
           </div>
         </div>
 
+        {/* Admin Token Auth Gate & Session Status Bar (sessionStorage ONLY) */}
+        {(authRequired || showTokenEditor) ? (
+          <form
+            data-testid="admin-auth-gate-bar"
+            onSubmit={(e) => void handleUnlockAdminToken(e)}
+            style={{
+              background: authRequired ? '#fef2f2' : '#eff6ff',
+              borderBottom: authRequired ? '1.5px solid #fca5a5' : '1px solid #bfdbfe',
+              padding: '10px 14px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+              flexShrink: 0,
+            }}
+          >
+            <div
+              style={{
+                fontSize: 12,
+                fontWeight: 800,
+                color: authRequired ? '#b91c1c' : '#1e3a8a',
+                lineHeight: 1.45,
+              }}
+            >
+              {authRequired
+                ? '🔒 管理员鉴权未通过（HTTP 401）：请输入管理员口令解锁线上管理接口（仅暂存当前会话 sessionStorage）'
+                : '🔑 管理员鉴权口令（仅暂存当前标签页 sessionStorage，关闭即清除）'}
+            </div>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <input
+                type="password"
+                data-testid="admin-token-input"
+                value={adminTokenInput}
+                onChange={(e) => setAdminTokenInput(e.target.value)}
+                placeholder="输入管理员鉴权口令…"
+                autoComplete="off"
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  border: authRequired ? '1.5px solid #f87171' : '1px solid #93c5fd',
+                  borderRadius: 8,
+                  padding: '7px 10px',
+                  fontSize: 12.5,
+                  color: '#0f172a',
+                  background: '#ffffff',
+                  outline: 'none',
+                  fontFamily: 'inherit',
+                }}
+              />
+              <button
+                type="submit"
+                data-testid="admin-token-unlock-btn"
+                disabled={isLoading}
+                style={{
+                  border: 'none',
+                  background: authRequired ? '#dc2626' : '#2563eb',
+                  color: '#ffffff',
+                  borderRadius: 8,
+                  padding: '7px 12px',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  whiteSpace: 'nowrap',
+                  cursor: isLoading ? 'wait' : 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                解锁管理台
+              </button>
+              {hasSavedToken && (
+                <button
+                  type="button"
+                  onClick={() => void handleClearAdminToken()}
+                  style={{
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#475569',
+                    borderRadius: 8,
+                    padding: '7px 9px',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  清除
+                </button>
+              )}
+            </div>
+          </form>
+        ) : (
+          <div
+            data-testid="admin-auth-status-strip"
+            style={{
+              background: '#f1f5f9',
+              borderBottom: '1px solid #e2e8f0',
+              padding: '6px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              fontSize: 11.5,
+              color: '#475569',
+              flexShrink: 0,
+            }}
+          >
+            <span style={{ fontWeight: 700 }}>
+              {hasSavedToken
+                ? '🔐 已携带会话管理员口令（sessionStorage）'
+                : '🔓 当前未配置口令（如网关开启鉴权可点右侧输入）'}
+            </span>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                onClick={() => setShowTokenEditor(true)}
+                style={{
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  color: '#1e3a8a',
+                  borderRadius: 6,
+                  padding: '2px 8px',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                {hasSavedToken ? '更换口令' : '输入口令'}
+              </button>
+              {hasSavedToken && (
+                <button
+                  type="button"
+                  onClick={() => void handleClearAdminToken()}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#64748b',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  清除
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Toast Notification */}
         {toastMsg && (
           <div
             style={{
-              background: '#ecfdf5',
-              borderBottom: '1px solid #6ee7b7',
-              color: '#065f46',
+              background: toastMsg.startsWith('🔒') || toastMsg.startsWith('⚠️') ? '#fef2f2' : '#ecfdf5',
+              borderBottom: toastMsg.startsWith('🔒') || toastMsg.startsWith('⚠️')
+                ? '1px solid #fca5a5'
+                : '1px solid #6ee7b7',
+              color: toastMsg.startsWith('🔒') || toastMsg.startsWith('⚠️') ? '#991b1b' : '#065f46',
               padding: '8px 14px',
               fontSize: 12,
               fontWeight: 700,

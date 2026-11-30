@@ -8228,9 +8228,11 @@ def parse_extended_elementary_math(raw_text: str, norm_text: str) -> Optional[Di
             expr_built_opt = f"{n1_s} + {n2_s}"
 
         if expr_built_opt is not None:
+            clean_lead = re.split(r"[，。？！；：,\n]", raw_text.strip())[0].strip()
+            kid_title = clean_lead[:12] if len(clean_lead) >= 4 else "动画分步讲题"
             return {
                 "problem_family": "UNIVERSAL_MATH_3D",
-                "title": "小学数学数量关系 3D 建模推演",
+                "title": kid_title,
                 "confidence": 0.90,
                 "params": {"archetype": "custom_declarative", "expression": expr_built_opt, "unitLabel": u_lbl},
                 "evidence_spans": [raw_text[:85]],

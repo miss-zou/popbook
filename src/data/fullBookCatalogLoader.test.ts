@@ -4,6 +4,7 @@ import {
   convertExtractedItemToPopbookProblem,
   fetchFullBookCatalog,
   FullBookExtractedItem,
+  isCatalogItemVerifiedReady,
   resolveBookShortLabel,
 } from './fullBookCatalogLoader';
 import { EngineType } from '../core/schema';
@@ -413,5 +414,69 @@ describe('fullBookCatalogLoader — 全册逐页原题按需加载与 16 引擎�
     expect(unknownEngineProblem.fullAnswerText).toContain('190');
     expect(JSON.stringify(unknownEngineProblem)).not.toContain('方格');
     expect(JSON.stringify(unknownEngineProblem)).not.toContain('沏茶');
+  });
+
+  it('isCatalogItemVerifiedReady blocks unrefined placeholder boilerplate and missing multimodalSpec while allowing curated problems', () => {
+    const curated: FullBookExtractedItem = {
+      id: '2a_p12_good',
+      bookId: '2A',
+      pdfPage: 16,
+      printPage: 12,
+      title: '套圈凑 52 分',
+      stemText: '淘气套中了两个小动物，一共得了 52 分，可能是哪两个？',
+      engineType: 'UNIVERSAL_MATH_3D',
+      params: {},
+      verified: true,
+      summaryText: '26 + 26 = 52，18 + 34 = 52',
+      fullAnswerText: '可能是小鸭（18分）和小鹅（34分），一共 52 分。',
+      multimodalSpec: {
+        render_mode: 'planar_25d',
+        subtype: 'dynamic_scene',
+        answer: '小鸭(18分)和小鹅(34分)',
+        thinking_guide: {
+          step1_understand: '我们要找出两个加起来正好是 52 分的小动物。',
+          step2_breakthrough: '先看个位相加凑整十。',
+          step3_derivation: ['18 + 34 = 52（分）'],
+          step4_takeaway: '个位凑十再算十位，又快又准！',
+        },
+      },
+    };
+    expect(isCatalogItemVerifiedReady(curated)).toBe(true);
+
+    // Reject missing multimodalSpec
+    expect(isCatalogItemVerifiedReady({ ...curated, multimodalSpec: undefined })).toBe(false);
+    // Reject explicitly unverified item
+    expect(isCatalogItemVerifiedReady({ ...curated, verified: false })).toBe(false);
+    // Reject all 4 placeholder boilerplate templates
+    const boilerplateSamples = [
+      '请结合题干条件逐步列式作答。',
+      '请按题目要求规范作图并核对边长。',
+      '紧扣题干各小题依次填写结果。',
+      '请按题目几何/数量要求完成推理。',
+    ];
+    for (const bad of boilerplateSamples) {
+      expect(isCatalogItemVerifiedReady({ ...curated, fullAnswerText: bad })).toBe(false);
+      expect(isCatalogItemVerifiedReady({ ...curated, summaryText: bad })).toBe(false);
+      expect(
+        isCatalogItemVerifiedReady({
+          ...curated,
+          multimodalSpec: { ...(curated.multimodalSpec ?? {}), answer: bad },
+        })
+      ).toBe(false);
+      expect(
+        isCatalogItemVerifiedReady({
+          ...curated,
+          multimodalSpec: {
+            render_mode: 'whiteboard_tutor',
+            thinking_guide: {
+              step1_understand: bad,
+              step2_breakthrough: '正常思路',
+              step3_derivation: ['1 + 1 = 2'],
+              step4_takeaway: '正常口诀',
+            },
+          },
+        })
+      ).toBe(false);
+    }
   });
 });

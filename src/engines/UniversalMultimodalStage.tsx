@@ -660,6 +660,7 @@ export interface UniversalMultimodalStageProps {
   voiceEnabled: boolean;
   ttsVoice?: TtsVoice;
   onOpenFollowUpQuiz?: () => void;
+  isLoadingFollowUpQuiz?: boolean;
 }
 
 export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> = ({
@@ -667,6 +668,7 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
   voiceEnabled,
   ttsVoice = DEFAULT_MULTIMODAL_TTS_VOICE,
   onOpenFollowUpQuiz,
+  isLoadingFollowUpQuiz = false,
 }) => {
   const [controller] = useState<MultimodalAutoPlayController>(() =>
     createMultimodalAutoPlayController({
@@ -908,21 +910,25 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
             <button
               type="button"
               data-testid="multimodal-followup-quiz-btn"
+              disabled={isLoadingFollowUpQuiz}
               onClick={onOpenFollowUpQuiz}
               style={{
                 border: 'none',
-                background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                background: isLoadingFollowUpQuiz
+                  ? 'linear-gradient(135deg, #64748b 0%, #475569 100%)'
+                  : 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
                 color: '#ffffff',
                 borderRadius: 10,
                 padding: '9px 16px',
                 fontSize: 13,
                 fontWeight: 800,
-                cursor: 'pointer',
+                cursor: isLoadingFollowUpQuiz ? 'wait' : 'pointer',
+                opacity: isLoadingFollowUpQuiz ? 0.9 : 1,
                 fontFamily: 'inherit',
                 boxShadow: '0 4px 12px rgba(5, 150, 105, 0.22)',
               }}
             >
-              🏆 做一道同类巩固题
+              {isLoadingFollowUpQuiz ? '✨ 正在为你出一道同类新题…' : '🏆 做一道同类巩固题'}
             </button>
           )
         )}

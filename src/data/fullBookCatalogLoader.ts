@@ -89,6 +89,48 @@ export function resolveBookShortLabel(bookId: string): string {
   return norm;
 }
 
+export const CATALOG_PLACEHOLDER_ANSWER_RE =
+  /结合题干|按题目要求规范作图|紧扣题干各小题|按题目几何\/数量要求/;
+
+/**
+ * Returns true ONLY when a textbook catalog entry has a curated, verified `multimodalSpec`
+ * and does NOT contain unrefined placeholder boilerplate in its answer/summary/guide.
+ * Protects students & parents from ever seeing half-finished placeholder problems in the library.
+ */
+export function isCatalogItemVerifiedReady(entry: FullBookExtractedItem): boolean {
+  if (!entry || entry.verified === false) return false;
+  const spec = entry.multimodalSpec;
+  if (!spec || typeof spec !== 'object' || Array.isArray(spec)) return false;
+
+  const hasModeOrGuide =
+    (typeof spec.render_mode === 'string' && spec.render_mode.trim().length > 0) ||
+    (typeof spec.renderMode === 'string' && spec.renderMode.trim().length > 0) ||
+    Boolean(spec.thinking_guide && typeof spec.thinking_guide === 'object') ||
+    Boolean(spec.thinkingGuide && typeof spec.thinkingGuide === 'object');
+  if (!hasModeOrGuide) return false;
+
+  const textsToCheck: string[] = [];
+  if (typeof entry.fullAnswerText === 'string') textsToCheck.push(entry.fullAnswerText);
+  if (typeof entry.summaryText === 'string') textsToCheck.push(entry.summaryText);
+  if (typeof spec.answer === 'string') textsToCheck.push(spec.answer);
+  const guide =
+    (spec.thinking_guide && typeof spec.thinking_guide === 'object'
+      ? (spec.thinking_guide as Record<string, unknown>)
+      : spec.thinkingGuide && typeof spec.thinkingGuide === 'object'
+        ? (spec.thinkingGuide as Record<string, unknown>)
+        : null);
+  if (guide) {
+    for (const k of ['step1_understand', 'step2_breakthrough', 'step4_takeaway']) {
+      if (typeof guide[k] === 'string') textsToCheck.push(guide[k] as string);
+    }
+  }
+
+  for (const t of textsToCheck) {
+    if (CATALOG_PLACEHOLDER_ANSWER_RE.test(t)) return false;
+  }
+  return true;
+}
+
 export function resolveBookSpec(bookId: string): BsdbBookSpec | undefined {
   return BOOK_SPEC_MAP.get(normalizeBookId(bookId));
 }

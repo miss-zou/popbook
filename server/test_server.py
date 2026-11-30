@@ -2742,16 +2742,16 @@ class TestPopbookBackendSuite(unittest.TestCase):
     def test_33b_bailian_vlm_403_model_candidate_fallback_and_non_volces_error_message(self) -> None:
         from unittest import mock
 
-        # 1) Default Bailian VLM model is active `qwen3-vl-plus` (not deprecated 403 `qwen-vl-max-latest`)
+        # 1) Default Bailian VLM model is fast `qwen3.8-flash` (not deprecated 403 `qwen-vl-max-latest`)
         with mock.patch.dict(os.environ, {"DASHSCOPE_VLM_MODEL": ""}):
             default_adapter = DualVLMAdapter(dashscope_api_key="", ark_api_key="")
-            self.assertEqual(default_adapter.bailian_model, "qwen3-vl-plus")
+            self.assertEqual(default_adapter.bailian_model, "qwen3.8-flash")
             self.assertEqual(
                 default_adapter.BAILIAN_MODEL_CANDIDATES,
-                ("qwen3-vl-plus", "qwen3.8-flash", "qwen3.5-plus", "qwen3.5-flash"),
+                ("qwen3.8-flash", "qwen3-vl-plus", "qwen3.5-flash", "qwen3.5-plus"),
             )
 
-        # 2) HTTP 403 Access denied on `qwen-vl-max-latest` auto-switches to `qwen3-vl-plus` with 0 volces.com calls
+        # 2) HTTP 403 Access denied on `qwen-vl-max-latest` auto-switches to `qwen3.8-flash` with enable_thinking=False & 0 volces.com calls
         attempted_calls: List[Tuple[str, str]] = []
 
         def bailian_403_fallback_transport(
@@ -2761,6 +2761,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
             attempted_calls.append((url, model))
             self.assertIn("dashscope.aliyuncs.com", url)
             self.assertNotIn("volces.com", url)
+            self.assertIs(payload.get("enable_thinking"), False)
             if model == "qwen-vl-max-latest":
                 fp = io.BytesIO(b'{"error":{"code":"AccessDenied","message":"Access denied to qwen-vl-max-latest"}}')
                 raise urllib.error.HTTPError(url, 403, "Forbidden", hdrs=None, fp=fp)
@@ -2797,10 +2798,10 @@ class TestPopbookBackendSuite(unittest.TestCase):
             http_transport=bailian_403_fallback_transport,
         )
         res = adapter_403.extract_conditions(image_base64_or_url="https://example.com/hw.jpg")
-        self.assertEqual([m for _, m in attempted_calls], ["qwen-vl-max-latest", "qwen3-vl-plus"])
+        self.assertEqual([m for _, m in attempted_calls], ["qwen-vl-max-latest", "qwen3.8-flash"])
         self.assertEqual(res.provider, "bailian_qwen_vl")
-        self.assertEqual(res.model, "qwen3-vl-plus")
-        self.assertEqual(adapter_403.bailian_model, "qwen3-vl-plus")
+        self.assertEqual(res.model, "qwen3.8-flash")
+        self.assertEqual(adapter_403.bailian_model, "qwen3.8-flash")
         self.assertEqual(res.extracted_stem_text, "8 + 4 = 12")
         self.assertTrue(all("volces.com" not in u for u, _ in attempted_calls))
 
@@ -2853,9 +2854,9 @@ class TestPopbookBackendSuite(unittest.TestCase):
         )
         self.assertIsNotNone(res_decl)
         assert res_decl is not None
-        self.assertEqual(decl_models, ["qwen-vl-max-latest", "qwen3-vl-plus"])
+        self.assertEqual(decl_models, ["qwen-vl-max-latest", "qwen3.8-flash"])
         self.assertEqual(res_decl.provider, "bailian_qwen_vl")
-        self.assertEqual(res_decl.model, "qwen3-vl-plus")
+        self.assertEqual(res_decl.model, "qwen3.8-flash")
 
         # 4) Non-volces.com Bailian timeout in `handle_scan_solve` shows friendly message WITHOUT `volces.com`
         def bailian_timeout_transport(
@@ -2908,12 +2909,12 @@ class TestPopbookBackendSuite(unittest.TestCase):
         self.assertEqual(resp_err["status"], "FUSED_OUT_OF_SCOPE")
         self.assertEqual(resp_err["route_path"], "VLM_NETWORK_ERROR")
         self.assertIsNone(resp_err["solution"])
-        self.assertIn("volces.com", resp_err["ui_message"])
+        self.assertNotIn("volces.com", resp_err["ui_message"])
         self.assertIn("手输文字题", resp_err["ui_message"])
         self.assertNotIn("ark-secret-should-be-redacted", json.dumps(resp_err, ensure_ascii=False))
         self.assertIn("recommended_course", resp_err)
 
-        # 1b) Explicit ModelNotOpen guidance when all Ark candidates report ModelNotOpen
+        # 1b) Friendly user-facing guidance (never exposes internal volces/ARK_VLM_MODEL/Doubao jargon!)
         def all_not_open_transport(
             url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float
         ) -> Dict[str, Any]:
@@ -2940,9 +2941,9 @@ class TestPopbookBackendSuite(unittest.TestCase):
         self.assertEqual(resp_no["status"], "FUSED_OUT_OF_SCOPE")
         self.assertEqual(resp_no["route_path"], "VLM_NETWORK_ERROR")
         self.assertEqual(resp_no["out_of_scope_reason"], "vlm_model_not_open")
-        self.assertIn("开通管理", resp_no["ui_message"])
-        self.assertIn("Doubao-Seed-2.1-lite", resp_no["ui_message"])
-        self.assertIn("ARK_VLM_MODEL=ep-xxxx", resp_no["ui_message"])
+        self.assertNotIn("volces.com", resp_no["ui_message"])
+        self.assertNotIn("ARK_VLM_MODEL", resp_no["ui_message"])
+        self.assertIn("手输文字题", resp_no["ui_message"])
         self.assertNotIn("ark-secret-should-be-redacted", json.dumps(resp_no, ensure_ascii=False))
 
         # 2) Dual-insurance: VLM returns `extracted_stem_text` with empty or misnamed `params` -> rescued by deterministic text parser!

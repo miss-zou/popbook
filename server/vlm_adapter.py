@@ -638,10 +638,10 @@ class DualVLMAdapter:
 
     BAILIAN_ENDPOINT = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
     BAILIAN_MODEL_CANDIDATES: Tuple[str, ...] = (
-        "qwen3-vl-plus",
         "qwen3.8-flash",
-        "qwen3.5-plus",
+        "qwen3-vl-plus",
         "qwen3.5-flash",
+        "qwen3.5-plus",
     )
     ARK_ENDPOINT = "https://ark.cn-beijing.volces.com/api/v3/chat/completions"
     ARK_MODEL_CANDIDATES: Tuple[str, ...] = (
@@ -669,8 +669,8 @@ class DualVLMAdapter:
         )
         self._ark_key = ark_api_key if ark_api_key is not None else os.environ.get("ARK_API_KEY", "")
         self.bailian_model = (
-            (bailian_model or os.environ.get("DASHSCOPE_VLM_MODEL") or "qwen3-vl-plus").strip()
-            or "qwen3-vl-plus"
+            (bailian_model or os.environ.get("DASHSCOPE_VLM_MODEL") or "qwen3.8-flash").strip()
+            or "qwen3.8-flash"
         )
         self.ark_model = (
             (ark_model or os.environ.get("ARK_VLM_MODEL") or "doubao-seed-2-1-lite-260915").strip()
@@ -817,6 +817,8 @@ class DualVLMAdapter:
         }
         if provider == "volc_doubao_vision":
             payload["thinking"] = {"type": "disabled"}
+        elif "dashscope.aliyuncs.com" in endpoint.lower():
+            payload["enable_thinking"] = False
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}",
@@ -828,11 +830,15 @@ class DualVLMAdapter:
         except urllib.error.HTTPError as exc:
             detail_lower = self.extract_http_error_detail(exc).lower()
             is_explicit_model_err = any(
-                tok in detail_lower for tok in ("modelnotopen", "invalidendpointormodel", "modelnotfound", "not activated")
+                tok in detail_lower for tok in ("modelnotopen", "invalidendpointormodel", "modelnotfound", "not activated", "access denied")
             )
             if provider == "volc_doubao_vision" and "thinking" in payload and exc.code == 400 and not is_explicit_model_err:
                 fallback_payload = dict(payload)
                 fallback_payload.pop("thinking", None)
+                resp_data = self._http_transport(endpoint, headers, fallback_payload, effective_timeout)
+            elif "enable_thinking" in payload and exc.code == 400 and not is_explicit_model_err:
+                fallback_payload = dict(payload)
+                fallback_payload.pop("enable_thinking", None)
                 resp_data = self._http_transport(endpoint, headers, fallback_payload, effective_timeout)
             else:
                 raise
@@ -1146,6 +1152,8 @@ class DualVLMAdapter:
             }
             if provider_name == "volc_doubao_vision":
                 payload["thinking"] = {"type": "disabled"}
+            elif "dashscope.aliyuncs.com" in endpoint.lower():
+                payload["enable_thinking"] = False
             headers = {
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {api_key}",
@@ -1156,11 +1164,15 @@ class DualVLMAdapter:
             except urllib.error.HTTPError as exc:
                 detail_lower = self.extract_http_error_detail(exc).lower()
                 is_model_err = any(
-                    tok in detail_lower for tok in ("modelnotopen", "invalidendpointormodel", "modelnotfound", "not activated")
+                    tok in detail_lower for tok in ("modelnotopen", "invalidendpointormodel", "modelnotfound", "not activated", "access denied")
                 )
                 if provider_name == "volc_doubao_vision" and "thinking" in payload and exc.code == 400 and not is_model_err:
                     fallback_p = dict(payload)
                     fallback_p.pop("thinking", None)
+                    resp_data = self._http_transport(endpoint, headers, fallback_p, timeout_val)
+                elif "enable_thinking" in payload and exc.code == 400 and not is_model_err:
+                    fallback_p = dict(payload)
+                    fallback_p.pop("enable_thinking", None)
                     resp_data = self._http_transport(endpoint, headers, fallback_p, timeout_val)
                 else:
                     raise
@@ -1214,7 +1226,7 @@ class DualVLMAdapter:
             nested_p = parsed.get("params") if isinstance(parsed.get("params"), dict) else {}
             decl_params: Dict[str, Any] = {
                 "archetype": "custom_declarative",
-                "title": str(parsed.get("title") or nested_p.get("title") or "小学数学原题 3D 分步推演").strip(),
+                "title": str(parsed.get("title") or nested_p.get("title") or "动画分步讲题").strip(),
                 "unitLabel": str(parsed.get("unitLabel") or nested_p.get("unitLabel") or "").strip(),
                 "bars": parsed.get("bars") if isinstance(parsed.get("bars"), list) else nested_p.get("bars", []),
                 "stepSnapshots": (

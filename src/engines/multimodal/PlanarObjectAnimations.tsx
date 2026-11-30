@@ -71,7 +71,7 @@ function drawPill(
   ctx.fillStyle = textColor;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, x + w / 2, y + h / 2 + 0.5);
+  ctx.fillText(text, x + w / 2, y + h / 2 + 0.5, Math.max(20, w - 12));
   ctx.restore();
 }
 
@@ -1551,10 +1551,10 @@ function drawSceneBackdrop(
     ctx.strokeStyle = 'rgba(14, 116, 144, 0.12)';
     ctx.lineWidth = 2;
     ctx.setLineDash([12, 10]);
-    [122, 224, 326].forEach((ly) => {
+    [H * 0.28, H * 0.52, H * 0.76].forEach((ly) => {
       ctx.beginPath();
-      ctx.moveTo(24, ly);
-      ctx.lineTo(W - 24, ly);
+      ctx.moveTo(20, ly);
+      ctx.lineTo(W - 20, ly);
       ctx.stroke();
     });
     ctx.restore();
@@ -1663,6 +1663,168 @@ function quadPoint(
   ];
 }
 
+export const DYNAMIC_SCENE_LOGICAL_WIDTH = 640;
+export const DYNAMIC_SCENE_LOGICAL_HEIGHT = 410;
+
+export interface PlacedDynamicArc {
+  arc: DynamicSceneArc;
+  color: string;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  pillX: number;
+  pillY: number;
+  pillW: number;
+  pillH: number;
+  ctrlX: number;
+  ctrlY: number;
+}
+
+export interface DynamicSceneLayoutResult {
+  hasTwoRows: boolean;
+  cardRects: CardRect[];
+  rectById: Map<string, CardRect>;
+  placedArcs: PlacedDynamicArc[];
+}
+
+/**
+ * Pure deterministic layout engine for DynamicSceneCanvas (640x410).
+ * - Entities <= 5: 1 spacious top row + wide lower arc channel
+ * - Entities 6..10: 2 rows + generous 104px central arc channel
+ * - Arcs <= 3: 1..3 centered vertical lanes (pillH = 30, zero vertical overlap)
+ * - Arcs 4..6: 2-column staggered grid (left ~30% W, right ~70% W, pillH = 24, maxW <= 170)
+ *   guaranteeing 100% zero overlap horizontally AND vertically!
+ */
+export function computeDynamicSceneLayout(
+  entitiesInput: ReadonlyArray<{ id: string }>,
+  arcsInput: ReadonlyArray<DynamicSceneArc>,
+  W = DYNAMIC_SCENE_LOGICAL_WIDTH
+): DynamicSceneLayoutResult {
+  const entities = entitiesInput.slice(0, 10);
+  const hasTwoRows = entities.length >= 6;
+  const cardRects: CardRect[] = [];
+  const rectById = new Map<string, CardRect>();
+
+  if (!hasTwoRows) {
+    const n = Math.max(1, entities.length);
+    const gap = 12;
+    const cardW = Math.min(136, Math.floor((W - 36 - gap * (n - 1)) / n));
+    const cardH = 128;
+    const totalW = n * cardW + (n - 1) * gap;
+    const startX = (W - totalW) / 2 + cardW / 2;
+    const cy = 128; // spans y=64..192 -> lower arc channel y=208..390!
+    entities.forEach((e, i) => {
+      const rect: CardRect = {
+        id: e.id,
+        cx: startX + i * (cardW + gap),
+        cy,
+        w: cardW,
+        h: cardH,
+        row: 0,
+      };
+      cardRects.push(rect);
+      rectById.set(e.id, rect);
+    });
+  } else {
+    const topCount = Math.ceil(entities.length / 2);
+    const botCount = entities.length - topCount;
+    const maxCols = Math.max(topCount, botCount);
+    const gap = maxCols >= 5 ? 8 : 12;
+    const cardW = Math.min(144, Math.floor((W - 32 - gap * (maxCols - 1)) / maxCols));
+    const cardH = 114;
+    const topY = 114; // spans y=57..171
+    const botY = 342; // spans y=285..399 -> generous 114px central arc channel y=171..285!
+
+    const placeRow = (slice: ReadonlyArray<{ id: string }>, cy: number, rowIdx: 0 | 1) => {
+      const totalW = slice.length * cardW + (slice.length - 1) * gap;
+      const startX = (W - totalW) / 2 + cardW / 2;
+      slice.forEach((e, i) => {
+        const rect: CardRect = {
+          id: e.id,
+          cx: startX + i * (cardW + gap),
+          cy,
+          w: cardW,
+          h: cardH,
+          row: rowIdx,
+        };
+        cardRects.push(rect);
+        rectById.set(e.id, rect);
+      });
+    };
+
+    placeRow(entities.slice(0, topCount), topY, 0);
+    placeRow(entities.slice(topCount), botY, 1);
+  }
+
+  // Strictly non-overlapping arc pill placements (cap visual arcs at 6 so 2-col x 3-row grid never overlaps)
+  const validArcs = arcsInput
+    .filter((a) => rectById.has(a.from) && rectById.has(a.to))
+    .slice(0, 6);
+  const K = validArcs.length;
+  const channelTop = hasTwoRows ? 176 : 216;
+  const channelBot = hasTwoRows ? 280 : 382;
+  const channelH = channelBot - channelTop;
+  const useTwoColGrid = K >= 4;
+  const pillH = useTwoColGrid ? 24 : 30;
+  const leftColCount = Math.ceil(K / 2);
+  const rightColCount = K - leftColCount;
+
+  const placedArcs: PlacedDynamicArc[] = [];
+
+  validArcs.forEach((arc, idx) => {
+    const rA = rectById.get(arc.from)!;
+    const rB = rectById.get(arc.to)!;
+    const color = arc.color || SCENE_ARC_PALETTE[idx % SCENE_ARC_PALETTE.length];
+
+    // Anchor curve endpoints neatly at card edges facing the arc channel
+    let x0 = rA.cx;
+    let y0 = rA.row === 0 ? rA.cy + rA.h / 2 : rA.cy - rA.h / 2;
+    let x1 = rB.cx;
+    let y1 = rB.row === 0 ? rB.cy + rB.h / 2 : rB.cy - rB.h / 2;
+    if (!hasTwoRows) {
+      y0 = rA.cy + rA.h / 2;
+      y1 = rB.cy + rB.h / 2;
+    }
+
+    let pillX: number;
+    let pillY: number;
+    let pillW: number;
+
+    if (useTwoColGrid) {
+      // 2-column staggered grid: Left col ~30% W (192), Right col ~70% W (448), maxW <= 170 => >= 86px clear gap!
+      const isLeftCol = idx % 2 === 0;
+      const rowInCol = Math.floor(idx / 2);
+      const rowsInThisCol = isLeftCol ? leftColCount : rightColCount;
+      const laneFrac = (rowInCol + 0.5) / Math.max(1, rowsInThisCol);
+      pillY = channelTop + laneFrac * channelH;
+      pillW = Math.max(108, Math.min(170, arc.label.length * 9.5 + 24));
+      const baseColX = isLeftCol ? W * 0.3 : W * 0.7;
+      pillX = Math.max(pillW / 2 + 12, Math.min(W - pillW / 2 - 12, baseColX));
+    } else {
+      // 1..3 centered staggered vertical lanes
+      const laneFrac = K <= 1 ? 0.5 : (idx + 0.5) / K;
+      pillY = channelTop + laneFrac * channelH;
+      pillW = Math.max(118, Math.min(212, arc.label.length * 10.6 + 28));
+      pillX = (x0 + x1) / 2;
+      if (K >= 2) {
+        const spreadOffset = (idx - (K - 1) / 2) * (K === 3 ? 60 : 42);
+        pillX = Math.max(pillW / 2 + 16, Math.min(W - pillW / 2 - 16, pillX + spreadOffset));
+      } else {
+        pillX = Math.max(pillW / 2 + 16, Math.min(W - pillW / 2 - 16, pillX));
+      }
+    }
+
+    // Solve quadratic Bezier control point so curve passes EXACTLY through (pillX, pillY) at t = 0.5!
+    const ctrlX = 2 * pillX - 0.5 * (x0 + x1);
+    const ctrlY = 2 * pillY - 0.5 * (y0 + y1);
+
+    placedArcs.push({ arc, color, x0, y0, x1, y1, pillX, pillY, pillW, pillH, ctrlX, ctrlY });
+  });
+
+  return { hasTwoRows, cardRects, rectById, placedArcs };
+}
+
 export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
   payload,
   stem = '',
@@ -1676,6 +1838,11 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
     () => normalizeDynamicScenePayload(payload, stem),
     [payload, stem]
   );
+
+  const activeCaption = useMemo(() => {
+    const idx = Math.min(activeStep, Math.max(0, scene.sceneSteps.length - 1));
+    return (scene.sceneSteps[idx]?.caption ?? '').trim();
+  }, [scene, activeStep]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const elapsedMsRef = useRef<number>(0);
@@ -1694,8 +1861,8 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const W = 760;
-    const H = 440;
+    const W = DYNAMIC_SCENE_LOGICAL_WIDTH;
+    const H = DYNAMIC_SCENE_LOGICAL_HEIGHT;
     const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
     if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
       canvas.width = W * dpr;
@@ -1703,7 +1870,6 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
     }
 
     const entities = scene.entities.slice(0, 10);
-    const hasTwoRows = entities.length >= 6;
     const stepSpec =
       scene.sceneSteps[Math.min(activeStep, Math.max(0, scene.sceneSteps.length - 1))] ?? {};
 
@@ -1723,121 +1889,12 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
       if (!entityArcColorMap.has(arc.to)) entityArcColorMap.set(arc.to, col);
     });
 
-    // Compute adaptive card positions (<=5: 1 row; 6..10: 2 rows with generous 100px central channel!)
-    const cardRects: CardRect[] = [];
-    const rectById = new Map<string, CardRect>();
-    if (!hasTwoRows) {
-      const n = Math.max(1, entities.length);
-      const gap = 14;
-      const cardW = Math.min(136, Math.floor((W - 56 - gap * (n - 1)) / n));
-      const cardH = 114;
-      const totalW = n * cardW + (n - 1) * gap;
-      const startX = (W - totalW) / 2 + cardW / 2;
-      const cy = 166;
-      entities.forEach((e, i) => {
-        const rect: CardRect = {
-          id: e.id,
-          cx: startX + i * (cardW + gap),
-          cy,
-          w: cardW,
-          h: cardH,
-          row: 0,
-        };
-        cardRects.push(rect);
-        rectById.set(e.id, rect);
-      });
-    } else {
-      const topCount = Math.ceil(entities.length / 2);
-      const botCount = entities.length - topCount;
-      const maxCols = Math.max(topCount, botCount);
-      const gap = maxCols >= 5 ? 11 : 16;
-      const cardW = Math.min(152, Math.floor((W - 60 - gap * (maxCols - 1)) / maxCols));
-      const cardH = 104;
-      const topY = 120; // spans y=68..172
-      const botY = 324; // spans y=272..376 -> central channel y=172..272 (100px tall!)
-
-      const placeRow = (slice: typeof entities, cy: number, rowIdx: 0 | 1) => {
-        const totalW = slice.length * cardW + (slice.length - 1) * gap;
-        const startX = (W - totalW) / 2 + cardW / 2;
-        slice.forEach((e, i) => {
-          const rect: CardRect = {
-            id: e.id,
-            cx: startX + i * (cardW + gap),
-            cy,
-            w: cardW,
-            h: cardH,
-            row: rowIdx,
-          };
-          cardRects.push(rect);
-          rectById.set(e.id, rect);
-        });
-      };
-
-      placeRow(entities.slice(0, topCount), topY, 0);
-      placeRow(entities.slice(topCount), botY, 1);
-    }
-
-    // Precompute strictly non-overlapping arc pill placements inside the dedicated channel!
-    const channelTop = hasTwoRows ? 184 : 246;
-    const channelBot = hasTwoRows ? 260 : 356;
-    const channelH = channelBot - channelTop;
-    const pillH = 24;
-
-    interface PlacedArc {
-      arc: DynamicSceneArc;
-      color: string;
-      x0: number;
-      y0: number;
-      x1: number;
-      y1: number;
-      pillX: number;
-      pillY: number;
-      pillW: number;
-      ctrlX: number;
-      ctrlY: number;
-    }
-
-    const placedArcs: PlacedArc[] = [];
-    const validArcs = arcs.filter((a) => rectById.has(a.from) && rectById.has(a.to));
-    const K = validArcs.length;
-
-    validArcs.forEach((arc, idx) => {
-      const rA = rectById.get(arc.from)!;
-      const rB = rectById.get(arc.to)!;
-      const color = arc.color || SCENE_ARC_PALETTE[idx % SCENE_ARC_PALETTE.length];
-
-      // Anchor curve endpoints neatly at card edges facing the arc channel
-      let x0 = rA.cx;
-      let y0 = rA.row === 0 ? rA.cy + rA.h / 2 : rA.cy - rA.h / 2;
-      let x1 = rB.cx;
-      let y1 = rB.row === 0 ? rB.cy + rB.h / 2 : rB.cy - rB.h / 2;
-      if (!hasTwoRows) {
-        y0 = rA.cy + rA.h / 2;
-        y1 = rB.cy + rB.h / 2;
-      }
-
-      // Dedicated vertical lane per arc so 2~4 arcs NEVER collide vertically!
-      const laneFrac = K <= 1 ? 0.5 : (idx + 0.5) / K;
-      const pillY = channelTop + laneFrac * channelH;
-      const pillW = Math.max(96, Math.min(168, arc.label.length * 8.6 + 24));
-
-      // Spread X gently around midpoint & clamp safely within stage bounds
-      let pillX = (x0 + x1) / 2;
-      if (K >= 2) {
-        // Gentle horizontal stagger when multiple pairs have near-symmetric midpoints
-        const spreadOffset = (idx - (K - 1) / 2) * (K === 3 ? 64 : 44);
-        pillX = Math.max(pillW / 2 + 28, Math.min(W - pillW / 2 - 28, pillX + spreadOffset));
-      } else {
-        pillX = Math.max(pillW / 2 + 28, Math.min(W - pillW / 2 - 28, pillX));
-      }
-
-      // Solve quadratic Bezier control point so curve passes EXACTLY through (pillX, pillY) at t = 0.5!
-      // B(0.5) = 0.25*P0 + 0.5*C + 0.25*P1  =>  C = 2*M - 0.5*(P0 + P1)
-      const ctrlX = 2 * pillX - 0.5 * (x0 + x1);
-      const ctrlY = 2 * pillY - 0.5 * (y0 + y1);
-
-      placedArcs.push({ arc, color, x0, y0, x1, y1, pillX, pillY, pillW, ctrlX, ctrlY });
-    });
+    const { hasTwoRows, cardRects, rectById, placedArcs } = computeDynamicSceneLayout(
+      entities,
+      arcs,
+      W
+    );
+    const K = placedArcs.length;
 
     // Exact step duration for clean auto-play synchronization
     const ringsCount = Math.min(ringList.length, 8);
@@ -1881,21 +1938,21 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
       // 1) Themed backdrop
       drawSceneBackdrop(ctx, W, H, scene.backdrop, hasTwoRows);
 
-      // 2) Top goal banner pill
+      // 2) Top goal banner pill (Mobile eye-friendly 17px bold!)
       if (scene.banner) {
-        const bannerText = truncateText(scene.banner, 36);
-        const bannerW = Math.max(240, Math.min(W - 64, bannerText.length * 13.2 + 44));
+        const bannerText = truncateText(scene.banner, 30);
+        const bannerW = Math.max(240, Math.min(W - 32, bannerText.length * 16.5 + 42));
         drawPill(
           ctx,
           (W - bannerW) / 2,
-          20,
+          14,
           bannerW,
-          32,
-          'rgba(255, 255, 255, 0.94)',
+          34,
+          'rgba(255, 255, 255, 0.95)',
           '#93c5fd',
           bannerText,
           '#1e3a8a',
-          '800 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
+          '800 17px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
         );
       }
 
@@ -1907,10 +1964,10 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
             .map((id) => rectById.get(id))
             .filter((r): r is CardRect => Boolean(r));
           if (memberRects.length === 0) return;
-          const minX = Math.min(...memberRects.map((r) => r.cx - r.w / 2)) - 8;
-          const maxX = Math.max(...memberRects.map((r) => r.cx + r.w / 2)) + 8;
-          const minY = Math.min(...memberRects.map((r) => r.cy - r.h / 2)) - 8;
-          const maxY = Math.max(...memberRects.map((r) => r.cy + r.h / 2)) + 8;
+          const minX = Math.min(...memberRects.map((r) => r.cx - r.w / 2)) - 6;
+          const maxX = Math.max(...memberRects.map((r) => r.cx + r.w / 2)) + 6;
+          const minY = Math.min(...memberRects.map((r) => r.cy - r.h / 2)) - 6;
+          const maxY = Math.max(...memberRects.map((r) => r.cy + r.h / 2)) + 6;
           const col = grp.color || SCENE_ARC_PALETTE[gIdx % SCENE_ARC_PALETTE.length];
 
           ctx.save();
@@ -1920,18 +1977,18 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
           ctx.fill();
           ctx.setLineDash([6, 4]);
           ctx.strokeStyle = col;
-          ctx.lineWidth = 2.2;
+          ctx.lineWidth = 2.4;
           ctx.stroke();
           ctx.setLineDash([]);
           if (grp.label) {
-            const lw = Math.min(160, grp.label.length * 12 + 24);
-            drawPill(ctx, minX + 10, minY - 12, lw, 22, col, '', grp.label, '#ffffff', '800 11px -apple-system, sans-serif');
+            const lw = Math.min(180, grp.label.length * 14 + 26);
+            drawPill(ctx, minX + 10, minY - 13, lw, 24, col, '', grp.label, '#ffffff', '800 13px -apple-system, sans-serif');
           }
           ctx.restore();
         });
       }
 
-      // 4) Entity Cards
+      // 4) Entity Cards (Eye-friendly 38px Emoji, 17px label, 16px bold value pill)
       entities.forEach((ent, i) => {
         const rect = cardRects[i];
         const popT =
@@ -1988,39 +2045,41 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
           : isHighlighted
             ? '#f59e0b'
             : '#dbe4ef';
-        ctx.lineWidth = isRinged || isHighlighted ? 2.2 : 1.3;
+        ctx.lineWidth = isRinged || isHighlighted ? 2.4 : 1.4;
         ctx.stroke();
 
         // Circular pastel icon dish
+        const dishY = -rect.h / 2 + 29;
         ctx.beginPath();
-        ctx.arc(0, -rect.h / 2 + 29, 21, 0, Math.PI * 2);
+        ctx.arc(0, dishY, 23, 0, Math.PI * 2);
         ctx.fillStyle = isRinged ? `${pairColor}18` : isHighlighted ? '#fef3c7' : '#f1f5f9';
         ctx.fill();
 
-        // 100% Opaque Vivid Emoji!
-        drawEmojiAt(ctx, ent.emoji, 0, -rect.h / 2 + 30, 31, 1, 1, false);
+        // 100% Opaque Vivid 38px Emoji! (drawEmojiAt resets fillStyle = '#0f172a')
+        drawEmojiAt(ctx, ent.emoji, 0, dishY + 1, 38, 1, 1, false);
 
-        // Bold entity name
+        // Bold 17px entity name (up to 6 chars, strictly clamped to card width via maxWidth!)
         ctx.fillStyle = '#0f172a';
-        ctx.font = '800 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(truncateText(ent.label, 6), 0, -rect.h / 2 + 63);
+        const labelY = ent.value ? -rect.h / 2 + (hasTwoRows ? 68 : 76) : rect.h / 2 - 24;
+        ctx.fillText(truncateText(ent.label, 6), 0, labelY, Math.max(32, rect.w - 10));
 
-        // Colored value / score / price pill
+        // Large 16px bold value / score / price pill
         if (ent.value) {
-          const valW = Math.min(rect.w - 18, Math.max(54, ent.value.length * 10 + 18));
+          const valW = Math.min(rect.w - 10, Math.max(66, ent.value.length * 12 + 22));
           drawPill(
             ctx,
             -valW / 2,
-            rect.h / 2 - 26,
+            rect.h / 2 - 30,
             valW,
-            21,
+            26,
             isRinged ? `${pairColor}1a` : '#eff6ff',
             isRinged ? pairColor : '#bfdbfe',
-            truncateText(ent.value, 9),
+            truncateText(ent.value, 8),
             isRinged ? pairColor : '#1d4ed8',
-            '800 12px ui-monospace, SFMono-Regular, Menlo, monospace'
+            '900 16px ui-monospace, SFMono-Regular, Menlo, monospace'
           );
         }
 
@@ -2036,20 +2095,20 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
             ctx.translate(bx, by);
             ctx.scale(crossT, crossT);
             ctx.beginPath();
-            ctx.arc(0, 0, 11, 0, Math.PI * 2);
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
             ctx.fillStyle = '#ef4444';
             ctx.fill();
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 2;
             ctx.stroke();
             ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2.2;
+            ctx.lineWidth = 2.4;
             ctx.lineCap = 'round';
             ctx.beginPath();
-            ctx.moveTo(-4, -4);
-            ctx.lineTo(4, 4);
-            ctx.moveTo(4, -4);
-            ctx.lineTo(-4, 4);
+            ctx.moveTo(-4.5, -4.5);
+            ctx.lineTo(4.5, 4.5);
+            ctx.moveTo(4.5, -4.5);
+            ctx.lineTo(-4.5, 4.5);
             ctx.stroke();
             ctx.restore();
           }
@@ -2062,7 +2121,7 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
         if (!rect) return;
         const col = entityArcColorMap.get(id) || SCENE_ARC_PALETTE[rIdx % SCENE_ARC_PALETTE.length];
         const rx = rect.w * 0.44;
-        const ry = 18;
+        const ry = 19;
         const landY = rect.cy - rect.h / 2 + 30;
 
         if (activeStep === 2) {
@@ -2070,7 +2129,7 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
           if (localMs < 0) return;
           const flyT = Math.min(1, localMs / 440);
           const eased = easeInOutCubic(flyT);
-          const startY = landY - 115;
+          const startY = landY - 108;
           const curY = startY + (landY - startY) * eased - Math.sin(flyT * Math.PI) * 18;
           // Squash & rebound right on landing
           const landElapsed = Math.max(0, localMs - 440);
@@ -2092,7 +2151,7 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
         }
       });
 
-      // 6) Color-Coded Progressive Pairing Arcs + Zero-Overlap Formula Pills!
+      // 6) Color-Coded Progressive Pairing Arcs + Zero-Overlap Large Formula Pills (16px bold!)
       if (placedArcs.length > 0) {
         placedArcs.forEach((pa, idx) => {
           const arcProgress =
@@ -2114,24 +2173,24 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
             if (s === 0) ctx.moveTo(px, py);
             else ctx.lineTo(px, py);
           }
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-          ctx.lineWidth = 6.5;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+          ctx.lineWidth = 7;
           ctx.lineCap = 'round';
           ctx.stroke();
 
           ctx.strokeStyle = pa.color;
-          ctx.lineWidth = 3.2;
+          ctx.lineWidth = 3.5;
           ctx.lineCap = 'round';
           ctx.stroke();
 
           // Endpoint dots at card edges
           ctx.fillStyle = pa.color;
           ctx.beginPath();
-          ctx.arc(pa.x0, pa.y0, 4.5, 0, Math.PI * 2);
+          ctx.arc(pa.x0, pa.y0, 4.8, 0, Math.PI * 2);
           ctx.fill();
           if (drawT >= 0.96) {
             ctx.beginPath();
-            ctx.arc(pa.x1, pa.y1, 4.5, 0, Math.PI * 2);
+            ctx.arc(pa.x1, pa.y1, 4.8, 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.restore();
@@ -2151,14 +2210,16 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
             drawPill(
               ctx,
               -pa.pillW / 2,
-              -pillH / 2,
+              -pa.pillH / 2,
               pa.pillW,
-              pillH,
+              pa.pillH,
               pa.color,
               '#ffffff',
               truncateText(pa.arc.label, 18),
               '#ffffff',
-              '800 12.5px ui-monospace, SFMono-Regular, Menlo, monospace'
+              K >= 4
+                ? '900 13.5px ui-monospace, SFMono-Regular, Menlo, monospace'
+                : '900 16px ui-monospace, SFMono-Regular, Menlo, monospace'
             );
             ctx.restore();
           }
@@ -2181,24 +2242,6 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
             '#38bdf8'
           );
         });
-      }
-
-      // 8) Bottom Frosted Subtitle Caption Pill
-      if (stepSpec.caption) {
-        const capText = truncateText(stepSpec.caption, 42);
-        const capW = Math.min(W - 36, Math.max(260, capText.length * 13.5 + 36));
-        drawPill(
-          ctx,
-          (W - capW) / 2,
-          H - 44,
-          capW,
-          32,
-          'rgba(255, 255, 255, 0.92)',
-          '#cbd5e1',
-          capText,
-          '#1e293b',
-          '700 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
-        );
       }
 
       ctx.restore();
@@ -2229,6 +2272,25 @@ export const DynamicSceneCanvas: React.FC<DynamicSceneCanvasProps> = ({
           display: 'block',
         }}
       />
+      {activeCaption && (
+        <div
+          data-testid="dynamic-scene-caption"
+          style={{
+            marginTop: 8,
+            padding: '8px 12px',
+            borderRadius: 10,
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            fontSize: 13,
+            fontWeight: 700,
+            lineHeight: 1.45,
+            color: '#1e293b',
+            textAlign: 'center',
+          }}
+        >
+          {activeCaption}
+        </div>
+      )}
     </div>
   );
 };

@@ -68,6 +68,7 @@ import {
   detectPageProblemsViaCloud,
   getCurrentClientSeqId,
   normalizeDetectedQuad,
+  requestSimilarPracticeViaCloud,
   solveScanViaCloud,
 } from './core/apiClient';
 import {
@@ -95,29 +96,36 @@ import {
   readGuardianConsent,
   saveGuardianConsent,
 } from './components/FamilyTrialLoop';
-import { TextProblemInput } from './components/TextProblemInput';
 import { Live3DGeneratingProgress } from './components/Live3DGeneratingProgress';
+import type { AutoCapturedFrame } from './components/LiveCameraAutoScanner';
+import type { CornerAdjustConfirmPayload } from './components/PageCornerAdjuster';
 import {
   buildPaddedCropRectFromBbox,
   getDetectedProblemKey,
-  PageProblemBoxOverlay,
-} from './components/PageProblemBoxOverlay';
-import {
-  AutoCapturedFrame,
-  LiveCameraAutoScanner,
+  hasQaLabQueryParam,
   resolvePostCameraCloseDestination,
-} from './components/LiveCameraAutoScanner';
-import {
-  CornerAdjustConfirmPayload,
-  PageCornerAdjuster,
-} from './components/PageCornerAdjuster';
-import { TeacherAdminConsole } from './components/TeacherAdminConsole';
+} from './core/scanHelpers';
 import { HOME_FRACTION_EXAMPLE_ITEM, PopbookHomeView } from './components/PopbookHomeView';
 import {
   pickOptimalStageKind,
   resolveMultimodalSpecForProblem,
 } from './core/multimodalSpecAdapter';
 
+const TextProblemInput = React.lazy(() =>
+  import('./components/TextProblemInput').then((m) => ({ default: m.TextProblemInput }))
+);
+const PageProblemBoxOverlay = React.lazy(() =>
+  import('./components/PageProblemBoxOverlay').then((m) => ({ default: m.PageProblemBoxOverlay }))
+);
+const LiveCameraAutoScanner = React.lazy(() =>
+  import('./components/LiveCameraAutoScanner').then((m) => ({ default: m.LiveCameraAutoScanner }))
+);
+const PageCornerAdjuster = React.lazy(() =>
+  import('./components/PageCornerAdjuster').then((m) => ({ default: m.PageCornerAdjuster }))
+);
+const TeacherAdminConsole = React.lazy(() =>
+  import('./components/TeacherAdminConsole').then((m) => ({ default: m.TeacherAdminConsole }))
+);
 const StudioCompareLab = React.lazy(() => import('./components/StudioCompareLab'));
 const MultiModalCaseShowcase = React.lazy(() => import('./components/MultiModalCaseShowcase'));
 const UniversalMultimodalStage = React.lazy(() => import('./engines/UniversalMultimodalStage'));
@@ -152,6 +160,7 @@ import {
   fetchFullBookCatalog,
   FullBookCatalogPayload,
   FullBookExtractedItem,
+  isCatalogItemVerifiedReady,
   resolveEngineType,
 } from './data/fullBookCatalogLoader';
 
@@ -423,6 +432,9 @@ const SimulatedHomeworkCropSvg: React.FC = () => (
 export default function App() {
   const [view, setView] = useState<ViewMode>('home');
   const [returnView, setReturnView] = useState<'home' | 'library' | 'scan_modal'>('home');
+  const [inputOrigin, setInputOrigin] = useState<'photo' | 'text' | 'catalog'>('catalog');
+  const [isSimilarPractice, setIsSimilarPractice] = useState(false);
+  const [isLoadingSimilarPractice, setIsLoadingSimilarPractice] = useState(false);
   const [tutorMode, setTutorMode] = useState<'explain' | 'explore'>('explain');
   const [explainStageKind, setExplainStageKind] = useState<'multimodal' | 'classic_3d'>('multimodal');
   const [explainAutoPlaySeq, setExplainAutoPlaySeq] = useState(0);
@@ -721,15 +733,26 @@ export default function App() {
     item: PopbookProblemItem,
     customFoldIdx?: number,
     fromView?: 'home' | 'library' | 'scan_modal',
-    overrideTutorMode?: 'explain' | 'explore'
+    overrideTutorMode?: 'explain' | 'explore',
+    originOverride?: 'photo' | 'text' | 'catalog',
+    options?: { isSimilarPractice?: boolean }
   ) => {
     const effectiveFrom =
       fromView ??
       (view === 'home' || view === 'library' || view === 'scan_modal' ? view : returnView);
+    const resolvedOrigin: 'photo' | 'text' | 'catalog' =
+      originOverride ??
+      (effectiveFrom === 'library' || effectiveFrom === 'home'
+        ? 'catalog'
+        : item.id.startsWith('similar_practice_') || item.id.includes('bsdb_')
+          ? 'catalog'
+          : 'photo');
     if (view === 'library') {
       libraryScrollYRef.current = window.scrollY;
     }
     setReturnView(effectiveFrom);
+    setInputOrigin(resolvedOrigin);
+    setIsSimilarPractice(Boolean(options?.isSimilarPractice || item.id.startsWith('similar_practice_')));
     setActiveItem(item);
     initialFoldIdxRef.current = customFoldIdx;
     setActIndex(0);
@@ -2153,37 +2176,79 @@ export default function App() {
   };
 
   const displayPlayerTitle = useMemo(() => {
+    const sanitizePlayerTitle = (raw: string): string => {
+      const cleaned = raw
+        .replace(/[\s·\-—:：]*3D\s*建模推演[\s·\-—:：]*/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (cleaned && !/3D\s*建模推演/i.test(cleaned)) {
+        return cleaned;
+      }
+      const specTitle = (activeMultimodalSpec.title || '')
+        .replace(/[\s·\-—:：]*3D\s*建模推演[\s·\-—:：]*/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return specTitle || '动画分步讲题';
+    };
+
     if (!liveNarration.isModifiedFromOriginal) {
-      return activeItem.title;
+      return sanitizePlayerTitle(activeItem.title);
     }
     if (activeItem.engineType === 'LINEAR_MOTION' && motionParams) {
       if (activeItem.linearMotion?.mode === 'meet' && motionParams.mode === 'pursuit') {
-        return activeItem.title.includes('相遇问题')
-          ? activeItem.title.replace('相遇问题', '追及变式')
-          : `${activeItem.title} · 追及变式`;
+        const base = sanitizePlayerTitle(activeItem.title);
+        return base.includes('相遇问题')
+          ? base.replace('相遇问题', '追及变式')
+          : `${base} · 追及变式`;
       }
-      return `${activeItem.title} · 变式(${motionParams.speedAMPerMin}/${motionParams.speedBMPerMin})`;
+      return `${sanitizePlayerTitle(activeItem.title)} · 变式(${motionParams.speedAMPerMin}/${motionParams.speedBMPerMin})`;
     }
     if (activeItem.engineType === 'CUBE_NET_FOLD' && cubeParams) {
-      return cubeParams.presetName;
+      return sanitizePlayerTitle(cubeParams.presetName);
     }
     if (activeItem.engineType === 'SOLID_SLICE' && sliceParams?.solid === 'cube') {
-      return activeItem.title.includes('正方体')
-        ? `${activeItem.title} · 变式`
-        : activeItem.title.replace('圆柱', '正方体') + ' · 变式';
+      const base = sanitizePlayerTitle(activeItem.title);
+      return base.includes('正方体')
+        ? `${base} · 变式`
+        : base.replace('圆柱', '正方体') + ' · 变式';
     }
     if (activeItem.engineType === 'CUBE_ROLL_STAMP' && cubeRollParams) {
-      return `${activeItem.title} · 自由滚印(${cubeRollParams.steps.length}步)`;
+      return `${sanitizePlayerTitle(activeItem.title)} · 自由滚印(${cubeRollParams.steps.length}步)`;
     }
-    return `${activeItem.title} · 变式`;
+    return `${sanitizePlayerTitle(activeItem.title)} · 变式`;
   }, [
     activeItem,
+    activeMultimodalSpec.title,
     liveNarration.isModifiedFromOriginal,
     motionParams,
     cubeParams,
     sliceParams,
     cubeRollParams,
   ]);
+
+  const handleRequestSimilarPractice = async () => {
+    if (isLoadingSimilarPractice) return;
+    setIsLoadingSimilarPractice(true);
+    try {
+      const res = await requestSimilarPracticeViaCloud({
+        stem: activeItem.stemText,
+        title: displayPlayerTitle,
+        renderMode: activeMultimodalSpec.render_mode,
+        subtype: activeMultimodalSpec.subtype,
+      });
+      if (res.ok && res.problemItem) {
+        openProblem(res.problemItem, undefined, returnView, 'explain', 'catalog', {
+          isSimilarPractice: true,
+        });
+        return;
+      }
+    } catch {
+      // Graceful offline fallback below
+    } finally {
+      setIsLoadingSimilarPractice(false);
+    }
+    setShowQuizModal(true);
+  };
 
   const handleBackFromPlayer = () => {
     ttsClient.stop();
@@ -2333,12 +2398,16 @@ export default function App() {
         }}
         onChange={handleFileUpload}
       />
-      <TeacherAdminConsole
-        open={showAdminConsole}
-        onClose={() => setShowAdminConsole(false)}
-        libraryItems={POPBOOK_LIBRARY}
-        onPreviewProblem={(item) => openProblem(item, undefined, 'home')}
-      />
+      {showAdminConsole && (
+        <Suspense fallback={null}>
+          <TeacherAdminConsole
+            open={showAdminConsole}
+            onClose={() => setShowAdminConsole(false)}
+            libraryItems={POPBOOK_LIBRARY}
+            onPreviewProblem={(item) => openProblem(item, undefined, 'home', 'explain', 'catalog')}
+          />
+        </Suspense>
+      )}
 
       <GuardianPrivacyModal
         open={showPrivacyModal}
@@ -2357,23 +2426,27 @@ export default function App() {
         onClose={() => setShowFeedbackModal(false)}
       />
 
-      {/* Fullscreen Hands-Free WebRTC Auto-Scanning Viewfinder (Zero Shutter + Zero Confirm) */}
-      <LiveCameraAutoScanner
-        open={liveCameraOpen}
-        retryNotice={liveCameraRetryNotice}
-        autoRetryCount={liveCameraAutoRetryCount}
-        maxAutoRetries={3}
-        onAutoCaptured={handleLiveCameraAutoCaptured}
-        onPickAlbum={() => {
-          triggerDirectAlbum();
-          handleCloseLiveCamera();
-        }}
-        onFallbackSystemCamera={() => {
-          triggerSystemCamera();
-          handleCloseLiveCamera();
-        }}
-        onClose={handleCloseLiveCamera}
-      />
+      {/* Fullscreen Hands-Free WebRTC Auto-Scanning Viewfinder (Lazy-Loaded ONLY When Opened) */}
+      {liveCameraOpen && (
+        <Suspense fallback={null}>
+          <LiveCameraAutoScanner
+            open={liveCameraOpen}
+            retryNotice={liveCameraRetryNotice}
+            autoRetryCount={liveCameraAutoRetryCount}
+            maxAutoRetries={3}
+            onAutoCaptured={handleLiveCameraAutoCaptured}
+            onPickAlbum={() => {
+              triggerDirectAlbum();
+              handleCloseLiveCamera();
+            }}
+            onFallbackSystemCamera={() => {
+              triggerSystemCamera();
+              handleCloseLiveCamera();
+            }}
+            onClose={handleCloseLiveCamera}
+          />
+        </Suspense>
+      )}
 
       {/* ==================== REAL ZOOMABLE IMAGE LIGHTBOX (P1-5) ==================== */}
       {lightboxImage && (
@@ -2551,12 +2624,19 @@ export default function App() {
         })).filter((entry) => entry.items.length > 0);
 
         // Full-Book Extracted Problems derived filter & page grouping
+        const qaLabLibraryMode = hasQaLabQueryParam();
+        const isGrades3To6Book = ['3A', '3B', '4A', '4B', '5A', '5B', '6A', '6B'].includes(
+          selectedFullBookId
+        );
         const selectedBookSpec =
           bookSpecById.get(selectedFullBookId) ?? BSDB_12_BOOK_SPECS[0];
-        const rawFullBookItems =
+        const allLoadedFullBookItems =
           fullBookCatalog && fullBookCatalog.bookId === selectedFullBookId
             ? fullBookCatalog.items
             : [];
+        const rawFullBookItems = qaLabLibraryMode
+          ? allLoadedFullBookItems
+          : allLoadedFullBookItems.filter((entry) => isCatalogItemVerifiedReady(entry));
 
         const totalBookCount = rawFullBookItems.length;
         const animatedBookCount = rawFullBookItems.filter(
@@ -2881,8 +2961,83 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Not Yet Generated / Empty Friendly Fallback */}
+                {/* Grades 3–6 Honest Progress Banner + One-Tap Photo Solve */}
+                {!fullBookLoading && isGrades3To6Book && (
+                  <div
+                    data-testid="grades-3-6-honest-banner"
+                    style={{
+                      background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+                      border: '1.5px solid #fcd34d',
+                      borderRadius: 14,
+                      padding: '12px 13px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        color: '#92400e',
+                        lineHeight: 1.55,
+                      }}
+                    >
+                      本册已上线 <strong>{totalBookCount}</strong>{' '}
+                      道精品动画题，其余页码正在持续精编中；遇到未收录的课本原题，直接点「拍照解题」即可实时生成动画！
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        data-testid="grades-3-6-snap-btn"
+                        onClick={triggerDirectCamera}
+                        style={{
+                          background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
+                          color: '#ffffff',
+                          border: 'none',
+                          borderRadius: 10,
+                          padding: '8px 14px',
+                          fontSize: 12.5,
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                          boxShadow: '0 3px 10px rgba(37, 99, 235, 0.22)',
+                        }}
+                      >
+                        📷 拍本题
+                      </button>
+                      {totalBookCount === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLibraryGradeFilter(
+                              selectedBookSpec.grade as typeof libraryGradeFilter
+                            );
+                            setLibrarySemesterFilter(selectedBookSpec.semester);
+                            setLibraryMode('core_units');
+                          }}
+                          style={{
+                            background: '#ffffff',
+                            color: '#92400e',
+                            border: '1px solid #f59e0b',
+                            borderRadius: 10,
+                            padding: '8px 12px',
+                            fontSize: 12.5,
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            fontFamily: 'inherit',
+                          }}
+                        >
+                          ✨ 先看本册核心母题
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Not Yet Generated / Empty Friendly Fallback (non-3~6 or missing JSON) */}
                 {!fullBookLoading &&
+                  !isGrades3To6Book &&
                   (!fullBookCatalog ||
                     fullBookCatalog.bookId !== selectedFullBookId ||
                     rawFullBookItems.length === 0) && (
@@ -2899,7 +3054,7 @@ export default function App() {
                     >
                       <div style={{ fontSize: 14, fontWeight: 800, color: '#92400e' }}>
                         📘 《北师大版 · {selectedBookSpec.grade}
-                        {selectedBookSpec.semester}（{selectedFullBookId}）》待入库提示
+                        {selectedBookSpec.semester}（{selectedFullBookId}）》精品题库整理中
                       </div>
                       <div
                         style={{
@@ -2909,7 +3064,7 @@ export default function App() {
                           fontWeight: 600,
                         }}
                       >
-                        该分册全量原题尚未跑批入库，可先浏览上方 93 门单元核心母题或使用拍题/手输实时解答
+                        本册逐页原题正在精编核验中，可先看本册核心母题，或直接拍照 / 输入题目立即获得动画讲解。
                       </div>
                       <div
                         style={{
@@ -2943,13 +3098,7 @@ export default function App() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            setUploadedPreviewUrl(null);
-                            setPageBoxesState(null);
-                            setLastPageScanResult(null);
-                            setScanStage('pick');
-                            setView('scan_modal');
-                          }}
+                          onClick={triggerDirectCamera}
                           style={{
                             background: '#ffffff',
                             color: '#1d4ed8',
@@ -2962,29 +3111,9 @@ export default function App() {
                             fontFamily: 'inherit',
                           }}
                         >
-                          📷 拍题/手输解答
+                          📷 拍照解题
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          loadedFullBookKeyRef.current = '';
-                          setFullBookReloadSeq((s) => s + 1);
-                        }}
-                        style={{
-                          background: 'rgba(255,255,255,0.7)',
-                          color: '#92400e',
-                          border: '1px solid #fde68a',
-                          borderRadius: 9,
-                          padding: '7px 10px',
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          fontFamily: 'inherit',
-                        }}
-                      >
-                        🔄 重新检测 {selectedFullBookId}.json 是否已生成入库
-                      </button>
                     </div>
                   )}
 
@@ -3016,9 +3145,7 @@ export default function App() {
                           }}
                         >
                           📗 北师大版 · {selectedBookSpec.grade}
-                          {selectedBookSpec.semester} · 共收录 {totalBookCount} 道原题（🎬{' '}
-                          {animatedBookCount} 道支持 3D 动画 · 📝 {textOnlyBookCount} 道暂无 3D
-                          动画）
+                          {selectedBookSpec.semester} · 已上线 {totalBookCount} 道精品动画讲题
                         </div>
                         <div
                           style={{
@@ -3030,7 +3157,7 @@ export default function App() {
                           }}
                         >
                           <span style={{ fontSize: 11, color: '#dbeafe', fontWeight: 600 }}>
-                            覆盖 {allFullBookPages.length} 个印刷页 · 诚实区分 3D 动画与文字解析
+                            覆盖 {allFullBookPages.length} 个课本页码 · 全部已核验可互动讲题
                           </span>
                           <button
                             type="button"
@@ -3069,10 +3196,11 @@ export default function App() {
                           boxSizing: 'border-box',
                         }}
                       >
-                        {/* Row 0: Quick Animation vs Text-Only Filter Capsules */}
+                        {/* Row 0: Quick Animation vs Text-Only Filter Capsules (only shown when mixed) */}
+                        {textOnlyBookCount > 0 && (
                         <div
                           role="group"
-                          aria-label="按 3D 动画支持状态筛选原题"
+                          aria-label="按动画支持状态筛选原题"
                           style={{
                             display: 'flex',
                             alignItems: 'center',
@@ -3089,11 +3217,11 @@ export default function App() {
                               },
                               {
                                 id: 'animated' as const,
-                                label: `🎬 有 3D 动画 (${animatedBookCount})`,
+                                label: `🎬 互动动画 (${animatedBookCount})`,
                               },
                               {
                                 id: 'text_only' as const,
-                                label: `📝 文字解析 (${textOnlyBookCount})`,
+                                label: `📝 图文精讲 (${textOnlyBookCount})`,
                               },
                             ]
                           ).map((pill) => {
@@ -3128,6 +3256,7 @@ export default function App() {
                             );
                           })}
                         </div>
+                        )}
 
                         {/* Row 1: Unit Select + Page Quick-Jump Select */}
                         <div
@@ -4271,9 +4400,9 @@ export default function App() {
                         ? '局部微确认'
                         : scanStage === 'out_of_scope'
                           ? cloudScanResult?.page_match?.items?.length
-                            ? '整页选做 · 点题看 3D'
+                            ? '整页选做 · 点题看动画'
                             : '整页扫题结果'
-                          : '拍题与手输读题'}
+                          : '输入题目'}
             </span>
             {scanStage !== 'pick' ? (
               <button
@@ -4294,173 +4423,244 @@ export default function App() {
                 📷 重拍
               </button>
             ) : (
-              <span style={{ fontSize: 11, color: '#64748b', whiteSpace: 'nowrap' }}>整页直扫</span>
+              <span style={{ width: 56, flexShrink: 0 }} aria-hidden="true" />
             )}
           </div>
 
           {scanStage === 'pick' && (
             <>
-              <div
-                style={{
-                  border: '2px dashed #93c5fd',
-                  background: '#eff6ff',
-                  borderRadius: 16,
-                  padding: 18,
-                  textAlign: 'center',
-                }}
+              {hasQaLabQueryParam() && (
+                <>
+                  <div
+                    style={{
+                      border: '2px dashed #93c5fd',
+                      background: '#eff6ff',
+                      borderRadius: 16,
+                      padding: 18,
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div style={{ fontSize: 14, fontWeight: 700, color: '#1e3a8a', marginBottom: 8 }}>
+                      拍整页或单道作业题自动识别，也可点选下方试拍样本验证全链路：
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={triggerDirectCamera}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          background: '#2563eb',
+                          color: '#fff',
+                          border: 'none',
+                          padding: '9px 15px',
+                          borderRadius: 10,
+                          fontSize: 13,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                        }}
+                      >
+                        <Camera size={16} /> 对准作业自动扫整页
+                      </button>
+                      <label
+                        htmlFor="popbook-direct-album-input"
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            triggerDirectAlbum();
+                          }
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          background: '#ffffff',
+                          color: '#1d4ed8',
+                          border: '1.5px solid #93c5fd',
+                          padding: '9px 14px',
+                          borderRadius: 10,
+                          fontSize: 13,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <ImageIcon size={16} /> 从相册选图
+                      </label>
+                    </div>
+                  </div>
+
+                  <div style={{ fontSize: 12, fontWeight: 800, color: '#475569' }}>
+                    试拍验收样本（QA Lab · 端云三级路由）
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => triggerSimulatedScan(POPBOOK_LIBRARY[2], 'exact_textbook')}
+                    style={{
+                      border: '1px solid #cbd5e1',
+                      borderRadius: 12,
+                      padding: 12,
+                      background: '#fff',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ fontSize: 13, fontWeight: 800, color: '#15803d' }}>
+                      ⚡ 场景 A：扫课本原题（北师大五下 P14 正方体展开图）
+                    </div>
+                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>
+                      预期：图像指纹 0.26s 精确命中已审核教材库，0 大模型 Token 秒开 3D 折叠。
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => triggerSimulatedScan(POPBOOK_LIBRARY[0], 'need_confirm')}
+                    style={{
+                      border: '1px solid #cbd5e1',
+                      borderRadius: 12,
+                      padding: 12,
+                      background: '#fff',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ fontSize: 13, fontWeight: 800, color: '#b45309' }}>
+                      🔍 场景 B：手写折线阴影略模糊（四列方格折纸作业题）
+                    </div>
+                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>
+                      预期：原图框出折线存疑位置，只让孩子 1 秒点按确认那一处，随即由规则求解器生成动画。
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => triggerSimulatedScan(POPBOOK_LIBRARY[2], 'out_of_scope')}
+                    style={{
+                      border: '1px solid #cbd5e1',
+                      borderRadius: 12,
+                      padding: 12,
+                      background: '#fff',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ fontSize: 13, fontWeight: 800, color: '#dc2626' }}>
+                      🛡️ 场景 C：拍到范围外复杂连续斜折题（安全熔断兜底）
+                    </div>
+                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>
+                      预期：绝不强行胡编答案，诚实提示暂无法还原，并推荐已审核《轴对称与展开折叠》标准课。
+                    </div>
+                  </button>
+                </>
+              )}
+
+              {/* Purified Pure-Text Problem Input */}
+              <Suspense
+                fallback={
+                  <div style={{ padding: 24, textAlign: 'center', fontSize: 13, color: '#64748b' }}>
+                    正在打开题目输入框…
+                  </div>
+                }
               >
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#1e3a8a', marginBottom: 8 }}>
-                  拍整页或单道作业题自动识别，也可点选下方试拍样本验证全链路：
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <TextProblemInput
+                  compact
+                  onOpenProblem={(dynItem, meta) => {
+                    setLastPageScanResult(null);
+                    setPageBoxesState(null);
+                    setVisitedBankItemIds([]);
+                    setScanLatencyMs(Math.max(1, Math.round(meta.latencyMs)));
+                    openProblem(dynItem, undefined, 'scan_modal', 'explain', 'text');
+                  }}
+                  onOpenRecommendedCourse={(canonicalId) => {
+                    const found =
+                      POPBOOK_LIBRARY.find((it) => it.id === canonicalId) ?? POPBOOK_LIBRARY[1];
+                    openProblem(found, undefined, 'scan_modal', 'explain', 'catalog');
+                  }}
+                />
+              </Suspense>
+
+              {!hasQaLabQueryParam() && (
+                <div
+                  style={{
+                    textAlign: 'center',
+                    fontSize: 12.5,
+                    color: '#64748b',
+                    paddingTop: 4,
+                    lineHeight: 1.6,
+                  }}
+                >
+                  也可以点这里
                   <button
                     type="button"
                     onClick={triggerDirectCamera}
                     style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      background: '#2563eb',
-                      color: '#fff',
                       border: 'none',
-                      padding: '9px 15px',
-                      borderRadius: 10,
-                      fontSize: 13,
+                      background: 'transparent',
+                      color: '#2563eb',
                       fontWeight: 700,
+                      fontSize: 12.5,
                       cursor: 'pointer',
+                      padding: '0 4px',
+                      textDecoration: 'underline',
+                      textUnderlineOffset: 3,
                       fontFamily: 'inherit',
                     }}
                   >
-                    <Camera size={16} /> 对准作业自动扫整页
+                    直接拍照
                   </button>
-                  <label
-                    htmlFor="popbook-direct-album-input"
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        triggerDirectAlbum();
-                      }
-                    }}
+                  或
+                  <button
+                    type="button"
+                    onClick={triggerDirectAlbum}
                     style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      background: '#ffffff',
-                      color: '#1d4ed8',
-                      border: '1.5px solid #93c5fd',
-                      padding: '9px 14px',
-                      borderRadius: 10,
-                      fontSize: 13,
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#2563eb',
                       fontWeight: 700,
+                      fontSize: 12.5,
                       cursor: 'pointer',
+                      padding: '0 4px',
+                      textDecoration: 'underline',
+                      textUnderlineOffset: 3,
+                      fontFamily: 'inherit',
                     }}
                   >
-                    <ImageIcon size={16} /> 从相册选图
-                  </label>
+                    从相册选图
+                  </button>
                 </div>
-              </div>
-
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#475569' }}>
-                试拍验收样本（模拟端云三级路由：秒撞库 / 局部微确认 / 范围外熔断）
-              </div>
-
-              <button
-                type="button"
-                onClick={() => triggerSimulatedScan(POPBOOK_LIBRARY[2], 'exact_textbook')}
-                style={{
-                  border: '1px solid #cbd5e1',
-                  borderRadius: 12,
-                  padding: 12,
-                  background: '#fff',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                }}
-              >
-                <div style={{ fontSize: 13, fontWeight: 800, color: '#15803d' }}>
-                  ⚡ 场景 A：扫课本原题（北师大五下 P14 正方体展开图）
-                </div>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>
-                  预期：图像指纹 0.26s 精确命中已审核教材库，0 大模型 Token 秒开 3D 折叠。
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => triggerSimulatedScan(POPBOOK_LIBRARY[0], 'need_confirm')}
-                style={{
-                  border: '1px solid #cbd5e1',
-                  borderRadius: 12,
-                  padding: 12,
-                  background: '#fff',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                }}
-              >
-                <div style={{ fontSize: 13, fontWeight: 800, color: '#b45309' }}>
-                  🔍 场景 B：手写折线阴影略模糊（四列方格折纸作业题）
-                </div>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>
-                  预期：原图框出折线存疑位置，只让孩子 1 秒点按确认那一处，随即由规则求解器生成动画。
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => triggerSimulatedScan(POPBOOK_LIBRARY[2], 'out_of_scope')}
-                style={{
-                  border: '1px solid #cbd5e1',
-                  borderRadius: 12,
-                  padding: 12,
-                  background: '#fff',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                }}
-              >
-                <div style={{ fontSize: 13, fontWeight: 800, color: '#dc2626' }}>
-                  🛡️ 场景 C：拍到范围外复杂连续斜折题（安全熔断兜底）
-                </div>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>
-                  预期：绝不强行胡编答案，诚实提示暂无法还原，并推荐已审核《轴对称与展开折叠》标准课。
-                </div>
-              </button>
-
-              {/* Pure-Text Problem Hand-Input & Paste Reader (Spec §2) */}
-              <TextProblemInput
-                compact
-                onOpenProblem={(dynItem, meta) => {
-                  setLastPageScanResult(null);
-                  setPageBoxesState(null);
-                  setVisitedBankItemIds([]);
-                  setScanLatencyMs(Math.max(1, Math.round(meta.latencyMs)));
-                  openProblem(dynItem, undefined, 'scan_modal');
-                }}
-                onOpenRecommendedCourse={(canonicalId) => {
-                  const found =
-                    POPBOOK_LIBRARY.find((it) => it.id === canonicalId) ?? POPBOOK_LIBRARY[1];
-                  openProblem(found, undefined, 'scan_modal');
-                }}
-              />
+              )}
             </>
           )}
 
           {scanStage === 'corner_adjust' && cornerAdjustState && (
-            <PageCornerAdjuster
-              imageUrl={cornerAdjustState.originalImageUrl}
-              detectedQuad={cornerAdjustState.detectedQuad}
-              quadConfidence={cornerAdjustState.quadConfidence}
-              disableAutoContinue={cornerAdjustState.disableAutoContinue || liveCameraOpen}
-              onConfirm={handleCornerAdjustConfirmed}
-              onRetake={triggerDirectCamera}
-              onCancel={
-                cornerAdjustState.returnToPageBoxesOnCancel &&
-                pageBoxesState &&
-                !pageBoxesState.isScanningMore
-                  ? () => setScanStage('page_boxes')
-                  : undefined
+            <Suspense
+              fallback={
+                <div style={{ padding: 24, textAlign: 'center', fontSize: 13, color: '#64748b' }}>
+                  正在准备纸页拉直工具…
+                </div>
               }
-            />
+            >
+              <PageCornerAdjuster
+                imageUrl={cornerAdjustState.originalImageUrl}
+                detectedQuad={cornerAdjustState.detectedQuad}
+                quadConfidence={cornerAdjustState.quadConfidence}
+                disableAutoContinue={cornerAdjustState.disableAutoContinue || liveCameraOpen}
+                onConfirm={handleCornerAdjustConfirmed}
+                onRetake={triggerDirectCamera}
+                onCancel={
+                  cornerAdjustState.returnToPageBoxesOnCancel &&
+                  pageBoxesState &&
+                  !pageBoxesState.isScanningMore
+                    ? () => setScanStage('page_boxes')
+                    : undefined
+                }
+              />
+            </Suspense>
           )}
 
           {scanStage === 'crop' && (rectifiedPageUrl || rawUploadBlobUrl) && (
@@ -4580,41 +4780,49 @@ export default function App() {
           )}
 
           {scanStage === 'page_boxes' && pageBoxesState && (
-            <PageProblemBoxOverlay
-              imageUrl={pageBoxesState.imageUrl}
-              originalImageUrl={pageBoxesState.originalImageUrl}
-              rectification={pageBoxesState.rectification}
-              problems={pageBoxesState.detectResult.problems}
-              pageLabel={pageBoxesState.detectResult.page_label}
-              uiMessage={pageBoxesState.detectResult.ui_message}
-              visitedKeys={pageBoxesState.visitedKeys}
-              solvingIndex={pageBoxesState.solvingIndex}
-              isScanningMore={pageBoxesState.isScanningMore}
-              errorMessage={pageBoxesState.errorMessage}
-              canManualCrop={Boolean(rectifiedPageUrl || rawUploadBlobUrl)}
-              onSelectProblem={(problem) => {
-                void handleSelectDetectedBox(problem);
-              }}
-              onRetakeCamera={triggerDirectCamera}
-              onPickAlbum={triggerDirectAlbum}
-              onAdjustCorners={
-                pageBoxesState.originalImageUrl || rawUploadBlobUrl
-                  ? handleReenterCornerAdjustFromBoxes
-                  : undefined
+            <Suspense
+              fallback={
+                <div style={{ padding: 24, textAlign: 'center', fontSize: 13, color: '#64748b' }}>
+                  正在加载本页题框…
+                </div>
               }
-              onManualCrop={() => {
-                if (rectifiedPageUrl || rawUploadBlobUrl) {
-                  cancelActivePageDetectStream();
-                  uploadAttemptRef.current += 1;
-                  setPageBoxesState((prev) => {
-                    if (!prev) return prev;
-                    if (prev.isScanningMore) return null;
-                    return { ...prev, errorMessage: null };
-                  });
-                  setScanStage('crop');
+            >
+              <PageProblemBoxOverlay
+                imageUrl={pageBoxesState.imageUrl}
+                originalImageUrl={pageBoxesState.originalImageUrl}
+                rectification={pageBoxesState.rectification}
+                problems={pageBoxesState.detectResult.problems}
+                pageLabel={pageBoxesState.detectResult.page_label}
+                uiMessage={pageBoxesState.detectResult.ui_message}
+                visitedKeys={pageBoxesState.visitedKeys}
+                solvingIndex={pageBoxesState.solvingIndex}
+                isScanningMore={pageBoxesState.isScanningMore}
+                errorMessage={pageBoxesState.errorMessage}
+                canManualCrop={Boolean(rectifiedPageUrl || rawUploadBlobUrl)}
+                onSelectProblem={(problem) => {
+                  void handleSelectDetectedBox(problem);
+                }}
+                onRetakeCamera={triggerDirectCamera}
+                onPickAlbum={triggerDirectAlbum}
+                onAdjustCorners={
+                  pageBoxesState.originalImageUrl || rawUploadBlobUrl
+                    ? handleReenterCornerAdjustFromBoxes
+                    : undefined
                 }
-              }}
-            />
+                onManualCrop={() => {
+                  if (rectifiedPageUrl || rawUploadBlobUrl) {
+                    cancelActivePageDetectStream();
+                    uploadAttemptRef.current += 1;
+                    setPageBoxesState((prev) => {
+                      if (!prev) return prev;
+                      if (prev.isScanningMore) return null;
+                      return { ...prev, errorMessage: null };
+                    });
+                    setScanStage('crop');
+                  }
+                }}
+              />
+            </Suspense>
           )}
 
           {scanStage === 'confirm' && (
@@ -4929,18 +5137,45 @@ export default function App() {
             <div
               title={displayPlayerTitle}
               style={{
-                fontSize: 13.5,
-                fontWeight: 800,
-                color: '#0f172a',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
                 flex: 1,
                 minWidth: 0,
-                textAlign: 'center',
               }}
             >
-              {displayPlayerTitle}
+              {isSimilarPractice && (
+                <span
+                  data-testid="player-similar-practice-badge"
+                  style={{
+                    background: '#dcfce7',
+                    color: '#15803d',
+                    border: '1px solid #86efac',
+                    borderRadius: 999,
+                    padding: '1px 7px',
+                    fontSize: 10.5,
+                    fontWeight: 800,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                  }}
+                >
+                  同类巩固
+                </span>
+              )}
+              <span
+                style={{
+                  fontSize: 13.5,
+                  fontWeight: 800,
+                  color: '#0f172a',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  minWidth: 0,
+                }}
+              >
+                {displayPlayerTitle}
+              </span>
             </div>
 
             <button
@@ -5034,12 +5269,11 @@ export default function App() {
             </div>
           )}
 
-          {/* Recognized Original Stem Verification Bar — ONLY for real scanned / hand-typed problems, never textbook library items */}
-          {(activeItem.id.startsWith('cloud_') || activeItem.id.startsWith('offline_')) &&
-            returnView !== 'library' &&
-            !activeItem.id.includes('bsdb_') &&
-            !(activeItem as { bookId?: string }).bookId && (
+          {/* Recognized Original Stem Verification Bar — Strictly keyed by inputOrigin ('photo' vs 'text'); NEVER shown for 'catalog' */}
+          {(inputOrigin === 'photo' || inputOrigin === 'text') && (
             <div
+              data-testid="player-stem-origin-bar"
+              data-origin={inputOrigin}
               style={{
                 background: '#eff6ff',
                 borderBottom: '1px solid #bfdbfe',
@@ -5092,7 +5326,9 @@ export default function App() {
                         : {}),
                   }}
                 >
-                  📷 我读到的题目：「{activeItem.stemText}」
+                  {inputOrigin === 'photo'
+                    ? `📷 拍到的题目：「${activeItem.stemText}」`
+                    : `✏️ 输入的题目：「${activeItem.stemText}」`}
                 </div>
                 <button
                   type="button"
@@ -5120,7 +5356,7 @@ export default function App() {
                     fontFamily: 'inherit',
                   }}
                 >
-                  ✏️ 改字重算
+                  {inputOrigin === 'photo' ? '✏️ 改字重算' : '✏️ 修改重算'}
                 </button>
               </div>
 
@@ -5144,7 +5380,7 @@ export default function App() {
                       setEditedStemDraft(e.target.value);
                       if (reSolveStemNotice) setReSolveStemNotice(null);
                     }}
-                    placeholder="请修改或补全识别有误的题干文字，重新确定性计算..."
+                    placeholder="请修改或补全题干文字，重新计算并生成动画…"
                     style={{
                       width: '100%',
                       boxSizing: 'border-box',
@@ -5210,6 +5446,7 @@ export default function App() {
                         }
                         setIsReSolvingStem(true);
                         setReSolveStemNotice(null);
+                        const preservedOrigin = inputOrigin;
                         void solveScanViaCloud({
                           rawText: nextRaw,
                           preferLive3d: true,
@@ -5220,7 +5457,13 @@ export default function App() {
                             setScanLatencyMs(Math.max(1, Math.round(res.telemetry.latency_ms)));
                             if (res.status === 'OK') {
                               if (res.problem_family === 'LIVE_GEN_3D' && res.problemItem) {
-                                openProblem(res.problemItem, undefined, returnView, 'explain');
+                                openProblem(
+                                  res.problemItem,
+                                  undefined,
+                                  returnView,
+                                  'explain',
+                                  preservedOrigin
+                                );
                                 return;
                               }
                               const matchedId = res.matched_item_id ?? res.matched_canonical_id;
@@ -5229,7 +5472,13 @@ export default function App() {
                                 : undefined;
                               const nextProblem = matchedInLibrary ?? res.problemItem;
                               if (nextProblem) {
-                                openProblem(nextProblem, undefined, returnView, 'explain');
+                                openProblem(
+                                  nextProblem,
+                                  undefined,
+                                  returnView,
+                                  'explain',
+                                  preservedOrigin
+                                );
                                 return;
                               }
                             }
@@ -5241,7 +5490,7 @@ export default function App() {
                             }
                             setReSolveStemNotice(
                               res.ui_message ||
-                                '修改后的题目暂超出当前 3D 确定性还原范围，请核对数字条件是否完整。'
+                                '修改后的题目暂无法直接识别，请核对数字条件是否完整。'
                             );
                           },
                         }).catch(() => {
@@ -5261,7 +5510,7 @@ export default function App() {
                         fontFamily: 'inherit',
                       }}
                     >
-                      {isReSolvingStem ? '正在重算…' : '🚀 重新生成 3D 讲解'}
+                      {isReSolvingStem ? '正在准备动画…' : '开始动画讲题'}
                     </button>
                   </div>
                 </div>
@@ -5292,8 +5541,9 @@ export default function App() {
                   spec={activeMultimodalSpec}
                   voiceEnabled={voiceEnabled}
                   ttsVoice={ttsVoice}
+                  isLoadingFollowUpQuiz={isLoadingSimilarPractice}
                   onOpenFollowUpQuiz={() => {
-                    setShowQuizModal(true);
+                    void handleRequestSimilarPractice();
                   }}
                 />
               </Suspense>

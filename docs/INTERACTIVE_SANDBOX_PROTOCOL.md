@@ -1,6 +1,11 @@
-# Popbook Interactive Sandbox Engine 协议说明（`PopbookSandboxBridge v1`）
+# Popbook Interactive Sandbox Engine 协议说明（`PopbookSandboxBridge v1 → v2`）
 
-> **设计目标**：让 Popbook 以 **零额外 API 成本** 先跑通 Google Gemini 风格的「动手可玩 · 滑块仿真 · 3D 交互可视化」完整产品体验；一旦验证满意，后期仅需在后端接上 Gemini API 或阿里百炼实时生成符合同一协议的 HTML，即可**一行前端渲染代码不改**，升级为「拍任意新题实时生成专属互动小程序」。
+> **重要升级（2026-11-30）**：`v1` 粗粒度 4 步协议（`POPBOOK_SYNC`）仅保留用于向后兼容尚未升级的 4 个旧实验室；**所有新开发及 AI 实时生成的教学动画必须强制使用 `PopbookSandboxBridge v2`（真实音频时钟 + 语义拍时间轴）**，详见：
+> - 技术架构与完整 v2 协议：[TEACHING_CHOREOGRAPHER_SPEC.md](file:///Users/josen/.gemini/antigravity/scratch/popbook/docs/TEACHING_CHOREOGRAPHER_SPEC.md)
+> - 强制教学动画质量标准：[ANIMATION_QUALITY_STANDARD.md](file:///Users/josen/.gemini/antigravity/scratch/popbook/docs/ANIMATION_QUALITY_STANDARD.md)
+> - 5 个实验室真实视听审核报告：[AUDIOVISUAL_TEACHING_AUDIT.md](file:///Users/josen/.gemini/antigravity/scratch/popbook/docs/AUDIOVISUAL_TEACHING_AUDIT.md)
+
+> **设计目标**：让 Popbook 以 **零额外 API 成本** 先跑通 Google Gemini 风格的「动手可玩 · 滑块仿真 · 3D 交互可视化」完整产品体验；一旦验证满意，后期仅需在后端接上 Gemini API 或阿里百炼实时生成符合同一协议的 `{ choreography, htmlCode }`，即可**一行前端渲染代码不改**，升级为「拍任意新题实时生成专属音画同步互动教学动画」。
 
 ---
 

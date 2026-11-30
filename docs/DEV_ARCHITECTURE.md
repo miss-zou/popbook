@@ -146,3 +146,4 @@ python3 -m unittest discover -s server -p 'test_*.py'
 3. **默认安全与成本护栏**：所有 `/api/v1/admin/*` 与 `GET /api/v1/feedback` 必须强制校验管理员 Token；公网 AI/TTS 接口必须按 IP 限流与日配额熔断；CORS 必须收敛到白名单域名（`https://bivvia.com`）。
 4. **首屏性能预算**：首页首屏主 JS 包体（gzip 前）应控制在 `≤ 300 KB`，重型 3D/扫题/运维模块必须按需懒加载。
 5. **零静默降级**：语音降级、模型超时兜底必须可观测（响应头 + 日志告警），文档与代码变更同步更新。
+6. **视听编排与真实音频时钟红线（2026-11-30 新增）**：所有互动教学动画及未来 AI 实时生成动画必须接入 `AI Teaching Choreographer`（`src/core/teachingChoreographer.ts`）与 `PopbookSandboxBridge v2`，以真实 `HTMLAudioElement.currentTime / duration` 为唯一进度基准，严禁固定延时猜测语音进度，且须通过完整音画录屏与帧差验收（详见 [TEACHING_CHOREOGRAPHER_SPEC.md](file:///Users/josen/.gemini/antigravity/scratch/popbook/docs/TEACHING_CHOREOGRAPHER_SPEC.md)、[ANIMATION_QUALITY_STANDARD.md](file:///Users/josen/.gemini/antigravity/scratch/popbook/docs/ANIMATION_QUALITY_STANDARD.md) 与 [AUDIOVISUAL_TEACHING_AUDIT.md](file:///Users/josen/.gemini/antigravity/scratch/popbook/docs/AUDIOVISUAL_TEACHING_AUDIT.md)）。

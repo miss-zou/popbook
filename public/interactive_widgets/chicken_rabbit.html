@@ -565,9 +565,9 @@
         if (showLiftArrow > 0.02) {
           ctx.save();
           ctx.globalAlpha = showLiftArrow;
-          const ay = baseY + 14 - Math.sin(clockTime * 6 + index) * 4;
+          const ay = baseY + 16 - Math.sin(clockTime * 6 + index) * 4;
           ctx.fillStyle = '#ea580c';
-          ctx.font = '900 14px -apple-system, sans-serif';
+          ctx.font = '900 16px -apple-system, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText('↑ 抬2条', cx, ay);
           ctx.restore();
@@ -578,10 +578,10 @@
           ctx.save();
           ctx.fillStyle = '#2563eb';
           ctx.beginPath();
-          ctx.arc(cx, bodyY - 43, 11, 0, Math.PI * 2);
+          ctx.arc(cx, bodyY - 43, 12.5, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#ffffff';
-          ctx.font = '900 12px ui-monospace, Menlo, monospace';
+          ctx.font = '900 14px ui-monospace, Menlo, monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(String(headCountNum), cx, bodyY - 42.5);
@@ -592,14 +592,14 @@
         if (plusTwoPop > 0.02) {
           ctx.save();
           ctx.globalAlpha = clamp01(plusTwoPop);
-          const py = bodyY - 40 - (1 - plusTwoPop) * 14;
-          drawPill(cx - 21, py - 11, 42, 22, '#ea580c', '#ffffff', '+2条', '#ffffff', '900 12px ui-monospace, sans-serif');
+          const py = bodyY - 42 - (1 - plusTwoPop) * 14;
+          drawPill(cx - 26, py - 13, 52, 26, '#ea580c', '#ffffff', '+2条', '#ffffff', '900 14.5px ui-monospace, sans-serif');
           ctx.restore();
         }
 
         // Chick sitting badge "0 条腿" (Beat 7)
         if (!isRabbit && sitProgress > 0.65 && maskAlpha < 0.3 && !verifyTag) {
-          drawPill(cx - 26, baseY + 8, 52, 20, '#fef3c7', '#f59e0b', '0 条腿', '#92400e', '900 11.5px sans-serif');
+          drawPill(cx - 32, baseY + 7, 64, 24, '#fef3c7', '#f59e0b', '0 条腿', '#92400e', '900 14px sans-serif');
         }
 
         // Rabbit remaining 2 legs blue glowing dashed oval (Beat 9 group_by_2_rabbits!)
@@ -610,15 +610,15 @@
           const ry = baseY - 11;
           ctx.fillStyle = 'rgba(37, 99, 235, 0.14)';
           ctx.strokeStyle = '#2563eb';
-          ctx.lineWidth = 2.6;
+          ctx.lineWidth = 2.8;
           ctx.setLineDash([5, 3]);
           ctx.beginPath();
-          ctx.ellipse(rx, ry, 18, 17, 0, 0, Math.PI * 2);
+          ctx.ellipse(rx, ry, 19, 18, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           ctx.setLineDash([]);
           if (circleLabel) {
-            drawPill(cx - 28, baseY + 8, 56, 21, '#2563eb', '#ffffff', circleLabel, '#ffffff', '900 11px sans-serif');
+            drawPill(cx - 34, baseY + 7, 68, 24, '#2563eb', '#ffffff', circleLabel, '#ffffff', '900 13.5px sans-serif');
           }
           ctx.restore();
         }
@@ -628,7 +628,7 @@
           const bg = isRabbit ? '#dbeafe' : '#ffedd5';
           const col = isRabbit ? '#1d4ed8' : '#c2410c';
           const br = isRabbit ? '#3b82f6' : '#f97316';
-          drawPill(cx - 25, baseY + 8, 50, 21, bg, br, verifyTag, col, '900 12px sans-serif');
+          drawPill(cx - 31, baseY + 7, 62, 24, bg, br, verifyTag, col, '900 14px sans-serif');
         }
 
         ctx.restore();
@@ -661,7 +661,7 @@
           ctx.stroke();
 
           ctx.fillStyle = '#fffbeb';
-          ctx.font = '800 12.5px -apple-system, sans-serif';
+          ctx.font = '800 14.5px -apple-system, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('🪵 木栅栏挡住了身体（上面露头，下面露腿）', W / 2, fy + 16.5);
@@ -686,26 +686,26 @@
       function drawWhistleEffect(progress) {
         if (progress <= 0.01 || progress >= 1) return;
         ctx.save();
-        const wx = 54, wy = 56;
-        // Expanding golden sound waves
+        const wx = 60, wy = 74;
+        // Expanding golden sound waves (cleanly below top status pills!)
         for (let r = 0; r < 3; r++) {
           const rp = clamp01(progress * 1.4 - r * 0.22);
           if (rp <= 0 || rp >= 1) continue;
           ctx.strokeStyle = `rgba(234, 88, 12, ${(1 - rp) * 0.85})`;
           ctx.lineWidth = 3.5;
           ctx.beginPath();
-          ctx.arc(wx, wy, 18 + rp * 110, -0.45, 0.95);
+          ctx.arc(wx, wy, 18 + rp * 110, -0.35, 0.95);
           ctx.stroke();
         }
-        // Whistle badge
-        drawPill(16, 36, 92, 34, '#ea580c', '#ffffff', '📣 嘀——！', '#ffffff', '900 15px sans-serif');
+        // Whistle badge (y=56 avoids any overlap with y=10..46 top pills)
+        drawPill(16, 56, 102, 34, '#ea580c', '#ffffff', '📣 嘀——！', '#ffffff', '900 16px sans-serif');
         ctx.restore();
       }
 
       // Draw dynamic visual subtraction bar at bottom of stage during Beat 8 (26 - 16 = 10)
       function drawLegBalanceBar(p, totalLegs, liftedLegs, remainLegs) {
         if (p <= 0.01) return;
-        const barX = 48, barY = H - 54, barW = W - 96, barH = 34;
+        const barX = 34, barY = H - 54, barW = W - 68, barH = 38;
         const liftFrac = liftedLegs / Math.max(1, totalLegs);
         const remFrac = remainLegs / Math.max(1, totalLegs);
         const animP = easeOutCubic(p);
@@ -726,7 +726,7 @@
           ctx.fillStyle = '#fed7aa';
           ctx.fill();
           ctx.fillStyle = '#9a3412';
-          ctx.font = '900 13px -apple-system, sans-serif';
+          ctx.font = '900 15px -apple-system, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(`已抬起 ${liftedLegs} 条`, barX + lw / 2, barY + barH / 2 + 0.5, Math.max(20, lw - 8));
@@ -740,7 +740,7 @@
           ctx.fillStyle = '#2563eb';
           ctx.fill();
           ctx.fillStyle = '#ffffff';
-          ctx.font = '900 13.5px -apple-system, sans-serif';
+          ctx.font = '900 15px -apple-system, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(`地上剩 ${remainLegs} 条 (全归兔子!)`, rx + rw / 2, barY + barH / 2 + 0.5, Math.max(20, rw - 10));
@@ -754,22 +754,22 @@
         const a = easeOutCubic(Math.min(1, p * 2.2));
         ctx.save();
         ctx.globalAlpha = a;
-        const bx = W / 2 - 220, by = H - 52, bw = 440, bh = 36;
-        roundRect(bx, by, bw, bh, 18);
+        const bx = W / 2 - 244, by = H - 54, bw = 488, bh = 40;
+        roundRect(bx, by, bw, bh, 20);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
         ctx.strokeStyle = '#93c5fd';
         ctx.lineWidth = 2;
         ctx.stroke();
-        ctx.font = '900 14.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.font = '900 16.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#c2410c';
-        ctx.fillText('🐥 每只鸡 = 2 条腿', bx + 110, by + 18.5);
+        ctx.fillText('🐥 每只鸡 = 2 条腿', bx + 122, by + 20.5);
         ctx.fillStyle = '#94a3b8';
-        ctx.fillText('vs', bx + 220, by + 18.5);
+        ctx.fillText('vs', bx + 244, by + 20.5);
         ctx.fillStyle = '#1d4ed8';
-        ctx.fillText('🐰 每只兔 = 4 条腿', bx + 330, by + 18.5);
+        ctx.fillText('🐰 每只兔 = 4 条腿', bx + 366, by + 20.5);
         ctx.restore();
       }
 
@@ -825,7 +825,11 @@
             topRightText = `✨ 地上剩 ${remainLegs} 条腿（全是兔！）`;
             topRightBg = '#eff6ff'; topRightCol = '#1d4ed8'; topRightBorder = '#60a5fa';
           } else if (currentCue === 'group_by_2_rabbits') {
-            const circled = Math.min(rabbits, Math.ceil(p * rabbits));
+            let circled = 0;
+            for (let r = 0; r < rabbits; r++) {
+              const slotStart = (r / Math.max(1, rabbits)) * 0.76;
+              if (clamp01((p - slotStart) / 0.22) > 0.25) circled += 1;
+            }
             topRightText = `🐰 圈出 ${circled} / ${rabbits} 只兔`;
             topRightBg = '#eff6ff'; topRightCol = '#1d4ed8'; topRightBorder = '#60a5fa';
           } else if (currentCue === 'find_chickens_and_verify' || currentCue === 'quiz_handover') {
@@ -839,8 +843,8 @@
             : `🦵 共 ${legs} 条腿`;
         }
 
-        drawPill(16, 12, 232, 32, '#ffffff', '#bfdbfe', topLeftText, '#1e3a8a', '900 14px -apple-system, sans-serif');
-        drawPill(W - 266, 12, 250, 32, topRightBg, topRightBorder, topRightText, topRightCol, '900 14px -apple-system, sans-serif');
+        drawPill(14, 10, 266, 36, '#ffffff', '#bfdbfe', topLeftText, '#1e3a8a', '900 16px -apple-system, sans-serif');
+        drawPill(W - 294, 10, 280, 36, topRightBg, topRightBorder, topRightText, topRightCol, '900 16px -apple-system, sans-serif');
 
         // Compute grid coordinates for 4..12 critters (2 rows for >5, centered generously)
         const twoRows = heads > 5;
@@ -956,19 +960,21 @@
             }
           } else if (currentCue === 'find_chickens_and_verify') {
             maskAlpha = 0;
-            // First half highlights the 3 chickens; second half puts all legs down & verifies 3x2 + 5x4 = 26!
-            if (p < 0.45) {
+            // First 28% highlights the 3 chickens; 28%..52% puts ALL legs firmly down; 52%..100% displays 2/4 leg verify badges!
+            if (p < 0.28) {
               liftProgress = 1;
               sitProgress = !isRab ? 1 : 0;
               dimAlpha = !isRab ? 1 : 0.65;
               circleAlpha = isRab ? 0.55 : 0;
               verifyTag = !isRab ? `第${i + 1}只鸡` : '';
             } else {
-              const downP = easeInOutCubic((p - 0.45) / 0.35);
+              const downP = easeInOutCubic(clamp01((p - 0.28) / 0.24));
               liftProgress = 1 - downP;
               sitProgress = !isRab ? 1 - downP : 0;
               dimAlpha = 1;
-              verifyTag = isRab ? '4 条腿' : '2 条腿';
+              if (downP >= 0.72) {
+                verifyTag = isRab ? '4 条腿' : '2 条腿';
+              }
             }
           } else {
             // quiz_handover: clear visual anchor showing 10 remaining rabbit legs!

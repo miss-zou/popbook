@@ -2648,7 +2648,7 @@ export const CHICKEN_RABBIT_CHOREOGRAPHY: TeachingChoreography = {
       narration: '笼子被木板挡住了，我们先数上面露出的 8 个小脑袋。',
       caption: '① 先数笼子上方：一共露出 8 个脑袋',
       pedagogicalGoal: '制造悬念并建立总数（8 只动物）的直觉',
-      pauseAfterMs: 350,
+      pauseAfterMs: 0,
     },
     {
       id: 'b2_count_legs_below',
@@ -2657,7 +2657,7 @@ export const CHICKEN_RABBIT_CHOREOGRAPHY: TeachingChoreography = {
       narration: '往下面看，一共站着 26 条腿。每只鸡 2 条腿，每只兔 4 条腿。',
       caption: '① 再数木板下方：26 条腿（鸡 2 条、兔 4 条）',
       pedagogicalGoal: '建立总腿数 26 与单只脚数差（4 vs 2）',
-      pauseAfterMs: 450,
+      pauseAfterMs: 100,
     },
     {
       id: 'b3_thinking_pause_why',
@@ -2666,7 +2666,7 @@ export const CHICKEN_RABBIT_CHOREOGRAPHY: TeachingChoreography = {
       narration: '鸡和兔混在一起数不清，怎么一眼看出有几只兔呢？先想一想。',
       caption: '② 停下来想一想：怎么把鸡和兔分开？',
       pedagogicalGoal: '留出黄金思考空白，激发孩子主动猜想',
-      pauseAfterMs: 1100,
+      pauseAfterMs: 950,
     },
     {
       id: 'b4_whistle_idea',
@@ -2675,7 +2675,7 @@ export const CHICKEN_RABBIT_CHOREOGRAPHY: TeachingChoreography = {
       narration: '老师教你一招吹哨抬脚魔法！吹一声哨子，让每只动物都抬起 2 条腿！',
       caption: '② 破题魔法：吹哨让每只动物都抬起 2 条腿！',
       pedagogicalGoal: '把抽象“假设法”转化为形象的物理动作',
-      pauseAfterMs: 350,
+      pauseAfterMs: 0,
     },
     {
       id: 'b5_interactive_whistle_gate',
@@ -2697,7 +2697,7 @@ export const CHICKEN_RABBIT_CHOREOGRAPHY: TeachingChoreography = {
       narration: '嘀！8 只动物齐刷刷抬起 2 条腿，一共抬起了 8 乘 2 等于 16 条腿！',
       caption: '③ 8 只各抬 2 条腿：8 × 2 = 16（条）',
       pedagogicalGoal: '将算式 8×2=16 与抬腿画面一一对应',
-      pauseAfterMs: 450,
+      pauseAfterMs: 0,
     },
     {
       id: 'b7_chicks_sit_down',
@@ -2706,7 +2706,7 @@ export const CHICKEN_RABBIT_CHOREOGRAPHY: TeachingChoreography = {
       narration: '快看！小鸡只有 2 条腿，一抬脚全噗通坐地上了，地上 0 条腿！',
       caption: '③ 小鸡全坐下了：地上 0 条鸡腿！',
       pedagogicalGoal: '直观理解为什么抬 2 条腿能“消掉所有鸡”',
-      pauseAfterMs: 450,
+      pauseAfterMs: 0,
     },
     {
       id: 'b8_rabbits_remain_10',
@@ -2715,7 +2715,7 @@ export const CHICKEN_RABBIT_CHOREOGRAPHY: TeachingChoreography = {
       narration: '所以地上还站着的 26 减 16 等于 10 条腿，全都是小兔子的！',
       caption: '③ 地上还剩：26 - 16 = 10（条），全是兔腿！',
       pedagogicalGoal: '理解差值 26-16=10 的真实物理含义',
-      pauseAfterMs: 500,
+      pauseAfterMs: 0,
     },
     {
       id: 'b9_group_by_2_rabbits',
@@ -2724,7 +2724,7 @@ export const CHICKEN_RABBIT_CHOREOGRAPHY: TeachingChoreography = {
       narration: '每只兔还剩 2 条腿站着，把地上 10 条腿每 2 条圈成 1 只兔，正好圈出 5 只兔！',
       caption: '③ 每 2 条腿圈成 1 只兔：10 ÷ 2 = 5（只兔）',
       pedagogicalGoal: '攻克最大易错点：为什么除以 2（4-2）得到兔数',
-      pauseAfterMs: 500,
+      pauseAfterMs: 80,
     },
     {
       id: 'b10_find_chickens_and_verify',
@@ -2733,7 +2733,7 @@ export const CHICKEN_RABBIT_CHOREOGRAPHY: TeachingChoreography = {
       narration: '8 只里减去 5 只兔，剩下的 3 只就是小鸡！验算一下：6 加 20 正好 26 条腿！',
       caption: '③ 鸡：8 - 5 = 3（只）· 验算：6 + 20 = 26 条腿 ✓',
       pedagogicalGoal: '完成求解并养成代入验算的好习惯',
-      pauseAfterMs: 650,
+      pauseAfterMs: 150,
     },
     {
       id: 'b11_quiz_handover',

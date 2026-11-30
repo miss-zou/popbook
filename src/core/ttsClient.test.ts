@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  detectActiveSpeechWindow,
   pickPreferredChineseVoice,
   readSavedTtsVoice,
   TTS_VOICE_OPTIONS,
@@ -476,5 +477,29 @@ describe('ttsClient — 全局单例高响应语音播放器与降级兜底测�
       durationMs: 4000,
       ratio: 1,
     });
+  });
+
+  it('detectActiveSpeechWindow 精准裁剪 CosyVoice 首尾静音（保留 30ms 起音 + 60ms 尾音）以消除句间卡顿', () => {
+    const sampleRate = 10000;
+    // 2.0s total: 0.45s leading silence + 1.15s spoken sine wave + 0.40s trailing silence
+    const pcm = new Float32Array(20000);
+    for (let i = 4500; i < 16000; i += 1) {
+      pcm[i] = Math.sin((i / sampleRate) * 2 * Math.PI * 440) * 0.25;
+    }
+
+    const win = detectActiveSpeechWindow(pcm, sampleRate);
+    expect(win.durationSec).toBeCloseTo(2.0, 2);
+    // Trimmed start should be ~0.42s (0.45s - 0.03s attack pad)
+    expect(win.speechStartSec).toBeGreaterThanOrEqual(0.4);
+    expect(win.speechStartSec).toBeLessThanOrEqual(0.45);
+    // Trimmed end should be ~1.66s (1.60s + 0.06s tail pad)
+    expect(win.speechEndSec).toBeGreaterThanOrEqual(1.62);
+    expect(win.speechEndSec).toBeLessThanOrEqual(1.7);
+
+    // Pure silence buffer safely falls back to full range without clipping to zero
+    const silent = new Float32Array(10000);
+    const silentWin = detectActiveSpeechWindow(silent, sampleRate);
+    expect(silentWin.speechStartSec).toBe(0);
+    expect(silentWin.speechEndSec).toBeCloseTo(1.0, 2);
   });
 });

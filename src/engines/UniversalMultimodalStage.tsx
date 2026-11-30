@@ -727,6 +727,14 @@ const ChoreographedMultimodalStage: React.FC<
   const totalBeats = beats.length;
   const isLastBeat = state.beatIndex >= totalBeats - 1;
 
+  const stepCircled = FOUR_STEP_TABS[Math.min(3, Math.max(0, state.activeStep))].circled;
+  const isContinuousSpeech =
+    state.isPlaying &&
+    voiceEnabled &&
+    !state.userExploring &&
+    !state.waitingGate &&
+    !state.inThinkingPause;
+
   const choreoStatusOverride = state.userExploring
     ? '自由探索中 · 点下方回到讲解'
     : state.waitingGate
@@ -735,7 +743,9 @@ const ChoreographedMultimodalStage: React.FC<
         ? '停一停，想一想…'
         : !state.isPlaying && !isLastBeat
           ? '已暂停 · 点继续从断点播'
-          : undefined;
+          : isContinuousSpeech && ttsStatus !== 'loading'
+            ? `正在讲第 ${stepCircled} 步…`
+            : undefined;
 
   return (
     <div
@@ -805,7 +815,7 @@ const ChoreographedMultimodalStage: React.FC<
         isPlaying={state.isPlaying}
         isAdvancingSoon={state.inThinkingPause}
         voiceEnabled={voiceEnabled}
-        ttsStatus={ttsStatus}
+        ttsStatus={isContinuousSpeech && ttsStatus === 'idle' ? 'playing' : ttsStatus}
         audioEnded={state.audioEnded}
         statusOverride={choreoStatusOverride}
         onReplayStep={choreo.replayCurrentBeat}
@@ -980,7 +990,7 @@ const ChoreographedMultimodalStage: React.FC<
         </div>
       )}
 
-      {/* 6. Highlighted Active-Beat Caption Card */}
+      {/* 6. Highlighted Active-Beat Caption Card (Fixed minHeight eliminates vertical canvas jump!) */}
       {currentBeat && (
         <div
           data-testid="choreo-active-caption"
@@ -989,8 +999,10 @@ const ChoreographedMultimodalStage: React.FC<
             border: '1px solid #e2e8f0',
             borderRadius: 11,
             padding: '8px 12px',
+            minHeight: 74,
             display: 'flex',
             flexDirection: 'column',
+            justifyContent: 'center',
             gap: 2,
           }}
         >

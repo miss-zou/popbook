@@ -104,7 +104,7 @@ const SAMPLE_CHOREO: TeachingChoreography = {
       narration: '先数上面的 8 个脑袋。',
       caption: '① 数出 8 个脑袋',
       pedagogicalGoal: '建立总数',
-      pauseAfterMs: 300,
+      pauseAfterMs: 700,
     },
     {
       id: 'b2',
@@ -189,19 +189,65 @@ describe('AI Teaching Choreographer + PopbookSandboxBridge v2', () => {
     expect(ctrl.getSnapshot().beatProgress).toBeCloseTo(0.75, 3);
     expect(tickRatios).toEqual([0.25, 0.75]);
 
-    // Real audio ends -> enters exact 300ms thinking pause
+    // Real audio ends -> enters deliberate 700ms thinking pause
     mockTts.emitEnd();
     expect(ctrl.getSnapshot().beatProgress).toBe(1);
     expect(ctrl.getSnapshot().inThinkingPause).toBe(true);
     expect(ctrl.getSnapshot().beatIndex).toBe(0);
 
-    vi.advanceTimersByTime(299);
+    vi.advanceTimersByTime(699);
     expect(ctrl.getSnapshot().beatIndex).toBe(0);
 
     vi.advanceTimersByTime(1);
     expect(ctrl.getSnapshot().beatIndex).toBe(1);
     expect(ctrl.getSnapshot().activeStep).toBe(1);
     expect(beatStarts).toContain('b2');
+
+    ctrl.dispose();
+  });
+
+  it('1b) connected beats with pauseAfterMs=0 advance synchronously in 0ms without flashing inThinkingPause', () => {
+    const mockTts = createMockTts();
+    const seamlessChoreo: TeachingChoreography = {
+      version: '2.0',
+      beats: [
+        {
+          id: 's1',
+          stepIndex: 2,
+          cue: 'lift_legs_count_16',
+          narration: '一共抬起 16 条腿。',
+          caption: '③ 8×2=16',
+          pedagogicalGoal: '抬腿计数',
+          pauseAfterMs: 0,
+        },
+        {
+          id: 's2',
+          stepIndex: 2,
+          cue: 'chicks_sit_down',
+          narration: '小鸡全坐地上了。',
+          caption: '③ 小鸡 0 条腿',
+          pedagogicalGoal: '理解过滤小鸡',
+          pauseAfterMs: 0,
+        },
+      ],
+    };
+
+    const ctrl = createTeachingChoreographerController({
+      choreography: seamlessChoreo,
+      voiceEnabled: true,
+      ttsVoice: 'xiaohe',
+      tts: mockTts.adapter,
+    });
+
+    ctrl.start();
+    mockTts.emitStart(2500);
+    mockTts.emitEnd();
+
+    // Must advance SYNCHRONOUSLY with ZERO timer wait and ZERO inThinkingPause flash!
+    expect(ctrl.getSnapshot().beatIndex).toBe(1);
+    expect(ctrl.getSnapshot().inThinkingPause).toBe(false);
+    expect(mockTts.calls).toHaveLength(2);
+    expect(mockTts.calls[1].rawText).toBe('小鸡全坐地上了。');
 
     ctrl.dispose();
   });

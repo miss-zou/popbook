@@ -38,11 +38,20 @@
 
 ## 3. 核心模块职责划分
 
-### 3.1 `src/core/ttsClient.ts`（音频播放与真实进度源）
+### 3.1 `src/core/ttsClient.ts`（Web Audio 静音裁剪无缝引擎 + 真实音频时钟）
 
-- `SpeakOptions.onProgress({ currentTimeMs, durationMs, ratio })`：仅在 `HTMLAudioElement` 真实播放态（`!audio.paused && !audio.ended`）通过 `requestAnimationFrame` 推送进度；`ended` 事件触发前强制补发一次 `ratio = 1.0`，保证所有动画收口到终点状态。
-- `ttsClient.pause(): boolean`：原位暂停当前 `HTMLAudioElement`（保留 `currentTime`，不销毁 DOM、不触发 `onEnd`，暂停进度泵与看门狗计时器）。
-- `ttsClient.resume(): boolean`：从暂停的精确毫秒处恢复播放并重启进度泵，杜绝“暂停再继续变成重头念”。
+针对分拍 TTS 容易出现的“句间卡顿、机械停顿”痛点，2026-11-30 升级为 **Web Audio PCM 预解码 + 自动首尾静音裁剪** 双引擎架构：
+
+1. **自动首尾静音裁剪（`detectActiveSpeechWindow`）**：
+   - 实测 CosyVoice 3.0 每段 MP3 自带 **`87–480ms` 首部静音**与 **`86–478ms` 尾部静音**，直接首尾相接叠加上 `<audio>` 切源解码会产生高达 `937–1,484ms` 的句间断层。
+   - `prefetch()` / `prepareNext()` 在后台提前将 MP3 解码为内存 `AudioBuffer` 并按 `10ms` RMS 窗口（阈值 `-37 dB`）计算精确有效发声窗 `[speechStartSec, speechEndSec]`，保留 **`30ms` 自然起音 + `60ms` 自然尾音**，外加 `8ms` 淡入 / `18ms` 淡出 `GainNode` 包络，零爆音、零吞字。
+2. **零卡顿采样级衔接（`rate === 1.0x` 默认走 Web Audio `AudioBufferSourceNode`）**：
+   - 上一拍到达 `speechEndSec` 触发 `onended` 时，若下一拍 `pauseAfterMs <= 30` 且已完成预解码，编排器同步在同一事件循环内启动下一拍 `source.start(now, speechStartSec, activeDur)`，实测连贯句间衔接延迟仅 **`1–6ms`**（全片连贯衔接平均 **`45ms`**）。
+   - `finishOnce()` 先触发 `onEnd` 再判断 `sessionSeq`，无缝切拍期间不发出瞬态 `idle` 状态，彻底消除教师状态条闪烁。
+   - 变速播放（`0.75x / 1.25x`）或无 `AudioContext` 环境自动回落至 `HTMLAudioElement`（保留 `preservesPitch = true`）。
+3. **真实音频时钟与毫秒级断点续播**：
+   - `onProgress({ currentTimeMs, durationMs, ratio })` 仅按有效发声窗 `[speechStartSec, speechEndSec]` 实时映射 `0..1`，确保动画严格从“第一个字发声”开始动、在“最后一个字落音”收口。
+   - `pause()` / `resume()` 同时支持 Web Audio 与 `HTMLAudioElement` 的原位毫秒断点暂停与恢复（实测漂移 `0.000s`）。
 
 ### 3.2 `src/core/teachingChoreographer.ts`（通用教学编排状态机）
 

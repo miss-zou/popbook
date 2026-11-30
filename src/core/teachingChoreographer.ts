@@ -33,6 +33,8 @@ export interface ChoreographerTtsAdapter {
   pause: () => boolean;
   resume: () => boolean;
   prefetch: (rawText: string, voice?: TtsVoice) => Promise<void>;
+  /** Optional: pre-decode & load the next beat into a standby <audio> slot for gapless handoff */
+  prepareNext?: (rawText: string, voice?: TtsVoice) => Promise<void>;
 }
 
 export interface ChoreographerSnapshot {
@@ -89,7 +91,8 @@ export interface TeachingChoreographerController {
   handleQuizAttempt: (correct: boolean, feedback: string) => void;
 }
 
-const DEFAULT_THINKING_PAUSE_MS = 380;
+const DEFAULT_BREATH_PAUSE_MS = 0;
+const INTENTIONAL_THINKING_PAUSE_MIN_MS = 600;
 
 function makeChoreographyKey(choreo: TeachingChoreography): string {
   return `${choreo.version}|${choreo.beats.map((b) => `${b.id}:${b.cue}`).join(',')}`;
@@ -192,7 +195,11 @@ export function createTeachingChoreographerController(init: {
     const next1 = currentChoreo.beats[fromIdx + 1];
     const next2 = currentChoreo.beats[fromIdx + 2];
     if (next1?.narration) {
-      void tts.prefetch(next1.narration, currentTtsVoice);
+      if (tts.prepareNext) {
+        void tts.prepareNext(next1.narration, currentTtsVoice);
+      } else {
+        void tts.prefetch(next1.narration, currentTtsVoice);
+      }
     }
     if (next2?.narration) {
       void tts.prefetch(next2.narration, currentTtsVoice);
@@ -235,17 +242,26 @@ export function createTeachingChoreographerController(init: {
       return;
     }
 
-    // 3) Brief intentional pedagogical thinking pause before entering next beat
+    // 3) Seamless zero-stutter handoff vs intentional pedagogical thinking pause
     const pauseMs =
       typeof beat.pauseAfterMs === 'number' && beat.pauseAfterMs >= 0
         ? beat.pauseAfterMs
-        : DEFAULT_THINKING_PAUSE_MS;
+        : DEFAULT_BREATH_PAUSE_MS;
 
     clearThinkingPauseTimer();
+
+    // Connected clauses (pauseMs <= 30ms): advance synchronously in the same tick for gapless playback!
+    if (pauseMs <= 30) {
+      enterBeat(snapshot.beatIndex + 1, false);
+      return;
+    }
+
+    // Only surface the "停一停，想一想…" indicator on true deliberate thinking pauses (>= 600ms)
+    const isDeliberateThinkingPause = pauseMs >= INTENTIONAL_THINKING_PAUSE_MIN_MS;
     updateSnapshot({
       beatProgress: 1,
       audioEnded: true,
-      inThinkingPause: true,
+      inThinkingPause: isDeliberateThinkingPause,
     });
 
     thinkingPauseTimer = setTimeout(() => {

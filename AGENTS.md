@@ -26,3 +26,13 @@
 3. **数字强一致校验**：所有算式、单位、答案与参数必须经过确定性校验与验算，严禁把未验算的启发式猜测答案喂给大模型。
 4. **慢速丝滑 3D 动画标准**：3D 教学模型强制开启清晰棱线（`crisp_edges: True`）与平滑过渡镜头。
 5. **验证门禁**：任何后端改动后必须运行 `py_compile` 与全量 `python3 -m unittest discover -s server -p 'test_*.py'`，如实汇报结果。
+
+---
+
+## 🎬 永久铁律 #2：视听同步架构最高原则（禁止退回粗粒度 Beat / 百分比猜测）
+
+1. **唯一架构方向（Bivvia Audiovisual Compiler）**：所有新建教学动画与 AI 自主生成教学作品，必须采用 `src/core/avCompiler/`（真实字级时间戳编译 + 多轨绝对时间 `evaluate(timeline, timeMs)` + 单一音频时钟 `Player` + 私有 `MessageChannel` `SandboxBridge`），**严禁再围绕旧版 `teachingChoreographer.ts` 的粗粒度 Beat / `beatProgress` 百分比或 `setTimeout` 进行小修小补或新开发**。
+2. **严禁伪造时间戳**：所有语义锚点必须来自真实 TTS 字级/词级时间戳（如 `server/cosyvoice_aligned_tts.py` 经 CosyVoice 3.0 WebSocket 实测获取并校验），**禁止用字数比例、固定延时或整句百分比冒充字级同步**。
+3. **严禁双时钟冲突**：同一教学动画只允许一个音频时钟驱动画面与声音，禁止新旧两套时钟同时运行。
+4. **保持 Generative UI 自由创作与模型无关**：禁止将编译器退化为固定题型模板库，禁止通过无意义的画面持续晃动/闪烁刷“运动率”，禁止将所有动画预渲染成静态 MP4。
+5. **验收红线与生产门禁**：禁止把单元测试通过或内部事件日志等同于教学体验与真实音画同步达标；未经完整音画录屏对比、陌生题泛化验证、真机同步核验及项目负责人批准，**严禁将实验架构直接部署至生产环境**（详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 与 [docs/adr/ADR-001-audiovisual-compiler.md](docs/adr/ADR-001-audiovisual-compiler.md)）。

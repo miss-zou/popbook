@@ -6620,11 +6620,98 @@ class PopbookGatewayService:
         if method_up == "POST" and clean_path == "/api/v1/feedback":
             return self.handle_feedback(payload)
 
+        if method_up == "POST" and clean_path == "/api/v1/tts/aligned":
+            return self.handle_tts_aligned(payload)
+
         if method_up == "POST" and clean_path == "/api/v1/admin/cleanup-sessions":
             now_override = payload.get("now_ts")
             return 200, self.cleanup_expired_sessions(now_ts=now_override)
 
         return 404, {"status": "ERROR", "error": f"Route not found: {method_up} {clean_path}"}
+
+    def handle_tts_aligned(self, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+        """
+        POST /api/v1/tts/aligned:
+        Synthesizes speech via Aliyun Bailian CosyVoice 3.0 WebSocket with REAL character/word-level
+        millisecond timestamps, lossless 24kHz PCM->WAV audio, acoustic RMS trim bounds, and optional
+        deterministic phrase-to-token verification (`cues`).
+        """
+        from server.cosyvoice_aligned_tts import (
+            CosyVoiceAlignedTTSService,
+            resolve_cue_phrase_in_tokens,
+        )
+
+        if not isinstance(payload, dict):
+            return 400, {"status": "ERROR", "error": "JSON object payload required"}
+        text = str(payload.get("text") or "").strip()
+        if not text:
+            return 400, {"status": "ERROR", "error": "Field 'text' is required"}
+        voice = str(payload.get("voice") or "xiaohe").strip()
+        raw_cues = payload.get("cues")
+
+        svc = getattr(self, "aligned_tts_service", None)
+        if svc is None:
+            svc = CosyVoiceAlignedTTSService()
+            self.aligned_tts_service = svc
+
+        try:
+            res = svc.synthesize_aligned(text=text, voice=voice)
+        except ValueError as exc:
+            return 400, {"status": "ERROR", "error": str(exc)}
+        except Exception as exc:
+            return 502, {"status": "ERROR", "error": f"Aligned TTS synthesis failed: {exc}"}
+
+        resolved_cues: List[Dict[str, Any]] = []
+        if isinstance(raw_cues, list):
+            for item in raw_cues:
+                if not isinstance(item, dict):
+                    continue
+                cue_id = str(item.get("id") or "").strip()
+                phrase = str(item.get("phrase") or item.get("text") or "").strip()
+                occ = int(item.get("occurrence") or 0)
+                if not cue_id or not phrase:
+                    continue
+                try:
+                    matched = resolve_cue_phrase_in_tokens(res.spoken_text, res.tokens, phrase, occurrence=occ)
+                    resolved_cues.append({"id": cue_id, **matched})
+                except ValueError as exc:
+                    return 422, {"status": "ERROR", "error": str(exc), "spokenText": res.spoken_text}
+
+        audio_url = f"/api/v1/tts/aligned-audio/{res.cache_key}"
+        out = res.to_metadata_dict(audio_url=audio_url)
+        if resolved_cues:
+            out["resolvedCues"] = resolved_cues
+        return 200, {"status": "OK", **out}
+
+    def handle_tts_aligned_audio_http(
+        self,
+        cache_key: str,
+        method: str = "GET",
+        req_headers: Optional[Dict[str, str]] = None,
+    ) -> Tuple[int, Dict[str, str], bytes]:
+        from server.cosyvoice_aligned_tts import CosyVoiceAlignedTTSService
+
+        svc = getattr(self, "aligned_tts_service", None)
+        if svc is None:
+            svc = CosyVoiceAlignedTTSService()
+            self.aligned_tts_service = svc
+        wav_bytes = svc.get_cached_wav(cache_key)
+        if wav_bytes is None:
+            return self._json_raw_response(
+                404, {"status": "ERROR", "error": f"Aligned audio not found: {cache_key}"}, req_headers=req_headers
+            )
+        headers: Dict[str, str] = {
+            "Content-Type": "audio/wav",
+            "Content-Length": str(len(wav_bytes)),
+            "Cache-Control": "public, max-age=86400",
+            "Accept-Ranges": "bytes",
+            "X-TTS-Provider": "bailian_cosyvoice_ws",
+            "X-TTS-Precision": "word",
+        }
+        headers.update(_build_cors_headers(req_headers))
+        if method.upper() == "HEAD":
+            return 200, headers, b""
+        return 200, headers, wav_bytes
 
     def handle_client_error_log(self, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
         if not isinstance(payload, dict):
@@ -6662,6 +6749,10 @@ class PopbookGatewayService:
         method_up = method.upper()
 
         try:
+            if clean_path.startswith("/api/v1/tts/aligned-audio/") and method_up in ("GET", "HEAD"):
+                cache_key = clean_path.split("/api/v1/tts/aligned-audio/", 1)[1].strip()
+                return self.handle_tts_aligned_audio_http(cache_key, method=method_up, req_headers=headers)
+
             if clean_path in ("/api/v1/tts", "/api/tts") and method_up in ("GET", "HEAD"):
                 rl_tts = self._check_rate_limit(method_up, clean_path, headers=headers, client_ip=client_ip)
                 if rl_tts is not None:

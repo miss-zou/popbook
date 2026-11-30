@@ -1,7 +1,13 @@
-# Popbook AI Teaching Choreographer 技术架构规范（v2.0）
+# Popbook AI Teaching Choreographer 技术架构规范（v2.0 → 升级演进至 Audiovisual Compiler V1）
 
-> 文档状态：正式生效（2026-11-30）  
-> 适用范围：所有 Popbook 互动实验室（`InteractiveSandboxStage`）及未来 Phase-2 Generative UI AI 实时生成教学动画。  
+> **⚠️ 重要架构演进通知（2026-11-30）**：本文件记录的 v2.0 粗粒度分拍 `beatProgress (0..1)` 架构已于实验分支 `exp/av-compiler-v1` **正式冻结为 Legacy 兼容层**，并由 **Bivvia Audiovisual Compiler V1**（真实 CosyVoice 3.0 WebSocket 字级时间戳 + 多轨绝对时间 `evaluate(timeline, timeMs)` + 单一音频时钟 `Player` + 私有 `MessageChannel` `SandboxBridge`）全面接棒。  
+> **新开发与 AI 自主生成教学动画请以以下权威文档为准**：
+> - 新架构与模块替换方案：[ARCHITECTURE.md](ARCHITECTURE.md)
+> - 架构决策记录：[ADR-001-audiovisual-compiler.md](adr/ADR-001-audiovisual-compiler.md)
+> - 严禁围绕旧版 `teachingChoreographer.ts` 的 `beatProgress` 百分比同步继续小修小补！
+
+> 文档状态：Legacy 兼容归档（2026-11-30）  
+> 适用范围：尚未迁移至 `av_v1` 的存量旧实验室向后兼容。  
 > 核心目标：**以真实音频播放进度为唯一时间基准，彻底终结“固定延时猜测语音进度”和“长段朗读配静态教具”的音画脱节架构。**
 
 ---

@@ -1,6 +1,7 @@
 import { classifyProblemRenderMode, RenderModeCategory } from './renderModeRouter';
 import { PopbookProblemItem, SolutionScript } from './schema';
 import type { TeachingChoreography } from './teachingChoreographer';
+import type { AvCompiledLessonSpec } from './avCompiler';
 
 /* ============================================================================
  * 1. Unified MultimodalLessonSpec Contract (Backend + Catalog + Local Fallback)
@@ -122,6 +123,8 @@ export interface MultimodalLessonSpec {
   payload: Record<string, unknown>;
   /** Optional v2.0 Segmented-Beat Real Audio Clock Teaching Choreography */
   choreography?: TeachingChoreography;
+  /** Optional Bivvia Audiovisual Compiler V1 spec (real word-level timestamps + single unified audio clock) */
+  avPlan?: AvCompiledLessonSpec;
   /** 'backend' if hydrated from API/catalog spec, 'synthesized' if derived locally */
   source?: 'backend' | 'synthesized';
 }

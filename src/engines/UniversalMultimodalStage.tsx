@@ -10,6 +10,7 @@ import { WhiteboardTutorView } from './multimodal/WhiteboardTutorView';
 import { Planar25DView } from './multimodal/Planar25DView';
 import { Spatial3DView } from './multimodal/Spatial3DView';
 import { StoryCinemaView } from './multimodal/StoryCinemaView';
+import { AvCompiledMultimodalStage } from './multimodal/AvCompiledMultimodalStage';
 
 const FOUR_STEP_TABS = [
   { idx: 0, circled: '①', label: '① 审题' },
@@ -1404,6 +1405,19 @@ const LegacyFourStepMultimodalStage: React.FC<UniversalMultimodalStageProps> = (
 };
 
 export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> = (props) => {
+  // Single-clock invariant: when an Audiovisual Compiler V1 plan is attached, ONLY AvCompiledMultimodalStage
+  // runs (zero dual clocks; teachingChoreographer & ttsClient.speak are never mounted or invoked).
+  if (props.spec.avPlan && props.spec.avPlan.version === 'av_v1') {
+    return (
+      <AvCompiledMultimodalStage
+        spec={props.spec}
+        avPlan={props.spec.avPlan}
+        voiceEnabled={props.voiceEnabled}
+        onOpenFollowUpQuiz={props.onOpenFollowUpQuiz}
+        isLoadingFollowUpQuiz={props.isLoadingFollowUpQuiz}
+      />
+    );
+  }
   const choreo = props.spec.choreography;
   if (choreo && choreo.version === '2.0' && choreo.beats.length > 0) {
     return <ChoreographedMultimodalStage {...props} choreography={choreo} />;

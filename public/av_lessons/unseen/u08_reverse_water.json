@@ -1,0 +1,1137 @@
+{
+  "problemId": "u08_reverse_water",
+  "stem": "一桶牛奶先倒出一半，再倒出剩下的一半，最后桶里还剩 5 升，原来这桶牛奶有多少升？",
+  "title": "牛奶桶倒推魔法",
+  "answer": "20 升",
+  "mathCheck": "逆向推导法：\n1. 最后剩下 5 升。\n2. 第二次是倒出剩下的一半，说明剩下的 5 升也是另一半。所以第二次倒之前有：5 × 2 = 10 (升)。\n3. 第一次是倒出一半，说明剩下的 10 升是原来的一半。所以原来有：10 × 2 = 20 (升)。\n\n正向验算：\n原有 20 升。\n第一次倒出一半：20 ÷ 2 = 10，剩 10 升。\n第二次倒出剩下的一半：10 ÷ 2 = 5，剩 5 升。\n结果与题目“还剩 5 升”完全一致。答案正确。",
+  "quiz": {
+    "prompt": "如果最后剩下的是 4 升，原来有多少升？",
+    "options": [
+      "16 升",
+      "8 升",
+      "12 升"
+    ],
+    "correct_index": 0,
+    "feedback_correct": "太棒了！4 乘 2 得 8，8 再乘 2 就得 16，倒推法真好用！"
+  },
+  "version": "av_v1",
+  "htmlCode": "<!doctype html><html lang=\"zh-CN\"><head>\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\"><meta charset=\"utf-8\"><title>Bivvia Math</title><style>body{margin:0;overflow:hidden;background:#f0f8ff;font-family:'Segoe UI',sans-serif}svg{width:100vw;height:100vh;display:block}</style></head><body><svg id=\"app\" viewBox=\"0 0 680 380\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"milkGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#fff\"/><stop offset=\"100%\" stop-color=\"#e3f2fd\"/></linearGradient><filter id=\"shadow\"><feDropShadow dx=\"0\" dy=\"2\" stdDeviation=\"3\" flood-opacity=\"0.2\"/></filter></defs><rect width=\"680\" height=\"380\" fill=\"#f0f8ff\"/><g id=\"scene\" transform=\"scale(1) translate(0,0)\"><rect x=\"240\" y=\"100\" width=\"200\" height=\"220\" rx=\"10\" fill=\"#fff\" stroke=\"#90caf9\" stroke-width=\"4\" filter=\"url(#shadow)\"/><rect x=\"245\" y=\"105\" width=\"190\" height=\"210\" rx=\"8\" fill=\"url(#milkGrad)\" opacity=\"0.6\"/><text x=\"340\" y=\"340\" text-anchor=\"middle\" font-size=\"18\" fill=\"#555\">牛奶桶</text><g id=\"level-indicator\" transform=\"translate(340, 280)\"><rect x=\"-60\" y=\"-60\" width=\"120\" height=\"60\" fill=\"#e3f2fd\" stroke=\"#bbdefb\" rx=\"5\"/><text x=\"0\" y=\"-25\" text-anchor=\"middle\" font-size=\"16\" fill=\"#1565c0\" font-weight=\"bold\">当前水量</text><text x=\"0\" y=\"5\" text-anchor=\"middle\" font-size=\"24\" fill=\"#d32f2f\" font-weight=\"bold\" id=\"txt-level\">5 升</text></g><g id=\"formula-area\" transform=\"translate(340, 80)\"><text x=\"0\" y=\"0\" text-anchor=\"middle\" font-size=\"20\" fill=\"#333\" font-weight=\"bold\" id=\"f1-display\"></text><text x=\"0\" y=\"35\" text-anchor=\"middle\" font-size=\"20\" fill=\"#333\" font-weight=\"bold\" id=\"f2-display\"></text><text x=\"0\" y=\"70\" text-anchor=\"middle\" font-size=\"18\" fill=\"#2e7d32\" font-weight=\"bold\" id=\"f3-display\"></text></g><g id=\"arrows\" opacity=\"0\"><path d=\"M 340 160 L 340 130\" stroke=\"#ff9800\" stroke-width=\"3\" marker-end=\"url(#arrowhead)\" fill=\"none\"/><path d=\"M 340 220 L 340 190\" stroke=\"#ff9800\" stroke-width=\"3\" marker-end=\"url(#arrowhead)\" fill=\"none\"/><defs><marker id=\"arrowhead\" markerWidth=\"10\" markerHeight=\"7\" refX=\"0\" refY=\"3.5\" orient=\"auto\"><polygon points=\"0 0, 10 3.5, 0 7\" fill=\"#ff9800\"/></marker></defs></g><g id=\"caption-box\" transform=\"translate(340, 30)\"><rect x=\"-120\" y=\"-15\" width=\"240\" height=\"30\" rx=\"15\" fill=\"#fff\" stroke=\"#ddd\" stroke-width=\"2\" opacity=\"0.9\"/><text x=\"0\" y=\"5\" text-anchor=\"middle\" font-size=\"16\" fill=\"#333\" font-weight=\"bold\" id=\"cap-text\">审题标题</text></g></g></svg><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});const svg=document.getElementById('app'),scene=document.getElementById('scene'),txtLevel=document.getElementById('txt-level'),f1=document.getElementById('f1-display'),f2=document.getElementById('f2-display'),f3=document.getElementById('f3-display'),capText=document.getElementById('cap-text'),arrows=document.getElementById('arrows');let state={};function render(s){state=s;const t=state.time;const camZ=state.camZoom||1;scene.setAttribute('transform',`scale(${camZ}) translate(0,0)`);const p1R=state.p1Reveal||0;if(p1R>0.5)arrows.style.opacity='1';else arrows.style.opacity='0';const f1Txt=state.f1||'';f1.textContent=f1Txt;const f2Txt=state.f2||'';f2.textContent=f2Txt;const f3Txt=state.f3||'';f3.textContent=f3Txt;const capTxt=state.caption||'';capText.textContent=capTxt;if(state.sfx==='ding'){/* Visual flash for sound */ scene.querySelector('rect').setAttribute('stroke','#ffeb3b');setTimeout(()=>scene.querySelector('rect').setAttribute('stroke','#90caf9'),200);}let levelVal=5;if((state.p2Action||0)>0.1)levelVal=10;if((state.p3Verify||0)>0.1)levelVal=20;txtLevel.textContent=levelVal+' 升';}port.onmessage=ev=>{if(ev.data.type==='FRAME')render(ev.data.state);}});</script></body></html>",
+  "plan": {
+    "clips": [
+      {
+        "id": "p1",
+        "stepIndex": 0,
+        "text": "这桶牛奶被倒了两次，最后只剩五升。我们要像侦探一样，从结局往回找线索！",
+        "durationMs": 7420.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 7120.0,
+        "gapAfterMs": 600,
+        "audioUrl": "/av_lessons/unseen/audio/u08_reverse_water_p1.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 440.0,
+            "text": "这"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 440.0,
+            "endMs": 600.0,
+            "text": "桶"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 600.0,
+            "endMs": 800.0,
+            "text": "牛"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 800.0,
+            "endMs": 1000.0,
+            "text": "奶"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1040.0,
+            "endMs": 1160.0,
+            "text": "被"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1160.0,
+            "endMs": 1320.0,
+            "text": "倒"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1320.0,
+            "endMs": 1440.0,
+            "text": "了"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1440.0,
+            "endMs": 1640.0,
+            "text": "两"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1680.0,
+            "endMs": 1960.0,
+            "text": "次"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 1960.0,
+            "endMs": 2240.0,
+            "text": "，"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2240.0,
+            "endMs": 2440.0,
+            "text": "最"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2440.0,
+            "endMs": 2600.0,
+            "text": "后"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2600.0,
+            "endMs": 2720.0,
+            "text": "只"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2720.0,
+            "endMs": 2880.0,
+            "text": "剩"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2920.0,
+            "endMs": 3080.0,
+            "text": "五"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3080.0,
+            "endMs": 3280.0,
+            "text": "升"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3360.0,
+            "endMs": 3560.0,
+            "text": "。"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3600.0,
+            "endMs": 3760.0,
+            "text": "我"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3760.0,
+            "endMs": 3880.0,
+            "text": "们"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3880.0,
+            "endMs": 4000.0,
+            "text": "要"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4000.0,
+            "endMs": 4160.0,
+            "text": "像"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4200.0,
+            "endMs": 4360.0,
+            "text": "侦"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4360.0,
+            "endMs": 4560.0,
+            "text": "探"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4560.0,
+            "endMs": 4680.0,
+            "text": "一"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4720.0,
+            "endMs": 4840.0,
+            "text": "样"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4880.0,
+            "endMs": 5000.0,
+            "text": "，"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5000.0,
+            "endMs": 5160.0,
+            "text": "从"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5160.0,
+            "endMs": 5400.0,
+            "text": "结"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5440.0,
+            "endMs": 5680.0,
+            "text": "局"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5800.0,
+            "endMs": 5920.0,
+            "text": "往"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 5960.0,
+            "endMs": 6120.0,
+            "text": "回"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6160.0,
+            "endMs": 6320.0,
+            "text": "找"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6320.0,
+            "endMs": 6480.0,
+            "text": "线"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6480.0,
+            "endMs": 6720.0,
+            "text": "索"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 6720.0,
+            "endMs": 7120.0,
+            "text": "！"
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "stepIndex": 2,
+        "text": "看这里，剩下五升是第二次倒后的一半，所以之前有十升。这十升又是第一次倒后的一半，所以原来是二十升。",
+        "durationMs": 9700.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 9400.0,
+        "gapAfterMs": 200,
+        "audioUrl": "/av_lessons/unseen/audio/u08_reverse_water_p2.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 440.0,
+            "text": "看"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 440.0,
+            "endMs": 600.0,
+            "text": "这"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 640.0,
+            "endMs": 800.0,
+            "text": "里"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 800.0,
+            "endMs": 1000.0,
+            "text": "，"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1120.0,
+            "endMs": 1320.0,
+            "text": "剩"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1360.0,
+            "endMs": 1520.0,
+            "text": "下"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1520.0,
+            "endMs": 1680.0,
+            "text": "五"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1720.0,
+            "endMs": 1920.0,
+            "text": "升"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2040.0,
+            "endMs": 2160.0,
+            "text": "是"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2160.0,
+            "endMs": 2280.0,
+            "text": "第"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2320.0,
+            "endMs": 2440.0,
+            "text": "二"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2480.0,
+            "endMs": 2600.0,
+            "text": "次"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2600.0,
+            "endMs": 2760.0,
+            "text": "倒"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2760.0,
+            "endMs": 2880.0,
+            "text": "后"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2920.0,
+            "endMs": 3000.0,
+            "text": "的"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3000.0,
+            "endMs": 3120.0,
+            "text": "一"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3120.0,
+            "endMs": 3280.0,
+            "text": "半"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3280.0,
+            "endMs": 3480.0,
+            "text": "，"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3640.0,
+            "endMs": 3800.0,
+            "text": "所"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3800.0,
+            "endMs": 3880.0,
+            "text": "以"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 3880.0,
+            "endMs": 4000.0,
+            "text": "之"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4000.0,
+            "endMs": 4160.0,
+            "text": "前"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4160.0,
+            "endMs": 4280.0,
+            "text": "有"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4320.0,
+            "endMs": 4560.0,
+            "text": "十"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4560.0,
+            "endMs": 4760.0,
+            "text": "升"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4800.0,
+            "endMs": 5120.0,
+            "text": "。"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5120.0,
+            "endMs": 5320.0,
+            "text": "这"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5400.0,
+            "endMs": 5520.0,
+            "text": "十"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5520.0,
+            "endMs": 5920.0,
+            "text": "升"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5920.0,
+            "endMs": 6040.0,
+            "text": "又"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6120.0,
+            "endMs": 6160.0,
+            "text": "是"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6160.0,
+            "endMs": 6320.0,
+            "text": "第"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6320.0,
+            "endMs": 6400.0,
+            "text": "一"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6400.0,
+            "endMs": 6560.0,
+            "text": "次"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 6560.0,
+            "endMs": 6720.0,
+            "text": "倒"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 6720.0,
+            "endMs": 6840.0,
+            "text": "后"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 6880.0,
+            "endMs": 6960.0,
+            "text": "的"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 7000.0,
+            "endMs": 7040.0,
+            "text": "一"
+          },
+          {
+            "startChar": 38,
+            "endChar": 39,
+            "startMs": 7080.0,
+            "endMs": 7240.0,
+            "text": "半"
+          },
+          {
+            "startChar": 39,
+            "endChar": 40,
+            "startMs": 7240.0,
+            "endMs": 7480.0,
+            "text": "，"
+          },
+          {
+            "startChar": 40,
+            "endChar": 41,
+            "startMs": 7520.0,
+            "endMs": 7720.0,
+            "text": "所"
+          },
+          {
+            "startChar": 41,
+            "endChar": 42,
+            "startMs": 7760.0,
+            "endMs": 7960.0,
+            "text": "以"
+          },
+          {
+            "startChar": 42,
+            "endChar": 43,
+            "startMs": 8080.0,
+            "endMs": 8240.0,
+            "text": "原"
+          },
+          {
+            "startChar": 43,
+            "endChar": 44,
+            "startMs": 8240.0,
+            "endMs": 8360.0,
+            "text": "来"
+          },
+          {
+            "startChar": 44,
+            "endChar": 45,
+            "startMs": 8360.0,
+            "endMs": 8520.0,
+            "text": "是"
+          },
+          {
+            "startChar": 45,
+            "endChar": 46,
+            "startMs": 8520.0,
+            "endMs": 8640.0,
+            "text": "二"
+          },
+          {
+            "startChar": 46,
+            "endChar": 47,
+            "startMs": 8640.0,
+            "endMs": 8800.0,
+            "text": "十"
+          },
+          {
+            "startChar": 47,
+            "endChar": 48,
+            "startMs": 8800.0,
+            "endMs": 9000.0,
+            "text": "升"
+          },
+          {
+            "startChar": 48,
+            "endChar": 49,
+            "startMs": 9080.0,
+            "endMs": 9400.0,
+            "text": "。"
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "stepIndex": 3,
+        "text": "记住口诀：剩下一半乘二，连乘两次变回原样，答案就是二十升！",
+        "durationMs": 6500.0,
+        "trimStartMs": 295.0,
+        "trimEndMs": 6120.0,
+        "gapAfterMs": 0,
+        "audioUrl": "/av_lessons/unseen/audio/u08_reverse_water_p3.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 295.0,
+            "endMs": 440.0,
+            "text": "记"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 480.0,
+            "endMs": 560.0,
+            "text": "住"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 560.0,
+            "endMs": 760.0,
+            "text": "口"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 760.0,
+            "endMs": 960.0,
+            "text": "诀"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 960.0,
+            "endMs": 1320.0,
+            "text": "："
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1320.0,
+            "endMs": 1560.0,
+            "text": "剩"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1560.0,
+            "endMs": 1760.0,
+            "text": "下"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1800.0,
+            "endMs": 1920.0,
+            "text": "一"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1920.0,
+            "endMs": 2080.0,
+            "text": "半"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2240.0,
+            "endMs": 2270.0,
+            "text": "乘"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2270.0,
+            "endMs": 2300.0,
+            "text": "二"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2300.0,
+            "endMs": 2330.0,
+            "text": "，"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2330.0,
+            "endMs": 2360.0,
+            "text": "连"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2360.0,
+            "endMs": 2400.0,
+            "text": "乘"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3400.0,
+            "endMs": 3560.0,
+            "text": "两"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3640.0,
+            "endMs": 3840.0,
+            "text": "次"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3840.0,
+            "endMs": 3960.0,
+            "text": "变"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 4000.0,
+            "endMs": 4080.0,
+            "text": "回"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 4120.0,
+            "endMs": 4240.0,
+            "text": "原"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4280.0,
+            "endMs": 4440.0,
+            "text": "样"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4440.0,
+            "endMs": 4680.0,
+            "text": "，"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4680.0,
+            "endMs": 4880.0,
+            "text": "答"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4880.0,
+            "endMs": 5000.0,
+            "text": "案"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 5000.0,
+            "endMs": 5200.0,
+            "text": "就"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5200.0,
+            "endMs": 5320.0,
+            "text": "是"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5320.0,
+            "endMs": 5480.0,
+            "text": "二"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5480.0,
+            "endMs": 5600.0,
+            "text": "十"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5600.0,
+            "endMs": 5760.0,
+            "text": "升"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5840.0,
+            "endMs": 6120.0,
+            "text": "！"
+          }
+        ]
+      }
+    ],
+    "cues": [
+      {
+        "id": "q1",
+        "clipId": "p1",
+        "startChar": 10,
+        "endChar": 16,
+        "text": "最后只剩五升"
+      },
+      {
+        "id": "q2",
+        "clipId": "p1",
+        "startChar": 26,
+        "endChar": 32,
+        "text": "从结局往回找"
+      },
+      {
+        "id": "q3",
+        "clipId": "p2",
+        "startChar": 4,
+        "endChar": 8,
+        "text": "剩下五升"
+      },
+      {
+        "id": "q4",
+        "clipId": "p2",
+        "startChar": 20,
+        "endChar": 25,
+        "text": "之前有十升"
+      },
+      {
+        "id": "q5",
+        "clipId": "p2",
+        "startChar": 42,
+        "endChar": 48,
+        "text": "原来是二十升"
+      },
+      {
+        "id": "q6",
+        "clipId": "p3",
+        "startChar": 12,
+        "endChar": 16,
+        "text": "连乘两次"
+      },
+      {
+        "id": "q7",
+        "clipId": "p3",
+        "startChar": 25,
+        "endChar": 28,
+        "text": "二十升"
+      }
+    ],
+    "initial": {
+      "camZoom": 1,
+      "p1Reveal": 0,
+      "p2Action": 0,
+      "p3Verify": 0,
+      "f1": "",
+      "f2": "",
+      "f3": "",
+      "caption": "牛奶桶倒推魔法",
+      "sfx": ""
+    },
+    "actions": [
+      {
+        "id": "a1",
+        "channel": "p1Reveal",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a2",
+        "channel": "caption",
+        "from": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "value": "第一步：还原第二次",
+        "easing": "step"
+      },
+      {
+        "id": "a3",
+        "channel": "f1",
+        "from": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "value": "5 × 2 = 10",
+        "easing": "step"
+      },
+      {
+        "id": "a4",
+        "channel": "p2Action",
+        "from": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q4",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a5",
+        "channel": "f2",
+        "from": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q4",
+          "edge": "end"
+        },
+        "value": "10 × 2 = 20",
+        "easing": "step"
+      },
+      {
+        "id": "a6",
+        "channel": "p3Verify",
+        "from": {
+          "cue": "q4",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a7",
+        "channel": "caption",
+        "from": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": "第二步：还原第一次",
+        "easing": "step"
+      },
+      {
+        "id": "a8",
+        "channel": "f3",
+        "from": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "end"
+        },
+        "value": "验算：20→10→5",
+        "easing": "step"
+      },
+      {
+        "id": "a9",
+        "channel": "sfx",
+        "from": {
+          "cue": "q7",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "start"
+        },
+        "value": "ding",
+        "easing": "step"
+      },
+      {
+        "id": "a10",
+        "channel": "camZoom",
+        "from": {
+          "cue": "q7",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": 1.1,
+        "easing": "easeOut"
+      }
+    ],
+    "gates": []
+  },
+  "compiledSummary": {
+    "durationMs": 22575,
+    "clips": 3,
+    "cues": 7,
+    "spans": 10,
+    "gates": 0,
+    "timelineCues": {
+      "q1": {
+        "startMs": 1955,
+        "endMs": 2995,
+        "precision": "word"
+      },
+      "q2": {
+        "startMs": 4715,
+        "endMs": 6035,
+        "precision": "word"
+      },
+      "q3": {
+        "startMs": 8270,
+        "endMs": 9070,
+        "precision": "word"
+      },
+      "q4": {
+        "startMs": 11030,
+        "endMs": 11910,
+        "precision": "word"
+      },
+      "q5": {
+        "startMs": 15230,
+        "endMs": 16150,
+        "precision": "word"
+      },
+      "q6": {
+        "startMs": 18785,
+        "endMs": 20295,
+        "precision": "word"
+      },
+      "q7": {
+        "startMs": 21775,
+        "endMs": 22215,
+        "precision": "word"
+      }
+    }
+  },
+  "ttsAudit": [
+    {
+      "clipId": "p1",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 7420.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 7120.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p2",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 9700.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 9400.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p3",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 6500.0,
+      "trimStartMs": 295.0,
+      "trimEndMs": 6120.0,
+      "warnings": []
+    }
+  ],
+  "attempts": 1,
+  "elapsedSec": 56.5,
+  "model": "qwen3.5-plus"
+}

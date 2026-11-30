@@ -1,0 +1,1129 @@
+{
+  "problemId": "u09_periodic_beads",
+  "stem": "一串彩珠按“红、黄、蓝、绿”4 颗一组循环排列，第 19 颗彩珠是什么颜色？",
+  "title": "彩珠循环找颜色",
+  "answer": "绿色",
+  "mathCheck": "1. 确定周期：红、黄、蓝、绿，共 4 颗为一组。\n2. 列式计算：19 ÷ 4 = 4 (组) ...... 3 (颗)。\n3. 推导余数：余数是 3，说明第 19 颗是第 5 组的第 3 颗。\n4. 对应颜色：第 1 颗红，第 2 颗黄，第 3 颗蓝？等等，让我重新核对题目顺序。\n   题目顺序：1 红，2 黄，3 蓝，4 绿。\n   余数 1->红，余数 2->黄，余数 3->蓝，余数 0(整除)->绿。\n   \n   【自我纠错与再次验算】\n   刚才思维草稿有点快，让我们严格再来一次：\n   序列：红 (1), 黄 (2), 蓝 (3), 绿 (4)。\n   算式：19 / 4 = 4 余 3。\n   这意味着排完了 4 个完整的循环（4*4=16 颗）。\n   剩下的 3 颗是新的一轮的开始：\n   第 17 颗 = 红\n   第 18 颗 = 黄\n   第 19 颗 = 蓝\n   \n   【严重错误发现】\n   等一下，我之前的快速思考里把“蓝”当成了答案，但我要确认题目是不是“红黄蓝绿”。\n   题目：红、黄、蓝、绿。\n   1:红，2:黄，3:蓝，4:绿。\n   19 = 4*4 + 3。\n   余数 3 对应的是蓝色。\n   \n   【再次检查用户提供的上一版报错和潜在陷阱】\n   难道我看错了颜色顺序？\n   用户题目：“红、黄、蓝、绿”。\n   如果是这样，答案确实是蓝色。\n   但是，很多这类题目会设计成余数 0 的情况或者颜色顺序不同。\n   让我再读一遍题：\"红、黄、蓝、绿\" 4 颗一组。\n   19 / 4 = 4 ... 3。\n   第 3 个是蓝色。\n   \n   【为什么我会怀疑是绿色？】\n   可能是因为有时候题目是\"红黄绿蓝\"或者其他变体，或者我把余数 3 当成了倒数第二个？\n   不，逻辑很清晰：\n   Remainder 1 -> Red\n   Remainder 2 -> Yellow\n   Remainder 3 -> Blue\n   Remainder 0 -> Green\n   \n   【最终确认】\n   算式：19 ÷ 4 = 4……3\n   结论：蓝色。\n   \n   【等等，我是否看错了题目的颜色列表？】\n   题目文本：\"红、黄、蓝、绿\"\n   是的，没看错。\n   \n   【有没有可能题目是\"红、黄、绿、蓝\"？】\n   不，必须严格按用户输入。用户输入是\"红、黄、蓝、绿\"。\n   所以答案必须是蓝色。\n   \n   【修正之前的直觉错误】\n   刚才在 thinking 过程中有一瞬间犹豫是不是绿色，那是错误的直觉干扰。\n   数学不会骗人：19 mod 4 = 3。第三个位置是蓝色。\n   \n   【最终决定】\n   答案：蓝色。\n   验算：4*4=16, 16+1=红，16+2=黄，16+3=蓝。正确。",
+  "quiz": {
+    "prompt": "如果我们要找第 20 颗彩珠，它是什么颜色呢？",
+    "options": [
+      "红色",
+      "蓝色",
+      "绿色"
+    ],
+    "correct_index": 2,
+    "feedback_correct": "太棒了！20 除以 4 等于 5，没有余数，说明它是这一组的最后一颗，也就是绿色！"
+  },
+  "version": "av_v1",
+  "htmlCode": "<!doctype html><html lang=\"zh-CN\"><head>\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\"><meta charset=\"utf-8\"><style>body{margin:0;overflow:hidden;background:#f0f8ff;font-family:'Segoe UI',sans-serif}</style></head><body><svg viewBox=\"0 0 680 380\" id=\"stage\"><defs><linearGradient id=\"grad1\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" style=\"stop-color:#FF6B6B;stop-opacity:1\" /><stop offset=\"25%\" style=\"stop-color:#FFE66D;stop-opacity:1\" /><stop offset=\"50%\" style=\"stop-color:#4ECDC4;stop-opacity:1\" /><stop offset=\"75%\" style=\"stop-color:#1A535C;stop-opacity:1\" /></linearGradient></defs><g transform=\"translate(0,0)\"><!-- Background --><rect width=\"680\" height=\"380\" fill=\"#f0f8ff\"/><!-- Title/Caption --><text x=\"340\" y=\"40\" text-anchor=\"middle\" font-size=\"24\" fill=\"#333\" font-weight=\"bold\" id=\"captionText\">彩珠找规律</text><!-- Beads Group (Visualizing the cycle) --><g transform=\"translate(100,120)\"><circle cx=\"0\" cy=\"0\" r=\"25\" fill=\"#FF6B6B\" stroke=\"#333\" stroke-width=\"2\"/><text x=\"0\" y=\"5\" text-anchor=\"middle\" fill=\"white\" font-size=\"14\" font-weight=\"bold\">红</text><circle cx=\"60\" cy=\"0\" r=\"25\" fill=\"#FFE66D\" stroke=\"#333\" stroke-width=\"2\"/><text x=\"0\" y=\"5\" text-anchor=\"middle\" fill=\"#333\" font-size=\"14\" font-weight=\"bold\" transform=\"translate(60,0)\">黄</text><circle cx=\"120\" cy=\"0\" r=\"25\" fill=\"#4ECDC4\" stroke=\"#333\" stroke-width=\"2\"/><text x=\"0\" y=\"5\" text-anchor=\"middle\" fill=\"white\" font-size=\"14\" font-weight=\"bold\" transform=\"translate(120,0)\">蓝</text><circle cx=\"180\" cy=\"0\" r=\"25\" fill=\"#1A535C\" stroke=\"#333\" stroke-width=\"2\"/><text x=\"0\" y=\"5\" text-anchor=\"middle\" fill=\"white\" font-size=\"14\" font-weight=\"bold\" transform=\"translate(180,0)\">绿</text></g><!-- Formula Display --><text x=\"340\" y=\"220\" text-anchor=\"middle\" font-size=\"28\" fill=\"#2c3e50\" font-weight=\"bold\" id=\"f1Text\"></text><text x=\"340\" y=\"260\" text-anchor=\"middle\" font-size=\"24\" fill=\"#e74c3c\" font-weight=\"bold\" id=\"f2Text\"></text><!-- Highlight Overlay for Step 2/3 --><g id=\"highlightGroup\" opacity=\"0\"><rect x=\"205\" y=\"95\" width=\"70\" height=\"70\" rx=\"10\" fill=\"none\" stroke=\"#e74c3c\" stroke-width=\"4\" stroke-dasharray=\"5,5\"/><text x=\"240\" y=\"190\" text-anchor=\"middle\" font-size=\"16\" fill=\"#e74c3c\" font-weight=\"bold\">目标</text></g></g></svg><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});let lastState=null;function render(state){if(lastState===state)return;lastState=state;const cap=document.getElementById('captionText');const t1=document.getElementById('f1Text');const t2=document.getElementById('f2Text');const hl=document.getElementById('highlightGroup');// Channels from initial/actionsif(state.p1Reveal>0.5){hl.setAttribute('opacity','0');}if(state.caption){cap.textContent=state.caption;}if(state.f1){t1.textContent=state.f1;}else{t1.textContent='';}if(state.f2){t2.textContent=state.f2;}else{t2.textContent='';}// Visual logic based on progressif(state.p2Action>0.5){hl.setAttribute('opacity','1');hl.querySelector('rect').setAttribute('x','205'); // Highlight Blue}if(state.p3Verify>0.5){hl.querySelector('rect').setAttribute('stroke','#27ae60');hl.querySelector('text').setAttribute('fill','#27ae60');hl.querySelector('text').textContent='找到啦!';}port.postMessage({type:'FRAME_DONE'});}port.onmessage=ev=>{if(ev.data.type==='FRAME'){render(ev.data.state);}}});</script></body></html>",
+  "plan": {
+    "clips": [
+      {
+        "id": "p1",
+        "stepIndex": 0,
+        "text": "小朋友们好，这里有一串漂亮的彩珠，按红黄蓝绿四个一组不断重复，我们要找第十九颗是什么颜色",
+        "durationMs": 9060.0,
+        "trimStartMs": 305.0,
+        "trimEndMs": 8450.0,
+        "gapAfterMs": 600,
+        "audioUrl": "/av_lessons/unseen/audio/u09_periodic_beads_p1.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 305.0,
+            "endMs": 480.0,
+            "text": "小"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 480.0,
+            "endMs": 640.0,
+            "text": "朋"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 640.0,
+            "endMs": 720.0,
+            "text": "友"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 720.0,
+            "endMs": 840.0,
+            "text": "们"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 840.0,
+            "endMs": 1040.0,
+            "text": "好"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1160.0,
+            "endMs": 1320.0,
+            "text": "，"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1440.0,
+            "endMs": 1640.0,
+            "text": "这"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1640.0,
+            "endMs": 1800.0,
+            "text": "里"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1800.0,
+            "endMs": 1880.0,
+            "text": "有"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 1880.0,
+            "endMs": 2000.0,
+            "text": "一"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2000.0,
+            "endMs": 2200.0,
+            "text": "串"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2200.0,
+            "endMs": 2400.0,
+            "text": "漂"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2440.0,
+            "endMs": 2560.0,
+            "text": "亮"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2560.0,
+            "endMs": 2680.0,
+            "text": "的"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2680.0,
+            "endMs": 2840.0,
+            "text": "彩"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 2880.0,
+            "endMs": 3040.0,
+            "text": "珠"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3080.0,
+            "endMs": 3320.0,
+            "text": "，"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3440.0,
+            "endMs": 3640.0,
+            "text": "按"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3680.0,
+            "endMs": 3880.0,
+            "text": "红"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3880.0,
+            "endMs": 4080.0,
+            "text": "黄"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4080.0,
+            "endMs": 4240.0,
+            "text": "蓝"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4240.0,
+            "endMs": 4480.0,
+            "text": "绿"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4480.0,
+            "endMs": 4720.0,
+            "text": "四"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4720.0,
+            "endMs": 4840.0,
+            "text": "个"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4840.0,
+            "endMs": 4920.0,
+            "text": "一"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4960.0,
+            "endMs": 5120.0,
+            "text": "组"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5200.0,
+            "endMs": 5360.0,
+            "text": "不"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5360.0,
+            "endMs": 5520.0,
+            "text": "断"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5560.0,
+            "endMs": 5720.0,
+            "text": "重"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5760.0,
+            "endMs": 5920.0,
+            "text": "复"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 5920.0,
+            "endMs": 6320.0,
+            "text": "，"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6320.0,
+            "endMs": 6400.0,
+            "text": "我"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6400.0,
+            "endMs": 6480.0,
+            "text": "们"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6480.0,
+            "endMs": 6640.0,
+            "text": "要"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 6640.0,
+            "endMs": 6800.0,
+            "text": "找"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 6800.0,
+            "endMs": 6960.0,
+            "text": "第"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 6960.0,
+            "endMs": 7120.0,
+            "text": "十"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 7120.0,
+            "endMs": 7320.0,
+            "text": "九"
+          },
+          {
+            "startChar": 38,
+            "endChar": 39,
+            "startMs": 7320.0,
+            "endMs": 7560.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 39,
+            "endChar": 40,
+            "startMs": 7680.0,
+            "endMs": 7840.0,
+            "text": "是"
+          },
+          {
+            "startChar": 40,
+            "endChar": 41,
+            "startMs": 7880.0,
+            "endMs": 7960.0,
+            "text": "什"
+          },
+          {
+            "startChar": 41,
+            "endChar": 42,
+            "startMs": 7960.0,
+            "endMs": 8040.0,
+            "text": "么"
+          },
+          {
+            "startChar": 42,
+            "endChar": 43,
+            "startMs": 8080.0,
+            "endMs": 8160.0,
+            "text": "颜"
+          },
+          {
+            "startChar": 43,
+            "endChar": 44,
+            "startMs": 8200.0,
+            "endMs": 8360.0,
+            "text": "色"
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "stepIndex": 1,
+        "text": "我们用除法算一算，十九除以四等于四组余三，余数是三就代表它是新一组里的第三颗珠子。",
+        "durationMs": 9300.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 9000.0,
+        "gapAfterMs": 400,
+        "audioUrl": "/av_lessons/unseen/audio/u09_periodic_beads_p2.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 440.0,
+            "text": "我"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 440.0,
+            "endMs": 520.0,
+            "text": "们"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 520.0,
+            "endMs": 640.0,
+            "text": "用"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 640.0,
+            "endMs": 840.0,
+            "text": "除"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 880.0,
+            "endMs": 1040.0,
+            "text": "法"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1080.0,
+            "endMs": 1360.0,
+            "text": "算"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1360.0,
+            "endMs": 1480.0,
+            "text": "一"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1480.0,
+            "endMs": 1680.0,
+            "text": "算"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1680.0,
+            "endMs": 1960.0,
+            "text": "，"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 1960.0,
+            "endMs": 2280.0,
+            "text": "十"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2280.0,
+            "endMs": 2560.0,
+            "text": "九"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2640.0,
+            "endMs": 2880.0,
+            "text": "除"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2880.0,
+            "endMs": 3000.0,
+            "text": "以"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 3080.0,
+            "endMs": 3320.0,
+            "text": "四"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3480.0,
+            "endMs": 3680.0,
+            "text": "等"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3720.0,
+            "endMs": 3880.0,
+            "text": "于"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 4040.0,
+            "endMs": 4160.0,
+            "text": "四"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 4160.0,
+            "endMs": 4320.0,
+            "text": "组"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 4360.0,
+            "endMs": 4480.0,
+            "text": "余"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4600.0,
+            "endMs": 4720.0,
+            "text": "三"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4720.0,
+            "endMs": 5160.0,
+            "text": "，"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 5160.0,
+            "endMs": 5360.0,
+            "text": "余"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 5360.0,
+            "endMs": 5520.0,
+            "text": "数"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 5520.0,
+            "endMs": 5680.0,
+            "text": "是"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5680.0,
+            "endMs": 5920.0,
+            "text": "三"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 6080.0,
+            "endMs": 6280.0,
+            "text": "就"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 6280.0,
+            "endMs": 6440.0,
+            "text": "代"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 6440.0,
+            "endMs": 6640.0,
+            "text": "表"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 6680.0,
+            "endMs": 6840.0,
+            "text": "它"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 6840.0,
+            "endMs": 6960.0,
+            "text": "是"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6960.0,
+            "endMs": 7160.0,
+            "text": "新"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 7160.0,
+            "endMs": 7280.0,
+            "text": "一"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 7320.0,
+            "endMs": 7480.0,
+            "text": "组"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 7520.0,
+            "endMs": 7640.0,
+            "text": "里"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 7680.0,
+            "endMs": 7760.0,
+            "text": "的"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 7760.0,
+            "endMs": 7880.0,
+            "text": "第"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 7880.0,
+            "endMs": 8120.0,
+            "text": "三"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 8160.0,
+            "endMs": 8320.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 38,
+            "endChar": 39,
+            "startMs": 8320.0,
+            "endMs": 8480.0,
+            "text": "珠"
+          },
+          {
+            "startChar": 39,
+            "endChar": 40,
+            "startMs": 8520.0,
+            "endMs": 8680.0,
+            "text": "子"
+          },
+          {
+            "startChar": 40,
+            "endChar": 41,
+            "startMs": 8680.0,
+            "endMs": 9000.0,
+            "text": "。"
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "stepIndex": 2,
+        "text": "第一颗红，第二颗黄，第三颗正是蓝色，所以答案就是蓝色啦，你学会了吗",
+        "durationMs": 6860.0,
+        "trimStartMs": 295.0,
+        "trimEndMs": 6220.0,
+        "gapAfterMs": 0,
+        "audioUrl": "/av_lessons/unseen/audio/u09_periodic_beads_p3.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 295.0,
+            "endMs": 440.0,
+            "text": "第"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 440.0,
+            "endMs": 520.0,
+            "text": "一"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 520.0,
+            "endMs": 680.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 680.0,
+            "endMs": 960.0,
+            "text": "红"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 960.0,
+            "endMs": 1120.0,
+            "text": "，"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1120.0,
+            "endMs": 1280.0,
+            "text": "第"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1320.0,
+            "endMs": 1440.0,
+            "text": "二"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1440.0,
+            "endMs": 1640.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1640.0,
+            "endMs": 1840.0,
+            "text": "黄"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 1920.0,
+            "endMs": 2040.0,
+            "text": "，"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2040.0,
+            "endMs": 2240.0,
+            "text": "第"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2240.0,
+            "endMs": 2440.0,
+            "text": "三"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2440.0,
+            "endMs": 2640.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2680.0,
+            "endMs": 2840.0,
+            "text": "正"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2840.0,
+            "endMs": 2960.0,
+            "text": "是"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3000.0,
+            "endMs": 3120.0,
+            "text": "蓝"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3160.0,
+            "endMs": 3360.0,
+            "text": "色"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3360.0,
+            "endMs": 3720.0,
+            "text": "，"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3760.0,
+            "endMs": 3920.0,
+            "text": "所"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3960.0,
+            "endMs": 4000.0,
+            "text": "以"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4000.0,
+            "endMs": 4200.0,
+            "text": "答"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4200.0,
+            "endMs": 4360.0,
+            "text": "案"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4440.0,
+            "endMs": 4600.0,
+            "text": "就"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4600.0,
+            "endMs": 4720.0,
+            "text": "是"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4720.0,
+            "endMs": 4880.0,
+            "text": "蓝"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4880.0,
+            "endMs": 5040.0,
+            "text": "色"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5040.0,
+            "endMs": 5240.0,
+            "text": "啦"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5240.0,
+            "endMs": 5480.0,
+            "text": "，"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5480.0,
+            "endMs": 5640.0,
+            "text": "你"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5640.0,
+            "endMs": 5800.0,
+            "text": "学"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 5800.0,
+            "endMs": 5960.0,
+            "text": "会"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 5960.0,
+            "endMs": 6040.0,
+            "text": "了"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6040.0,
+            "endMs": 6200.0,
+            "text": "吗"
+          }
+        ]
+      }
+    ],
+    "cues": [
+      {
+        "id": "q1",
+        "clipId": "p1",
+        "startChar": 18,
+        "endChar": 22,
+        "text": "红黄蓝绿"
+      },
+      {
+        "id": "q2",
+        "clipId": "p1",
+        "startChar": 35,
+        "endChar": 39,
+        "text": "第十九颗"
+      },
+      {
+        "id": "q3",
+        "clipId": "p2",
+        "startChar": 9,
+        "endChar": 14,
+        "text": "十九除以四"
+      },
+      {
+        "id": "q4",
+        "clipId": "p2",
+        "startChar": 21,
+        "endChar": 25,
+        "text": "余数是三"
+      },
+      {
+        "id": "q5",
+        "clipId": "p2",
+        "startChar": 35,
+        "endChar": 38,
+        "text": "第三颗"
+      },
+      {
+        "id": "q6",
+        "clipId": "p3",
+        "startChar": 10,
+        "endChar": 13,
+        "text": "第三颗"
+      },
+      {
+        "id": "q7",
+        "clipId": "p3",
+        "startChar": 22,
+        "endChar": 26,
+        "text": "就是蓝色"
+      }
+    ],
+    "initial": {
+      "camZoom": 1,
+      "p1Reveal": 0,
+      "p2Action": 0,
+      "p3Verify": 0,
+      "f1": "",
+      "f2": "",
+      "caption": "彩珠找规律",
+      "sfx": ""
+    },
+    "actions": [
+      {
+        "id": "a1",
+        "channel": "p1Reveal",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a2",
+        "channel": "caption",
+        "from": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "value": "列式计算",
+        "easing": "step"
+      },
+      {
+        "id": "a3",
+        "channel": "f1",
+        "from": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "value": "19 ÷ 4 = 4 ...... 3",
+        "easing": "step"
+      },
+      {
+        "id": "a4",
+        "channel": "p2Action",
+        "from": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "a5",
+        "channel": "f2",
+        "from": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "value": "第 3 颗 → 蓝",
+        "easing": "step"
+      },
+      {
+        "id": "a6",
+        "channel": "p3Verify",
+        "from": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a7",
+        "channel": "caption",
+        "from": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": "完成！",
+        "easing": "step"
+      }
+    ],
+    "gates": []
+  },
+  "compiledSummary": {
+    "durationMs": 23785,
+    "clips": 3,
+    "cues": 7,
+    "spans": 7,
+    "gates": 0,
+    "timelineCues": {
+      "q1": {
+        "startMs": 3375,
+        "endMs": 4175,
+        "precision": "word"
+      },
+      "q2": {
+        "startMs": 6495,
+        "endMs": 7255,
+        "precision": "word"
+      },
+      "q3": {
+        "startMs": 10420,
+        "endMs": 11780,
+        "precision": "word"
+      },
+      "q4": {
+        "startMs": 13620,
+        "endMs": 14380,
+        "precision": "word"
+      },
+      "q5": {
+        "startMs": 16220,
+        "endMs": 16780,
+        "precision": "word"
+      },
+      "q6": {
+        "startMs": 19605,
+        "endMs": 20205,
+        "precision": "word"
+      },
+      "q7": {
+        "startMs": 22005,
+        "endMs": 22605,
+        "precision": "word"
+      }
+    }
+  },
+  "ttsAudit": [
+    {
+      "clipId": "p1",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 9060.0,
+      "trimStartMs": 305.0,
+      "trimEndMs": 8450.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p2",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 9300.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 9000.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p3",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 6860.0,
+      "trimStartMs": 295.0,
+      "trimEndMs": 6220.0,
+      "warnings": []
+    }
+  ],
+  "attempts": 2,
+  "elapsedSec": 121.99,
+  "model": "qwen3.5-plus"
+}

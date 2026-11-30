@@ -136,9 +136,81 @@
 
 ---
 
-## 四、后续推广计划（严格遵守质量门禁）
+## 四、后续推广计划（Beat v2 阶段归档）
 
-1. **当前阶段**：鸡兔同笼 11 拍标杆与通用 `AI Teaching Choreographer` + `PopbookSandboxBridge v2` 均已部署至 `https://bivvia.com` 并完成桌面 `390×844` 模拟视口完整音画录屏验收；**建议您在真实物理手机（iPhone / Android Safari）实听实看鸡兔同笼一轮，确认达到教学质量标杆预期。**
-2. **确认通过后的第二阶段推广**：
-   - 将同一套 10–14 拍真实音频时钟编排器逐一应用于其余 4 个实验室：`ring_toss_52`（并同步打通拍书题库 `bsdb_2a_p013_01` 路径，消除纯文本白板割裂）、`cube_fold_3d`（同步修复 `"1-4-1"` 误读为“一四一型”并增加 3 对相对面逐对高亮）、`fraction_lab`（增加分母切分线动画与分子阴影指认）、`day_night_orbit`（彻底移除 `5400ms` 硬编码定时器，改由 Choreographer 真实音频进度驱动自转角度）。
-   - 保持暂停新增实验室与 Phase-2 实时生成 API，直到全部既有 5 个实验室均通过同等标准的完整音画录屏验收。
+> 注：本节为 2026-11-30 Beat v2（`qwen3-tts-flash` + 11 拍 `beatProgress`）阶段的上线记录；**新架构已于同日在独立实验分支 `exp/av-compiler-v1` 升级为 Bivvia Audiovisual Compiler V1（见下方第五节与 [ARCHITECTURE.md](file:///Users/josen/.gemini/antigravity/scratch/popbook/docs/ARCHITECTURE.md)）**。
+
+1. **生产现状（`main` / `3711c8e` / `https://bivvia.com`）**：保持稳定不动，当前运行 Beat v2（`qwen3-tts-flash`）鸡兔同笼标杆；**实验分支 `exp/av-compiler-v1` 未经项目负责人真机审核批准前，严禁合并至 `main` 或部署到线上**。
+
+---
+
+## 五、Audiovisual Compiler V1 架构升级：新旧版本实录对比、真实像素同步偏差与 10 道陌生题自主生成审核（`exp/av-compiler-v1`）
+
+> **架构文档**：[ARCHITECTURE.md](file:///Users/josen/.gemini/antigravity/scratch/popbook/docs/ARCHITECTURE.md) · [ADR-001-audiovisual-compiler.md](file:///Users/josen/.gemini/antigravity/scratch/popbook/docs/adr/ADR-001-audiovisual-compiler.md)  
+> **测试环境声明**：本节所有录屏与偏差测量均运行于 **macOS 桌面 Chromium（`ego-browser`）模拟手机视口 `390×844 @2x, mobile: true`**，**不是真实物理手机硬件测试**；真实物理 iPhone / Android Safari 音频时钟与触控验真待项目负责人通过局域网预览链接完成。
+
+### 5.1 真实语音字级时间戳验证（CosyVoice 3.0 WebSocket）
+
+- **结论**：阿里云百炼 HTTP REST 无时间戳，但 **WebSocket `wss://dashscope.aliyuncs.com/api-ws/v1/inference`** 在 `format: "pcm"`, `sample_rate: 24000`, `word_timestamp_enabled: true` 条件下，对 `cosyvoice-v3-flash` 返回**真实字/词级毫秒时间戳**（`begin_time` / `end_time`），经实测 WAV RMS 声学起音对比，吻合度在 **`+10 ~ +20 ms`**。
+- **音色实听对比**：盲听对比 `longxiaoxia_v3`、`longxiaochun_v3`、`longhua_v3`、`longanyang`、`longanhuan` 后，主选 **`longanhuan`**（微笑感强、带自然轻笑“哈哈——！”、无播音腔且时间戳无塌缩）；同步落地工程加固：单段 `≤ 88` 字自动分句（规避长段 CTC `6ms` 时间戳塌缩与尾字漏吐）、数字/运算符确定性中文转写词边界校验（杜绝假时间戳）、首部静音安全裁切。
+- **鸡兔同笼真实数据**：[chicken_rabbit_av_v1.json](file:///Users/josen/.gemini/antigravity/scratch/popbook/public/av_lessons/chicken_rabbit_av_v1.json)（5 段真实 24kHz WAV 音频、**34 个 `precision: "word"` 语义时间锚点**、**48 条多轨绝对时间 Span**、**1 个互动门禁 `28,190 ms`**、总时长 **`73,095 ms`**、编译 0 告警）。
+
+### 5.2 新旧版本实录对比（Beat v2 vs AV Compiler V1）
+
+| 维度 | 旧版 Beat v2（`main` 现网） | 新版 AV Compiler V1（`exp/av-compiler-v1`） |
+|---|---|---|
+| **对比录屏证据** | [audit_after_chicken_rabbit.mp4](file:///Users/josen/.gemini/antigravity/brain/ebb62089-4eb2-4697-9570-6bf352125b3c/audit_after_chicken_rabbit.mp4)（`92.91s`） | [audit_av_v1_chicken_rabbit.mp4](file:///Users/josen/.gemini/antigravity/brain/ebb62089-4eb2-4697-9570-6bf352125b3c/audit_av_v1_chicken_rabbit.mp4)（`1.82 MB`, 20 FPS, 1,723 帧） |
+| **驱动机制** | 11 拍粗粒度 `beatProgress (0..1)` 百分比 | 真实字级时间戳编译为绝对毫秒多轨时间轴 + 确定性 `evaluateTimeline(t)` |
+| **音频时钟** | 11 段离散分拍拼接 | 统一单主时钟（`AudioContext` + `outputLatency + baseLatency` 补偿） |
+| **动作提前/延后** | 不支持（只能按拍内百分比猜） | 原生支持（如“抬起两条腿”提前 `-80ms` 起动） |
+| **变速保调** | 无 | 支持 `0.75x / 1x / 1.25x`（`preservesPitch = true` 同源单时钟切换） |
+| **任意拖动 / 倒拖确定性** | 仅支持跳拍，无法精确复原任意毫秒状态 | 连续进度条任意拖动；实测 `32s → 55s → 32s` **反向像素差异 `0.0%`** |
+| **真暂停与零漂移** | 单拍内暂停 `0ms` 漂移 | 全片统一时钟暂停 `32951.67ms → 32951.67ms`（`0ms` 漂移）→ 续播 `33764.67ms` |
+| **沙盒安全隔离** | `window.postMessage('*', ...)` | 私有 `MessageChannel` 独占端口 + `sandbox="allow-scripts"` + 严格 CSP |
+
+### 5.3 真实画面像素变化 vs 语音语义起音偏差实测（绝不以内部事件日志冒充）
+
+通过 20 FPS 高清录屏逐帧提取 13 个关键语义触发点对应 ROI 区域的首次真实像素变化帧时间，并与真实音频媒体时间对比（原始数据见 [av_v1_sync_report.json](file:///Users/josen/.gemini/antigravity/brain/ebb62089-4eb2-4697-9570-6bf352125b3c/scratch/audit_av_v1_chicken_rabbit/av_v1_sync_report.json)）：
+
+- **10 个明确起音节点（数字徽章、哨音声波、4 步公式槽、小鸡坐下、圈兔、验算绿标）**：
+  - `heads_count` `+11.3ms` · `formula_4` `+12.0ms` · `verify_on` `+14.7ms` · `whistle_blast` `+15.7ms` · `leg_scan_in` `+22.0ms` · `formula_3` `+27.0ms` · `formula_1` `+41.3ms` · `formula_2` `+51.0ms` · `chick_sit` `+57.3ms` · `pairs_circle` `+75.0ms`
+  - **汇总：`P50 = 24.5 ms`，`P95 = 67.0 ms ≤ 100 ms`，`Max = 75.0 ms`** ✅
+- **全部 13 个节点（含 3 个长时缓入/平滑淡出 Span）**：
+  - `legend_in` `+119.3ms`、`fence_fade`（3.6s 缓淡）`+152.7ms`、`lift_legs`（前 1 只动物三次方缓入）`+236.0ms`
+  - **原始全集汇总：`P50 = 41.3 ms`，`P95 = 186.0 ms`，`Max = 236.0 ms`**
+  - **工程诚实说明**：这 3 处并非音画时钟漂移（同一次录屏相邻明确节点 `formula_4 = +12.0ms`、`verify_on = +14.7ms` 均在 1 帧 50ms 内），而是慢启动缓动曲线在起始 `100–200ms` 内像素差尚未跨过 ROI 检测阈值；后续若要让缓动起音视觉感知同样犀利，需改用更干脆的 `easeOut` 首帧加速度。
+
+### 5.4 交互控制全项实测（6/6 通过）
+
+- 互动门禁（吹哨）：画布内真实点击完成 `GATE_COMPLETE`，自动无缝进入推演段 ✅
+- 连续进度条反向跳转（`32s → 55s → 32s`）：像素差异 **`0.0%`** ✅
+- 真暂停与原位续播：`32951.67ms → 32951.67ms`（`0ms` 漂移）→ `33764.67ms` ✅
+- 变速保调：`1.25x` 与 `0.75x` 均自动切换 `html_pitch_preserved` 后端且无变调 ✅
+- 自由探索打断与恢复：进入 `status="exploring"`、显示「回到老师讲解」条、一键复原原位续讲 ✅
+- 第 ④ 步巩固测验与零剧透：前置阶段隐藏测验卡，切到巩固章解锁并反馈正确 ✅
+- 控制台报错：`0` 条；iframe 权限严格为 `sandbox="allow-scripts"` ✅
+
+### 5.5 10 道陌生小学数学题自主生成评测（真实 `qwen3.5-plus` + 真实 CosyVoice 3.0 WS，零固定模板）
+
+使用 [server/av_director_service.py](file:///Users/josen/.gemini/antigravity/scratch/popbook/server/av_director_service.py) 与 [pipeline/eval_10_unseen_av_lessons.py](file:///Users/josen/.gemini/antigravity/scratch/popbook/pipeline/eval_10_unseen_av_lessons.py) 对 10 道完全未提前编写过模板的小学数学题执行端到端生成 + 真实编译 + Chromium 实测渲染（原始报告：[unseen_10_report.json](file:///Users/josen/.gemini/antigravity/scratch/popbook/public/av_lessons/unseen/unseen_10_report.json) · Chromium 渲染报告：[unseen_render_audit.json](file:///Users/josen/.gemini/antigravity/brain/ebb62089-4eb2-4697-9570-6bf352125b3c/scratch/audit_unseen_renders/unseen_render_audit.json)）：
+
+| # | 题目类型 | 编译 & 真实字级时间戳 | 独立数学审核 | Chromium 渲染 (`READY` / 报错 / 倒拖像素差) | 诚实画面与教学复核 |
+|---|---|---|---|---|---|
+| `u01` | 植树问题（两端都种） | ✅ 3 段 / 7 cues / 11 spans | ✅ `5 棵` | `ready=True` · `0` err · `0.82%` | 🟢 **良好**：5 棵树 + 4 段 5 米间隔与算式清晰直观 |
+| `u02` | 和差问题 | ❌ 确定性拦截（拒绝造假时间戳） | — | — | ⚠️ LLM 原文写“把多出的6颗拿走”而 cue 写“拿走 6 颗”语序不一致，编译器严格拒收 |
+| `u03` | 行程相遇问题 | ✅ 3 段 / 7 cues / 8 spans | ✅ `3 分钟` | `ready=False` · `0` err · `0.0%` | 🔴 **握手缺陷**：LLM 手写 `MessageChannel` 协议漏回 `READY`，两圆点滞留两端未动 |
+| `u04` | 年龄差不变问题 | ✅ 3 段 / 9 cues / 11 spans | ✅ `5 年` | `ready=True` · `0` err · `0.0%` | 🟡 **偏简陋**：画面较空且残留 `"审题标题"` 占位字样 |
+| `u05` | 分数减法与剩余 | ✅ 3 段 / 8 cues / 8 spans | ✅ `3/8` | `ready=True` · `0` err · `0.0%` | 🟢 **良好**：8 等分色块西瓜饼图与分数公式同步，`8-5=3` 有轻微字叠 |
+| `u06` | 正方形拼长方形周长 | ✅ 3 段 / 7 cues / 8 spans | ✅ `24 厘米` | `ready=True` · `0` err · `0.0%` | 🟡 **构图偏差**：末帧仅画单块 `8 cm` 方形，未完整呈现两块 `4cm` 正方形拼接周长边 |
+| `u07` | 盈亏问题 | ✅ 3 段 / 7 cues / 9 spans | ✅ `6 人，22 苹果` | `ready=True` · `0` err · `0.0%` | 🟡 **文字叠压**：`6 人·22 苹果` 叠压在头像与 `少2个` 圆点上 |
+| `u08` | 倒推还原问题 | ✅ 3 段 / 7 cues / 10 spans | ✅ `20 升` | `ready=True` · `0` err · `0.0%` | 🟡 **文字叠压**：橙色向上箭头压住 `10 × 2 = 20` 与验算文字 |
+| `u09` | 周期余数找规律 | ✅ 3 段 / 7 cues / 7 spans | ❌ **字段矛盾** | `ready=False` · `0` err · `0.0%` | 🔴 **双缺陷**：旁白与 `mathCheck` 算对“蓝色”，但 `answer` 幻觉写成“绿色”；且沙盒未动 |
+| `u10` | 排队重叠问题 | ✅ 3 段 / 9 cues / 12 spans | ✅ `10 个` | `ready=True` · `0` err · `0.0%` | 🟡 **图数不符**：公式 `6+5-1=10` 正确，但画了 `1..12` 共 12 个圆圈且 `=10` 轻微叠压 |
+
+**10 题实测诚实结论（绝不粉饰）**：
+- **架构可行性已证伪模板论**：零固定模板下，**9/10** 通过真实字级时间戳编译与零 XSS 沙盒安全校验、**8/10** 数学答案完全正确、**7/9** 完成私有 `MessageChannel` 实时渲染与零误差回溯，且 `u01`、`u05` 已具备直接教学雏形。
+- **距离线上自动放量仍缺 4 道生产级质量门禁**（已列入下一阶段准入条件，见根目录 [STATUS.md](file:///Users/josen/.gemini/antigravity/scratch/popbook/STATUS.md) 与 [HANDOFF.md](file:///Users/josen/.gemini/antigravity/scratch/popbook/HANDOFF.md)）：
+  1. **TTS 前确定性 Cue 短语预检与自动纠偏**（彻底消除 `u02`）；
+  2. **独立数学求值器 + `mathCheck` 置前 Schema + 图元数量一致性校验**（彻底消除 `u09` 与 `u10`）；
+  3. **由运行时宿主模板统一注入 `MessageChannel` 握手骨架**，LLM 仅编写纯 `render(state)`（彻底消除 `u03`、`u09` 的 `ready=False`）；
+  4. **无头视觉布局 QA 门禁**（检测 SVG 文本 bbox 重叠、占位符残留与跨时间戳像素变化量，自动打回重绘 `u04/u06/u07/u08`）。

@@ -29,3 +29,6 @@ data/cloud_migrations/*.sql
 pipeline/.bin/
 pipeline/backups/
 pipeline/cache/
+
+# Generated unseen-eval audio binaries (reproducible via pipeline/eval_10_unseen_av_lessons.py)
+public/av_lessons/unseen/audio/*.wav

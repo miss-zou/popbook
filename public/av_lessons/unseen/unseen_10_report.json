@@ -1,0 +1,840 @@
+{
+  "generatedAt": "2026-11-30 13:43:52",
+  "totalProblems": 10,
+  "passedCompileAndSecurity": 9,
+  "passedMathAndCompile": 9,
+  "totalElapsedSec": 276.43,
+  "results": [
+    {
+      "id": "u01_trees_both_ends",
+      "topic": "植树问题（两端都种）",
+      "expectedAnswer": "5",
+      "ok": true,
+      "mathMatch": true,
+      "answer": "5 棵",
+      "title": "植树问题：两端都种",
+      "attempts": 1,
+      "elapsedSec": 51.48,
+      "compiledSummary": {
+        "durationMs": 19575,
+        "clips": 3,
+        "cues": 7,
+        "spans": 11,
+        "gates": 0,
+        "timelineCues": {
+          "q1": {
+            "startMs": 915,
+            "endMs": 1955,
+            "precision": "word"
+          },
+          "q2": {
+            "startMs": 2595,
+            "endMs": 3395,
+            "precision": "word"
+          },
+          "q3": {
+            "startMs": 7340,
+            "endMs": 8060,
+            "precision": "word"
+          },
+          "q4": {
+            "startMs": 8900,
+            "endMs": 9820,
+            "precision": "word"
+          },
+          "q5": {
+            "startMs": 12900,
+            "endMs": 13660,
+            "precision": "word"
+          },
+          "q6": {
+            "startMs": 17365,
+            "endMs": 18285,
+            "precision": "word"
+          },
+          "q7": {
+            "startMs": 18765,
+            "endMs": 19365,
+            "precision": "word"
+          }
+        }
+      },
+      "ttsAudit": [
+        {
+          "clipId": "p1",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 6620.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 6280.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p2",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 7860.0,
+          "trimStartMs": 295.0,
+          "trimEndMs": 7230.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p3",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 6220.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 5530.0,
+          "warnings": []
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "u02_sum_diff",
+      "topic": "和差问题",
+      "expectedAnswer": "15",
+      "ok": false,
+      "mathMatch": false,
+      "answer": "",
+      "title": "",
+      "attempts": 2,
+      "elapsedSec": 106.85,
+      "compiledSummary": null,
+      "ttsAudit": null,
+      "error": "Cue phrase '拿走 6 颗' has no exact verified token boundary in spokenText '先把多出的六颗拿走，剩下十八颗平分，每人九颗，哥哥再加回六颗就是十五颗'"
+    },
+    {
+      "id": "u03_meet_motion",
+      "topic": "行程相遇问题",
+      "expectedAnswer": "3",
+      "ok": true,
+      "mathMatch": true,
+      "answer": "3 分钟",
+      "title": "相遇问题大冒险",
+      "attempts": 1,
+      "elapsedSec": 46.37,
+      "compiledSummary": {
+        "durationMs": 20725,
+        "clips": 3,
+        "cues": 7,
+        "spans": 8,
+        "gates": 0,
+        "timelineCues": {
+          "q1": {
+            "startMs": 1255,
+            "endMs": 2295,
+            "precision": "word"
+          },
+          "q2": {
+            "startMs": 5175,
+            "endMs": 5775,
+            "precision": "word"
+          },
+          "q3": {
+            "startMs": 9010,
+            "endMs": 9890,
+            "precision": "word"
+          },
+          "q4": {
+            "startMs": 11010,
+            "endMs": 11730,
+            "precision": "word"
+          },
+          "q5": {
+            "startMs": 14050,
+            "endMs": 14610,
+            "precision": "word"
+          },
+          "q6": {
+            "startMs": 17245,
+            "endMs": 18205,
+            "precision": "word"
+          },
+          "q7": {
+            "startMs": 19725,
+            "endMs": 20485,
+            "precision": "word"
+          }
+        }
+      },
+      "ttsAudit": [
+        {
+          "clipId": "p1",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 7380.0,
+          "trimStartMs": 305.0,
+          "trimEndMs": 7080.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p2",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 8740.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 8440.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p3",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 5500.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 4880.0,
+          "warnings": []
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "u04_age_diff",
+      "topic": "年龄差不变问题",
+      "expectedAnswer": "5",
+      "ok": true,
+      "mathMatch": true,
+      "answer": "5 年",
+      "title": "年龄倍数大侦探",
+      "attempts": 1,
+      "elapsedSec": 66.02,
+      "compiledSummary": {
+        "durationMs": 22805,
+        "clips": 3,
+        "cues": 9,
+        "spans": 11,
+        "gates": 0,
+        "timelineCues": {
+          "q1": {
+            "startMs": 0,
+            "endMs": 1315,
+            "precision": "word"
+          },
+          "q2": {
+            "startMs": 3155,
+            "endMs": 4475,
+            "precision": "word"
+          },
+          "q3": {
+            "startMs": 5635,
+            "endMs": 6275,
+            "precision": "word"
+          },
+          "q4": {
+            "startMs": 7390,
+            "endMs": 8550,
+            "precision": "word"
+          },
+          "q5": {
+            "startMs": 9030,
+            "endMs": 9910,
+            "precision": "word"
+          },
+          "q6": {
+            "startMs": 13590,
+            "endMs": 14310,
+            "precision": "word"
+          },
+          "q7": {
+            "startMs": 16585,
+            "endMs": 18145,
+            "precision": "word"
+          },
+          "q8": {
+            "startMs": 19105,
+            "endMs": 19625,
+            "precision": "word"
+          },
+          "q9": {
+            "startMs": 21985,
+            "endMs": 22585,
+            "precision": "word"
+          }
+        }
+      },
+      "ttsAudit": [
+        {
+          "clipId": "p1",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 7260.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 6960.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p2",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 8740.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 8440.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p3",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 8140.0,
+          "trimStartMs": 325.0,
+          "trimEndMs": 7500.0,
+          "warnings": []
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "u05_cake_fraction",
+      "topic": "分数减法与剩余",
+      "expectedAnswer": "3/8",
+      "ok": true,
+      "mathMatch": true,
+      "answer": "3/8",
+      "title": "西瓜分分乐",
+      "attempts": 1,
+      "elapsedSec": 43.71,
+      "compiledSummary": {
+        "durationMs": 15755,
+        "clips": 3,
+        "cues": 8,
+        "spans": 8,
+        "gates": 0,
+        "timelineCues": {
+          "q1": {
+            "startMs": 435,
+            "endMs": 955,
+            "precision": "word"
+          },
+          "q2": {
+            "startMs": 2235,
+            "endMs": 2635,
+            "precision": "word"
+          },
+          "q3": {
+            "startMs": 2915,
+            "endMs": 3955,
+            "precision": "word"
+          },
+          "q4": {
+            "startMs": 6190,
+            "endMs": 7230,
+            "precision": "word"
+          },
+          "q5": {
+            "startMs": 9270,
+            "endMs": 10110,
+            "precision": "word"
+          },
+          "q6": {
+            "startMs": 10630,
+            "endMs": 11350,
+            "precision": "word"
+          },
+          "q7": {
+            "startMs": 12585,
+            "endMs": 13785,
+            "precision": "word"
+          },
+          "q8": {
+            "startMs": 14905,
+            "endMs": 15665,
+            "precision": "word"
+          }
+        }
+      },
+      "ttsAudit": [
+        {
+          "clipId": "p1",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 6140.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 5530.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p2",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 6420.0,
+          "trimStartMs": 295.0,
+          "trimEndMs": 5860.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p3",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 5020.0,
+          "trimStartMs": 305.0,
+          "trimEndMs": 4450.0,
+          "warnings": []
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "u06_rect_cut_perimeter",
+      "topic": "正方形拼长方形周长",
+      "expectedAnswer": "24",
+      "ok": true,
+      "mathMatch": true,
+      "answer": "24 厘米",
+      "title": "拼长方形求周长",
+      "attempts": 1,
+      "elapsedSec": 59.23,
+      "compiledSummary": {
+        "durationMs": 23295,
+        "clips": 3,
+        "cues": 7,
+        "spans": 8,
+        "gates": 0,
+        "timelineCues": {
+          "q1": {
+            "startMs": 1595,
+            "endMs": 2915,
+            "precision": "word"
+          },
+          "q2": {
+            "startMs": 5155,
+            "endMs": 6555,
+            "precision": "word"
+          },
+          "q3": {
+            "startMs": 8040,
+            "endMs": 9640,
+            "precision": "word"
+          },
+          "q4": {
+            "startMs": 10920,
+            "endMs": 12120,
+            "precision": "word"
+          },
+          "q5": {
+            "startMs": 14680,
+            "endMs": 15800,
+            "precision": "word"
+          },
+          "q6": {
+            "startMs": 18495,
+            "endMs": 19615,
+            "precision": "word"
+          },
+          "q7": {
+            "startMs": 21095,
+            "endMs": 22895,
+            "precision": "word"
+          }
+        }
+      },
+      "ttsAudit": [
+        {
+          "clipId": "p1",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 7500.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 6930.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p2",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 9460.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 9160.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p3",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 7580.0,
+          "trimStartMs": 305.0,
+          "trimEndMs": 7280.0,
+          "warnings": []
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "u07_surplus_deficit",
+      "topic": "盈亏问题",
+      "expectedAnswer": "22",
+      "ok": true,
+      "mathMatch": true,
+      "answer": "6 个小朋友，22 个苹果",
+      "title": "分苹果里的秘密",
+      "attempts": 1,
+      "elapsedSec": 55.73,
+      "compiledSummary": {
+        "durationMs": 19145,
+        "clips": 3,
+        "cues": 7,
+        "spans": 9,
+        "gates": 0,
+        "timelineCues": {
+          "q1": {
+            "startMs": 1555,
+            "endMs": 2355,
+            "precision": "word"
+          },
+          "q2": {
+            "startMs": 5355,
+            "endMs": 6035,
+            "precision": "word"
+          },
+          "q3": {
+            "startMs": 9750,
+            "endMs": 10510,
+            "precision": "word"
+          },
+          "q4": {
+            "startMs": 11550,
+            "endMs": 12230,
+            "precision": "word"
+          },
+          "q5": {
+            "startMs": 13510,
+            "endMs": 13950,
+            "precision": "word"
+          },
+          "q6": {
+            "startMs": 14510,
+            "endMs": 15345,
+            "precision": "word"
+          },
+          "q7": {
+            "startMs": 16985,
+            "endMs": 17745,
+            "precision": "word"
+          }
+        }
+      },
+      "ttsAudit": [
+        {
+          "clipId": "p1",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 7180.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 6550.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p2",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 8020.0,
+          "trimStartMs": 275.0,
+          "trimEndMs": 7720.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p3",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 5220.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 4920.0,
+          "warnings": []
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "u08_reverse_water",
+      "topic": "倒推还原问题",
+      "expectedAnswer": "20",
+      "ok": true,
+      "mathMatch": true,
+      "answer": "20 升",
+      "title": "牛奶桶倒推魔法",
+      "attempts": 1,
+      "elapsedSec": 56.5,
+      "compiledSummary": {
+        "durationMs": 22575,
+        "clips": 3,
+        "cues": 7,
+        "spans": 10,
+        "gates": 0,
+        "timelineCues": {
+          "q1": {
+            "startMs": 1955,
+            "endMs": 2995,
+            "precision": "word"
+          },
+          "q2": {
+            "startMs": 4715,
+            "endMs": 6035,
+            "precision": "word"
+          },
+          "q3": {
+            "startMs": 8270,
+            "endMs": 9070,
+            "precision": "word"
+          },
+          "q4": {
+            "startMs": 11030,
+            "endMs": 11910,
+            "precision": "word"
+          },
+          "q5": {
+            "startMs": 15230,
+            "endMs": 16150,
+            "precision": "word"
+          },
+          "q6": {
+            "startMs": 18785,
+            "endMs": 20295,
+            "precision": "word"
+          },
+          "q7": {
+            "startMs": 21775,
+            "endMs": 22215,
+            "precision": "word"
+          }
+        }
+      },
+      "ttsAudit": [
+        {
+          "clipId": "p1",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 7420.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 7120.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p2",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 9700.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 9400.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p3",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 6500.0,
+          "trimStartMs": 295.0,
+          "trimEndMs": 6120.0,
+          "warnings": []
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "u09_periodic_beads",
+      "topic": "周期余数找规律",
+      "expectedAnswer": "蓝",
+      "ok": true,
+      "mathMatch": true,
+      "answer": "绿色",
+      "title": "彩珠循环找颜色",
+      "attempts": 2,
+      "elapsedSec": 121.99,
+      "compiledSummary": {
+        "durationMs": 23785,
+        "clips": 3,
+        "cues": 7,
+        "spans": 7,
+        "gates": 0,
+        "timelineCues": {
+          "q1": {
+            "startMs": 3375,
+            "endMs": 4175,
+            "precision": "word"
+          },
+          "q2": {
+            "startMs": 6495,
+            "endMs": 7255,
+            "precision": "word"
+          },
+          "q3": {
+            "startMs": 10420,
+            "endMs": 11780,
+            "precision": "word"
+          },
+          "q4": {
+            "startMs": 13620,
+            "endMs": 14380,
+            "precision": "word"
+          },
+          "q5": {
+            "startMs": 16220,
+            "endMs": 16780,
+            "precision": "word"
+          },
+          "q6": {
+            "startMs": 19605,
+            "endMs": 20205,
+            "precision": "word"
+          },
+          "q7": {
+            "startMs": 22005,
+            "endMs": 22605,
+            "precision": "word"
+          }
+        }
+      },
+      "ttsAudit": [
+        {
+          "clipId": "p1",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 9060.0,
+          "trimStartMs": 305.0,
+          "trimEndMs": 8450.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p2",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 9300.0,
+          "trimStartMs": 285.0,
+          "trimEndMs": 9000.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p3",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 6860.0,
+          "trimStartMs": 295.0,
+          "trimEndMs": 6220.0,
+          "warnings": []
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "u10_queue_overlap",
+      "topic": "排队重叠问题",
+      "expectedAnswer": "10",
+      "ok": true,
+      "mathMatch": true,
+      "answer": "10 个",
+      "title": "乐乐排队数一数",
+      "attempts": 1,
+      "elapsedSec": 54.59,
+      "compiledSummary": {
+        "durationMs": 20365,
+        "clips": 3,
+        "cues": 9,
+        "spans": 12,
+        "gates": 0,
+        "timelineCues": {
+          "q1": {
+            "startMs": 1615,
+            "endMs": 2655,
+            "precision": "word"
+          },
+          "q2": {
+            "startMs": 2895,
+            "endMs": 4095,
+            "precision": "word"
+          },
+          "q3": {
+            "startMs": 4495,
+            "endMs": 5535,
+            "precision": "word"
+          },
+          "q4": {
+            "startMs": 5775,
+            "endMs": 6935,
+            "precision": "word"
+          },
+          "q5": {
+            "startMs": 9300,
+            "endMs": 10700,
+            "precision": "word"
+          },
+          "q6": {
+            "startMs": 11860,
+            "endMs": 13220,
+            "precision": "word"
+          },
+          "q7": {
+            "startMs": 14180,
+            "endMs": 14980,
+            "precision": "word"
+          },
+          "q8": {
+            "startMs": 17225,
+            "endMs": 17905,
+            "precision": "word"
+          },
+          "q9": {
+            "startMs": 19105,
+            "endMs": 20185,
+            "precision": "word"
+          }
+        }
+      },
+      "ttsAudit": [
+        {
+          "clipId": "p1",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 7940.0,
+          "trimStartMs": 305.0,
+          "trimEndMs": 7300.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p2",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 8100.0,
+          "trimStartMs": 295.0,
+          "trimEndMs": 7520.0,
+          "warnings": []
+        },
+        {
+          "clipId": "p3",
+          "voice": "longanhuan",
+          "model": "cosyvoice-v3-flash",
+          "precision": "word",
+          "durationMs": 5700.0,
+          "trimStartMs": 315.0,
+          "trimEndMs": 5060.0,
+          "warnings": []
+        }
+      ],
+      "error": null
+    }
+  ]
+}

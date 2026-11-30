@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>鸡兔同笼 · Bivvia Audiovisual Compiler V1</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      background: #f5fbf4;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+      color: #1e293b;
+      overflow: hidden;
+    }
+    .wrap { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 7px; }
+    .stage-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 680 / 400;
+      border-radius: 14px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #eff8ff 0%, #f4fbf1 58%, #ddf3d5 100%);
+      border: 1.5px solid #cde4cb;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    .gate-cta {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      border: 2px solid #ffffff;
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(234, 88, 12, 0.35);
+      display: none;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .gate-cta.show { display: inline-flex; align-items: center; gap: 6px; }
+    .formulas {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .f-slot {
+      background: #ffffff;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      min-height: 44px;
+    }
+    .f-slot span:last-child {
+      font-size: 13px;
+      font-weight: 900;
+      color: #94a3b8;
+    }
+    .f-slot.lit {
+      border-style: solid;
+      border-color: #3b82f6;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .f-slot.lit span:last-child { color: #0f172a; }
+    .f-slot.done {
+      border-style: solid;
+      border-color: #10b981;
+      background: #ecfdf5;
+      color: #047857;
+    }
+    .f-slot.done span:last-child { color: #065f46; }
+    .explore-bar {
+      background: #ffffff;
+      border: 1px solid #d9ead8;
+      border-radius: 11px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .slider-group { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+    .slider-group span { white-space: nowrap; flex-shrink: 0; }
+    .slider-group input { flex: 1; min-width: 36px; width: 100%; accent-color: #2563eb; cursor: pointer; margin: 0; }
+    .mini-whistle {
+      border: 1px solid #fdba74;
+      background: #fff7ed;
+      color: #c2410c;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="root">
+    <div class="stage-box">
+      <canvas id="cv" width="1360" height="800"></canvas>
+      <button id="gateBtn" class="gate-cta" type="button">📣 吹一声哨子！让 8 只动物抬起 2 条腿</button>
+    </div>
+
+    <div class="formulas">
+      <div class="f-slot" id="slot1"><span>① 全体抬 2 条腿</span><span id="val1">？</span></div>
+      <div class="f-slot" id="slot2"><span>② 地上剩几条腿</span><span id="val2">？</span></div>
+      <div class="f-slot" id="slot3"><span>③ 每 2 条圈 1 只兔</span><span id="val3">？</span></div>
+      <div class="f-slot" id="slot4"><span>④ 剩下的小鸡</span><span id="val4">？</span></div>
+    </div>
+
+    <div class="explore-bar">
+      <div class="slider-group">
+        <span>头 <strong id="hLbl">8</strong></span>
+        <input id="hRange" type="range" min="4" max="10" value="8">
+      </div>
+      <div class="slider-group">
+        <span>兔 <strong id="rLbl">5</strong></span>
+        <input id="rRange" type="range" min="1" max="8" value="5">
+      </div>
+      <button id="manualWhistle" class="mini-whistle" type="button">📣 试吹</button>
+    </div>
+  </div>
+
+  <script>
+    const cv = document.getElementById('cv');
+    const ctx = cv.getContext('2d');
+    const W = 680, H = 400;
+    const gateBtn = document.getElementById('gateBtn');
+    const hRange = document.getElementById('hRange');
+    const rRange = document.getElementById('rRange');
+    const hLbl = document.getElementById('hLbl');
+    const rLbl = document.getElementById('rLbl');
+    const manualWhistleBtn = document.getElementById('manualWhistle');
+
+    let port = null;
+    let currentGateId = null;
+    let manualExplore = false;
+    let manualHeads = 8;
+    let manualRabbits = 5;
+    let manualLifted = false;
+    let lastReportedHeight = 0;
+
+    const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+    const num = (s, k, fb = 0) => (typeof s[k] === 'number' && Number.isFinite(s[k]) ? s[k] : fb);
+    const str = (s, k, fb = '') => (typeof s[k] === 'string' ? s[k] : fb);
+
+    // 8 animals: first 3 are chicks (2 legs), next 5 are rabbits (4 legs)
+    const ANIMALS = [
+      { id: 0, isRabbit: false, row: 0, col: 0 },
+      { id: 1, isRabbit: false, row: 0, col: 1 },
+      { id: 2, isRabbit: false, row: 0, col: 2 },
+      { id: 3, isRabbit: true,  row: 0, col: 3 },
+      { id: 4, isRabbit: true,  row: 1, col: 0 },
+      { id: 5, isRabbit: true,  row: 1, col: 1 },
+      { id: 6, isRabbit: true,  row: 1, col: 2 },
+      { id: 7, isRabbit: true,  row: 1, col: 3 },
+    ];
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    }
+
+    function drawPill(x, y, text, bg, border, fg, fontSize = 14) {
+      ctx.save();
+      ctx.font = `800 ${fontSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif`;
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 22, ph = fontSize + 14;
+      roundRect(x - pw / 2, y - ph / 2, pw, ph, ph / 2);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      if (border) {
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+      ctx.fillStyle = fg;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+    }
+
+    function drawAnimal(cx, cy, spec) {
+      const {
+        idx, isRabbit, reveal, lift, sit, dim, circleP, showHeadNum, showLiftBadge, verifyMode
+      } = spec;
+
+      ctx.save();
+      ctx.globalAlpha = 1 - dim * 0.65;
+      const sitDrop = sit * 15;
+      ctx.translate(cx, cy + sitDrop);
+
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(22, 101, 52, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(0, 42 - sitDrop, 34, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dashed grouping oval around remaining 2 rabbit legs
+      if (isRabbit && circleP > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = circleP * (1 - dim * 0.4);
+        ctx.strokeStyle = '#2563eb';
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.14)';
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.ellipse(0, 31, 25 * (0.7 + 0.3 * circleP), 16 * (0.7 + 0.3 * circleP), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // Draw Legs (pure function of lift & sit — zero jitter!)
+      const drawLeg = (lx, liftedAmt, color) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        const topY = 14;
+        const botY = 40 - liftedAmt * 21 - sit * 14;
+        const kickX = lx + (lx < 0 ? -1 : 1) * liftedAmt * 8;
+        ctx.moveTo(lx, topY);
+        ctx.lineTo(kickX, botY);
+        ctx.stroke();
+        // Little foot pad
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(kickX, botY, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+
+      const legColor = reveal > 0.5 ? (isRabbit ? '#2563eb' : '#d97706') : '#334155';
+      if (isRabbit) {
+        // Outer 2 legs lift up; inner 2 stay planted on grass!
+        drawLeg(-19, lift, lift > 0.2 ? '#f97316' : legColor);
+        drawLeg(19, lift, lift > 0.2 ? '#f97316' : legColor);
+        drawLeg(-8, 0, '#1d4ed8');
+        drawLeg(8, 0, '#1d4ed8');
+      } else {
+        // Chick only has 2 legs — both lift, so it plops onto grass!
+        drawLeg(-9, lift, lift > 0.2 ? '#f97316' : legColor);
+        drawLeg(9, lift, lift > 0.2 ? '#f97316' : legColor);
+      }
+
+      // Body & Head blend between Mystery Silhouette (reveal=0) and Cute Chick/Rabbit (reveal=1)
+      // 1. Mystery Silhouette (unrevealed)
+      if (reveal < 0.99) {
+        ctx.save();
+        ctx.globalAlpha *= (1 - reveal);
+        // Body
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 24, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Head
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(0, -18, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#334155';
+        ctx.font = '900 18px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('?', 0, -17);
+        ctx.restore();
+      }
+
+      // 2. Revealed Animal (Chick or Rabbit)
+      if (reveal > 0.01) {
+        ctx.save();
+        ctx.globalAlpha *= reveal;
+        if (isRabbit) {
+          // Tall bunny ears
+          for (const side of [-1, 1]) {
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(side * 8, -38, 5.5, 14, side * 0.14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#bfdbfe';
+            ctx.beginPath();
+            ctx.ellipse(side * 8, -38, 2.7, 9, side * 0.14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Bunny body & head
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#3b82f6';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(0, 4, 25, 19, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, -17, 16.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Eyes & pink nose
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath(); ctx.arc(-5.5, -18, 2.3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(5.5, -18, 2.3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f472b6';
+          ctx.beginPath(); ctx.arc(0, -13.5, 2.5, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // Cute golden chick
+          ctx.fillStyle = '#fde047';
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(0, 5, 22, 17, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, -16, 15.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Crest & beak & eyes
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(0, -14); ctx.lineTo(6, -11); ctx.lineTo(0, -8); ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath(); ctx.arc(-5.5, -18, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(4.5, -18, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Head number badge (1..8) popping sequentially when counting heads
+      if (showHeadNum > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = showHeadNum;
+        const sc = 0.6 + 0.4 * showHeadNum;
+        ctx.translate(22, -31);
+        ctx.scale(sc, sc);
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 12px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(idx + 1), 0, 0.5);
+        ctx.restore();
+      }
+
+      // "+2抬" orange badge when lifting legs
+      if (showLiftBadge > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = showLiftBadge;
+        drawPill(0, -45, '抬2条', '#fff7ed', '#f97316', '#c2410c', 11.5);
+        ctx.restore();
+      }
+
+      // Chick "0条腿" badge once seated
+      if (!isRabbit && sit > 0.72 && !verifyMode) {
+        drawPill(0, 50 - sitDrop, '地上 0 条', '#fef3c7', '#f59e0b', '#92400e', 11.5);
+      }
+
+      // Rabbit pair badge "第X只兔"
+      if (isRabbit && circleP > 0.72 && !verifyMode) {
+        drawPill(0, 52 - sitDrop, `第${idx - 2}只兔`, '#dbeafe', '#2563eb', '#1e40af', 11.5);
+      }
+
+      // Verification leg count badge at the end (immediate visual onset at cue!)
+      if (verifyMode > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = clamp(verifyMode * 2.5);
+        drawPill(
+          0,
+          52 - sitDrop,
+          isRabbit ? '4 条腿' : '2 条腿',
+          isRabbit ? '#dbeafe' : '#fef9c3',
+          isRabbit ? '#2563eb' : '#d97706',
+          isRabbit ? '#1e40af' : '#92400e',
+          11.5
+        );
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function drawFence(opacity) {
+      if (opacity <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      // Draw wooden plank across each row's animal bodies, leaving heads above & legs below visible!
+      const drawRowPlank = (yTop) => {
+        roundRect(42, yTop, W - 84, 38, 9);
+        const grad = ctx.createLinearGradient(0, yTop, 0, yTop + 38);
+        grad.addColorStop(0, '#d6a46c');
+        grad.addColorStop(1, '#b8814a');
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = '#8b5a2b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Wood grain slats & nails
+        ctx.strokeStyle = 'rgba(139, 90, 43, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(46, yTop + 19); ctx.lineTo(W - 46, yTop + 19);
+        ctx.stroke();
+        for (let nx = 76; nx <= W - 76; nx += 176) {
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath(); ctx.arc(nx, yTop + 10, 2.6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(nx, yTop + 28, 2.6, 0, Math.PI * 2); ctx.fill();
+        }
+      };
+      drawRowPlank(120);
+      drawRowPlank(246);
+      drawPill(W / 2, 139, '🪵 木板挡住身体：只露头和脚', '#fffbeb', '#b45309', '#92400e', 12.5);
+      ctx.restore();
+    }
+
+    function renderGuided(s) {
+      const camZoom = num(s, 'camZoom', 1);
+      const camPanX = num(s, 'camPanX', 0);
+      const camPanY = num(s, 'camPanY', 0);
+      const fenceOpacity = clamp(num(s, 'fenceOpacity', 1));
+      const headCount = clamp(num(s, 'headCount', 0), 0, 8);
+      const legScan = clamp(num(s, 'legScan', 0));
+      const legLegend = clamp(num(s, 'legLegend', 0));
+      const whistleWave = clamp(num(s, 'whistleWave', 0));
+      const liftWave = clamp(num(s, 'liftWave', 0));
+      const liftedCount = clamp(num(s, 'liftedCount', 0), 0, 16);
+      const chicksReveal = clamp(num(s, 'chicksReveal', 0));
+      const chicksSit = clamp(num(s, 'chicksSit', 0));
+      const chicksDim = clamp(num(s, 'chicksDim', 0));
+      const diffBar = clamp(num(s, 'diffBar', 0));
+      const rabbitPairs = clamp(num(s, 'rabbitPairs', 0), 0, 5);
+      const rabbitsReveal = clamp(num(s, 'rabbitsReveal', 0), 0, 5);
+      const legsDown = clamp(num(s, 'legsDown', 0));
+      const verifyBadge = clamp(num(s, 'verifyBadge', 0));
+      const showLiftBadge = clamp(num(s, 'showLiftBadge', 0));
+
+      ctx.save();
+      ctx.scale(2, 2);
+      ctx.clearRect(0, 0, W, H);
+
+      // Soft Meadow Background
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, '#eef7ff');
+      bgGrad.addColorStop(0.55, '#f2fbf0');
+      bgGrad.addColorStop(1, '#d7f2cf');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Camera Transform (smooth zoom + pan!)
+      ctx.save();
+      ctx.translate(W / 2 + camPanX, H / 2 + camPanY);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-W / 2, -H / 2);
+
+      // Crisp Green Leg Scan Highlight Band (when counting 26 legs below fence)
+      if (legScan > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = clamp(legScan * 2.2);
+        for (const rowY of [158, 284]) {
+          const bw = Math.max(48, (W - 96) * clamp(legScan * 1.15));
+          roundRect(48, rowY, bw, 38, 10);
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.24)';
+          ctx.fill();
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([7, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      }
+
+      // Draw all 8 animals in 2 clean rows
+      const colsX = [125, 268, 412, 555];
+      const rowsY = [132, 258];
+      for (const a of ANIMALS) {
+        const cx = colsX[a.col];
+        const cy = rowsY[a.row];
+        const staggerStart = a.id * 0.085;
+        const animalLiftRaw = clamp((liftWave - staggerStart) / 0.32);
+        const effectiveLift = animalLiftRaw * (1 - legsDown);
+
+        const reveal = a.isRabbit
+          ? clamp(rabbitsReveal - (a.id - 3))
+          : chicksReveal;
+        const sit = a.isRabbit ? 0 : chicksSit * (1 - legsDown);
+        const dim = a.isRabbit ? 0 : chicksDim * (1 - legsDown);
+        const circleP = a.isRabbit ? clamp(rabbitPairs - (a.id - 3)) * (1 - legsDown * 0.9) : 0;
+        const headNumP = clamp(headCount - a.id);
+
+        drawAnimal(cx, cy, {
+          idx: a.id,
+          isRabbit: a.isRabbit,
+          reveal,
+          lift: effectiveLift,
+          sit,
+          dim,
+          circleP,
+          showHeadNum: headNumP,
+          showLiftBadge: showLiftBadge * animalLiftRaw * (1 - legsDown),
+          verifyMode: verifyBadge,
+        });
+      }
+
+      // Wooden mystery fence occluding bodies during Act ①
+      drawFence(fenceOpacity);
+
+      // Whistle golden sound rings emanating from top-left (crisp onset at whistleWave > 0.005!)
+      if (whistleWave > 0.005 && whistleWave < 0.99) {
+        ctx.save();
+        for (let r = 0; r < 3; r += 1) {
+          const rp = clamp(whistleWave * 1.4 - r * 0.16);
+          if (rp <= 0 || rp >= 1) continue;
+          ctx.strokeStyle = `rgba(249, 115, 22, ${(1 - rp) * 0.85})`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(82, 68, 22 + rp * 260, -0.35, 1.15);
+          ctx.stroke();
+        }
+        drawPill(92, 64, '📣 嘀——！', '#ffedd5', '#ea580c', '#9a3412', 15.5);
+        ctx.restore();
+      }
+
+      ctx.restore(); // End Camera Transform
+
+      // Screen-Space HUD Counters (always razor-sharp regardless of camera zoom)
+      const shownHeads = Math.min(8, Math.ceil(headCount));
+      const headHudText =
+        shownHeads > 0
+          ? `🐾 共 ${shownHeads} 个头`
+          : fenceOpacity < 0.95
+            ? '🐾 共 8 个头'
+            : '🐾 神秘动物笼子';
+      drawPill(118, 24, headHudText, '#ffffff', '#93c5fd', '#1e3a8a', 14);
+
+      let rightText = '🦶 共 26 条腿';
+      let rightBg = '#ffffff', rightBd = '#6ee7b7', rightFg = '#065f46';
+      if (verifyBadge > 0.4) {
+        rightText = '✅ 验算：3×2 + 5×4 = 26 条腿';
+        rightBg = '#ecfdf5'; rightBd = '#10b981'; rightFg = '#065f46';
+      } else if (rabbitPairs > 0.1 && legsDown < 0.3) {
+        rightText = `🐰 已圈出 ${Math.min(5, Math.ceil(rabbitPairs))} / 5 只兔`;
+        rightBg = '#eff6ff'; rightBd = '#3b82f6'; rightFg = '#1e40af';
+      } else if (liftedCount > 0.1 && legsDown < 0.3) {
+        const lNum = Math.round(liftedCount);
+        rightText = `🦶 已抬起 ${lNum} 条 · 地上剩 ${26 - lNum} 条`;
+        rightBg = '#fff7ed'; rightBd = '#f97316'; rightFg = '#9a3412';
+      } else if (legScan > 0.05) {
+        const countLeg = Math.min(26, Math.max(2, Math.round(legScan * 26)));
+        rightText = `🦶 数出 ${countLeg} 条腿`;
+      }
+      drawPill(510, 24, rightText, rightBg, rightBd, rightFg, 13.5);
+
+      // Leg Legend Card (Chick = 2 legs vs Rabbit = 4 legs)
+      if (legLegend > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = legLegend;
+        drawPill(W / 2, H - 24, '🐥 每只鸡 = 2 条腿   VS   🐰 每只兔 = 4 条腿', '#ffffff', '#86efac', '#166534', 14);
+        ctx.restore();
+      }
+
+      // Difference Subtraction Bar (26 total = 16 lifted + 10 remaining rabbit legs!)
+      if (diffBar > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = diffBar;
+        const bx = 56, by = H - 46, bw = W - 112, bh = 32;
+        roundRect(bx, by, bw, bh, 10);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        const w16 = bw * (16 / 26) * clamp(diffBar * 1.15);
+        roundRect(bx + 2, by + 2, Math.max(0, w16 - 4), bh - 4, 8);
+        ctx.fillStyle = '#fed7aa';
+        ctx.fill();
+
+        const w10 = bw * (10 / 26) * clamp((diffBar - 0.15) / 0.85);
+        if (w10 > 2) {
+          roundRect(bx + bw * (16 / 26) + 2, by + 2, Math.max(0, w10 - 4), bh - 4, 8);
+          ctx.fillStyle = '#bfdbfe';
+          ctx.fill();
+        }
+        ctx.font = '800 13px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#9a3412';
+        ctx.fillText('已抬起 16 条（8×2）', bx + bw * (8 / 26), by + bh / 2 + 0.5);
+        ctx.fillStyle = '#1e40af';
+        ctx.fillText('地上剩 10 条（全归兔子！）', bx + bw * (21 / 26), by + bh / 2 + 0.5);
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // Update 4 formula slots cleanly (zero spoiler before each formula cue!)
+      const updateSlot = (idx, text, isDone) => {
+        const slot = document.getElementById(`slot${idx}`);
+        const val = document.getElementById(`val${idx}`);
+        if (!slot || !val) return;
+        val.textContent = text || '？';
+        slot.className = text ? (isDone ? 'f-slot done' : 'f-slot lit') : 'f-slot';
+      };
+      updateSlot(1, str(s, 'f1', ''), false);
+      updateSlot(2, str(s, 'f2', ''), false);
+      updateSlot(3, str(s, 'f3', ''), false);
+      updateSlot(4, str(s, 'f4', ''), true);
+    }
+
+    function renderManualExplore() {
+      const totalLegs = (manualHeads - manualRabbits) * 2 + manualRabbits * 4;
+      const lifted = manualLifted ? manualHeads * 2 : 0;
+      const remain = totalLegs - lifted;
+      ctx.save();
+      ctx.scale(2, 2);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#f2fbf0';
+      ctx.fillRect(0, 0, W, H);
+      drawPill(140, 26, `✨ 自由实验：${manualHeads} 个头`, '#eff6ff', '#3b82f6', '#1e40af', 14);
+      drawPill(495, 26, `总腿 ${totalLegs} · 剩地 ${remain} 条`, '#ecfdf5', '#10b981', '#065f46', 14);
+
+      const perRow = Math.ceil(manualHeads / 2);
+      for (let i = 0; i < manualHeads; i += 1) {
+        const isRabbit = i >= (manualHeads - manualRabbits);
+        const row = i < perRow ? 0 : 1;
+        const col = i < perRow ? i : i - perRow;
+        const countInRow = row === 0 ? perRow : manualHeads - perRow;
+        const cx = (W / (countInRow + 1)) * (col + 1);
+        const cy = row === 0 ? 136 : 264;
+        drawAnimal(cx, cy, {
+          idx: i,
+          isRabbit,
+          reveal: 1,
+          lift: manualLifted ? 1 : 0,
+          sit: !isRabbit && manualLifted ? 1 : 0,
+          dim: !isRabbit && manualLifted ? 0.55 : 0,
+          circleP: isRabbit && manualLifted ? 1 : 0,
+          showHeadNum: 0,
+          showLiftBadge: 0,
+          verifyMode: manualLifted ? 0 : 1,
+        });
+      }
+      ctx.restore();
+    }
+
+    function reportHeight() {
+      if (!port) return;
+      const h = Math.ceil(document.getElementById('root').getBoundingClientRect().height) + 4;
+      if (Math.abs(h - lastReportedHeight) >= 4) {
+        lastReportedHeight = h;
+        port.postMessage({ type: 'HEIGHT', version: 1, height: h });
+      }
+    }
+
+    function enterManualMode() {
+      manualExplore = true;
+      manualHeads = Number(hRange.value);
+      manualRabbits = Math.min(manualHeads, Number(rRange.value));
+      rRange.max = String(manualHeads);
+      rRange.value = String(manualRabbits);
+      hLbl.textContent = String(manualHeads);
+      rLbl.textContent = String(manualRabbits);
+      gateBtn.classList.remove('show');
+      renderManualExplore();
+      port?.postMessage({ type: 'USER_INTERACT', version: 1 });
+    }
+
+    hRange.addEventListener('input', enterManualMode);
+    rRange.addEventListener('input', enterManualMode);
+    manualWhistleBtn.addEventListener('click', () => {
+      manualLifted = !manualLifted;
+      enterManualMode();
+    });
+
+    gateBtn.addEventListener('click', () => {
+      if (port && currentGateId) {
+        port.postMessage({ type: 'GATE_COMPLETE', version: 1, id: currentGateId });
+      }
+    });
+
+    // Strict private MessageChannel handshake (Bivvia AV Protocol v1)
+    window.addEventListener('message', (e) => {
+      if (e.source !== parent || e.data?.type !== 'BIVVIA_AV_INIT' || e.data.version !== 1 || !e.ports[0]) {
+        return;
+      }
+      port?.close();
+      port = e.ports[0];
+      port.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg || msg.type !== 'FRAME' || msg.version !== 1) return;
+        if (msg.reason === 'resume_guided' || msg.status === 'playing' || msg.status === 'gate') {
+          manualExplore = false;
+        }
+        if (manualExplore && msg.status === 'exploring') {
+          renderManualExplore();
+          return;
+        }
+        currentGateId = msg.status === 'gate' ? (msg.gateId || null) : null;
+        gateBtn.classList.toggle('show', Boolean(currentGateId));
+        renderGuided(msg.state || {});
+        reportHeight();
+      };
+      port.postMessage({ type: 'READY', version: 1 });
+      reportHeight();
+    });
+
+    // Render clean zero-spoiler initial frame before first FRAME arrives
+    renderGuided({ fenceOpacity: 1 });
+  </script>
+</body>
+</html>

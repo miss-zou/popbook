@@ -1,0 +1,968 @@
+{
+  "problemId": "u07_surplus_deficit",
+  "stem": "老师给小朋友分苹果，每人分 3 个还多 4 个，每人分 4 个还少 2 个，一共有几个小朋友、多少个苹果？",
+  "title": "分苹果里的秘密",
+  "answer": "6 个小朋友，22 个苹果",
+  "mathCheck": "设小朋友人数为 x。\n根据题意列方程：3x + 4 = 4x - 2\n移项得：4 + 2 = 4x - 3x\n解得：x = 6 (人)\n计算苹果数：3 × 6 + 4 = 18 + 4 = 22 (个)\n验算：若每人 4 个，需 4 × 6 = 24 个，现有 22 个，确实少 2 个。答案正确。",
+  "quiz": {
+    "prompt": "如果每人多分 1 个苹果，总共需要多拿出几个苹果才能满足？",
+    "options": [
+      "6 个",
+      "4 个",
+      "2 个"
+    ],
+    "correct_index": 0,
+    "feedback_correct": "太棒了！每人多 1 个，6 个人就需要多 6 个，正好把多余的 4 个用上，再借来 2 个！"
+  },
+  "version": "av_v1",
+  "htmlCode": "<!doctype html><html lang=\"zh-CN\"><head>\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\"><meta charset=\"utf-8\"><style>body{margin:0;overflow:hidden;background:#f0f8ff;font-family:'Segoe UI',sans-serif}</style></head><body><svg id=\"app\" viewBox=\"0 0 680 380\"></svg><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});const svg=document.getElementById('app');let state={};function render(s){state=s;svg.innerHTML='';const w=680,h=380,cx=w/2,cy=h/2;\n// Background\nconst bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('width',w);bg.setAttribute('height',h);bg.setAttribute('fill','#e6f3ff');svg.appendChild(bg);\n// Title Caption\nconst cap=document.createElementNS('http://www.w3.org/2000/svg','text');cap.setAttribute('x',cx);cap.setAttribute('y',40);cap.setAttribute('text-anchor','middle');cap.setAttribute('font-size','24');cap.setAttribute('fill','#333');cap.textContent=state.caption||'分苹果';svg.appendChild(cap);\n// Kids Group (Visual)\nconst kidGroup=document.createElementNS('http://www.w3.org/2000/svg','g');kidGroup.setAttribute('transform',`translate(${cx-150},${cy+20})`);svg.appendChild(kidGroup);\nfor(let i=0;i<6;i++){const k=document.createElementNS('http://www.w3.org/2000/svg','circle');k.setAttribute('cx',i*50+25);k.setAttribute('cy',0);k.setAttribute('r',20);k.setAttribute('fill','#ffd700');k.setAttribute('stroke','#ffa500');k.setAttribute('stroke-width','2');kidGroup.appendChild(k);const f=document.createElementNS('http://www.w3.org/2000/svg','text');f.setAttribute('x',i*50+25);f.setAttribute('y',5);f.setAttribute('text-anchor','middle');f.setAttribute('font-size','14');f.setAttribute('fill','#fff');f.textContent='😊';kidGroup.appendChild(f);}\n// Apples Logic Visualization\nconst appleGroup=document.createElementNS('http://www.w3.org/2000/svg','g');appleGroup.setAttribute('transform',`translate(${cx+150},${cy})`);svg.appendChild(appleGroup);\n// Base apples (3 per kid = 18)\nfor(let i=0;i<18;i++){const a=document.createElementNS('http://www.w3.org/2000/svg','circle');const col=i%6,row=Math.floor(i/6);a.setAttribute('cx',col*25-60);a.setAttribute('cy',-row*25-20);a.setAttribute('r',8);a.setAttribute('fill','#ff6b6b');appleGroup.appendChild(a);}\n// Extra 4 apples (Scenario 1)\nconst extra4=document.createElementNS('http://www.w3.org/2000/svg','g');extra4.setAttribute('opacity', state.p1Reveal > 0.5 ? 1 : 0);extra4.setAttribute('transform', `translate(0, ${state.p1Reveal * 20})`);for(let i=0;i<4;i++){const a=document.createElementNS('http://www.w3.org/2000/svg','circle');a.setAttribute('cx',i*20-30);a.setAttribute('cy',40);a.setAttribute('r',9);a.setAttribute('fill','#4ecdc4');a.setAttribute('stroke','#fff');a.setAttribute('stroke-width','2');extra4.appendChild(a);}appleGroup.appendChild(extra4);\nconst lbl1=document.createElementNS('http://www.w3.org/2000/svg','text');lbl1.setAttribute('x',0);lbl1.setAttribute('y',70);lbl1.setAttribute('text-anchor','middle');lbl1.setAttribute('fill','#4ecdc4');lbl1.setAttribute('font-size','16');lbl1.textContent='多 4 个';lbl1.setAttribute('opacity', state.p1Reveal > 0.5 ? 1 : 0);appleGroup.appendChild(lbl1);\n// Missing 2 apples (Scenario 2 - Visualized as ghost slots)\nconst miss2=document.createElementNS('http://www.w3.org/2000/svg','g');miss2.setAttribute('opacity', state.p2Action > 0.5 ? 1 : 0);miss2.setAttribute('transform', `translate(0, ${state.p2Action * -10})`);for(let i=0;i<2;i++){const a=document.createElementNS('http://www.w3.org/2000/svg','circle');a.setAttribute('cx',i*20-10);a.setAttribute('cy',40);a.setAttribute('r',9);a.setAttribute('fill','none');a.setAttribute('stroke','#ff6b6b');a.setAttribute('stroke-width','2');a.setAttribute('stroke-dasharray','4,2');miss2.appendChild(a);}appleGroup.appendChild(miss2);\nconst lbl2=document.createElementNS('http://www.w3.org/2000/svg','text');lbl2.setAttribute('x',0);lbl2.setAttribute('y',70);lbl2.setAttribute('text-anchor','middle');lbl2.setAttribute('fill','#ff6b6b');lbl2.setAttribute('font-size','16');lbl2.textContent='少 2 个';lbl2.setAttribute('opacity', state.p2Action > 0.5 ? 1 : 0);appleGroup.appendChild(lbl2);\n// Formulas\nconst f1=document.createElementNS('http://www.w3.org/2000/svg','text');f1.setAttribute('x',cx);f1.setAttribute('y',280);f1.setAttribute('text-anchor','middle');f1.setAttribute('font-size','20');f1.setAttribute('fill','#555');f1.setAttribute('font-weight','bold');f1.textContent=state.f1;svg.appendChild(f1);\nconst f2=document.createElementNS('http://www.w3.org/2000/svg','text');f2.setAttribute('x',cx);f2.setAttribute('y',320);f2.setAttribute('text-anchor','middle');f2.setAttribute('font-size','20');f2.setAttribute('fill','#555');f2.setAttribute('font-weight','bold');f2.textContent=state.f2;svg.appendChild(f2);\n// Final Result Reveal\nif(state.p3Verify > 0.5){const res=document.createElementNS('http://www.w3.org/2000/svg','text');res.setAttribute('x',cx);res.setAttribute('y',200);res.setAttribute('text-anchor','middle');res.setAttribute('font-size','32');res.setAttribute('fill','#2d98da');res.setAttribute('font-weight','bold');res.setAttribute('opacity', state.p3Verify);res.textContent='6 人 · 22 苹果';svg.appendChild(res);const stars=document.createElementNS('http://www.w3.org/2000/svg','text');stars.setAttribute('x',cx);stars.setAttribute('y',240);stars.setAttribute('text-anchor','middle');stars.setAttribute('font-size','24');stars.textContent='⭐⭐⭐';stars.setAttribute('opacity', state.p3Verify);svg.appendChild(stars);}\n}port.onmessage=ev=>{if(ev.data.type==='FRAME'){render(ev.data.state);}}});</script></body></html>",
+  "plan": {
+    "clips": [
+      {
+        "id": "p1",
+        "stepIndex": 0,
+        "text": "老师分苹果啦，每人三个剩四个，每人四个却少两个，到底几人呢",
+        "durationMs": 7180.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 6550.0,
+        "gapAfterMs": 600,
+        "audioUrl": "/av_lessons/unseen/audio/u07_surplus_deficit_p1.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 480.0,
+            "text": "老"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 480.0,
+            "endMs": 640.0,
+            "text": "师"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 640.0,
+            "endMs": 800.0,
+            "text": "分"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 800.0,
+            "endMs": 1040.0,
+            "text": "苹"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1080.0,
+            "endMs": 1280.0,
+            "text": "果"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1280.0,
+            "endMs": 1480.0,
+            "text": "啦"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1520.0,
+            "endMs": 1760.0,
+            "text": "，"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1840.0,
+            "endMs": 2000.0,
+            "text": "每"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2040.0,
+            "endMs": 2200.0,
+            "text": "人"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2200.0,
+            "endMs": 2440.0,
+            "text": "三"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2480.0,
+            "endMs": 2640.0,
+            "text": "个"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2720.0,
+            "endMs": 2920.0,
+            "text": "剩"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2920.0,
+            "endMs": 3080.0,
+            "text": "四"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 3080.0,
+            "endMs": 3090.0,
+            "text": "个"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3090.0,
+            "endMs": 3100.0,
+            "text": "，"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3100.0,
+            "endMs": 3110.0,
+            "text": "每"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3110.0,
+            "endMs": 3120.0,
+            "text": "人"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3120.0,
+            "endMs": 3160.0,
+            "text": "四"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3160.0,
+            "endMs": 4600.0,
+            "text": "个"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4600.0,
+            "endMs": 4800.0,
+            "text": "却"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4800.0,
+            "endMs": 4960.0,
+            "text": "少"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 5000.0,
+            "endMs": 5160.0,
+            "text": "两"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 5240.0,
+            "endMs": 5400.0,
+            "text": "个"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 5400.0,
+            "endMs": 5640.0,
+            "text": "，"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5640.0,
+            "endMs": 5840.0,
+            "text": "到"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5840.0,
+            "endMs": 6000.0,
+            "text": "底"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 6000.0,
+            "endMs": 6200.0,
+            "text": "几"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 6200.0,
+            "endMs": 6320.0,
+            "text": "人"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 6320.0,
+            "endMs": 6520.0,
+            "text": "呢"
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "stepIndex": 2,
+        "text": "看这里，从剩四个变少两个，相差六个苹果，说明每人多拿一个时，正好对应六个人。",
+        "durationMs": 8020.0,
+        "trimStartMs": 275.0,
+        "trimEndMs": 7720.0,
+        "gapAfterMs": 200,
+        "audioUrl": "/av_lessons/unseen/audio/u07_surplus_deficit_p2.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 275.0,
+            "endMs": 440.0,
+            "text": "看"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 440.0,
+            "endMs": 640.0,
+            "text": "这"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 680.0,
+            "endMs": 840.0,
+            "text": "里"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 840.0,
+            "endMs": 1120.0,
+            "text": "，"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1120.0,
+            "endMs": 1320.0,
+            "text": "从"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1320.0,
+            "endMs": 1520.0,
+            "text": "剩"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1520.0,
+            "endMs": 1800.0,
+            "text": "四"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1800.0,
+            "endMs": 1960.0,
+            "text": "个"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2080.0,
+            "endMs": 2280.0,
+            "text": "变"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2280.0,
+            "endMs": 2480.0,
+            "text": "少"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2520.0,
+            "endMs": 2680.0,
+            "text": "两"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2760.0,
+            "endMs": 2920.0,
+            "text": "个"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2960.0,
+            "endMs": 3080.0,
+            "text": "，"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 3160.0,
+            "endMs": 3400.0,
+            "text": "相"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3400.0,
+            "endMs": 3600.0,
+            "text": "差"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3640.0,
+            "endMs": 3800.0,
+            "text": "六"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3800.0,
+            "endMs": 3920.0,
+            "text": "个"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3920.0,
+            "endMs": 4080.0,
+            "text": "苹"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 4160.0,
+            "endMs": 4320.0,
+            "text": "果"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4360.0,
+            "endMs": 4600.0,
+            "text": "，"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4600.0,
+            "endMs": 4840.0,
+            "text": "说"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4840.0,
+            "endMs": 4960.0,
+            "text": "明"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4960.0,
+            "endMs": 5120.0,
+            "text": "每"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 5160.0,
+            "endMs": 5280.0,
+            "text": "人"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5320.0,
+            "endMs": 5480.0,
+            "text": "多"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5480.0,
+            "endMs": 5640.0,
+            "text": "拿"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5640.0,
+            "endMs": 5720.0,
+            "text": "一"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5760.0,
+            "endMs": 5840.0,
+            "text": "个"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5840.0,
+            "endMs": 6040.0,
+            "text": "时"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 6080.0,
+            "endMs": 6200.0,
+            "text": "，"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6240.0,
+            "endMs": 6440.0,
+            "text": "正"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6480.0,
+            "endMs": 6640.0,
+            "text": "好"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6640.0,
+            "endMs": 6800.0,
+            "text": "对"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6800.0,
+            "endMs": 6880.0,
+            "text": "应"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 6920.0,
+            "endMs": 7040.0,
+            "text": "六"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 7080.0,
+            "endMs": 7160.0,
+            "text": "个"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 7200.0,
+            "endMs": 7360.0,
+            "text": "人"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 7360.0,
+            "endMs": 7720.0,
+            "text": "。"
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "stepIndex": 3,
+        "text": "六人乘三加四，等于二十二，验算完美，苹果分好啦。",
+        "durationMs": 5220.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 4920.0,
+        "gapAfterMs": 0,
+        "audioUrl": "/av_lessons/unseen/audio/u07_surplus_deficit_p3.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 480.0,
+            "text": "六"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 520.0,
+            "endMs": 680.0,
+            "text": "人"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 720.0,
+            "endMs": 920.0,
+            "text": "乘"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 960.0,
+            "endMs": 1120.0,
+            "text": "三"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1120.0,
+            "endMs": 1360.0,
+            "text": "加"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1360.0,
+            "endMs": 1600.0,
+            "text": "四"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1600.0,
+            "endMs": 1720.0,
+            "text": "，"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1720.0,
+            "endMs": 1880.0,
+            "text": "等"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1920.0,
+            "endMs": 2000.0,
+            "text": "于"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2000.0,
+            "endMs": 2160.0,
+            "text": "二"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2200.0,
+            "endMs": 2280.0,
+            "text": "十"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2280.0,
+            "endMs": 2440.0,
+            "text": "二"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2440.0,
+            "endMs": 2760.0,
+            "text": "，"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2760.0,
+            "endMs": 2960.0,
+            "text": "验"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3000.0,
+            "endMs": 3160.0,
+            "text": "算"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3160.0,
+            "endMs": 3320.0,
+            "text": "完"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3320.0,
+            "endMs": 3520.0,
+            "text": "美"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3560.0,
+            "endMs": 3680.0,
+            "text": "，"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3680.0,
+            "endMs": 3920.0,
+            "text": "苹"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3920.0,
+            "endMs": 4080.0,
+            "text": "果"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4080.0,
+            "endMs": 4240.0,
+            "text": "分"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4240.0,
+            "endMs": 4400.0,
+            "text": "好"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4400.0,
+            "endMs": 4520.0,
+            "text": "啦"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4560.0,
+            "endMs": 4920.0,
+            "text": "。"
+          }
+        ]
+      }
+    ],
+    "cues": [
+      {
+        "id": "q1",
+        "clipId": "p1",
+        "startChar": 7,
+        "endChar": 11,
+        "text": "每人三个"
+      },
+      {
+        "id": "q2",
+        "clipId": "p1",
+        "startChar": 24,
+        "endChar": 28,
+        "text": "到底几人"
+      },
+      {
+        "id": "q3",
+        "clipId": "p2",
+        "startChar": 13,
+        "endChar": 17,
+        "text": "相差六个"
+      },
+      {
+        "id": "q4",
+        "clipId": "p2",
+        "startChar": 22,
+        "endChar": 26,
+        "text": "每人多拿"
+      },
+      {
+        "id": "q5",
+        "clipId": "p2",
+        "startChar": 34,
+        "endChar": 37,
+        "text": "六个人"
+      },
+      {
+        "id": "q6",
+        "clipId": "p3",
+        "startChar": 0,
+        "endChar": 4,
+        "text": "六人乘三"
+      },
+      {
+        "id": "q7",
+        "clipId": "p3",
+        "startChar": 13,
+        "endChar": 17,
+        "text": "验算完美"
+      }
+    ],
+    "initial": {
+      "camZoom": 1,
+      "p1Reveal": 0,
+      "p2Action": 0,
+      "p3Verify": 0,
+      "f1": "",
+      "f2": "",
+      "caption": "分苹果难题",
+      "sfx": ""
+    },
+    "actions": [
+      {
+        "id": "a1",
+        "channel": "p1Reveal",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a2",
+        "channel": "caption",
+        "from": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "value": "寻找人数",
+        "easing": "step"
+      },
+      {
+        "id": "a3",
+        "channel": "sfx",
+        "from": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "value": "pop",
+        "easing": "step"
+      },
+      {
+        "id": "a4",
+        "channel": "p2Action",
+        "from": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "a5",
+        "channel": "f1",
+        "from": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q4",
+          "edge": "end"
+        },
+        "value": "每人 +1",
+        "easing": "step"
+      },
+      {
+        "id": "a6",
+        "channel": "f2",
+        "from": {
+          "cue": "q5",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": "6 人",
+        "easing": "step"
+      },
+      {
+        "id": "a7",
+        "channel": "caption",
+        "from": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": "计算总数",
+        "easing": "step"
+      },
+      {
+        "id": "a8",
+        "channel": "p3Verify",
+        "from": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a9",
+        "channel": "sfx",
+        "from": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": "win",
+        "easing": "step"
+      }
+    ],
+    "gates": []
+  },
+  "compiledSummary": {
+    "durationMs": 19145,
+    "clips": 3,
+    "cues": 7,
+    "spans": 9,
+    "gates": 0,
+    "timelineCues": {
+      "q1": {
+        "startMs": 1555,
+        "endMs": 2355,
+        "precision": "word"
+      },
+      "q2": {
+        "startMs": 5355,
+        "endMs": 6035,
+        "precision": "word"
+      },
+      "q3": {
+        "startMs": 9750,
+        "endMs": 10510,
+        "precision": "word"
+      },
+      "q4": {
+        "startMs": 11550,
+        "endMs": 12230,
+        "precision": "word"
+      },
+      "q5": {
+        "startMs": 13510,
+        "endMs": 13950,
+        "precision": "word"
+      },
+      "q6": {
+        "startMs": 14510,
+        "endMs": 15345,
+        "precision": "word"
+      },
+      "q7": {
+        "startMs": 16985,
+        "endMs": 17745,
+        "precision": "word"
+      }
+    }
+  },
+  "ttsAudit": [
+    {
+      "clipId": "p1",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 7180.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 6550.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p2",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 8020.0,
+      "trimStartMs": 275.0,
+      "trimEndMs": 7720.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p3",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 5220.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 4920.0,
+      "warnings": []
+    }
+  ],
+  "attempts": 1,
+  "elapsedSec": 55.73,
+  "model": "qwen3.5-plus"
+}

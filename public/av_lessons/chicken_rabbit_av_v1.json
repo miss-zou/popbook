@@ -1,0 +1,3780 @@
+{
+  "version": "av_v1",
+  "sceneUrl": "/interactive_widgets/chicken_rabbit_av_v1.html",
+  "interactiveHint": "字级时间戳多轨同步 · 支持任意拖动回看、保调变速与自由实验",
+  "chapters": [
+    {
+      "stepIndex": 0,
+      "label": "① 审题",
+      "clipId": "p1_observe"
+    },
+    {
+      "stepIndex": 1,
+      "label": "② 思路",
+      "clipId": "p2_whistle_idea"
+    },
+    {
+      "stepIndex": 2,
+      "label": "③ 推演",
+      "clipId": "p3a_lift_chicks"
+    },
+    {
+      "stepIndex": 3,
+      "label": "④ 巩固",
+      "clipId": "p4_verify_quiz"
+    }
+  ],
+  "ttsMeta": {
+    "provider": "bailian_cosyvoice_ws",
+    "model": "cosyvoice-v3-flash",
+    "voice": "longanhuan",
+    "precision": "word"
+  },
+  "plan": {
+    "clips": [
+      {
+        "id": "p1_observe",
+        "stepIndex": 0,
+        "text": "哎呀，笼子被木板挡住啦！咱们先数数上面露出的八个小脑袋。再往底下瞧瞧，一共站着二十六条腿呢！每只鸡两条腿，每只兔四条腿。鸡和兔混在一起数不清，怎么一眼看出有几只兔呢？你先想想看！",
+        "durationMs": 16140.0,
+        "trimStartMs": 305.0,
+        "trimEndMs": 15760.0,
+        "gapAfterMs": 850,
+        "audioUrl": "/av_lessons/audio/cr_av_v1_p1_observe.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 320.0,
+            "endMs": 440.0,
+            "text": "哎"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 440.0,
+            "endMs": 680.0,
+            "text": "呀"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 680.0,
+            "endMs": 880.0,
+            "text": "，"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 880.0,
+            "endMs": 1080.0,
+            "text": "笼"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1080.0,
+            "endMs": 1200.0,
+            "text": "子"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1200.0,
+            "endMs": 1320.0,
+            "text": "被"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1320.0,
+            "endMs": 1480.0,
+            "text": "木"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1480.0,
+            "endMs": 1600.0,
+            "text": "板"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1600.0,
+            "endMs": 1800.0,
+            "text": "挡"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 1840.0,
+            "endMs": 2040.0,
+            "text": "住"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2040.0,
+            "endMs": 2200.0,
+            "text": "啦"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2200.0,
+            "endMs": 2520.0,
+            "text": "！"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2520.0,
+            "endMs": 2680.0,
+            "text": "咱"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2680.0,
+            "endMs": 2760.0,
+            "text": "们"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2760.0,
+            "endMs": 2920.0,
+            "text": "先"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 2920.0,
+            "endMs": 3120.0,
+            "text": "数"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3120.0,
+            "endMs": 3240.0,
+            "text": "数"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3280.0,
+            "endMs": 3400.0,
+            "text": "上"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3400.0,
+            "endMs": 3600.0,
+            "text": "面"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3680.0,
+            "endMs": 3800.0,
+            "text": "露"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 3840.0,
+            "endMs": 3960.0,
+            "text": "出"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 3960.0,
+            "endMs": 4080.0,
+            "text": "的"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4080.0,
+            "endMs": 4200.0,
+            "text": "八"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4200.0,
+            "endMs": 4280.0,
+            "text": "个"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4280.0,
+            "endMs": 4400.0,
+            "text": "小"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4440.0,
+            "endMs": 4600.0,
+            "text": "脑"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 4640.0,
+            "endMs": 4800.0,
+            "text": "袋"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 4800.0,
+            "endMs": 5000.0,
+            "text": "。"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5000.0,
+            "endMs": 5160.0,
+            "text": "再"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5160.0,
+            "endMs": 5280.0,
+            "text": "往"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 5280.0,
+            "endMs": 5440.0,
+            "text": "底"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 5440.0,
+            "endMs": 5560.0,
+            "text": "下"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 5560.0,
+            "endMs": 5760.0,
+            "text": "瞧"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 5760.0,
+            "endMs": 5960.0,
+            "text": "瞧"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 5960.0,
+            "endMs": 6280.0,
+            "text": "，"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 6280.0,
+            "endMs": 6480.0,
+            "text": "一"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 6480.0,
+            "endMs": 6640.0,
+            "text": "共"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 6640.0,
+            "endMs": 6800.0,
+            "text": "站"
+          },
+          {
+            "startChar": 38,
+            "endChar": 39,
+            "startMs": 6800.0,
+            "endMs": 6920.0,
+            "text": "着"
+          },
+          {
+            "startChar": 39,
+            "endChar": 40,
+            "startMs": 6920.0,
+            "endMs": 7040.0,
+            "text": "二"
+          },
+          {
+            "startChar": 40,
+            "endChar": 41,
+            "startMs": 7040.0,
+            "endMs": 7160.0,
+            "text": "十"
+          },
+          {
+            "startChar": 41,
+            "endChar": 42,
+            "startMs": 7160.0,
+            "endMs": 7320.0,
+            "text": "六"
+          },
+          {
+            "startChar": 42,
+            "endChar": 43,
+            "startMs": 7360.0,
+            "endMs": 7480.0,
+            "text": "条"
+          },
+          {
+            "startChar": 43,
+            "endChar": 44,
+            "startMs": 7520.0,
+            "endMs": 7680.0,
+            "text": "腿"
+          },
+          {
+            "startChar": 44,
+            "endChar": 45,
+            "startMs": 7720.0,
+            "endMs": 7880.0,
+            "text": "呢"
+          },
+          {
+            "startChar": 45,
+            "endChar": 46,
+            "startMs": 7880.0,
+            "endMs": 8200.0,
+            "text": "！"
+          },
+          {
+            "startChar": 46,
+            "endChar": 47,
+            "startMs": 8200.0,
+            "endMs": 8440.0,
+            "text": "每"
+          },
+          {
+            "startChar": 47,
+            "endChar": 48,
+            "startMs": 8440.0,
+            "endMs": 8640.0,
+            "text": "只"
+          },
+          {
+            "startChar": 48,
+            "endChar": 49,
+            "startMs": 8640.0,
+            "endMs": 8800.0,
+            "text": "鸡"
+          },
+          {
+            "startChar": 49,
+            "endChar": 50,
+            "startMs": 8800.0,
+            "endMs": 8960.0,
+            "text": "两"
+          },
+          {
+            "startChar": 50,
+            "endChar": 51,
+            "startMs": 9000.0,
+            "endMs": 9160.0,
+            "text": "条"
+          },
+          {
+            "startChar": 51,
+            "endChar": 52,
+            "startMs": 9240.0,
+            "endMs": 9400.0,
+            "text": "腿"
+          },
+          {
+            "startChar": 52,
+            "endChar": 53,
+            "startMs": 9440.0,
+            "endMs": 9560.0,
+            "text": "，"
+          },
+          {
+            "startChar": 53,
+            "endChar": 54,
+            "startMs": 9560.0,
+            "endMs": 9840.0,
+            "text": "每"
+          },
+          {
+            "startChar": 54,
+            "endChar": 55,
+            "startMs": 9840.0,
+            "endMs": 10000.0,
+            "text": "只"
+          },
+          {
+            "startChar": 55,
+            "endChar": 56,
+            "startMs": 10000.0,
+            "endMs": 10160.0,
+            "text": "兔"
+          },
+          {
+            "startChar": 56,
+            "endChar": 57,
+            "startMs": 10200.0,
+            "endMs": 10400.0,
+            "text": "四"
+          },
+          {
+            "startChar": 57,
+            "endChar": 58,
+            "startMs": 10400.0,
+            "endMs": 10480.0,
+            "text": "条"
+          },
+          {
+            "startChar": 58,
+            "endChar": 59,
+            "startMs": 10480.0,
+            "endMs": 10820.0,
+            "text": "腿"
+          },
+          {
+            "startChar": 59,
+            "endChar": 60,
+            "startMs": 10820.0,
+            "endMs": 11160.0,
+            "text": "。"
+          },
+          {
+            "startChar": 60,
+            "endChar": 61,
+            "startMs": 11160.0,
+            "endMs": 11360.0,
+            "text": "鸡"
+          },
+          {
+            "startChar": 61,
+            "endChar": 62,
+            "startMs": 11360.0,
+            "endMs": 11520.0,
+            "text": "和"
+          },
+          {
+            "startChar": 62,
+            "endChar": 63,
+            "startMs": 11520.0,
+            "endMs": 11680.0,
+            "text": "兔"
+          },
+          {
+            "startChar": 63,
+            "endChar": 64,
+            "startMs": 11680.0,
+            "endMs": 11800.0,
+            "text": "混"
+          },
+          {
+            "startChar": 64,
+            "endChar": 65,
+            "startMs": 11840.0,
+            "endMs": 11960.0,
+            "text": "在"
+          },
+          {
+            "startChar": 65,
+            "endChar": 66,
+            "startMs": 12000.0,
+            "endMs": 12040.0,
+            "text": "一"
+          },
+          {
+            "startChar": 66,
+            "endChar": 67,
+            "startMs": 12040.0,
+            "endMs": 12200.0,
+            "text": "起"
+          },
+          {
+            "startChar": 67,
+            "endChar": 68,
+            "startMs": 12240.0,
+            "endMs": 12400.0,
+            "text": "数"
+          },
+          {
+            "startChar": 68,
+            "endChar": 69,
+            "startMs": 12400.0,
+            "endMs": 12480.0,
+            "text": "不"
+          },
+          {
+            "startChar": 69,
+            "endChar": 70,
+            "startMs": 12480.0,
+            "endMs": 12680.0,
+            "text": "清"
+          },
+          {
+            "startChar": 70,
+            "endChar": 71,
+            "startMs": 12680.0,
+            "endMs": 12880.0,
+            "text": "，"
+          },
+          {
+            "startChar": 71,
+            "endChar": 72,
+            "startMs": 12880.0,
+            "endMs": 13040.0,
+            "text": "怎"
+          },
+          {
+            "startChar": 72,
+            "endChar": 73,
+            "startMs": 13040.0,
+            "endMs": 13120.0,
+            "text": "么"
+          },
+          {
+            "startChar": 73,
+            "endChar": 74,
+            "startMs": 13120.0,
+            "endMs": 13320.0,
+            "text": "一"
+          },
+          {
+            "startChar": 74,
+            "endChar": 75,
+            "startMs": 13320.0,
+            "endMs": 13360.0,
+            "text": "眼"
+          },
+          {
+            "startChar": 75,
+            "endChar": 76,
+            "startMs": 13400.0,
+            "endMs": 13560.0,
+            "text": "看"
+          },
+          {
+            "startChar": 76,
+            "endChar": 77,
+            "startMs": 13560.0,
+            "endMs": 13680.0,
+            "text": "出"
+          },
+          {
+            "startChar": 77,
+            "endChar": 78,
+            "startMs": 13680.0,
+            "endMs": 13800.0,
+            "text": "有"
+          },
+          {
+            "startChar": 78,
+            "endChar": 79,
+            "startMs": 13800.0,
+            "endMs": 13920.0,
+            "text": "几"
+          },
+          {
+            "startChar": 79,
+            "endChar": 80,
+            "startMs": 13960.0,
+            "endMs": 14080.0,
+            "text": "只"
+          },
+          {
+            "startChar": 80,
+            "endChar": 81,
+            "startMs": 14120.0,
+            "endMs": 14160.0,
+            "text": "兔"
+          },
+          {
+            "startChar": 81,
+            "endChar": 82,
+            "startMs": 14320.0,
+            "endMs": 14440.0,
+            "text": "呢"
+          },
+          {
+            "startChar": 82,
+            "endChar": 83,
+            "startMs": 14440.0,
+            "endMs": 14720.0,
+            "text": "？"
+          },
+          {
+            "startChar": 83,
+            "endChar": 84,
+            "startMs": 14720.0,
+            "endMs": 14840.0,
+            "text": "你"
+          },
+          {
+            "startChar": 84,
+            "endChar": 85,
+            "startMs": 14840.0,
+            "endMs": 15000.0,
+            "text": "先"
+          },
+          {
+            "startChar": 85,
+            "endChar": 86,
+            "startMs": 15000.0,
+            "endMs": 15120.0,
+            "text": "想"
+          },
+          {
+            "startChar": 86,
+            "endChar": 87,
+            "startMs": 15160.0,
+            "endMs": 15280.0,
+            "text": "想"
+          },
+          {
+            "startChar": 87,
+            "endChar": 88,
+            "startMs": 15280.0,
+            "endMs": 15440.0,
+            "text": "看"
+          },
+          {
+            "startChar": 88,
+            "endChar": 89,
+            "startMs": 15440.0,
+            "endMs": 15760.0,
+            "text": "！"
+          }
+        ]
+      },
+      {
+        "id": "p2_whistle_idea",
+        "stepIndex": 1,
+        "text": "哈哈，老师教你一招超好玩的吹哨魔法！吹一声哨子，让每只小动物都乖乖抬起两条腿！现在轮到你当小小驯兽师啦，快点一下画面里的吹哨按钮吧！",
+        "durationMs": 12940.0,
+        "trimStartMs": 315.0,
+        "trimEndMs": 12400.0,
+        "gapAfterMs": 120,
+        "audioUrl": "/av_lessons/audio/cr_av_v1_p2_whistle_idea.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 315.0,
+            "endMs": 600.0,
+            "text": "哈"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 600.0,
+            "endMs": 800.0,
+            "text": "哈"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 880.0,
+            "endMs": 1280.0,
+            "text": "，"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 1280.0,
+            "endMs": 1440.0,
+            "text": "老"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1440.0,
+            "endMs": 1560.0,
+            "text": "师"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1600.0,
+            "endMs": 1760.0,
+            "text": "教"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1800.0,
+            "endMs": 1920.0,
+            "text": "你"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1920.0,
+            "endMs": 2000.0,
+            "text": "一"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2000.0,
+            "endMs": 2160.0,
+            "text": "招"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2200.0,
+            "endMs": 2440.0,
+            "text": "超"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2480.0,
+            "endMs": 2680.0,
+            "text": "好"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2680.0,
+            "endMs": 2800.0,
+            "text": "玩"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2800.0,
+            "endMs": 2920.0,
+            "text": "的"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2960.0,
+            "endMs": 3080.0,
+            "text": "吹"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3080.0,
+            "endMs": 3240.0,
+            "text": "哨"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3240.0,
+            "endMs": 3400.0,
+            "text": "魔"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3440.0,
+            "endMs": 3640.0,
+            "text": "法"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3680.0,
+            "endMs": 3960.0,
+            "text": "！"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 4000.0,
+            "endMs": 4200.0,
+            "text": "吹"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4200.0,
+            "endMs": 4320.0,
+            "text": "一"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4320.0,
+            "endMs": 4480.0,
+            "text": "声"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4480.0,
+            "endMs": 4720.0,
+            "text": "哨"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4760.0,
+            "endMs": 4960.0,
+            "text": "子"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4960.0,
+            "endMs": 5160.0,
+            "text": "，"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5160.0,
+            "endMs": 5320.0,
+            "text": "让"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5320.0,
+            "endMs": 5480.0,
+            "text": "每"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5480.0,
+            "endMs": 5680.0,
+            "text": "只"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5680.0,
+            "endMs": 5840.0,
+            "text": "小"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5880.0,
+            "endMs": 6000.0,
+            "text": "动"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 6000.0,
+            "endMs": 6200.0,
+            "text": "物"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6240.0,
+            "endMs": 6400.0,
+            "text": "都"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6400.0,
+            "endMs": 6560.0,
+            "text": "乖"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6560.0,
+            "endMs": 6680.0,
+            "text": "乖"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6760.0,
+            "endMs": 6880.0,
+            "text": "抬"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 6880.0,
+            "endMs": 7040.0,
+            "text": "起"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 7040.0,
+            "endMs": 7160.0,
+            "text": "两"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 7200.0,
+            "endMs": 7320.0,
+            "text": "条"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 7440.0,
+            "endMs": 7560.0,
+            "text": "腿"
+          },
+          {
+            "startChar": 38,
+            "endChar": 39,
+            "startMs": 7560.0,
+            "endMs": 7880.0,
+            "text": "！"
+          },
+          {
+            "startChar": 39,
+            "endChar": 40,
+            "startMs": 8000.0,
+            "endMs": 8240.0,
+            "text": "现"
+          },
+          {
+            "startChar": 40,
+            "endChar": 41,
+            "startMs": 8240.0,
+            "endMs": 8400.0,
+            "text": "在"
+          },
+          {
+            "startChar": 41,
+            "endChar": 42,
+            "startMs": 8400.0,
+            "endMs": 8520.0,
+            "text": "轮"
+          },
+          {
+            "startChar": 42,
+            "endChar": 43,
+            "startMs": 8560.0,
+            "endMs": 8680.0,
+            "text": "到"
+          },
+          {
+            "startChar": 43,
+            "endChar": 44,
+            "startMs": 8680.0,
+            "endMs": 8880.0,
+            "text": "你"
+          },
+          {
+            "startChar": 44,
+            "endChar": 45,
+            "startMs": 8880.0,
+            "endMs": 9000.0,
+            "text": "当"
+          },
+          {
+            "startChar": 45,
+            "endChar": 46,
+            "startMs": 9000.0,
+            "endMs": 9160.0,
+            "text": "小"
+          },
+          {
+            "startChar": 46,
+            "endChar": 47,
+            "startMs": 9200.0,
+            "endMs": 9360.0,
+            "text": "小"
+          },
+          {
+            "startChar": 47,
+            "endChar": 48,
+            "startMs": 9400.0,
+            "endMs": 9480.0,
+            "text": "驯"
+          },
+          {
+            "startChar": 48,
+            "endChar": 49,
+            "startMs": 9480.0,
+            "endMs": 9640.0,
+            "text": "兽"
+          },
+          {
+            "startChar": 49,
+            "endChar": 50,
+            "startMs": 9680.0,
+            "endMs": 9800.0,
+            "text": "师"
+          },
+          {
+            "startChar": 50,
+            "endChar": 51,
+            "startMs": 9840.0,
+            "endMs": 9960.0,
+            "text": "啦"
+          },
+          {
+            "startChar": 51,
+            "endChar": 52,
+            "startMs": 9960.0,
+            "endMs": 10320.0,
+            "text": "，"
+          },
+          {
+            "startChar": 52,
+            "endChar": 53,
+            "startMs": 10320.0,
+            "endMs": 10520.0,
+            "text": "快"
+          },
+          {
+            "startChar": 53,
+            "endChar": 54,
+            "startMs": 10520.0,
+            "endMs": 10680.0,
+            "text": "点"
+          },
+          {
+            "startChar": 54,
+            "endChar": 55,
+            "startMs": 10680.0,
+            "endMs": 10800.0,
+            "text": "一"
+          },
+          {
+            "startChar": 55,
+            "endChar": 56,
+            "startMs": 10800.0,
+            "endMs": 10920.0,
+            "text": "下"
+          },
+          {
+            "startChar": 56,
+            "endChar": 57,
+            "startMs": 10920.0,
+            "endMs": 11080.0,
+            "text": "画"
+          },
+          {
+            "startChar": 57,
+            "endChar": 58,
+            "startMs": 11080.0,
+            "endMs": 11240.0,
+            "text": "面"
+          },
+          {
+            "startChar": 58,
+            "endChar": 59,
+            "startMs": 11240.0,
+            "endMs": 11360.0,
+            "text": "里"
+          },
+          {
+            "startChar": 59,
+            "endChar": 60,
+            "startMs": 11360.0,
+            "endMs": 11440.0,
+            "text": "的"
+          },
+          {
+            "startChar": 60,
+            "endChar": 61,
+            "startMs": 11440.0,
+            "endMs": 11600.0,
+            "text": "吹"
+          },
+          {
+            "startChar": 61,
+            "endChar": 62,
+            "startMs": 11600.0,
+            "endMs": 11760.0,
+            "text": "哨"
+          },
+          {
+            "startChar": 62,
+            "endChar": 63,
+            "startMs": 11760.0,
+            "endMs": 11880.0,
+            "text": "按"
+          },
+          {
+            "startChar": 63,
+            "endChar": 64,
+            "startMs": 11920.0,
+            "endMs": 12040.0,
+            "text": "钮"
+          },
+          {
+            "startChar": 64,
+            "endChar": 65,
+            "startMs": 12040.0,
+            "endMs": 12200.0,
+            "text": "吧"
+          },
+          {
+            "startChar": 65,
+            "endChar": 66,
+            "startMs": 12200.0,
+            "endMs": 12400.0,
+            "text": "！"
+          }
+        ]
+      },
+      {
+        "id": "p3a_lift_chicks",
+        "stepIndex": 2,
+        "text": "嘀！快看哪，八只小动物齐刷刷抬起了两条腿，一共抬起八乘二等于十六条腿！哈哈你看小鸡，它本来只有两条腿，一抬脚全噗通坐草地上啦，地上零条腿",
+        "durationMs": 14820.0,
+        "trimStartMs": 295.0,
+        "trimEndMs": 14160.0,
+        "gapAfterMs": 140,
+        "audioUrl": "/av_lessons/audio/cr_av_v1_p3a_lift_chicks.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 295.0,
+            "endMs": 440.0,
+            "text": "嘀"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 440.0,
+            "endMs": 720.0,
+            "text": "！"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 800.0,
+            "endMs": 960.0,
+            "text": "快"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 960.0,
+            "endMs": 1160.0,
+            "text": "看"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1160.0,
+            "endMs": 1360.0,
+            "text": "哪"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1360.0,
+            "endMs": 1560.0,
+            "text": "，"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1600.0,
+            "endMs": 1800.0,
+            "text": "八"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1800.0,
+            "endMs": 1960.0,
+            "text": "只"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1960.0,
+            "endMs": 2120.0,
+            "text": "小"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2160.0,
+            "endMs": 2280.0,
+            "text": "动"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2280.0,
+            "endMs": 2400.0,
+            "text": "物"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2400.0,
+            "endMs": 2640.0,
+            "text": "齐"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2640.0,
+            "endMs": 2800.0,
+            "text": "刷"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2840.0,
+            "endMs": 3040.0,
+            "text": "刷"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3080.0,
+            "endMs": 3320.0,
+            "text": "抬"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3320.0,
+            "endMs": 3480.0,
+            "text": "起"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3480.0,
+            "endMs": 3560.0,
+            "text": "了"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3560.0,
+            "endMs": 3720.0,
+            "text": "两"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3720.0,
+            "endMs": 3920.0,
+            "text": "条"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3920.0,
+            "endMs": 4160.0,
+            "text": "腿"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4160.0,
+            "endMs": 4240.0,
+            "text": "，"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4480.0,
+            "endMs": 4680.0,
+            "text": "一"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4680.0,
+            "endMs": 4840.0,
+            "text": "共"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4840.0,
+            "endMs": 5040.0,
+            "text": "抬"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5040.0,
+            "endMs": 5200.0,
+            "text": "起"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5200.0,
+            "endMs": 5440.0,
+            "text": "八"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5480.0,
+            "endMs": 5680.0,
+            "text": "乘"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5720.0,
+            "endMs": 5880.0,
+            "text": "二"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 6000.0,
+            "endMs": 6160.0,
+            "text": "等"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 6200.0,
+            "endMs": 6320.0,
+            "text": "于"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6320.0,
+            "endMs": 6520.0,
+            "text": "十"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6520.0,
+            "endMs": 6680.0,
+            "text": "六"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6680.0,
+            "endMs": 6840.0,
+            "text": "条"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6880.0,
+            "endMs": 7080.0,
+            "text": "腿"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 7080.0,
+            "endMs": 7240.0,
+            "text": "！"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 7440.0,
+            "endMs": 7560.0,
+            "text": "哈"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 7560.0,
+            "endMs": 7840.0,
+            "text": "哈"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 7840.0,
+            "endMs": 7960.0,
+            "text": "你"
+          },
+          {
+            "startChar": 38,
+            "endChar": 39,
+            "startMs": 7960.0,
+            "endMs": 8080.0,
+            "text": "看"
+          },
+          {
+            "startChar": 39,
+            "endChar": 40,
+            "startMs": 8080.0,
+            "endMs": 8240.0,
+            "text": "小"
+          },
+          {
+            "startChar": 40,
+            "endChar": 41,
+            "startMs": 8240.0,
+            "endMs": 8440.0,
+            "text": "鸡"
+          },
+          {
+            "startChar": 41,
+            "endChar": 42,
+            "startMs": 8480.0,
+            "endMs": 8600.0,
+            "text": "，"
+          },
+          {
+            "startChar": 42,
+            "endChar": 43,
+            "startMs": 8760.0,
+            "endMs": 8920.0,
+            "text": "它"
+          },
+          {
+            "startChar": 43,
+            "endChar": 44,
+            "startMs": 8920.0,
+            "endMs": 9040.0,
+            "text": "本"
+          },
+          {
+            "startChar": 44,
+            "endChar": 45,
+            "startMs": 9040.0,
+            "endMs": 9160.0,
+            "text": "来"
+          },
+          {
+            "startChar": 45,
+            "endChar": 46,
+            "startMs": 9200.0,
+            "endMs": 9320.0,
+            "text": "只"
+          },
+          {
+            "startChar": 46,
+            "endChar": 47,
+            "startMs": 9360.0,
+            "endMs": 9440.0,
+            "text": "有"
+          },
+          {
+            "startChar": 47,
+            "endChar": 48,
+            "startMs": 9480.0,
+            "endMs": 9600.0,
+            "text": "两"
+          },
+          {
+            "startChar": 48,
+            "endChar": 49,
+            "startMs": 9640.0,
+            "endMs": 9840.0,
+            "text": "条"
+          },
+          {
+            "startChar": 49,
+            "endChar": 50,
+            "startMs": 9880.0,
+            "endMs": 10040.0,
+            "text": "腿"
+          },
+          {
+            "startChar": 50,
+            "endChar": 51,
+            "startMs": 10080.0,
+            "endMs": 10280.0,
+            "text": "，"
+          },
+          {
+            "startChar": 51,
+            "endChar": 52,
+            "startMs": 10360.0,
+            "endMs": 10520.0,
+            "text": "一"
+          },
+          {
+            "startChar": 52,
+            "endChar": 53,
+            "startMs": 10520.0,
+            "endMs": 10680.0,
+            "text": "抬"
+          },
+          {
+            "startChar": 53,
+            "endChar": 54,
+            "startMs": 10720.0,
+            "endMs": 10920.0,
+            "text": "脚"
+          },
+          {
+            "startChar": 54,
+            "endChar": 55,
+            "startMs": 11080.0,
+            "endMs": 11320.0,
+            "text": "全"
+          },
+          {
+            "startChar": 55,
+            "endChar": 56,
+            "startMs": 11360.0,
+            "endMs": 11560.0,
+            "text": "噗"
+          },
+          {
+            "startChar": 56,
+            "endChar": 57,
+            "startMs": 11560.0,
+            "endMs": 11680.0,
+            "text": "通"
+          },
+          {
+            "startChar": 57,
+            "endChar": 58,
+            "startMs": 11840.0,
+            "endMs": 12080.0,
+            "text": "坐"
+          },
+          {
+            "startChar": 58,
+            "endChar": 59,
+            "startMs": 12080.0,
+            "endMs": 12240.0,
+            "text": "草"
+          },
+          {
+            "startChar": 59,
+            "endChar": 60,
+            "startMs": 12280.0,
+            "endMs": 12400.0,
+            "text": "地"
+          },
+          {
+            "startChar": 60,
+            "endChar": 61,
+            "startMs": 12400.0,
+            "endMs": 12560.0,
+            "text": "上"
+          },
+          {
+            "startChar": 61,
+            "endChar": 62,
+            "startMs": 12600.0,
+            "endMs": 12720.0,
+            "text": "啦"
+          },
+          {
+            "startChar": 62,
+            "endChar": 63,
+            "startMs": 12720.0,
+            "endMs": 12920.0,
+            "text": "，"
+          },
+          {
+            "startChar": 63,
+            "endChar": 64,
+            "startMs": 12960.0,
+            "endMs": 13160.0,
+            "text": "地"
+          },
+          {
+            "startChar": 64,
+            "endChar": 65,
+            "startMs": 13160.0,
+            "endMs": 13320.0,
+            "text": "上"
+          },
+          {
+            "startChar": 65,
+            "endChar": 66,
+            "startMs": 13320.0,
+            "endMs": 13480.0,
+            "text": "零"
+          },
+          {
+            "startChar": 66,
+            "endChar": 67,
+            "startMs": 13560.0,
+            "endMs": 13720.0,
+            "text": "条"
+          },
+          {
+            "startChar": 67,
+            "endChar": 68,
+            "startMs": 13760.0,
+            "endMs": 13960.0,
+            "text": "腿"
+          }
+        ]
+      },
+      {
+        "id": "p3b_rabbits_group",
+        "stepIndex": 2,
+        "text": "所以地上还站着的二十六减十六等于十条腿，全都是小兔子的！每只小兔还剩两条腿稳稳站着，咱们把地上十条腿每两条圈成一只兔，十除以二，正好圈出五只小兔子！",
+        "durationMs": 15180.0,
+        "trimStartMs": 315.0,
+        "trimEndMs": 14880.0,
+        "gapAfterMs": 220,
+        "audioUrl": "/av_lessons/audio/cr_av_v1_p3b_rabbits_group.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 320.0,
+            "endMs": 560.0,
+            "text": "所"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 600.0,
+            "endMs": 680.0,
+            "text": "以"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 680.0,
+            "endMs": 840.0,
+            "text": "地"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 840.0,
+            "endMs": 1000.0,
+            "text": "上"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1000.0,
+            "endMs": 1120.0,
+            "text": "还"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1120.0,
+            "endMs": 1320.0,
+            "text": "站"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1320.0,
+            "endMs": 1440.0,
+            "text": "着"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1440.0,
+            "endMs": 1560.0,
+            "text": "的"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1600.0,
+            "endMs": 2040.0,
+            "text": "二"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2040.0,
+            "endMs": 2200.0,
+            "text": "十"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2200.0,
+            "endMs": 2213.0,
+            "text": "六"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2213.0,
+            "endMs": 2226.0,
+            "text": "减"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2226.0,
+            "endMs": 2240.0,
+            "text": "十"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2240.0,
+            "endMs": 2360.0,
+            "text": "六"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3160.0,
+            "endMs": 3320.0,
+            "text": "等"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3320.0,
+            "endMs": 3440.0,
+            "text": "于"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3440.0,
+            "endMs": 3680.0,
+            "text": "十"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3680.0,
+            "endMs": 3880.0,
+            "text": "条"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3920.0,
+            "endMs": 4120.0,
+            "text": "腿"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4120.0,
+            "endMs": 4280.0,
+            "text": "，"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4480.0,
+            "endMs": 4680.0,
+            "text": "全"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4720.0,
+            "endMs": 4840.0,
+            "text": "都"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4840.0,
+            "endMs": 4960.0,
+            "text": "是"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4960.0,
+            "endMs": 5160.0,
+            "text": "小"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5240.0,
+            "endMs": 5320.0,
+            "text": "兔"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5320.0,
+            "endMs": 5480.0,
+            "text": "子"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5480.0,
+            "endMs": 5640.0,
+            "text": "的"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5640.0,
+            "endMs": 5880.0,
+            "text": "！"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 6000.0,
+            "endMs": 6200.0,
+            "text": "每"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 6200.0,
+            "endMs": 6360.0,
+            "text": "只"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6360.0,
+            "endMs": 6520.0,
+            "text": "小"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6560.0,
+            "endMs": 6680.0,
+            "text": "兔"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6840.0,
+            "endMs": 6960.0,
+            "text": "还"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6960.0,
+            "endMs": 7080.0,
+            "text": "剩"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 7120.0,
+            "endMs": 7240.0,
+            "text": "两"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 7280.0,
+            "endMs": 7440.0,
+            "text": "条"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 7440.0,
+            "endMs": 7640.0,
+            "text": "腿"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 7640.0,
+            "endMs": 7800.0,
+            "text": "稳"
+          },
+          {
+            "startChar": 38,
+            "endChar": 39,
+            "startMs": 7800.0,
+            "endMs": 7920.0,
+            "text": "稳"
+          },
+          {
+            "startChar": 39,
+            "endChar": 40,
+            "startMs": 7920.0,
+            "endMs": 8120.0,
+            "text": "站"
+          },
+          {
+            "startChar": 40,
+            "endChar": 41,
+            "startMs": 8160.0,
+            "endMs": 8240.0,
+            "text": "着"
+          },
+          {
+            "startChar": 41,
+            "endChar": 42,
+            "startMs": 8360.0,
+            "endMs": 8680.0,
+            "text": "，"
+          },
+          {
+            "startChar": 42,
+            "endChar": 43,
+            "startMs": 8720.0,
+            "endMs": 8840.0,
+            "text": "咱"
+          },
+          {
+            "startChar": 43,
+            "endChar": 44,
+            "startMs": 8840.0,
+            "endMs": 8960.0,
+            "text": "们"
+          },
+          {
+            "startChar": 44,
+            "endChar": 45,
+            "startMs": 8960.0,
+            "endMs": 9120.0,
+            "text": "把"
+          },
+          {
+            "startChar": 45,
+            "endChar": 46,
+            "startMs": 9120.0,
+            "endMs": 9320.0,
+            "text": "地"
+          },
+          {
+            "startChar": 46,
+            "endChar": 47,
+            "startMs": 9320.0,
+            "endMs": 9480.0,
+            "text": "上"
+          },
+          {
+            "startChar": 47,
+            "endChar": 48,
+            "startMs": 9480.0,
+            "endMs": 9680.0,
+            "text": "十"
+          },
+          {
+            "startChar": 48,
+            "endChar": 49,
+            "startMs": 9680.0,
+            "endMs": 9840.0,
+            "text": "条"
+          },
+          {
+            "startChar": 49,
+            "endChar": 50,
+            "startMs": 9880.0,
+            "endMs": 10080.0,
+            "text": "腿"
+          },
+          {
+            "startChar": 50,
+            "endChar": 51,
+            "startMs": 10280.0,
+            "endMs": 10480.0,
+            "text": "每"
+          },
+          {
+            "startChar": 51,
+            "endChar": 52,
+            "startMs": 10480.0,
+            "endMs": 10680.0,
+            "text": "两"
+          },
+          {
+            "startChar": 52,
+            "endChar": 53,
+            "startMs": 10720.0,
+            "endMs": 10880.0,
+            "text": "条"
+          },
+          {
+            "startChar": 53,
+            "endChar": 54,
+            "startMs": 11040.0,
+            "endMs": 11080.0,
+            "text": "圈"
+          },
+          {
+            "startChar": 54,
+            "endChar": 55,
+            "startMs": 11120.0,
+            "endMs": 11200.0,
+            "text": "成"
+          },
+          {
+            "startChar": 55,
+            "endChar": 56,
+            "startMs": 11240.0,
+            "endMs": 11320.0,
+            "text": "一"
+          },
+          {
+            "startChar": 56,
+            "endChar": 57,
+            "startMs": 11320.0,
+            "endMs": 11480.0,
+            "text": "只"
+          },
+          {
+            "startChar": 57,
+            "endChar": 58,
+            "startMs": 11480.0,
+            "endMs": 11680.0,
+            "text": "兔"
+          },
+          {
+            "startChar": 58,
+            "endChar": 59,
+            "startMs": 11760.0,
+            "endMs": 11920.0,
+            "text": "，"
+          },
+          {
+            "startChar": 59,
+            "endChar": 60,
+            "startMs": 12040.0,
+            "endMs": 12280.0,
+            "text": "十"
+          },
+          {
+            "startChar": 60,
+            "endChar": 61,
+            "startMs": 12320.0,
+            "endMs": 12480.0,
+            "text": "除"
+          },
+          {
+            "startChar": 61,
+            "endChar": 62,
+            "startMs": 12480.0,
+            "endMs": 12640.0,
+            "text": "以"
+          },
+          {
+            "startChar": 62,
+            "endChar": 63,
+            "startMs": 12640.0,
+            "endMs": 12800.0,
+            "text": "二"
+          },
+          {
+            "startChar": 63,
+            "endChar": 64,
+            "startMs": 12800.0,
+            "endMs": 12920.0,
+            "text": "，"
+          },
+          {
+            "startChar": 64,
+            "endChar": 65,
+            "startMs": 12920.0,
+            "endMs": 13160.0,
+            "text": "正"
+          },
+          {
+            "startChar": 65,
+            "endChar": 66,
+            "startMs": 13200.0,
+            "endMs": 13360.0,
+            "text": "好"
+          },
+          {
+            "startChar": 66,
+            "endChar": 67,
+            "startMs": 13360.0,
+            "endMs": 13520.0,
+            "text": "圈"
+          },
+          {
+            "startChar": 67,
+            "endChar": 68,
+            "startMs": 13520.0,
+            "endMs": 13720.0,
+            "text": "出"
+          },
+          {
+            "startChar": 68,
+            "endChar": 69,
+            "startMs": 13720.0,
+            "endMs": 13840.0,
+            "text": "五"
+          },
+          {
+            "startChar": 69,
+            "endChar": 70,
+            "startMs": 13840.0,
+            "endMs": 14000.0,
+            "text": "只"
+          },
+          {
+            "startChar": 70,
+            "endChar": 71,
+            "startMs": 14000.0,
+            "endMs": 14160.0,
+            "text": "小"
+          },
+          {
+            "startChar": 71,
+            "endChar": 72,
+            "startMs": 14200.0,
+            "endMs": 14360.0,
+            "text": "兔"
+          },
+          {
+            "startChar": 72,
+            "endChar": 73,
+            "startMs": 14360.0,
+            "endMs": 14520.0,
+            "text": "子"
+          },
+          {
+            "startChar": 73,
+            "endChar": 74,
+            "startMs": 14520.0,
+            "endMs": 14880.0,
+            "text": "！"
+          }
+        ]
+      },
+      {
+        "id": "p4_verify_quiz",
+        "stepIndex": 3,
+        "text": "八只里减去五只兔，剩下的三只就是小鸡啦！把脚都放下验算一下，六加二十正好二十六条腿！记住口诀：总脚减两倍头，再除以二就是兔！那考考你，地上剩下的十条腿是谁的呀",
+        "durationMs": 16700.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 16080.0,
+        "gapAfterMs": 0,
+        "audioUrl": "/av_lessons/audio/cr_av_v1_p4_verify_quiz.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 520.0,
+            "text": "八"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 520.0,
+            "endMs": 680.0,
+            "text": "只"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 680.0,
+            "endMs": 840.0,
+            "text": "里"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 840.0,
+            "endMs": 1040.0,
+            "text": "减"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1040.0,
+            "endMs": 1200.0,
+            "text": "去"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1240.0,
+            "endMs": 1360.0,
+            "text": "五"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1360.0,
+            "endMs": 1560.0,
+            "text": "只"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1560.0,
+            "endMs": 1760.0,
+            "text": "兔"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1800.0,
+            "endMs": 2000.0,
+            "text": "，"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2040.0,
+            "endMs": 2280.0,
+            "text": "剩"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2280.0,
+            "endMs": 2440.0,
+            "text": "下"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2440.0,
+            "endMs": 2560.0,
+            "text": "的"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2560.0,
+            "endMs": 2720.0,
+            "text": "三"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2760.0,
+            "endMs": 2960.0,
+            "text": "只"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3080.0,
+            "endMs": 3240.0,
+            "text": "就"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3240.0,
+            "endMs": 3360.0,
+            "text": "是"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3360.0,
+            "endMs": 3520.0,
+            "text": "小"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3560.0,
+            "endMs": 3720.0,
+            "text": "鸡"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3760.0,
+            "endMs": 3880.0,
+            "text": "啦"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3880.0,
+            "endMs": 4240.0,
+            "text": "！"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4240.0,
+            "endMs": 4440.0,
+            "text": "把"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4440.0,
+            "endMs": 4600.0,
+            "text": "脚"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4600.0,
+            "endMs": 4720.0,
+            "text": "都"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4720.0,
+            "endMs": 4880.0,
+            "text": "放"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4920.0,
+            "endMs": 5080.0,
+            "text": "下"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5080.0,
+            "endMs": 5200.0,
+            "text": "验"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5240.0,
+            "endMs": 5400.0,
+            "text": "算"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5400.0,
+            "endMs": 5520.0,
+            "text": "一"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5520.0,
+            "endMs": 5680.0,
+            "text": "下"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5840.0,
+            "endMs": 5960.0,
+            "text": "，"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6000.0,
+            "endMs": 6240.0,
+            "text": "六"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6240.0,
+            "endMs": 6440.0,
+            "text": "加"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6440.0,
+            "endMs": 6640.0,
+            "text": "二"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6720.0,
+            "endMs": 6840.0,
+            "text": "十"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 6960.0,
+            "endMs": 7160.0,
+            "text": "正"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 7200.0,
+            "endMs": 7400.0,
+            "text": "好"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 7400.0,
+            "endMs": 7560.0,
+            "text": "二"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 7560.0,
+            "endMs": 7640.0,
+            "text": "十"
+          },
+          {
+            "startChar": 38,
+            "endChar": 39,
+            "startMs": 7640.0,
+            "endMs": 7760.0,
+            "text": "六"
+          },
+          {
+            "startChar": 39,
+            "endChar": 40,
+            "startMs": 7800.0,
+            "endMs": 7960.0,
+            "text": "条"
+          },
+          {
+            "startChar": 40,
+            "endChar": 41,
+            "startMs": 7960.0,
+            "endMs": 8160.0,
+            "text": "腿"
+          },
+          {
+            "startChar": 41,
+            "endChar": 42,
+            "startMs": 8200.0,
+            "endMs": 8360.0,
+            "text": "！"
+          },
+          {
+            "startChar": 42,
+            "endChar": 43,
+            "startMs": 8440.0,
+            "endMs": 8680.0,
+            "text": "记"
+          },
+          {
+            "startChar": 43,
+            "endChar": 44,
+            "startMs": 8680.0,
+            "endMs": 8760.0,
+            "text": "住"
+          },
+          {
+            "startChar": 44,
+            "endChar": 45,
+            "startMs": 8760.0,
+            "endMs": 8960.0,
+            "text": "口"
+          },
+          {
+            "startChar": 45,
+            "endChar": 46,
+            "startMs": 8960.0,
+            "endMs": 9160.0,
+            "text": "诀"
+          },
+          {
+            "startChar": 46,
+            "endChar": 47,
+            "startMs": 9200.0,
+            "endMs": 9360.0,
+            "text": "："
+          },
+          {
+            "startChar": 47,
+            "endChar": 48,
+            "startMs": 9600.0,
+            "endMs": 9720.0,
+            "text": "总"
+          },
+          {
+            "startChar": 48,
+            "endChar": 49,
+            "startMs": 9760.0,
+            "endMs": 10000.0,
+            "text": "脚"
+          },
+          {
+            "startChar": 49,
+            "endChar": 50,
+            "startMs": 10240.0,
+            "endMs": 10320.0,
+            "text": "减"
+          },
+          {
+            "startChar": 50,
+            "endChar": 51,
+            "startMs": 10320.0,
+            "endMs": 10480.0,
+            "text": "两"
+          },
+          {
+            "startChar": 51,
+            "endChar": 52,
+            "startMs": 10560.0,
+            "endMs": 10720.0,
+            "text": "倍"
+          },
+          {
+            "startChar": 52,
+            "endChar": 53,
+            "startMs": 10760.0,
+            "endMs": 10960.0,
+            "text": "头"
+          },
+          {
+            "startChar": 53,
+            "endChar": 54,
+            "startMs": 11000.0,
+            "endMs": 11120.0,
+            "text": "，"
+          },
+          {
+            "startChar": 54,
+            "endChar": 55,
+            "startMs": 11360.0,
+            "endMs": 11520.0,
+            "text": "再"
+          },
+          {
+            "startChar": 55,
+            "endChar": 56,
+            "startMs": 11520.0,
+            "endMs": 11720.0,
+            "text": "除"
+          },
+          {
+            "startChar": 56,
+            "endChar": 57,
+            "startMs": 11720.0,
+            "endMs": 11840.0,
+            "text": "以"
+          },
+          {
+            "startChar": 57,
+            "endChar": 58,
+            "startMs": 11880.0,
+            "endMs": 12040.0,
+            "text": "二"
+          },
+          {
+            "startChar": 58,
+            "endChar": 59,
+            "startMs": 12160.0,
+            "endMs": 12320.0,
+            "text": "就"
+          },
+          {
+            "startChar": 59,
+            "endChar": 60,
+            "startMs": 12320.0,
+            "endMs": 12440.0,
+            "text": "是"
+          },
+          {
+            "startChar": 60,
+            "endChar": 61,
+            "startMs": 12440.0,
+            "endMs": 12640.0,
+            "text": "兔"
+          },
+          {
+            "startChar": 61,
+            "endChar": 62,
+            "startMs": 12680.0,
+            "endMs": 12880.0,
+            "text": "！"
+          },
+          {
+            "startChar": 62,
+            "endChar": 63,
+            "startMs": 13120.0,
+            "endMs": 13240.0,
+            "text": "那"
+          },
+          {
+            "startChar": 63,
+            "endChar": 64,
+            "startMs": 13240.0,
+            "endMs": 13400.0,
+            "text": "考"
+          },
+          {
+            "startChar": 64,
+            "endChar": 65,
+            "startMs": 13400.0,
+            "endMs": 13560.0,
+            "text": "考"
+          },
+          {
+            "startChar": 65,
+            "endChar": 66,
+            "startMs": 13600.0,
+            "endMs": 13760.0,
+            "text": "你"
+          },
+          {
+            "startChar": 66,
+            "endChar": 67,
+            "startMs": 13760.0,
+            "endMs": 14000.0,
+            "text": "，"
+          },
+          {
+            "startChar": 67,
+            "endChar": 68,
+            "startMs": 14000.0,
+            "endMs": 14200.0,
+            "text": "地"
+          },
+          {
+            "startChar": 68,
+            "endChar": 69,
+            "startMs": 14200.0,
+            "endMs": 14320.0,
+            "text": "上"
+          },
+          {
+            "startChar": 69,
+            "endChar": 70,
+            "startMs": 14360.0,
+            "endMs": 14560.0,
+            "text": "剩"
+          },
+          {
+            "startChar": 70,
+            "endChar": 71,
+            "startMs": 14560.0,
+            "endMs": 14680.0,
+            "text": "下"
+          },
+          {
+            "startChar": 71,
+            "endChar": 72,
+            "startMs": 14680.0,
+            "endMs": 14760.0,
+            "text": "的"
+          },
+          {
+            "startChar": 72,
+            "endChar": 73,
+            "startMs": 14800.0,
+            "endMs": 14920.0,
+            "text": "十"
+          },
+          {
+            "startChar": 73,
+            "endChar": 74,
+            "startMs": 14960.0,
+            "endMs": 15080.0,
+            "text": "条"
+          },
+          {
+            "startChar": 74,
+            "endChar": 75,
+            "startMs": 15120.0,
+            "endMs": 15320.0,
+            "text": "腿"
+          },
+          {
+            "startChar": 75,
+            "endChar": 76,
+            "startMs": 15400.0,
+            "endMs": 15600.0,
+            "text": "是"
+          },
+          {
+            "startChar": 76,
+            "endChar": 77,
+            "startMs": 15640.0,
+            "endMs": 15760.0,
+            "text": "谁"
+          },
+          {
+            "startChar": 77,
+            "endChar": 78,
+            "startMs": 15760.0,
+            "endMs": 15920.0,
+            "text": "的"
+          },
+          {
+            "startChar": 78,
+            "endChar": 79,
+            "startMs": 15920.0,
+            "endMs": 16040.0,
+            "text": "呀"
+          }
+        ]
+      }
+    ],
+    "cues": [
+      {
+        "id": "c_fence",
+        "clipId": "p1_observe",
+        "startChar": 6,
+        "endChar": 10,
+        "text": "木板挡住"
+      },
+      {
+        "id": "c_heads",
+        "clipId": "p1_observe",
+        "startChar": 22,
+        "endChar": 27,
+        "text": "八个小脑袋"
+      },
+      {
+        "id": "c_below",
+        "clipId": "p1_observe",
+        "startChar": 28,
+        "endChar": 34,
+        "text": "再往底下瞧瞧"
+      },
+      {
+        "id": "c_26legs",
+        "clipId": "p1_observe",
+        "startChar": 39,
+        "endChar": 44,
+        "text": "二十六条腿"
+      },
+      {
+        "id": "c_legend_start",
+        "clipId": "p1_observe",
+        "startChar": 46,
+        "endChar": 52,
+        "text": "每只鸡两条腿"
+      },
+      {
+        "id": "c_legend_end",
+        "clipId": "p1_observe",
+        "startChar": 53,
+        "endChar": 59,
+        "text": "每只兔四条腿"
+      },
+      {
+        "id": "c_mixed",
+        "clipId": "p1_observe",
+        "startChar": 63,
+        "endChar": 67,
+        "text": "混在一起"
+      },
+      {
+        "id": "c_think",
+        "clipId": "p1_observe",
+        "startChar": 83,
+        "endChar": 88,
+        "text": "你先想想看"
+      },
+      {
+        "id": "c_magic",
+        "clipId": "p2_whistle_idea",
+        "startChar": 13,
+        "endChar": 17,
+        "text": "吹哨魔法"
+      },
+      {
+        "id": "c_blow",
+        "clipId": "p2_whistle_idea",
+        "startChar": 18,
+        "endChar": 23,
+        "text": "吹一声哨子"
+      },
+      {
+        "id": "c_preview_lift",
+        "clipId": "p2_whistle_idea",
+        "startChar": 33,
+        "endChar": 38,
+        "text": "抬起两条腿"
+      },
+      {
+        "id": "c_gate_end",
+        "clipId": "p2_whistle_idea",
+        "startChar": 60,
+        "endChar": 65,
+        "text": "吹哨按钮吧"
+      },
+      {
+        "id": "c_di",
+        "clipId": "p3a_lift_chicks",
+        "startChar": 0,
+        "endChar": 1,
+        "text": "嘀"
+      },
+      {
+        "id": "c_lift_start",
+        "clipId": "p3a_lift_chicks",
+        "startChar": 14,
+        "endChar": 17,
+        "text": "抬起了"
+      },
+      {
+        "id": "c_lift_legs",
+        "clipId": "p3a_lift_chicks",
+        "startChar": 17,
+        "endChar": 20,
+        "text": "两条腿"
+      },
+      {
+        "id": "c_8x2",
+        "clipId": "p3a_lift_chicks",
+        "startChar": 25,
+        "endChar": 28,
+        "text": "八乘二"
+      },
+      {
+        "id": "c_16legs",
+        "clipId": "p3a_lift_chicks",
+        "startChar": 30,
+        "endChar": 34,
+        "text": "十六条腿"
+      },
+      {
+        "id": "c_chick_look",
+        "clipId": "p3a_lift_chicks",
+        "startChar": 38,
+        "endChar": 41,
+        "text": "看小鸡"
+      },
+      {
+        "id": "c_chick_sit",
+        "clipId": "p3a_lift_chicks",
+        "startChar": 57,
+        "endChar": 62,
+        "text": "坐草地上啦"
+      },
+      {
+        "id": "c_zero_legs",
+        "clipId": "p3a_lift_chicks",
+        "startChar": 65,
+        "endChar": 68,
+        "text": "零条腿"
+      },
+      {
+        "id": "c_remain_stand",
+        "clipId": "p3b_rabbits_group",
+        "startChar": 2,
+        "endChar": 8,
+        "text": "地上还站着的"
+      },
+      {
+        "id": "c_26minus16",
+        "clipId": "p3b_rabbits_group",
+        "startChar": 8,
+        "endChar": 14,
+        "text": "二十六减十六"
+      },
+      {
+        "id": "c_10legs_rem",
+        "clipId": "p3b_rabbits_group",
+        "startChar": 16,
+        "endChar": 19,
+        "text": "十条腿"
+      },
+      {
+        "id": "c_all_rabbits",
+        "clipId": "p3b_rabbits_group",
+        "startChar": 20,
+        "endChar": 27,
+        "text": "全都是小兔子的"
+      },
+      {
+        "id": "c_each_rab_2",
+        "clipId": "p3b_rabbits_group",
+        "startChar": 28,
+        "endChar": 37,
+        "text": "每只小兔还剩两条腿"
+      },
+      {
+        "id": "c_group_start",
+        "clipId": "p3b_rabbits_group",
+        "startChar": 50,
+        "endChar": 55,
+        "text": "每两条圈成"
+      },
+      {
+        "id": "c_10div2",
+        "clipId": "p3b_rabbits_group",
+        "startChar": 59,
+        "endChar": 63,
+        "text": "十除以二"
+      },
+      {
+        "id": "c_5rabbits",
+        "clipId": "p3b_rabbits_group",
+        "startChar": 66,
+        "endChar": 72,
+        "text": "圈出五只小兔"
+      },
+      {
+        "id": "c_8minus5",
+        "clipId": "p4_verify_quiz",
+        "startChar": 0,
+        "endChar": 8,
+        "text": "八只里减去五只兔"
+      },
+      {
+        "id": "c_3chicks",
+        "clipId": "p4_verify_quiz",
+        "startChar": 9,
+        "endChar": 14,
+        "text": "剩下的三只"
+      },
+      {
+        "id": "c_put_down",
+        "clipId": "p4_verify_quiz",
+        "startChar": 20,
+        "endChar": 25,
+        "text": "把脚都放下"
+      },
+      {
+        "id": "c_verify_26",
+        "clipId": "p4_verify_quiz",
+        "startChar": 34,
+        "endChar": 41,
+        "text": "正好二十六条腿"
+      },
+      {
+        "id": "c_mnemonic",
+        "clipId": "p4_verify_quiz",
+        "startChar": 42,
+        "endChar": 46,
+        "text": "记住口诀"
+      },
+      {
+        "id": "c_quiz_q",
+        "clipId": "p4_verify_quiz",
+        "startChar": 62,
+        "endChar": 66,
+        "text": "那考考你"
+      }
+    ],
+    "initial": {
+      "camZoom": 1.0,
+      "camPanX": 0,
+      "camPanY": 0,
+      "fenceOpacity": 1,
+      "headCount": 0,
+      "legScan": 0,
+      "legLegend": 0,
+      "whistleWave": 0,
+      "liftWave": 0,
+      "showLiftBadge": 0,
+      "liftedCount": 0,
+      "chicksReveal": 0,
+      "chicksSit": 0,
+      "chicksDim": 0,
+      "diffBar": 0,
+      "rabbitPairs": 0,
+      "rabbitsReveal": 0,
+      "legsDown": 0,
+      "verifyBadge": 0,
+      "f1": "",
+      "f2": "",
+      "f3": "",
+      "f4": "",
+      "caption": "① 审题：先观察木板上下露出的头和脚",
+      "sfx": ""
+    },
+    "actions": [
+      {
+        "id": "heads_count",
+        "channel": "headCount",
+        "from": {
+          "cue": "c_heads",
+          "edge": "start",
+          "offsetMs": -120
+        },
+        "to": {
+          "cue": "c_heads",
+          "edge": "end",
+          "offsetMs": 180
+        },
+        "value": 8,
+        "easing": "linear"
+      },
+      {
+        "id": "sfx_heads",
+        "channel": "sfx",
+        "from": {
+          "cue": "c_heads",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_heads",
+          "edge": "start"
+        },
+        "value": "pop",
+        "easing": "step"
+      },
+      {
+        "id": "leg_scan_in",
+        "channel": "legScan",
+        "from": {
+          "cue": "c_below",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_26legs",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "legend_in",
+        "channel": "legLegend",
+        "from": {
+          "cue": "c_legend_start",
+          "edge": "start",
+          "offsetMs": -60
+        },
+        "to": {
+          "cue": "c_legend_end",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "cap_2",
+        "channel": "caption",
+        "from": {
+          "cue": "c_mixed",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_mixed",
+          "edge": "start"
+        },
+        "value": "② 思考：鸡兔混在一起，怎么一眼分出来？",
+        "easing": "step"
+      },
+      {
+        "id": "fence_fade",
+        "channel": "fenceOpacity",
+        "from": {
+          "cue": "c_mixed",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_think",
+          "edge": "end"
+        },
+        "value": 0,
+        "easing": "easeOut"
+      },
+      {
+        "id": "leg_scan_out",
+        "channel": "legScan",
+        "from": {
+          "cue": "c_mixed",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_mixed",
+          "edge": "end"
+        },
+        "value": 0,
+        "easing": "smooth"
+      },
+      {
+        "id": "cap_whistle",
+        "channel": "caption",
+        "from": {
+          "cue": "c_magic",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_magic",
+          "edge": "start"
+        },
+        "value": "② 妙招：吹一声神奇哨子，全体抬起 2 条腿！",
+        "easing": "step"
+      },
+      {
+        "id": "legend_out",
+        "channel": "legLegend",
+        "from": {
+          "cue": "c_magic",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_magic",
+          "edge": "end"
+        },
+        "value": 0,
+        "easing": "smooth"
+      },
+      {
+        "id": "whistle_preview",
+        "channel": "whistleWave",
+        "from": {
+          "cue": "c_blow",
+          "edge": "start",
+          "offsetMs": -60
+        },
+        "to": {
+          "cue": "c_preview_lift",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "linear"
+      },
+      {
+        "id": "sfx_preview",
+        "channel": "sfx",
+        "from": {
+          "cue": "c_blow",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_blow",
+          "edge": "start"
+        },
+        "value": "chime",
+        "easing": "step"
+      },
+      {
+        "id": "whistle_reset",
+        "channel": "whistleWave",
+        "from": {
+          "cue": "c_gate_end",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_gate_end",
+          "edge": "start"
+        },
+        "value": 0,
+        "easing": "step"
+      },
+      {
+        "id": "head_num_clear",
+        "channel": "headCount",
+        "from": {
+          "cue": "c_gate_end",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_gate_end",
+          "edge": "end"
+        },
+        "value": 0,
+        "easing": "linear"
+      },
+      {
+        "id": "cap_lift",
+        "channel": "caption",
+        "from": {
+          "cue": "c_di",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_di",
+          "edge": "start"
+        },
+        "value": "③ 推演：8 只动物各抬 2 条腿 → 8 × 2 = 16 条",
+        "easing": "step"
+      },
+      {
+        "id": "sfx_whistle",
+        "channel": "sfx",
+        "from": {
+          "cue": "c_di",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_di",
+          "edge": "start"
+        },
+        "value": "whistle",
+        "easing": "step"
+      },
+      {
+        "id": "whistle_blast",
+        "channel": "whistleWave",
+        "from": {
+          "cue": "c_di",
+          "edge": "start",
+          "offsetMs": -40
+        },
+        "to": {
+          "cue": "c_lift_legs",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "lift_legs",
+        "channel": "liftWave",
+        "from": {
+          "cue": "c_lift_start",
+          "edge": "start",
+          "offsetMs": -80
+        },
+        "to": {
+          "cue": "c_lift_legs",
+          "edge": "end",
+          "offsetMs": 120
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "lift_badge_in",
+        "channel": "showLiftBadge",
+        "from": {
+          "cue": "c_lift_start",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_lift_legs",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "count_16",
+        "channel": "liftedCount",
+        "from": {
+          "cue": "c_8x2",
+          "edge": "start",
+          "offsetMs": -60
+        },
+        "to": {
+          "cue": "c_16legs",
+          "edge": "end"
+        },
+        "value": 16,
+        "easing": "linear"
+      },
+      {
+        "id": "formula_1",
+        "channel": "f1",
+        "from": {
+          "cue": "c_8x2",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_8x2",
+          "edge": "start"
+        },
+        "value": "8 × 2 = 16 条",
+        "easing": "step"
+      },
+      {
+        "id": "cap_chicks",
+        "channel": "caption",
+        "from": {
+          "cue": "c_chick_look",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_chick_look",
+          "edge": "start"
+        },
+        "value": "③ 发现：小鸡只有 2 条腿，一抬脚全坐地上啦！",
+        "easing": "step"
+      },
+      {
+        "id": "lift_badge_off",
+        "channel": "showLiftBadge",
+        "from": {
+          "cue": "c_chick_look",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_chick_look",
+          "edge": "end"
+        },
+        "value": 0,
+        "easing": "linear"
+      },
+      {
+        "id": "cam_chick_z",
+        "channel": "camZoom",
+        "from": {
+          "cue": "c_chick_look",
+          "edge": "start",
+          "offsetMs": -60
+        },
+        "to": {
+          "cue": "c_chick_sit",
+          "edge": "start"
+        },
+        "value": 1.09,
+        "easing": "easeInOut"
+      },
+      {
+        "id": "cam_chick_x",
+        "channel": "camPanX",
+        "from": {
+          "cue": "c_chick_look",
+          "edge": "start",
+          "offsetMs": -60
+        },
+        "to": {
+          "cue": "c_chick_sit",
+          "edge": "start"
+        },
+        "value": 24,
+        "easing": "easeInOut"
+      },
+      {
+        "id": "cam_chick_y",
+        "channel": "camPanY",
+        "from": {
+          "cue": "c_chick_look",
+          "edge": "start",
+          "offsetMs": -60
+        },
+        "to": {
+          "cue": "c_chick_sit",
+          "edge": "start"
+        },
+        "value": 18,
+        "easing": "easeInOut"
+      },
+      {
+        "id": "chick_reveal",
+        "channel": "chicksReveal",
+        "from": {
+          "cue": "c_chick_look",
+          "edge": "start",
+          "offsetMs": -60
+        },
+        "to": {
+          "cue": "c_chick_look",
+          "edge": "end",
+          "offsetMs": 180
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "chick_sit",
+        "channel": "chicksSit",
+        "from": {
+          "cue": "c_chick_sit",
+          "edge": "start",
+          "offsetMs": -80
+        },
+        "to": {
+          "cue": "c_zero_legs",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "sfx_sit",
+        "channel": "sfx",
+        "from": {
+          "cue": "c_chick_sit",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_chick_sit",
+          "edge": "start"
+        },
+        "value": "pop",
+        "easing": "step"
+      },
+      {
+        "id": "cap_diff",
+        "channel": "caption",
+        "from": {
+          "cue": "c_remain_stand",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_remain_stand",
+          "edge": "start"
+        },
+        "value": "③ 关键：地上剩下的 26 - 16 = 10 条腿全归兔子！",
+        "easing": "step"
+      },
+      {
+        "id": "chick_dim",
+        "channel": "chicksDim",
+        "from": {
+          "cue": "c_remain_stand",
+          "edge": "start",
+          "offsetMs": -60
+        },
+        "to": {
+          "cue": "c_26minus16",
+          "edge": "start"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "cam_rab_z",
+        "channel": "camZoom",
+        "from": {
+          "cue": "c_remain_stand",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_10legs_rem",
+          "edge": "start"
+        },
+        "value": 1.0,
+        "easing": "easeInOut"
+      },
+      {
+        "id": "cam_rab_x",
+        "channel": "camPanX",
+        "from": {
+          "cue": "c_remain_stand",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_10legs_rem",
+          "edge": "start"
+        },
+        "value": 0,
+        "easing": "easeInOut"
+      },
+      {
+        "id": "cam_rab_y",
+        "channel": "camPanY",
+        "from": {
+          "cue": "c_remain_stand",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_10legs_rem",
+          "edge": "start"
+        },
+        "value": -6,
+        "easing": "easeInOut"
+      },
+      {
+        "id": "diff_bar_in",
+        "channel": "diffBar",
+        "from": {
+          "cue": "c_26minus16",
+          "edge": "start",
+          "offsetMs": -80
+        },
+        "to": {
+          "cue": "c_all_rabbits",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "formula_2",
+        "channel": "f2",
+        "from": {
+          "cue": "c_26minus16",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_26minus16",
+          "edge": "start"
+        },
+        "value": "26 - 16 = 10 条",
+        "easing": "step"
+      },
+      {
+        "id": "cap_group",
+        "channel": "caption",
+        "from": {
+          "cue": "c_each_rab_2",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_each_rab_2",
+          "edge": "start"
+        },
+        "value": "③ 顿悟：每 2 条腿圈成 1 只兔 → 10 ÷ 2 = 5 只兔！",
+        "easing": "step"
+      },
+      {
+        "id": "diff_bar_out",
+        "channel": "diffBar",
+        "from": {
+          "cue": "c_group_start",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_group_start",
+          "edge": "end"
+        },
+        "value": 0,
+        "easing": "smooth"
+      },
+      {
+        "id": "pairs_circle",
+        "channel": "rabbitPairs",
+        "from": {
+          "cue": "c_group_start",
+          "edge": "start",
+          "offsetMs": -80
+        },
+        "to": {
+          "cue": "c_5rabbits",
+          "edge": "end"
+        },
+        "value": 5,
+        "easing": "linear"
+      },
+      {
+        "id": "rabbits_show",
+        "channel": "rabbitsReveal",
+        "from": {
+          "cue": "c_group_start",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_5rabbits",
+          "edge": "end"
+        },
+        "value": 5,
+        "easing": "linear"
+      },
+      {
+        "id": "formula_3",
+        "channel": "f3",
+        "from": {
+          "cue": "c_10div2",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_10div2",
+          "edge": "start"
+        },
+        "value": "10 ÷ 2 = 5 只兔",
+        "easing": "step"
+      },
+      {
+        "id": "sfx_rabbits",
+        "channel": "sfx",
+        "from": {
+          "cue": "c_5rabbits",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_5rabbits",
+          "edge": "start"
+        },
+        "value": "chime",
+        "easing": "step"
+      },
+      {
+        "id": "cap_verify",
+        "channel": "caption",
+        "from": {
+          "cue": "c_8minus5",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_8minus5",
+          "edge": "start"
+        },
+        "value": "④ 验算：8 - 5 = 3 只鸡，3×2 + 5×4 = 26 条腿！",
+        "easing": "step"
+      },
+      {
+        "id": "cam_reset_y",
+        "channel": "camPanY",
+        "from": {
+          "cue": "c_8minus5",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_3chicks",
+          "edge": "end"
+        },
+        "value": 0,
+        "easing": "easeInOut"
+      },
+      {
+        "id": "formula_4",
+        "channel": "f4",
+        "from": {
+          "cue": "c_3chicks",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_3chicks",
+          "edge": "start"
+        },
+        "value": "8 - 5 = 3 只鸡",
+        "easing": "step"
+      },
+      {
+        "id": "legs_down",
+        "channel": "legsDown",
+        "from": {
+          "cue": "c_put_down",
+          "edge": "start",
+          "offsetMs": -80
+        },
+        "to": {
+          "cue": "c_put_down",
+          "edge": "end",
+          "offsetMs": 200
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "verify_on",
+        "channel": "verifyBadge",
+        "from": {
+          "cue": "c_verify_26",
+          "edge": "start",
+          "offsetMs": -80
+        },
+        "to": {
+          "cue": "c_verify_26",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "sfx_verify",
+        "channel": "sfx",
+        "from": {
+          "cue": "c_verify_26",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_verify_26",
+          "edge": "start"
+        },
+        "value": "celebrate",
+        "easing": "step"
+      },
+      {
+        "id": "cap_quiz",
+        "channel": "caption",
+        "from": {
+          "cue": "c_quiz_q",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "c_quiz_q",
+          "edge": "start"
+        },
+        "value": "④ 考考你：抬脚后地上剩下的 10 条腿全都是谁的？",
+        "easing": "step"
+      }
+    ],
+    "gates": [
+      {
+        "id": "gate_whistle",
+        "at": {
+          "cue": "c_gate_end",
+          "edge": "end"
+        },
+        "prompt": "👆 轮到你当小小驯兽师啦！点画面里的「📣 吹哨」按钮",
+        "skipLabel": "帮我吹哨 →"
+      }
+    ]
+  },
+  "audit": [
+    {
+      "clipId": "p1_observe",
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "voice": "longanhuan",
+      "precision": "word",
+      "inputText": "哎呀，笼子被木板挡住啦！咱们先数数上面露出的8个小脑袋。再往底下瞧瞧，一共站着26条腿呢！每只鸡两条腿，每只兔4条腿。鸡和兔混在一起数不清，怎么一眼看出有几只兔呢？你先想想看！",
+      "spokenText": "哎呀，笼子被木板挡住啦！咱们先数数上面露出的八个小脑袋。再往底下瞧瞧，一共站着二十六条腿呢！每只鸡两条腿，每只兔四条腿。鸡和兔混在一起数不清，怎么一眼看出有几只兔呢？你先想想看！",
+      "durationMs": 16140.0,
+      "trimStartMs": 305.0,
+      "trimEndMs": 15760.0,
+      "warnings": [],
+      "rawWordsCount": 89
+    },
+    {
+      "clipId": "p2_whistle_idea",
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "voice": "longanhuan",
+      "precision": "word",
+      "inputText": "哈哈，老师教你一招超好玩的吹哨魔法！吹一声哨子，让每只小动物都乖乖抬起两条腿！现在轮到你当小小驯兽师啦，快点一下画面里的吹哨按钮吧！",
+      "spokenText": "哈哈，老师教你一招超好玩的吹哨魔法！吹一声哨子，让每只小动物都乖乖抬起两条腿！现在轮到你当小小驯兽师啦，快点一下画面里的吹哨按钮吧！",
+      "durationMs": 12940.0,
+      "trimStartMs": 315.0,
+      "trimEndMs": 12400.0,
+      "warnings": [],
+      "rawWordsCount": 66
+    },
+    {
+      "clipId": "p3a_lift_chicks",
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "voice": "longanhuan",
+      "precision": "word",
+      "inputText": "嘀！快看哪，8只小动物齐刷刷抬起了两条腿，一共抬起8乘2等于16条腿！哈哈你看小鸡，它本来只有两条腿，一抬脚全噗通坐草地上啦，地上0条腿！",
+      "spokenText": "嘀！快看哪，八只小动物齐刷刷抬起了两条腿，一共抬起八乘二等于十六条腿！哈哈你看小鸡，它本来只有两条腿，一抬脚全噗通坐草地上啦，地上零条腿",
+      "durationMs": 14820.0,
+      "trimStartMs": 295.0,
+      "trimEndMs": 14160.0,
+      "warnings": [],
+      "rawWordsCount": 68
+    },
+    {
+      "clipId": "p3b_rabbits_group",
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "voice": "longanhuan",
+      "precision": "word",
+      "inputText": "所以地上还站着的26减16等于10条腿，全都是小兔子的！每只小兔还剩两条腿稳稳站着，咱们把地上10条腿每两条圈成一只兔，10除以2，正好圈出5只小兔子！",
+      "spokenText": "所以地上还站着的二十六减十六等于十条腿，全都是小兔子的！每只小兔还剩两条腿稳稳站着，咱们把地上十条腿每两条圈成一只兔，十除以二，正好圈出五只小兔子！",
+      "durationMs": 15180.0,
+      "trimStartMs": 315.0,
+      "trimEndMs": 14880.0,
+      "warnings": [
+        "Provider returned degenerate <=15ms timestamp burst around '十' (2226-2240ms)"
+      ],
+      "rawWordsCount": 74
+    },
+    {
+      "clipId": "p4_verify_quiz",
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "voice": "longanhuan",
+      "precision": "word",
+      "inputText": "8只里减去5只兔，剩下的3只就是小鸡啦！把脚都放下验算一下，6加20正好26条腿！记住口诀：总脚减两倍头，再除以2就是兔！那考考你，地上剩下的10条腿是谁的呀？",
+      "spokenText": "八只里减去五只兔，剩下的三只就是小鸡啦！把脚都放下验算一下，六加二十正好二十六条腿！记住口诀：总脚减两倍头，再除以二就是兔！那考考你，地上剩下的十条腿是谁的呀",
+      "durationMs": 16700.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 16080.0,
+      "warnings": [],
+      "rawWordsCount": 79
+    }
+  ]
+}

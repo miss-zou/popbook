@@ -403,16 +403,16 @@
       }
 
       function updateTransforms() {
-        // Shift cube center into z=0 smoothly as foldDeg goes 0 -> 90 so it rotates cleanly around its center
-        const zShift = -(S / 2) * (foldDeg / 90);
+        // Fold faces downward (-Z) so all printed face numbers stay on the EXTERIOR (non-mirrored!) when folded into a 3D cube
+        const zShift = (S / 2) * (foldDeg / 90);
         pivotEl.style.transform = `rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) translateZ(${zShift.toFixed(1)}px)`;
 
         for (const n of nodeEls) {
           if (n.isRoot) continue;
-          if (n.dx === 1) n.el.style.transform = `rotateY(${(-foldDeg).toFixed(1)}deg)`;
-          else if (n.dx === -1) n.el.style.transform = `rotateY(${foldDeg.toFixed(1)}deg)`;
-          else if (n.dy === 1) n.el.style.transform = `rotateX(${foldDeg.toFixed(1)}deg)`;
-          else if (n.dy === -1) n.el.style.transform = `rotateX(${(-foldDeg).toFixed(1)}deg)`;
+          if (n.dx === 1) n.el.style.transform = `rotateY(${foldDeg.toFixed(1)}deg)`;
+          else if (n.dx === -1) n.el.style.transform = `rotateY(${(-foldDeg).toFixed(1)}deg)`;
+          else if (n.dy === 1) n.el.style.transform = `rotateX(${(-foldDeg).toFixed(1)}deg)`;
+          else if (n.dy === -1) n.el.style.transform = `rotateX(${foldDeg.toFixed(1)}deg)`;
         }
         slFold.value = String(Math.round(foldDeg));
         lblAngle.textContent = `${Math.round(foldDeg)}°`;

@@ -459,7 +459,18 @@ const DayNightLessonModal: React.FC<{
           </div>
 
           <div className="pb-home-lesson">
-            <div className="pb-home-stage" style={{ padding: 0, overflow: 'hidden' }}>
+            <div
+              className="pb-home-stage"
+              style={{
+                padding: 0,
+                height: 'auto',
+                minHeight: 0,
+                aspectRatio: 'auto',
+                display: 'block',
+                overflow: 'hidden',
+                background: '#f4f7fc',
+              }}
+            >
               <iframe
                 ref={iframeRef}
                 data-testid="daynight-sandbox-iframe"
@@ -472,7 +483,7 @@ const DayNightLessonModal: React.FC<{
                   width: '100%',
                   height: `${iframeHeight}px`,
                   border: 'none',
-                  background: '#0f172a',
+                  background: '#f4f7fc',
                   transition: 'height 0.22s ease',
                   overflow: 'hidden',
                 }}

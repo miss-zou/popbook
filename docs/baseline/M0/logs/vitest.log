@@ -1,0 +1,44 @@
+
+> popbook-3d-tutor@1.0.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /Users/josen/.gemini/antigravity/scratch/popbook
+
+ ✓ src/core/liveDocQuadTracker.test.ts (4 tests) 40ms
+ ✓ src/core/ttsClient.test.ts (11 tests) 224ms
+ ✓ src/data/bsdb_12books_full_catalog.test.ts (4 tests) 40ms
+ ✓ src/core/spokenText.test.ts (12 tests) 279ms
+ ✓ src/core/solutionScript.test.ts (8 tests) 38ms
+ ✓ src/components/LiveCameraAutoScanner.test.ts (8 tests) 23ms
+ ✓ src/data/fullBookCatalogLoader.test.ts (6 tests) 39ms
+ ✓ src/components/PageProblemBoxOverlay.test.ts (8 tests) 49ms
+ ✓ src/core/apiClient.test.ts (14 tests) 124ms
+ ✓ src/components/productRemediation.test.ts (8 tests) 26ms
+ ✓ src/core/curriculumCompleteSolvers.test.ts (9 tests) 26ms
+ ✓ src/core/teachingChoreographer.test.ts (7 tests) 11ms
+ ✓ benchmarks/blind_60.test.ts (1 test) 36ms
+ ✓ src/core/geometrySolidExtSolvers.test.ts (8 tests) 27ms
+ ✓ src/core/logicMotionExtSolvers.test.ts (7 tests) 22ms
+ ✓ src/core/multimodalSpecAdapter.test.ts (12 tests) 19ms
+ ✓ src/engines/multimodal/InteractiveSandboxStage.test.ts (6 tests) 11ms
+ ✓ src/core/cubeRollSolver.test.ts (8 tests) 11ms
+ ✓ src/core/dataUniversalSolvers.test.ts (10 tests) 10ms
+ ✓ src/core/avCompiler/avCompiler.test.ts (8 tests) 16ms
+ ✓ src/components/PageCornerAdjuster.test.ts (8 tests) 31ms
+ ✓ src/core/renderModeRouter.test.ts (7 tests) 7ms
+ ✓ benchmarks/all_elementary_120.test.ts (1 test) 798ms
+   ✓ Popbook 全域小学数学 1～6 年级 12 册全科全题型 160 道盲测终极验收套件 > achieves 100% 3D engine coverage (160/160 zero refusals), 100% math truth, 100% 3D script generation, and 100% clean spoken TTS across all 16 engines  794ms
+ ✓ src/core/numberAlgebraSolvers.test.ts (10 tests) 6ms
+ ✓ src/core/solvers.test.ts (4 tests) 5ms
+ ✓ src/core/useSolutionPlayer.test.ts (6 tests) 7ms
+ ✓ src/components/FamilyTrialLoop.test.ts (5 tests) 9ms
+ ✓ src/engines/UniversalMultimodalStage.test.ts (5 tests) 8ms
+ ✓ src/engines/LiveGen3DStage.test.ts (10 tests) 26549ms
+   ✓ Popbook3DToolkit & LiveGen3DStage Sandbox Compiler > compiles and sweeps ALL bespoke Grade-1 & Grade-2 (1A+1B+2A+2B) 3D scenes through real compileAndMountLiveScene with zero errors  26403ms
+
+ Test Files  29 passed (29)
+      Tests  215 passed (215)
+   Start at  08:22:52
+   Duration  27.50s (transform 2.21s, setup 0ms, collect 11.60s, tests 28.49s, environment 5ms, prepare 1.49s)
+

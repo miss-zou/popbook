@@ -1,0 +1,961 @@
+{
+  "problemId": "u02_sum_diff",
+  "stem": "哥哥和妹妹一共有 24 颗糖，哥哥比妹妹多 6 颗，哥哥和妹妹各有多少颗糖？",
+  "title": "和差问题：分糖果",
+  "answer": "哥哥 15 颗，妹妹 9 颗",
+  "mathCheck": "步骤 1：假设去掉多出的部分。总数 24 - 6 = 18（颗）。此时两人相等。\n步骤 2：求较小数（妹妹）。18 ÷ 2 = 9（颗）。\n步骤 3：求较大数（哥哥）。9 + 6 = 15（颗）。\n验算：15 + 9 = 24（符合总数），15 - 9 = 6（符合差值）。答案正确。",
+  "quiz": {
+    "prompt": "如果总数不变，但哥哥只比妹妹多 2 颗，妹妹会有几颗？",
+    "options": [
+      "11 颗",
+      "10 颗",
+      "12 颗"
+    ],
+    "correct_index": 0,
+    "feedback_correct": "真棒！(24-2)÷2 = 11，小数=(和 - 差)÷2。"
+  },
+  "version": "av_v1",
+  "htmlCode": "<!doctype html><html lang=\"zh-CN\"><head>\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\"><meta charset=\"utf-8\"><title>Bivvia Math</title></head><body style=\"margin:0;background:#f0f8ff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:'Segoe UI',sans-serif;\"><svg id=\"app\" viewBox=\"0 0 680 380\" width=\"100%\" height=\"100%\"></svg><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});const svg=document.getElementById('app');let state={};function render(s){state=s;const t=state.time;const getVal=(ch)=>{if(ch==='p1Reveal')return state.values.p1Reveal||0;if(ch==='p2Action')return state.values.p2Action||0;if(ch==='p3Verify')return state.values.p3Verify||0;if(ch==='f1')return state.values.f1||'';if(ch==='f2')return state.values.f2||'';if(ch==='caption')return state.values.caption||'和差问题';if(ch==='sfx')return state.values.sfx||'';return 0;};const p1=getVal('p1Reveal');const p2=getVal('p2Action');const p3=getVal('p3Verify');const f1=getVal('f1');const f2=getVal('f2');const cap=getVal('caption');const totalC=24;const diffC=6;const equalPart=(totalC-diffC)/2;const brotherBase=equalPart;const brotherFinal=brotherBase+diffC;const sisterFinal=brotherBase;let html='';html+=`<rect x=\"0\" y=\"0\" width=\"680\" height=\"380\" fill=\"#f0f8ff\"/>`;html+=`<text x=\"340\" y=\"40\" text-anchor=\"middle\" font-size=\"24\" fill=\"#333\">${cap}</text>`;// Draw Barsconst barW=200;const barH=40;const startX=140;const startY=120;// Sister Bar (Always 9 eventually, but grows visually in step 2)const sisW=barW*(p2>0.5?1:0);const sisX=startX;html+=`<rect x=\"${sisX}\" y=\"${startY}\" width=\"${p2>0?barW:0}\" height=\"${barH}\" rx=\"8\" fill=\"#FFB6C1\" opacity=\"0.8\"/>`;html+=`<text x=\"${sisX+barW/2}\" y=\"${startY+barH/2+6}\" text-anchor=\"middle\" font-size=\"20\" fill=\"#fff\" style=\"display:${p2>0.8?'block':'none'}\">妹妹</text>`;// Brother Bar (Base + Extra)html+=`<rect x=\"${sisX}\" y=\"${startY+60}\" width=\"${p2>0?barW:0}\" height=\"${barH}\" rx=\"8\" fill=\"#87CEEB\" opacity=\"0.8\"/>`;html+=`<text x=\"${sisX+barW/2}\" y=\"${startY+60+barH/2+6}\" text-anchor=\"middle\" font-size=\"20\" fill=\"#fff\" style=\"display:${p2>0.8?'block':'none'}\">哥哥 (平)</text>`;// Extra Part for Brotherconst extraW=barW*(diffC/(totalC-diffC));// Visual scaling approxhtml+=`<rect x=\"${sisX+barW}\" y=\"${startY+60}\" width=\"${p2>0?60:0}\" height=\"${barH}\" rx=\"8\" fill=\"#FFD700\" opacity=\"${p2<0.5?1:0.4}\" stroke=\"#d35400\" stroke-width=\"2\" stroke-dasharray=\"4,2\" style=\"display:${p2<0.5?'block':'none'}\"/>`;html+=`<text x=\"${sisX+barW+30}\" y=\"${startY+60+barH/2+6}\" text-anchor=\"middle\" font-size=\"16\" fill=\"#d35400\" style=\"display:${p2<0.5?'block':'none'}\">多 6 颗</text>`;// Formulasif(f1){html+=`<text x=\"340\" y=\"240\" text-anchor=\"middle\" font-size=\"24\" fill=\"#2c3e50\">${f1}</text>`;}if(f2){html+=`<text x=\"340\" y=\"280\" text-anchor=\"middle\" font-size=\"24\" fill=\"#27ae60\">${f2}</text>`;}// Final Result Overlayif(p3>0.5){html+=`<circle cx=\"240\" cy=\"140\" r=\"35\" fill=\"none\" stroke=\"#e74c3c\" stroke-width=\"3\"/>`;html+=`<text x=\"240\" y=\"145\" text-anchor=\"middle\" font-size=\"18\" fill=\"#e74c3c\" font-weight=\"bold\">9</text>`;html+=`<circle cx=\"240\" cy=\"200\" r=\"35\" fill=\"none\" stroke=\"#e74c3c\" stroke-width=\"3\"/>`;html+=`<text x=\"240\" y=\"205\" text-anchor=\"middle\" font-size=\"18\" fill=\"#e74c3c\" font-weight=\"bold\">9</text>`;html+=`<circle cx=\"330\" cy=\"200\" r=\"35\" fill=\"none\" stroke=\"#f39c12\" stroke-width=\"3\"/>`;html+=`<text x=\"330\" y=\"205\" text-anchor=\"middle\" font-size=\"18\" fill=\"#f39c12\" font-weight=\"bold\">+6</text>`;html+=`<rect x=\"420\" y=\"180\" width=\"120\" height=\"80\" rx=\"10\" fill=\"#fff\" stroke=\"#333\" stroke-width=\"2\"/>`;html+=`<text x=\"480\" y=\"210\" text-anchor=\"middle\" font-size=\"16\" fill=\"#333\">哥哥：15</text>`;html+=`<text x=\"480\" y=\"240\" text-anchor=\"middle\" font-size=\"16\" fill=\"#333\">妹妹：9</text>`;}svg.innerHTML=html;}port.onmessage=ev=>{if(ev.data.type==='FRAME'){render(ev.data.state);}}});</script></body></html>",
+  "plan": {
+    "clips": [
+      {
+        "id": "p1",
+        "stepIndex": 0,
+        "text": "哥哥和妹妹一共有二十四颗糖，哥哥比妹妹多六颗，他们各有多少呢",
+        "durationMs": 6180.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 5610.0,
+        "gapAfterMs": 600,
+        "audioUrl": "/av_lessons/unseen/audio/u02_sum_diff_p1.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 440.0,
+            "text": "哥"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 480.0,
+            "endMs": 600.0,
+            "text": "哥"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 600.0,
+            "endMs": 760.0,
+            "text": "和"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 760.0,
+            "endMs": 920.0,
+            "text": "妹"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 960.0,
+            "endMs": 1160.0,
+            "text": "妹"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1200.0,
+            "endMs": 1280.0,
+            "text": "一"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1280.0,
+            "endMs": 1440.0,
+            "text": "共"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1440.0,
+            "endMs": 1560.0,
+            "text": "有"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1560.0,
+            "endMs": 1720.0,
+            "text": "二"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 1720.0,
+            "endMs": 1840.0,
+            "text": "十"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 1840.0,
+            "endMs": 2040.0,
+            "text": "四"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2040.0,
+            "endMs": 2200.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2200.0,
+            "endMs": 2400.0,
+            "text": "糖"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2520.0,
+            "endMs": 2800.0,
+            "text": "，"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2840.0,
+            "endMs": 3040.0,
+            "text": "哥"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3040.0,
+            "endMs": 3160.0,
+            "text": "哥"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3160.0,
+            "endMs": 3280.0,
+            "text": "比"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3280.0,
+            "endMs": 3440.0,
+            "text": "妹"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3440.0,
+            "endMs": 3560.0,
+            "text": "妹"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3560.0,
+            "endMs": 3720.0,
+            "text": "多"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 3720.0,
+            "endMs": 3880.0,
+            "text": "六"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 3960.0,
+            "endMs": 4200.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4240.0,
+            "endMs": 4400.0,
+            "text": "，"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4520.0,
+            "endMs": 4680.0,
+            "text": "他"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4680.0,
+            "endMs": 4800.0,
+            "text": "们"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4800.0,
+            "endMs": 4960.0,
+            "text": "各"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5000.0,
+            "endMs": 5040.0,
+            "text": "有"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5040.0,
+            "endMs": 5200.0,
+            "text": "多"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5200.0,
+            "endMs": 5360.0,
+            "text": "少"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5360.0,
+            "endMs": 5560.0,
+            "text": "呢"
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "stepIndex": 2,
+        "text": "假如把多出的六颗拿走，两人就一样多了，剩下十八颗平分，每人得九颗。",
+        "durationMs": 7340.0,
+        "trimStartMs": 295.0,
+        "trimEndMs": 6880.0,
+        "gapAfterMs": 200,
+        "audioUrl": "/av_lessons/unseen/audio/u02_sum_diff_p2.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 295.0,
+            "endMs": 520.0,
+            "text": "假"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 520.0,
+            "endMs": 800.0,
+            "text": "如"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 800.0,
+            "endMs": 1000.0,
+            "text": "把"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 1000.0,
+            "endMs": 1160.0,
+            "text": "多"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1200.0,
+            "endMs": 1360.0,
+            "text": "出"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1400.0,
+            "endMs": 1440.0,
+            "text": "的"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1480.0,
+            "endMs": 1600.0,
+            "text": "六"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1600.0,
+            "endMs": 1720.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1760.0,
+            "endMs": 1920.0,
+            "text": "拿"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 1920.0,
+            "endMs": 2080.0,
+            "text": "走"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2120.0,
+            "endMs": 2400.0,
+            "text": "，"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2440.0,
+            "endMs": 2640.0,
+            "text": "两"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2640.0,
+            "endMs": 2800.0,
+            "text": "人"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2800.0,
+            "endMs": 2960.0,
+            "text": "就"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2960.0,
+            "endMs": 3080.0,
+            "text": "一"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3120.0,
+            "endMs": 3240.0,
+            "text": "样"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3320.0,
+            "endMs": 3480.0,
+            "text": "多"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3520.0,
+            "endMs": 3680.0,
+            "text": "了"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3680.0,
+            "endMs": 4000.0,
+            "text": "，"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4000.0,
+            "endMs": 4240.0,
+            "text": "剩"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4240.0,
+            "endMs": 4400.0,
+            "text": "下"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4400.0,
+            "endMs": 4560.0,
+            "text": "十"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4560.0,
+            "endMs": 4720.0,
+            "text": "八"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4720.0,
+            "endMs": 4840.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4840.0,
+            "endMs": 5040.0,
+            "text": "平"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5080.0,
+            "endMs": 5240.0,
+            "text": "分"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5280.0,
+            "endMs": 5400.0,
+            "text": "，"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5560.0,
+            "endMs": 5800.0,
+            "text": "每"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5800.0,
+            "endMs": 5960.0,
+            "text": "人"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 6000.0,
+            "endMs": 6160.0,
+            "text": "得"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6160.0,
+            "endMs": 6400.0,
+            "text": "九"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6400.0,
+            "endMs": 6640.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6680.0,
+            "endMs": 6880.0,
+            "text": "。"
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "stepIndex": 3,
+        "text": "妹妹九颗，哥哥加回六颗是十五颗，合起来正好二十四颗",
+        "durationMs": 6060.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 5460.0,
+        "gapAfterMs": 0,
+        "audioUrl": "/av_lessons/unseen/audio/u02_sum_diff_p3.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 440.0,
+            "text": "妹"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 440.0,
+            "endMs": 600.0,
+            "text": "妹"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 600.0,
+            "endMs": 800.0,
+            "text": "九"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 800.0,
+            "endMs": 1080.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1080.0,
+            "endMs": 1440.0,
+            "text": "，"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1480.0,
+            "endMs": 1680.0,
+            "text": "哥"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1680.0,
+            "endMs": 1800.0,
+            "text": "哥"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1800.0,
+            "endMs": 1960.0,
+            "text": "加"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1960.0,
+            "endMs": 2120.0,
+            "text": "回"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2120.0,
+            "endMs": 2280.0,
+            "text": "六"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2320.0,
+            "endMs": 2360.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2560.0,
+            "endMs": 2720.0,
+            "text": "是"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2720.0,
+            "endMs": 2880.0,
+            "text": "十"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2880.0,
+            "endMs": 3040.0,
+            "text": "五"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3040.0,
+            "endMs": 3280.0,
+            "text": "颗"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3280.0,
+            "endMs": 3560.0,
+            "text": "，"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3560.0,
+            "endMs": 3840.0,
+            "text": "合"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3840.0,
+            "endMs": 3960.0,
+            "text": "起"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3960.0,
+            "endMs": 4120.0,
+            "text": "来"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4200.0,
+            "endMs": 4440.0,
+            "text": "正"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4480.0,
+            "endMs": 4680.0,
+            "text": "好"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4680.0,
+            "endMs": 4840.0,
+            "text": "二"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4840.0,
+            "endMs": 4960.0,
+            "text": "十"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4960.0,
+            "endMs": 5160.0,
+            "text": "四"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5160.0,
+            "endMs": 5400.0,
+            "text": "颗"
+          }
+        ]
+      }
+    ],
+    "cues": [
+      {
+        "id": "q1",
+        "clipId": "p1",
+        "startChar": 5,
+        "endChar": 8,
+        "text": "一共有"
+      },
+      {
+        "id": "q2",
+        "clipId": "p1",
+        "startChar": 19,
+        "endChar": 22,
+        "text": "多六颗"
+      },
+      {
+        "id": "q3",
+        "clipId": "p2",
+        "startChar": 3,
+        "endChar": 8,
+        "text": "多出的六颗"
+      },
+      {
+        "id": "q4",
+        "clipId": "p2",
+        "startChar": 14,
+        "endChar": 18,
+        "text": "一样多了"
+      },
+      {
+        "id": "q5",
+        "clipId": "p2",
+        "startChar": 27,
+        "endChar": 32,
+        "text": "每人得九颗"
+      },
+      {
+        "id": "q6",
+        "clipId": "p3",
+        "startChar": 5,
+        "endChar": 9,
+        "text": "哥哥加回"
+      },
+      {
+        "id": "q7",
+        "clipId": "p3",
+        "startChar": 19,
+        "endChar": 25,
+        "text": "正好二十四颗"
+      }
+    ],
+    "initial": {
+      "camZoom": 1,
+      "p1Reveal": 0,
+      "p2Action": 0,
+      "p3Verify": 0,
+      "f1": "",
+      "f2": "",
+      "caption": "和差问题：分糖果",
+      "sfx": ""
+    },
+    "actions": [
+      {
+        "id": "a1",
+        "channel": "p1Reveal",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a2",
+        "channel": "p2Action",
+        "from": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q4",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a3",
+        "channel": "p2Action",
+        "from": {
+          "cue": "q4",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": 2,
+        "easing": "smooth"
+      },
+      {
+        "id": "a4",
+        "channel": "p3Verify",
+        "from": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a5",
+        "channel": "f1",
+        "from": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "value": "24 - 6 = 18",
+        "easing": "step"
+      },
+      {
+        "id": "a6",
+        "channel": "f2",
+        "from": {
+          "cue": "q5",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": "18 ÷ 2 = 9",
+        "easing": "step"
+      },
+      {
+        "id": "a7",
+        "channel": "caption",
+        "from": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "end"
+        },
+        "value": "妹妹：9 颗",
+        "easing": "step"
+      },
+      {
+        "id": "a8",
+        "channel": "caption",
+        "from": {
+          "cue": "q7",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": "哥哥：15 颗",
+        "easing": "step"
+      },
+      {
+        "id": "a9",
+        "channel": "sfx",
+        "from": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q4",
+          "edge": "end"
+        },
+        "value": "pop",
+        "easing": "step"
+      },
+      {
+        "id": "a10",
+        "channel": "sfx",
+        "from": {
+          "cue": "q5",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": "ding",
+        "easing": "step"
+      }
+    ],
+    "gates": []
+  },
+  "compiledSummary": {
+    "durationMs": 17885,
+    "clips": 3,
+    "cues": 7,
+    "spans": 10,
+    "gates": 0,
+    "timelineCues": {
+      "q1": {
+        "startMs": 915,
+        "endMs": 1275,
+        "precision": "word"
+      },
+      "q2": {
+        "startMs": 3275,
+        "endMs": 3915,
+        "precision": "word"
+      },
+      "q3": {
+        "startMs": 6630,
+        "endMs": 7350,
+        "precision": "word"
+      },
+      "q4": {
+        "startMs": 8590,
+        "endMs": 9310,
+        "precision": "word"
+      },
+      "q5": {
+        "startMs": 11190,
+        "endMs": 12270,
+        "precision": "word"
+      },
+      "q6": {
+        "startMs": 13905,
+        "endMs": 14545,
+        "precision": "word"
+      },
+      "q7": {
+        "startMs": 16625,
+        "endMs": 17825,
+        "precision": "word"
+      }
+    }
+  },
+  "ttsAudit": [
+    {
+      "clipId": "p1",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 6180.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 5610.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p2",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 7340.0,
+      "trimStartMs": 295.0,
+      "trimEndMs": 6880.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p3",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 6060.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 5460.0,
+      "warnings": []
+    }
+  ],
+  "attempts": 2,
+  "elapsedSec": 110.02,
+  "model": "qwen3.5-plus"
+}

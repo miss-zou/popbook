@@ -1,0 +1,1036 @@
+{
+  "problemId": "u03_meet_motion",
+  "stem": "小明和小红从相距 300 米的甲乙两地同时相向出发，小明每分钟走 60 米，小红每分钟走 40 米，几分钟后两人相遇？",
+  "title": "相遇问题大冒险",
+  "answer": "3 分钟",
+  "mathCheck": "第一步：计算速度和。小明速度 60 米/分 + 小红速度 40 米/分 = 100 米/分。\n第二步：计算相遇时间。总路程 300 米 ÷ 速度和 100 米/分 = 3 分钟。\n验算：3 分钟时，小明走了 60×3=180 米，小红走了 40×3=120 米。180+120=300 米，正好等于总路程，答案正确。",
+  "quiz": {
+    "prompt": "如果两人的速度都变快一倍，相遇时间会变成多少？",
+    "options": [
+      "1.5 分钟",
+      "3 分钟",
+      "6 分钟"
+    ],
+    "correct_index": 0,
+    "feedback_correct": "太棒了！速度和变快一倍，走完同样路程的时间就缩短一半。"
+  },
+  "version": "av_v1",
+  "htmlCode": "<!doctype html><html lang=\"zh-CN\"><head>\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\"><meta charset=\"utf-8\"><title>相遇问题</title><style>body{margin:0;overflow:hidden;background:#f0f8ff;font-family:'Segoe UI',sans-serif}</style></head><body><svg id=\"app\" viewBox=\"0 0 680 380\" width=\"100%\" height=\"100%\"></svg><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});const svg=document.getElementById('app');let state={};function render(s){state=s;svg.innerHTML='';const w=680,h=380;const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('width',w);bg.setAttribute('height',h);bg.setAttribute('fill','#e6f3ff');svg.appendChild(bg);\n// Ground\nconst ground=document.createElementNS('http://www.w3.org/2000/svg','line');ground.setAttribute('x1',50);ground.setAttribute('y1',300);ground.setAttribute('x2',630);ground.setAttribute('y2',300);ground.setAttribute('stroke','#888');ground.setAttribute('stroke-width','4');svg.appendChild(ground);\n// Labels A & B\nconst lblA=document.createElementNS('http://www.w3.org/2000/svg','text');lblA.setAttribute('x',50);lblA.setAttribute('y',320);lblA.setAttribute('font-size','16');lblA.textContent='甲 (Start A)';svg.appendChild(lblA);\nconst lblB=document.createElementNS('http://www.w3.org/2000/svg','text');lblB.setAttribute('x',610);lblB.setAttribute('y',320);lblB.setAttribute('font-size','16');lblB.textContent='乙 (Start B)';svg.appendChild(lblB);\n\n// Distance Bracket\nconst bracket=document.createElementNS('http://www.w3.org/2000/svg','path');bracket.setAttribute('d','M50,280 L50,260 L630,260 L630,280');bracket.setAttribute('fill','none');bracket.setAttribute('stroke','#555');bracket.setAttribute('stroke-width','2');svg.appendChild(bracket);\nconst distText=document.createElementNS('http://www.w3.org/2000/svg','text');distText.setAttribute('x',340);distText.setAttribute('y',250);distText.setAttribute('text-anchor','middle');distText.setAttribute('font-size','18');distText.setAttribute('fill','#333');distText.textContent='300 米';svg.appendChild(distText);\n\n// Characters\nconst createChar=(x,color,name,speedLabel)=>{\n  const g=document.createElementNS('http://www.w3.org/2000/svg','g');\n  const body=document.createElementNS('http://www.w3.org/2000/svg','circle');\n  body.setAttribute('cx',x);body.setAttribute('cy',270);body.setAttribute('r',20);body.setAttribute('fill',color);\n  const face=document.createElementNS('http://www.w3.org/2000/svg','text');\n  face.setAttribute('x',x);face.setAttribute('y',275);face.setAttribute('text-anchor','middle');face.setAttribute('font-size','14');face.setAttribute('fill','white');face.textContent=name;\n  const label=document.createElementNS('http://www.w3.org/2000/svg','text');\n  label.setAttribute('x',x);label.setAttribute('y',240);label.setAttribute('text-anchor','middle');label.setAttribute('font-size','14');label.setAttribute('fill','#444');label.textContent=speedLabel;\n  g.appendChild(body);g.appendChild(face);g.appendChild(label);return g;\n};\n\n// Initial positions\nconst mingX=50+(state.p1Reveal||0)*0; // Static start for p1\nconst hongX=630-(state.p1Reveal||0)*0;\n\n// Animation Logic based on state values\n// p1Reveal: 0->1 (Intro)\n// p2Action: 0->1 (Movement & Calculation)\n// p3Verify: 0->1 (Conclusion)\n\n// Ming (Blue)\nconst mingGroup=createChar(50,'#4facfe','明','60m/m');\nif(state.p2Action>0.1){\n  // Move Ming: 50 -> 50 + (300 * (60/100)) = 50 + 180 = 230\n  const progress=Math.min(1,(state.p2Action-0.1)*1.2);\n  const curX=50+(180*progress);\n  mingGroup.children[0].setAttribute('cx',curX);\n  mingGroup.children[1].setAttribute('x',curX);\n  mingGroup.children[2].setAttribute('x',curX);\n}\nsvg.appendChild(mingGroup);\n\n// Hong (Pink)\nconst hongGroup=createChar(630,'#ff9a9e','红','40m/m');\nif(state.p2Action>0.1){\n  // Move Hong: 630 -> 630 - (300 * (40/100)) = 630 - 120 = 510\n  const progress=Math.min(1,(state.p2Action-0.1)*1.2);\n  const curX=630-(120*progress);\n  hongGroup.children[0].setAttribute('cx',curX);\n  hongGroup.children[1].setAttribute('x',curX);\n  hongGroup.children[2].setAttribute('x',curX);\n}\nsvg.appendChild(hongGroup);\n\n// Formulas Overlay\nif(state.f1){\n  const f1El=document.createElementNS('http://www.w3.org/2000/svg','text');\n  f1El.setAttribute('x',340);f1El.setAttribute('y',100);f1El.setAttribute('text-anchor','middle');\n  f1El.setAttribute('font-size','24');f1El.setAttribute('fill','#2c3e50');f1El.setAttribute('font-weight','bold');\n  f1El.textContent=state.f1;\n  svg.appendChild(f1El);\n}\nif(state.f2){\n  const f2El=document.createElementNS('http://www.w3.org/2000/svg','text');\n  f2El.setAttribute('x',340);f2El.setAttribute('y',140);f2El.setAttribute('text-anchor','middle');\n  f2El.setAttribute('font-size','24');f2El.setAttribute('fill','#27ae60');f2El.setAttribute('font-weight','bold');\n  f2El.textContent=state.f2;\n  svg.appendChild(f2El);\n}\n\n// Caption Bar\nif(state.caption){\n  const capBg=document.createElementNS('http://www.w3.org/2000/svg','rect');\n  capBg.setAttribute('x',140);capBg.setAttribute('y',330);capBg.setAttribute('width',400);capBg.setAttribute('height',40);capBg.setAttribute('rx',20);capBg.setAttribute('fill','white');capBg.setAttribute('stroke','#ddd');\n  const capText=document.createElementNS('http://www.w3.org/2000/svg','text');\n  capText.setAttribute('x',340);capText.setAttribute('y',358);capText.setAttribute('text-anchor','middle');capText.setAttribute('font-size','18');capText.setAttribute('fill','#333');capText.textContent=state.caption;\n  svg.appendChild(capBg);svg.appendChild(capText);\n}\n\n// Meeting Point Marker\nif(state.p2Action>0.9){\n  const marker=document.createElementNS('http://www.w3.org/2000/svg','circle');\n  marker.setAttribute('cx',230);marker.setAttribute('cy',270);marker.setAttribute('r',8);marker.setAttribute('fill','#f1c40f');marker.setAttribute('stroke','#fff');marker.setAttribute('stroke-width','3');\n  svg.appendChild(marker);\n}\n}\nport.onmessage=ev=>{if(ev.data.type==='FRAME')render(ev.data.state);}});</script></body></html>",
+  "plan": {
+    "clips": [
+      {
+        "id": "p1",
+        "stepIndex": 0,
+        "text": "小明和小红相距三百米，同时出发面对面走，他们每分钟一共靠近多少米呢？",
+        "durationMs": 7380.0,
+        "trimStartMs": 305.0,
+        "trimEndMs": 7080.0,
+        "gapAfterMs": 800,
+        "audioUrl": "/av_lessons/unseen/audio/u03_meet_motion_p1.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 305.0,
+            "endMs": 600.0,
+            "text": "小"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 600.0,
+            "endMs": 800.0,
+            "text": "明"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 840.0,
+            "endMs": 1000.0,
+            "text": "和"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 1000.0,
+            "endMs": 1200.0,
+            "text": "小"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1200.0,
+            "endMs": 1480.0,
+            "text": "红"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1560.0,
+            "endMs": 1800.0,
+            "text": "相"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1800.0,
+            "endMs": 1960.0,
+            "text": "距"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 2000.0,
+            "endMs": 2160.0,
+            "text": "三"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2160.0,
+            "endMs": 2400.0,
+            "text": "百"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2440.0,
+            "endMs": 2600.0,
+            "text": "米"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2600.0,
+            "endMs": 2800.0,
+            "text": "，"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2800.0,
+            "endMs": 3080.0,
+            "text": "同"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 3120.0,
+            "endMs": 3280.0,
+            "text": "时"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 3280.0,
+            "endMs": 3480.0,
+            "text": "出"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3480.0,
+            "endMs": 3680.0,
+            "text": "发"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3680.0,
+            "endMs": 3840.0,
+            "text": "面"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3840.0,
+            "endMs": 3960.0,
+            "text": "对"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3960.0,
+            "endMs": 4120.0,
+            "text": "面"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 4200.0,
+            "endMs": 4320.0,
+            "text": "走"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4360.0,
+            "endMs": 4600.0,
+            "text": "，"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4680.0,
+            "endMs": 4840.0,
+            "text": "他"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4840.0,
+            "endMs": 4920.0,
+            "text": "们"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4920.0,
+            "endMs": 5080.0,
+            "text": "每"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 5080.0,
+            "endMs": 5240.0,
+            "text": "分"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5240.0,
+            "endMs": 5440.0,
+            "text": "钟"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5480.0,
+            "endMs": 5600.0,
+            "text": "一"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5640.0,
+            "endMs": 5760.0,
+            "text": "共"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5800.0,
+            "endMs": 5960.0,
+            "text": "靠"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5960.0,
+            "endMs": 6080.0,
+            "text": "近"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 6080.0,
+            "endMs": 6240.0,
+            "text": "多"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6240.0,
+            "endMs": 6400.0,
+            "text": "少"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6440.0,
+            "endMs": 6560.0,
+            "text": "米"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6560.0,
+            "endMs": 6720.0,
+            "text": "呢"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6720.0,
+            "endMs": 7080.0,
+            "text": "？"
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "stepIndex": 2,
+        "text": "看！两人每分钟合走一百米，把三百米分成三份，每份就是一分钟，所以只要三分钟就相遇啦。",
+        "durationMs": 8180.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 7880.0,
+        "gapAfterMs": 600,
+        "audioUrl": "/av_lessons/unseen/audio/u03_meet_motion_p2.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 520.0,
+            "text": "看"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 520.0,
+            "endMs": 760.0,
+            "text": "！"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 920.0,
+            "endMs": 1120.0,
+            "text": "两"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 1120.0,
+            "endMs": 1280.0,
+            "text": "人"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1280.0,
+            "endMs": 1440.0,
+            "text": "每"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1440.0,
+            "endMs": 1560.0,
+            "text": "分"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1560.0,
+            "endMs": 1720.0,
+            "text": "钟"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1760.0,
+            "endMs": 1880.0,
+            "text": "合"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1920.0,
+            "endMs": 2040.0,
+            "text": "走"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2040.0,
+            "endMs": 2200.0,
+            "text": "一"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2200.0,
+            "endMs": 2400.0,
+            "text": "百"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2400.0,
+            "endMs": 2600.0,
+            "text": "米"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2600.0,
+            "endMs": 2720.0,
+            "text": "，"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2720.0,
+            "endMs": 2880.0,
+            "text": "把"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2880.0,
+            "endMs": 3080.0,
+            "text": "三"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3120.0,
+            "endMs": 3280.0,
+            "text": "百"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3280.0,
+            "endMs": 3400.0,
+            "text": "米"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3400.0,
+            "endMs": 3520.0,
+            "text": "分"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3520.0,
+            "endMs": 3680.0,
+            "text": "成"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3680.0,
+            "endMs": 3880.0,
+            "text": "三"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 3880.0,
+            "endMs": 4080.0,
+            "text": "份"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4120.0,
+            "endMs": 4240.0,
+            "text": "，"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4280.0,
+            "endMs": 4480.0,
+            "text": "每"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4520.0,
+            "endMs": 4600.0,
+            "text": "份"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4720.0,
+            "endMs": 4840.0,
+            "text": "就"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4840.0,
+            "endMs": 4960.0,
+            "text": "是"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 4960.0,
+            "endMs": 5040.0,
+            "text": "一"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5080.0,
+            "endMs": 5160.0,
+            "text": "分"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5200.0,
+            "endMs": 5400.0,
+            "text": "钟"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5400.0,
+            "endMs": 5720.0,
+            "text": "，"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 5720.0,
+            "endMs": 5880.0,
+            "text": "所"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 5880.0,
+            "endMs": 5960.0,
+            "text": "以"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 5960.0,
+            "endMs": 6120.0,
+            "text": "只"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6120.0,
+            "endMs": 6240.0,
+            "text": "要"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 6240.0,
+            "endMs": 6400.0,
+            "text": "三"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 6480.0,
+            "endMs": 6600.0,
+            "text": "分"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 6600.0,
+            "endMs": 6880.0,
+            "text": "钟"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 6880.0,
+            "endMs": 7040.0,
+            "text": "就"
+          },
+          {
+            "startChar": 38,
+            "endChar": 39,
+            "startMs": 7040.0,
+            "endMs": 7200.0,
+            "text": "相"
+          },
+          {
+            "startChar": 39,
+            "endChar": 40,
+            "startMs": 7200.0,
+            "endMs": 7360.0,
+            "text": "遇"
+          },
+          {
+            "startChar": 40,
+            "endChar": 41,
+            "startMs": 7360.0,
+            "endMs": 7520.0,
+            "text": "啦"
+          },
+          {
+            "startChar": 41,
+            "endChar": 42,
+            "startMs": 7560.0,
+            "endMs": 7880.0,
+            "text": "。"
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "stepIndex": 3,
+        "text": "记住口诀：总路程除以速度和，就是相遇的时间哦！",
+        "durationMs": 5180.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 4880.0,
+        "gapAfterMs": 0,
+        "audioUrl": "/av_lessons/unseen/audio/u03_meet_motion_p3.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 440.0,
+            "text": "记"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 440.0,
+            "endMs": 560.0,
+            "text": "住"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 560.0,
+            "endMs": 760.0,
+            "text": "口"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 760.0,
+            "endMs": 1000.0,
+            "text": "诀"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1000.0,
+            "endMs": 1360.0,
+            "text": "："
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1400.0,
+            "endMs": 1640.0,
+            "text": "总"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1680.0,
+            "endMs": 1840.0,
+            "text": "路"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1840.0,
+            "endMs": 2040.0,
+            "text": "程"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2120.0,
+            "endMs": 2280.0,
+            "text": "除"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2320.0,
+            "endMs": 2400.0,
+            "text": "以"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2400.0,
+            "endMs": 2600.0,
+            "text": "速"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2600.0,
+            "endMs": 2720.0,
+            "text": "度"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2720.0,
+            "endMs": 2960.0,
+            "text": "和"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2960.0,
+            "endMs": 3240.0,
+            "text": "，"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3240.0,
+            "endMs": 3440.0,
+            "text": "就"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3440.0,
+            "endMs": 3560.0,
+            "text": "是"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3560.0,
+            "endMs": 3760.0,
+            "text": "相"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3760.0,
+            "endMs": 3920.0,
+            "text": "遇"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3920.0,
+            "endMs": 4000.0,
+            "text": "的"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4000.0,
+            "endMs": 4120.0,
+            "text": "时"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4160.0,
+            "endMs": 4320.0,
+            "text": "间"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4320.0,
+            "endMs": 4480.0,
+            "text": "哦"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4520.0,
+            "endMs": 4880.0,
+            "text": "！"
+          }
+        ]
+      }
+    ],
+    "cues": [
+      {
+        "id": "q1",
+        "clipId": "p1",
+        "startChar": 5,
+        "endChar": 10,
+        "text": "相距三百米"
+      },
+      {
+        "id": "q2",
+        "clipId": "p1",
+        "startChar": 22,
+        "endChar": 27,
+        "text": "每分钟一共"
+      },
+      {
+        "id": "q3",
+        "clipId": "p1",
+        "startChar": 27,
+        "endChar": 32,
+        "text": "靠近多少米"
+      },
+      {
+        "id": "q4",
+        "clipId": "p2",
+        "startChar": 7,
+        "endChar": 12,
+        "text": "合走一百米"
+      },
+      {
+        "id": "q5",
+        "clipId": "p2",
+        "startChar": 17,
+        "endChar": 21,
+        "text": "分成三份"
+      },
+      {
+        "id": "q6",
+        "clipId": "p2",
+        "startChar": 32,
+        "endChar": 37,
+        "text": "只要三分钟"
+      },
+      {
+        "id": "q7",
+        "clipId": "p3",
+        "startChar": 5,
+        "endChar": 10,
+        "text": "总路程除以"
+      },
+      {
+        "id": "q8",
+        "clipId": "p3",
+        "startChar": 14,
+        "endChar": 19,
+        "text": "就是相遇的"
+      }
+    ],
+    "initial": {
+      "camZoom": 1,
+      "p1Reveal": 0,
+      "p2Action": 0,
+      "p3Verify": 0,
+      "f1": "",
+      "f2": "",
+      "caption": "相遇问题",
+      "sfx": ""
+    },
+    "actions": [
+      {
+        "id": "a1",
+        "channel": "p1Reveal",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a2",
+        "channel": "caption",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "value": "相距 300 米",
+        "easing": "step"
+      },
+      {
+        "id": "a3",
+        "channel": "f1",
+        "from": {
+          "cue": "q2",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "value": "60+40=100",
+        "easing": "step"
+      },
+      {
+        "id": "a4",
+        "channel": "camZoom",
+        "from": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "value": 1.2,
+        "easing": "easeOut"
+      },
+      {
+        "id": "a5",
+        "channel": "p2Action",
+        "from": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a6",
+        "channel": "f2",
+        "from": {
+          "cue": "q5",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "end"
+        },
+        "value": "300÷100=3",
+        "easing": "step"
+      },
+      {
+        "id": "a7",
+        "channel": "caption",
+        "from": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "value": "3 分钟相遇!",
+        "easing": "step"
+      },
+      {
+        "id": "a8",
+        "channel": "p3Verify",
+        "from": {
+          "cue": "q7",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q8",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a9",
+        "channel": "sfx",
+        "from": {
+          "cue": "q6",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "end"
+        },
+        "value": "ding",
+        "easing": "step"
+      }
+    ],
+    "gates": []
+  },
+  "compiledSummary": {
+    "durationMs": 20365,
+    "clips": 3,
+    "cues": 8,
+    "spans": 9,
+    "gates": 0,
+    "timelineCues": {
+      "q1": {
+        "startMs": 1255,
+        "endMs": 2295,
+        "precision": "word"
+      },
+      "q2": {
+        "startMs": 4615,
+        "endMs": 5455,
+        "precision": "word"
+      },
+      "q3": {
+        "startMs": 5495,
+        "endMs": 6255,
+        "precision": "word"
+      },
+      "q4": {
+        "startMs": 9050,
+        "endMs": 9890,
+        "precision": "word"
+      },
+      "q5": {
+        "startMs": 10690,
+        "endMs": 11370,
+        "precision": "word"
+      },
+      "q6": {
+        "startMs": 13250,
+        "endMs": 14170,
+        "precision": "word"
+      },
+      "q7": {
+        "startMs": 16885,
+        "endMs": 17885,
+        "precision": "word"
+      },
+      "q8": {
+        "startMs": 18725,
+        "endMs": 19485,
+        "precision": "word"
+      }
+    }
+  },
+  "ttsAudit": [
+    {
+      "clipId": "p1",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 7380.0,
+      "trimStartMs": 305.0,
+      "trimEndMs": 7080.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p2",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 8180.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 7880.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p3",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 5180.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 4880.0,
+      "warnings": []
+    }
+  ],
+  "attempts": 1,
+  "elapsedSec": 61.94,
+  "model": "qwen3.5-plus"
+}

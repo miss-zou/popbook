@@ -1,0 +1,16 @@
+[PASS] u03_meet_motion (行程相遇问题) | ans='3 分钟' | attempts=1 | 61.94s | spans=9 cues=8
+[PASS] u01_trees_both_ends (植树问题（两端都种）) | ans='5 棵' | attempts=2 | 92.97s | spans=7 cues=7
+[PASS] u02_sum_diff (和差问题) | ans='哥哥 15 颗，妹妹 9 颗' | attempts=2 | 110.02s | spans=10 cues=7
+[PASS] u04_age_diff (年龄差不变问题) | ans='5 年' | attempts=1 | 65.11s | spans=10 cues=7
+[PASS] u05_cake_fraction (分数减法与剩余) | ans='3/8' | attempts=1 | 46.94s | spans=9 cues=8
+[PASS] u06_rect_cut_perimeter (正方形拼长方形周长) | ans='24 厘米' | attempts=1 | 46.7s | spans=9 cues=7
+[PASS] u07_surplus_deficit (盈亏问题) | ans='6 个小朋友，22 个苹果' | attempts=1 | 51.96s | spans=9 cues=7
+[PASS] u08_reverse_water (倒推还原问题) | ans='20 升' | attempts=1 | 56.95s | spans=10 cues=7
+[PASS] u09_periodic_beads (周期余数找规律) | ans='绿色' | attempts=1 | 62.46s | spans=10 cues=7
+[PASS] u10_queue_overlap (排队重叠问题) | ans='10 个' | attempts=1 | 56.6s | spans=9 cues=7
+
+=== 10 UNSEEN PROBLEMS SUMMARY ===
+Compile+Security Passed: 10/10
+Math+Compile Passed    : 10/10
+Total Time             : 235.62s
+Report                 : /Users/josen/.gemini/antigravity/scratch/popbook/docs/baseline/M0/rerun_unseen/unseen_10_report.json

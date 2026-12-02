@@ -1,0 +1,139 @@
+test_01_pcm_acoustic_bounds_and_leading_silence_trim_without_clipping (test_cosyvoice_aligned.TestCosyVoiceAlignedTTS) ... ok
+test_02_degenerate_10ms_burst_warning_detection (test_cosyvoice_aligned.TestCosyVoiceAlignedTTS) ... ok
+test_03_deterministic_chinese_digit_cue_phrase_verification (test_cosyvoice_aligned.TestCosyVoiceAlignedTTS) ... ok
+test_04_gateway_aligned_tts_and_wav_audio_route (test_cosyvoice_aligned.TestCosyVoiceAlignedTTS) ... ok
+test_01_opencv_quad_dark_border_trapezoid_18deg (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_02_opencv_deskew_full_frame_10deg_text_lines (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_03_flat_full_frame_page_skipped_by_safety_gate (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_04_geometry_gate_rejects_malformed_non_convex_tiny_and_bad_angles (test_doc_rectifier.TestDocumentRectifier) ... ok
+test_05_mock_onnx_heatmap_centroid_padding_and_warp_e2e (test_doc_rectifier.TestDocumentRectifier) ... ok
+test_06_detect_page_sse_and_json_rectified_event_integration (test_doc_rectifier.TestDocumentRectifier) ... ok
+test_07_latest_client_seq_lru_eviction_and_anti_race_preserved (test_doc_rectifier.TestDocumentRectifier) ... ok
+test_08_borderless_white_page_inner_crop_guard_and_dark_desk_passthrough (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_09_stage0b_nested_white_page_inside_laptop_wps_screen (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_10_stage25_smart_content_crop_remapping_and_sse_done_integration (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_11_stage25_skips_already_full_frame_page (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_12_scan_enhancement_snow_white_color_preservation_and_clean_gate (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_13_client_rectified_skips_outer_crop_and_enhances_via_api (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_14_dual_axis_deskew_and_deshear_illustrated_page_under_1deg (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_15_estimate_ocr_text_skew_angle_tilted_and_level (test_doc_rectifier.TestDocumentRectifier) ... ok
+test_16_detect_screen_toolbar_crop_bounds_trims_wps_and_statusbar (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_17_api_closed_loop_ocr_deskew_reocr_and_toolbar_trim_e2e (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_18_ocr_perspective_fan_keystone_homography_under_0_5deg (test_doc_rectifier.TestDocumentRectifier) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_00_pro_model_default_and_folded_paper_prompt (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_01_node_v8_syntax_and_security_gate (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_02_arithmetic_verifier_fixes_wrong_rhs (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_03_stream_transport_and_auto_syntax_repair_retry (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_04_gateway_prefer_live_3d_routing_and_circuit_breaker (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_05_dual_engine_pro_blueprint_with_lite_fallback_and_no_silent_template_fallback (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_06_json_extractor_skips_stray_braces_and_logs_preview (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_07_prebuilt_grade1_grade2_bank_hit_for_text_and_photo_and_zero_false_hits (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_08_whole_page_p26_multi_problem_match_and_direct_pick (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_09_qa_regression_decimals_guards_dedup_and_bank_direct_open (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_10_detect_page_p26_normalization_reading_order_and_consensus_prematch (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_11_detect_page_unbanked_single_non_math_stale_and_fallbacks (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_12_bbox_string_parsing_and_incremental_stream_extractor (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_13_local_ocr_textbook_anchor_affine_and_paper_split (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_14_detect_page_tier1_skip_vlm_and_tier2_http_sse_streaming (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_15_review_hardening_truncated_stream_visual_bailout_affine_and_engine_guard (test_live_3d_generator.TestLive3DSceneGenerator) ... ok
+test_16_bailian_page_detect_stream_qwen38_flash_and_http400_retry_zero_volces (test_live_3d_generator.TestLive3DSceneGenerator)
+Verifies DashScope Bailian whole-page detection (`qwen3.8-flash` primary, HTTP 400 retry, `bailian_qwen_page_detect` provider & 0 live `volces.com` calls). ... ok
+test_01_router_4_modes_frontend_preset_parity_and_engine_hints (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler) ... ok
+test_02_validate_and_normalize_4step_thinking_guide_and_number_consistency (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler) ... ok
+test_03_gold_medal_tutor_llm_prompt_budget_and_mode_isolation (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler) ... ok
+test_04_offline_batch_compiler_4step_guide_unit_conversion_and_report (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler) ... ok
+test_05_api_bank_hit_and_wild_live_solve_attach_multimodal_spec (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler) ... ok
+test_06_compile_all_to_db_repairs_placeholders_and_syncs_catalogs (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler) ... [LLM] 1/1 ok=1 fail=0 elapsed=0.0s
+ok
+test_07_wild_two_step_text_and_vlm_solve_calls_ark_and_overrides_wrong_heuristic_solution (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler) ... ok
+test_08_hard_ban_volcengine_ark_for_solving_and_allow_non_volcengine_solver (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler) ... ok
+test_09_clip_str_bracket_safety_and_grade12_zero_defect_bank_audit (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler)
+Verifies `_clip_str` never leaves unclosed brackets and Grade 1-2 DB/catalogs pass zero-defect gate. ... ok
+test_10_planar_25d_group_multiples_and_object_action_routing_and_payload (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler)
+Verifies new planar_25d animation subtypes (`group_multiples`, `object_action`, `bar_compare`), routing, prompt & payload preservation. ... ok
+test_11_dynamic_scene_ring_toss_shopping_pure_arith_and_fallback (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler)
+Verifies universal AI-Director `planar_25d / dynamic_scene` routing, offline solver, validation, and pure-calc protection. ... ok
+test_12_ring_toss_text_parser_no_motion_backtrack_and_scan_solve_ok (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler)
+Regression test for the `_extract_compact_actor_speeds` regex digit-backtracking bug: ... ok
+test_13_p0_security_admin_auth_rate_limit_cors_and_p1_practice_similar (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler)
+Verifies P0 Security & Cost Controls + P1 Similar Practice endpoint: ... ok
+test_14_single_shot_vision_fast_path_and_no_dev_jargon_title (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler)
+Verifies: ... ok
+test_15_adversarial_review_security_lru_client_log_deadline_and_clean_copy (test_multimodal_batch.TestMultimodalSchemaAndBatchCompiler)
+Adversarial regression suite closing all gstack-review findings: ... ok
+test_01_grid_fold_isomorphic_alignment_and_empty_guard (test_server.TestPopbookBackendSuite) ... ok
+test_02_linear_motion_meet_pursuit_and_keyframe_sampling (test_server.TestPopbookBackendSuite) ... ok
+test_03_cube_net_all_11_valid_hexomino_nets_and_rotations (test_server.TestPopbookBackendSuite) ... ok
+test_04_cube_net_invalid_collisions_tian_ao_5inline_disconnected (test_server.TestPopbookBackendSuite) ... ok
+test_05_solid_slice_cylinder_and_cube_0_to_90_and_eccentric (test_server.TestPopbookBackendSuite) ... ok
+test_06_scene_invariants_verifier_catches_tampered_solutions (test_server.TestPopbookBackendSuite) ... ok
+test_07_vlm_adapter_dual_provider_retry_fallback_and_answer_stripping (test_server.TestPopbookBackendSuite) ... ok
+test_08_tier1_sha256_and_phash_exact_hit_under_50ms_zero_tokens (test_server.TestPopbookBackendSuite) ... ok
+test_09_low_confidence_micro_confirm_and_zero_vlm_confirm_solve (test_server.TestPopbookBackendSuite) ... ok
+test_10_out_of_scope_100_percent_fuse_and_bsdb_course_recommendation (test_server.TestPopbookBackendSuite) ... ok
+test_11_invariant_failure_pre_dispatch_circuit_breaker (test_server.TestPopbookBackendSuite) ... ok
+test_12_stale_client_seq_id_guard_prevents_old_overwriting_new (test_server.TestPopbookBackendSuite) ... ok
+test_13_engine_flags_granular_pause_and_rollback_switch (test_server.TestPopbookBackendSuite) ... ok
+test_14_feedback_collection_and_expired_scan_session_physical_isolation (test_server.TestPopbookBackendSuite) ... ok
+test_15_live_http_server_and_wsgi_end_to_end_roundtrip (test_server.TestPopbookBackendSuite) ... ok
+test_16_cross_language_ts_python_exact_json_parity (test_server.TestPopbookBackendSuite)
+Executes frontend TS `src/core/solvers.ts` via Node+esbuild (read-only) and verifies 100% JSON parity. ... ok
+test_17_to_spoken_text_py_math_symbols_units_and_equations (test_server.TestPopbookBackendSuite) ... ok
+test_18_tts_service_disk_and_memory_lru_cache_zero_duplicate_synthesis_under_5ms (test_server.TestPopbookBackendSuite) ... ok
+test_19_tts_extension_hooks_cosyvoice_doubao_and_offline_stub (test_server.TestPopbookBackendSuite) ... ok
+test_20_http_and_wsgi_tts_endpoint_headers_range_and_error_handling (test_server.TestPopbookBackendSuite) ... ok
+test_21_cross_language_spoken_text_ts_python_exact_parity (test_server.TestPopbookBackendSuite)
+Executes frontend TS `src/core/spokenText.ts` across ALL 6 BSDB problems & steps (read-only) and verifies 100% parity with `to_spoken_text_py`. ... ok
+test_22_live_edge_tts_neural_synthesis_and_disk_cache_roundtrip (test_server.TestPopbookBackendSuite)
+Verifies real `edge-tts` neural synthesis (or graceful stub fallback if offline) and < 5ms disk cache hit. ... ok
+test_22b_volc_seed_tts_2_streaming_protocol_context_texts_and_cache_isolation (test_server.TestPopbookBackendSuite)
+Verifies Seed-TTS 2.0 NDJSON base64 stream decoding, warm persona context_texts, and SHA-256 cache key isolation. ... ok
+test_22c_bailian_cosyvoice_v3_flash_url_protocol_priority_cache_and_degraded_header (test_server.TestPopbookBackendSuite)
+Verifies Bailian CosyVoice v3 Flash Priority #1 in auto mode, output.audio.url/base64/binary formats, cache isolation & X-TTS-Degraded. ... ok
+test_22d_bailian_qwen3_tts_flash_lifelike_personas_wav_and_cosyvoice_fallback (test_server.TestPopbookBackendSuite)
+Verifies Qwen3-TTS-Flash Priority #0 (Cherry/Serena/Ethan), natural spacing cleanup, audio/wav Content-Type & CosyVoice fallback. ... ok
+test_23_raw_text_linear_motion_meet_pursuit_units_and_missing_direction_confirm (test_server.TestPopbookBackendSuite) ... ok
+test_24_raw_text_grid_fold_solid_slice_and_out_of_scope_fuses (test_server.TestPopbookBackendSuite) ... ok
+test_25_all_8_textbook_slices_sha256_and_jpeg_reencoded_dhash_hit (test_server.TestPopbookBackendSuite)
+Converts all 8 textbook PNG slices into JPEG (both full-frame and Canvas DEFAULT_SINGLE_PROBLEM_CROP) ... ok
+test_26_teaching_ops_get_feedback_and_get_stats_http_endpoints (test_server.TestPopbookBackendSuite) ... ok
+test_27_all_text_problem_input_capsules_and_compact_shorthand_via_http (test_server.TestPopbookBackendSuite)
+End-to-end HTTP verification of EVERY sample capsule in `src/components/TextProblemInput.tsx`, ... ok
+test_28_cube_roll_ts_python_exact_json_parity (test_server.TestPopbookBackendSuite)
+Verifies 100% mathematical & structural parity between TS `solveCubeRoll` and Python `solve_cube_roll`. ... ok
+test_29_full_13_engines_elementary_math_zero_refusal_suite (test_server.TestPopbookBackendSuite)
+Comprehensive verification across 22 distinct Grade 1–6 Chinese math problem types ... ok
+test_30_cross_language_ts_python_engines_6_to_13_schema_and_math_parity (test_server.TestPopbookBackendSuite)
+Executes frontend TS solvers for Engines 6..13 via Node+esbuild (read-only) and verifies exact numeric parity with `math_kernel.py`. ... ok
+test_31_engines_14_to_16_clock_money_shadow_scale_pie_pigeonhole (test_server.TestPopbookBackendSuite)
+Full-curriculum capstone verification across Engines 14..16 (`CLOCK_TIME_MONEY_3D`, ... ok
+test_32_dotenv_loader_and_gitignore_secret_protection (test_server.TestPopbookBackendSuite) ... ok
+test_33_ark_model_candidate_400_404_fallback_vs_timeout_fast_fail (test_server.TestPopbookBackendSuite) ... ok
+test_33b_bailian_vlm_403_model_candidate_fallback_and_non_volces_error_message (test_server.TestPopbookBackendSuite) ... ok
+test_34_scan_solve_vlm_network_graceful_degrade_and_extracted_stem_dual_insurance (test_server.TestPopbookBackendSuite) ... ok
+test_35_cuboid_roll_stamp_strict_phash_no_silent_fallback_and_4_photo_guards (test_server.TestPopbookBackendSuite) ... ok
+test_36_zero_default_hallucination_number_grounding_and_discrete_integer_gates (test_server.TestPopbookBackendSuite)
+Verifies the P0 Anti-Hallucination Ironclad Gates: ... ok
+test_37_vlm_schema_aliases_custom_declarative_arithmetic_guard_and_ts_parity (test_server.TestPopbookBackendSuite)
+Verifies direct VLM schema alias normalization, `UNIVERSAL_MATH_3D` (`custom_declarative`) ... ok
+test_38_general_curriculum_text_parsers_single_problem_tolerance_and_smart_recommendations (test_server.TestPopbookBackendSuite)
+Verifies general elementary math parsers across Grades 1..6 (buttons, monkey-peach compare, ... ok
+test_39_persistent_rotating_error_logs_client_report_and_secret_redaction (test_server.TestPopbookBackendSuite)
+Verifies persistent JSONL error & feedback logging in an isolated temp directory: ... ok
+test_40_polygon_diagonal_angle_sum_and_realtime_declarative_vlm_rescue (test_server.TestPopbookBackendSuite)
+Verifies: ... ok
+test_01_two_plus_classifier_and_boundary_guards (test_tts_spoken_parity.TestTtsSpokenTextParity) ... ok
+test_02_grade12_placeholders_marks_ellipses_pipes_arrows_blanks_and_ranges (test_tts_spoken_parity.TestTtsSpokenTextParity)
+Regression suite matching `src/core/spokenText.test.ts` Grade 1-2 full-catalog rules. ... ok
+test_03_cross_language_ts_python_exact_parity_on_edge_corpus (test_tts_spoken_parity.TestTtsSpokenTextParity) ... ok
+test_01_uvdoc_grid_anchoring_degenerate_rejection_and_remap (test_uvdoc_flattener.TestUVDocFlattenerAndDetectQuad) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_02_enhance_page_rgb_lifts_shadowed_paper_preserves_color_and_clean_gate (test_uvdoc_flattener.TestUVDocFlattenerAndDetectQuad) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_03_api_detect_quad_endpoint_e2_confidence_and_health_telemetry (test_uvdoc_flattener.TestUVDocFlattenerAndDetectQuad) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_04_detect_page_client_rectified_invokes_uvdoc_and_enhance_page (test_uvdoc_flattener.TestUVDocFlattenerAndDetectQuad) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_05_uvdoc_flattened_skips_closed_loop_ocr_deskew_and_preserves_flattened_flag (test_uvdoc_flattener.TestUVDocFlattenerAndDetectQuad) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+test_06_detect_quad_9x16_letterbox_pass2_rot90_pass3_and_opencv_fallback (test_uvdoc_flattener.TestUVDocFlattenerAndDetectQuad) ... skipped 'OpenCV (cv2) not installed in current Python runtime'
+
+----------------------------------------------------------------------
+Ran 107 tests in 29.778s
+
+OK (skipped=19)

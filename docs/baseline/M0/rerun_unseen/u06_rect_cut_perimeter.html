@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta charset="utf-8"><style>body{margin:0;overflow:hidden;background:#f0f8ff;font-family:'Segoe UI',sans-serif}#c{width:100vw;height:100vh;display:flex;justify-content:center;align-items:center}</style></head><body><div id="c"></div><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});let state=null;function draw(s){const w=680,h=380,svg=`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><defs><filter id="shadow"><feDropShadow dx="2" dy="2" stdDeviation="2" flood-opacity="0.2"/></filter></defs><rect width="100%" height="100%" fill="#f0f8ff"/><g transform="translate(340,190) scale(${s.camZoom})">
+<g opacity="${0.3+s.p1Reveal*0.7}">
+<rect x="-160" y="-60" width="120" height="120" fill="#4facfe" stroke="#005bea" stroke-width="3" rx="8" filter="url(#shadow)"/>
+<text x="-100" y="-75" font-size="16" fill="#003366" font-weight="bold">4cm</text>
+<rect x="-40" y="-60" width="120" height="120" fill="#4facfe" stroke="#005bea" stroke-width="3" rx="8" filter="url(#shadow)"/>
+<text x="20" y="-75" font-size="16" fill="#003366" font-weight="bold">4cm</text>
+</g>
+<g opacity="${s.p2Action}" transform="translate(0,0)">
+<rect x="-160" y="-60" width="240" height="120" fill="none" stroke="#ff9a9e" stroke-width="4" stroke-dasharray="5,5" rx="10"/>
+<line x1="-40" y1="-60" x2="-40" y2="60" stroke="#ff6b6b" stroke-width="4" stroke-dasharray="4"/>
+<circle cx="-40" cy="0" r="6" fill="#ff6b6b"/>
+<text x="0" y="-90" font-size="18" fill="#d63384" font-weight="bold">重合消失!</text>
+</g>
+<g opacity="${s.p2Action}" transform="translate(0,80)">
+<text x="-100" y="0" font-size="20" fill="#333" font-family="monospace">${s.f1}</text>
+<text x="100" y="0" font-size="20" fill="#333" font-family="monospace" text-anchor="end">${s.f2}</text>
+</g>
+<g opacity="${s.p3Verify}" transform="translate(0,140)">
+<rect x="-120" y="-30" width="240" height="60" fill="#fff" stroke="#4facfe" stroke-width="2" rx="10"/>
+<text x="0" y="10" font-size="24" fill="#005bea" font-weight="bold" text-anchor="middle">${s.f3}</text>
+</g>
+<text x="0" y="-140" font-size="22" fill="#555" font-weight="bold" text-anchor="middle">${s.caption}</text>
+</g></svg>`;document.getElementById('c').innerHTML=svg;}port.onmessage=ev=>{if(ev.data.type==='FRAME'){state=ev.data.state;draw(state);}}});</script></body></html>

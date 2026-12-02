@@ -1,0 +1,864 @@
+{
+  "problemId": "u10_queue_overlap",
+  "stem": "小朋友们排成一队，从前往后数乐乐排第 6 个，从后往前数乐乐排第 5 个，这一队一共有多少个小朋友？",
+  "title": "排队问题：乐乐在哪",
+  "answer": "10 个",
+  "mathCheck": "步骤 1：分析位置。从前往后数乐乐是第 6 个，说明乐乐前面有 5 人（6-1=5），加上乐乐自己是 6 人。\n步骤 2：分析后半段。从后往前数乐乐是第 5 个，说明乐乐后面有 4 人（5-1=4）。\n步骤 3：列式计算。方法一（分段加）：前面 5 人 + 乐乐 1 人 + 后面 4 人 = 5 + 1 + 4 = 10 人。\n方法二（重叠减）：从前数 6 人 + 从后数 5 人 - 重复数的乐乐 1 人 = 6 + 5 - 1 = 10 人。\n步骤 4：逆向验算。若共 10 人，乐乐排第 6，则后面剩 10-6=4 人。从后往前数，4 人 + 乐乐=第 5 个。符合题意。",
+  "quiz": {
+    "prompt": "如果从前往后数小明是第 3 个，从后往前数他是第 4 个，这一队共有几人？",
+    "options": [
+      "6 人",
+      "7 人",
+      "8 人"
+    ],
+    "correct_index": 0,
+    "feedback_correct": "太棒了！3+4-1=6，小明被数了两次，所以要减去 1 哦！"
+  },
+  "version": "av_v1",
+  "htmlCode": "<!doctype html><html lang=\"zh-CN\"><head>\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\"><meta charset=\"utf-8\"><style>body{margin:0;overflow:hidden;background:#f0f8ff;font-family:'Segoe UI',sans-serif}</style></head><body><svg id=\"stage\" viewBox=\"0 0 680 380\"></svg><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});let state={};function render(s){state=s;const svg=document.getElementById('stage');svg.innerHTML='';const w=680,h=380;const cx=w/2,cy=h/2+40;const totalKids=10;const spacing=50;const startIdx=-(totalKids-1)*spacing/2;const leleIdx=5;svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg','rect')).setAttribute('fill','#e6f7ff'),svg.lastChild.setAttribute('width',w),svg.lastChild.setAttribute('height',h);const gGroup=document.createElementNS('http://www.w3.org/2000/svg','g');gGroup.setAttribute('transform',`translate(${cx},${cy})`);svg.appendChild(gGroup);for(let i=0;i<totalKids;i++){const x=startIdx+i*spacing;const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');circle.setAttribute('cx',x);circle.setAttribute('cy',0);circle.setAttribute('r',22);circle.setAttribute('fill',i===leleIdx?'#ff9f43':'#54a0ff');circle.setAttribute('stroke','#fff');circle.setAttribute('stroke-width',3);circle.setAttribute('opacity',state.p1Reveal>0?1:0.3);if(state.p1Reveal>0&&i>leleIdx)circle.setAttribute('opacity',0.3);if(state.p2Action>0)circle.setAttribute('opacity',1);gGroup.appendChild(circle);const num=document.createElementNS('http://www.w3.org/2000/svg','text');num.setAttribute('x',x);num.setAttribute('y',6);num.setAttribute('text-anchor','middle');num.setAttribute('fill','#fff');num.setAttribute('font-size','20');num.setAttribute('font-weight','bold');num.textContent=i+1;if(i!==leleIdx&&(state.p1Reveal>0&&i>leleIdx))num.setAttribute('opacity',0.3);if(state.p2Action>0)num.setAttribute('opacity',1);gGroup.appendChild(num);if(i===leleIdx){const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',x);label.setAttribute('y',-35);label.setAttribute('text-anchor','middle');label.setAttribute('fill','#d35400');label.setAttribute('font-size','16');label.setAttribute('font-weight','bold');label.textContent='乐乐';gGroup.appendChild(label);const arrow1=document.createElementNS('http://www.w3.org/2000/svg','path');arrow1.setAttribute('d',`M${x-40},-25 Q${x},-45 ${x+40},-25`);arrow1.setAttribute('fill','none');arrow1.setAttribute('stroke','#ff6b6b');arrow1.setAttribute('stroke-width',2);arrow1.setAttribute('marker-end','url(#arrow)');arrow1.setAttribute('opacity',state.p1Reveal);gGroup.appendChild(arrow1);const arrow2=document.createElementNS('http://www.w3.org/2000/svg','path');arrow2.setAttribute('d',`M${x-40},35 Q${x},55 ${x+40},35`);arrow2.setAttribute('fill','none');arrow2.setAttribute('stroke','#1dd1a1');arrow2.setAttribute('stroke-width',2);arrow2.setAttribute('marker-end','url(#arrowR)');arrow2.setAttribute('opacity',state.p2Action);gGroup.appendChild(arrow2);}}const defs=document.createElementNS('http://www.w3.org/2000/svg','defs');defs.innerHTML='<marker id=\"arrow\" markerWidth=\"10\" markerHeight=\"10\" refX=\"9\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L0,6 L9,3 z\" fill=\"#ff6b6b\"/></marker><marker id=\"arrowR\" markerWidth=\"10\" markerHeight=\"10\" refX=\"9\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L0,6 L9,3 z\" fill=\"#1dd1a1\"/></marker>';svg.appendChild(defs);const caption=document.createElementNS('http://www.w3.org/2000/svg','text');caption.setAttribute('x',w/2);caption.setAttribute('y',60);caption.setAttribute('text-anchor','middle');caption.setAttribute('fill','#2c3e50');caption.setAttribute('font-size','24');caption.setAttribute('font-weight','bold');caption.textContent=state.caption;svg.appendChild(caption);const formula=document.createElementNS('http://www.w3.org/2000/svg','g');formula.setAttribute('transform',`translate(${w/2},${h-80})`);svg.appendChild(formula);const f1Text=document.createElementNS('http://www.w3.org/2000/svg','text');f1Text.setAttribute('text-anchor','middle');f1Text.setAttribute('fill','#2c3e50');f1Text.setAttribute('font-size','28');f1Text.setAttribute('font-family','monospace');f1Text.textContent=state.f1;formula.appendChild(f1Text);const f2Text=document.createElementNS('http://www.w3.org/2000/svg','text');f2Text.setAttribute('x',state.f1.length*14+10);f2Text.setAttribute('text-anchor','middle');f2Text.setAttribute('fill','#27ae60');f2Text.setAttribute('font-size','28');f2Text.setAttribute('font-weight','bold');f2Text.setAttribute('font-family','monospace');f2Text.textContent=state.f2;formula.appendChild(f2Text);}port.onmessage=e=>{if(e.data.type==='FRAME')render(e.data.state);}});</script></body></html>",
+  "plan": {
+    "clips": [
+      {
+        "id": "p1",
+        "stepIndex": 0,
+        "text": "小朋友们排成一队，从前往后数，乐乐排在第六个",
+        "durationMs": 5420.0,
+        "trimStartMs": 315.0,
+        "trimEndMs": 4790.0,
+        "gapAfterMs": 600,
+        "audioUrl": "/av_lessons/unseen/audio/u10_queue_overlap_p1.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 315.0,
+            "endMs": 480.0,
+            "text": "小"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 480.0,
+            "endMs": 640.0,
+            "text": "朋"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 640.0,
+            "endMs": 760.0,
+            "text": "友"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 760.0,
+            "endMs": 1040.0,
+            "text": "们"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1120.0,
+            "endMs": 1360.0,
+            "text": "排"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1360.0,
+            "endMs": 1520.0,
+            "text": "成"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1520.0,
+            "endMs": 1640.0,
+            "text": "一"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1640.0,
+            "endMs": 1800.0,
+            "text": "队"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1800.0,
+            "endMs": 2000.0,
+            "text": "，"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2120.0,
+            "endMs": 2320.0,
+            "text": "从"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2320.0,
+            "endMs": 2560.0,
+            "text": "前"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2560.0,
+            "endMs": 2760.0,
+            "text": "往"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2760.0,
+            "endMs": 2960.0,
+            "text": "后"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2960.0,
+            "endMs": 3240.0,
+            "text": "数"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3240.0,
+            "endMs": 3440.0,
+            "text": "，"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3440.0,
+            "endMs": 3640.0,
+            "text": "乐"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3640.0,
+            "endMs": 3840.0,
+            "text": "乐"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3880.0,
+            "endMs": 4040.0,
+            "text": "排"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 4040.0,
+            "endMs": 4160.0,
+            "text": "在"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4200.0,
+            "endMs": 4320.0,
+            "text": "第"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4320.0,
+            "endMs": 4520.0,
+            "text": "六"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4560.0,
+            "endMs": 4720.0,
+            "text": "个"
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "stepIndex": 2,
+        "text": "接着从后往前数，乐乐又是第五个。因为乐乐被数了两次，我们要用六加五再减去一",
+        "durationMs": 9020.0,
+        "trimStartMs": 295.0,
+        "trimEndMs": 8410.0,
+        "gapAfterMs": 200,
+        "audioUrl": "/av_lessons/unseen/audio/u10_queue_overlap_p2.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 295.0,
+            "endMs": 480.0,
+            "text": "接"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 520.0,
+            "endMs": 720.0,
+            "text": "着"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 840.0,
+            "endMs": 1080.0,
+            "text": "从"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 1120.0,
+            "endMs": 1320.0,
+            "text": "后"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1320.0,
+            "endMs": 1440.0,
+            "text": "往"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1440.0,
+            "endMs": 1640.0,
+            "text": "前"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1680.0,
+            "endMs": 1960.0,
+            "text": "数"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1960.0,
+            "endMs": 2200.0,
+            "text": "，"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2280.0,
+            "endMs": 2480.0,
+            "text": "乐"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2520.0,
+            "endMs": 2760.0,
+            "text": "乐"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2920.0,
+            "endMs": 3080.0,
+            "text": "又"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 3120.0,
+            "endMs": 3240.0,
+            "text": "是"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 3240.0,
+            "endMs": 3360.0,
+            "text": "第"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 3360.0,
+            "endMs": 3520.0,
+            "text": "五"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3520.0,
+            "endMs": 3720.0,
+            "text": "个"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3720.0,
+            "endMs": 4040.0,
+            "text": "。"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 4040.0,
+            "endMs": 4200.0,
+            "text": "因"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 4240.0,
+            "endMs": 4320.0,
+            "text": "为"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 4320.0,
+            "endMs": 4520.0,
+            "text": "乐"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4560.0,
+            "endMs": 4680.0,
+            "text": "乐"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4720.0,
+            "endMs": 4840.0,
+            "text": "被"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4840.0,
+            "endMs": 5040.0,
+            "text": "数"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 5040.0,
+            "endMs": 5120.0,
+            "text": "了"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 5120.0,
+            "endMs": 5320.0,
+            "text": "两"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5360.0,
+            "endMs": 5640.0,
+            "text": "次"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5640.0,
+            "endMs": 5760.0,
+            "text": "，"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5880.0,
+            "endMs": 6040.0,
+            "text": "我"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 6080.0,
+            "endMs": 6160.0,
+            "text": "们"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 6160.0,
+            "endMs": 6320.0,
+            "text": "要"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 6320.0,
+            "endMs": 6560.0,
+            "text": "用"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6560.0,
+            "endMs": 6720.0,
+            "text": "六"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6840.0,
+            "endMs": 7000.0,
+            "text": "加"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 7040.0,
+            "endMs": 7280.0,
+            "text": "五"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 7640.0,
+            "endMs": 7760.0,
+            "text": "再"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 7760.0,
+            "endMs": 7920.0,
+            "text": "减"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 7920.0,
+            "endMs": 8120.0,
+            "text": "去"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 8120.0,
+            "endMs": 8320.0,
+            "text": "一"
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "stepIndex": 3,
+        "text": "算出来一共是十个小朋友，答案正确！",
+        "durationMs": 3700.0,
+        "trimStartMs": 305.0,
+        "trimEndMs": 3400.0,
+        "gapAfterMs": 0,
+        "audioUrl": "/av_lessons/unseen/audio/u10_queue_overlap_p3.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 305.0,
+            "endMs": 520.0,
+            "text": "算"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 560.0,
+            "endMs": 680.0,
+            "text": "出"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 680.0,
+            "endMs": 840.0,
+            "text": "来"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 840.0,
+            "endMs": 960.0,
+            "text": "一"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 960.0,
+            "endMs": 1120.0,
+            "text": "共"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1120.0,
+            "endMs": 1280.0,
+            "text": "是"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1320.0,
+            "endMs": 1440.0,
+            "text": "十"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1440.0,
+            "endMs": 1560.0,
+            "text": "个"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1560.0,
+            "endMs": 1720.0,
+            "text": "小"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 1720.0,
+            "endMs": 1880.0,
+            "text": "朋"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 1880.0,
+            "endMs": 2080.0,
+            "text": "友"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2080.0,
+            "endMs": 2280.0,
+            "text": "，"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2280.0,
+            "endMs": 2480.0,
+            "text": "答"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2480.0,
+            "endMs": 2560.0,
+            "text": "案"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2600.0,
+            "endMs": 2800.0,
+            "text": "正"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 2840.0,
+            "endMs": 3040.0,
+            "text": "确"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3040.0,
+            "endMs": 3400.0,
+            "text": "！"
+          }
+        ]
+      }
+    ],
+    "cues": [
+      {
+        "id": "q1",
+        "clipId": "p1",
+        "startChar": 4,
+        "endChar": 8,
+        "text": "排成一队"
+      },
+      {
+        "id": "q2",
+        "clipId": "p1",
+        "startChar": 15,
+        "endChar": 22,
+        "text": "乐乐排在第六个"
+      },
+      {
+        "id": "q3",
+        "clipId": "p2",
+        "startChar": 2,
+        "endChar": 7,
+        "text": "从后往前数"
+      },
+      {
+        "id": "q4",
+        "clipId": "p2",
+        "startChar": 8,
+        "endChar": 15,
+        "text": "乐乐又是第五个"
+      },
+      {
+        "id": "q5",
+        "clipId": "p2",
+        "startChar": 30,
+        "endChar": 37,
+        "text": "六加五再减去一"
+      },
+      {
+        "id": "q6",
+        "clipId": "p3",
+        "startChar": 3,
+        "endChar": 8,
+        "text": "一共是十个"
+      },
+      {
+        "id": "q7",
+        "clipId": "p3",
+        "startChar": 12,
+        "endChar": 16,
+        "text": "答案正确"
+      }
+    ],
+    "initial": {
+      "camZoom": 1,
+      "p1Reveal": 0,
+      "p2Action": 0,
+      "p3Verify": 0,
+      "f1": "",
+      "f2": "",
+      "f3": "",
+      "caption": "排队数一数",
+      "sfx": ""
+    },
+    "actions": [
+      {
+        "id": "a1",
+        "channel": "caption",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q1",
+          "edge": "end"
+        },
+        "value": "从前数：乐乐第 6",
+        "easing": "step"
+      },
+      {
+        "id": "a2",
+        "channel": "p1Reveal",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a3",
+        "channel": "sfx",
+        "from": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "value": "pop",
+        "easing": "step"
+      },
+      {
+        "id": "a4",
+        "channel": "caption",
+        "from": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "value": "从后数：乐乐第 5",
+        "easing": "step"
+      },
+      {
+        "id": "a5",
+        "channel": "p2Action",
+        "from": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a6",
+        "channel": "f1",
+        "from": {
+          "cue": "q5",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": "6 + 5 - 1",
+        "easing": "step"
+      },
+      {
+        "id": "a7",
+        "channel": "f2",
+        "from": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "value": "= 10",
+        "easing": "step"
+      },
+      {
+        "id": "a8",
+        "channel": "p3Verify",
+        "from": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a9",
+        "channel": "caption",
+        "from": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": "一共 10 人",
+        "easing": "step"
+      }
+    ],
+    "gates": []
+  },
+  "compiledSummary": {
+    "durationMs": 16485,
+    "clips": 3,
+    "cues": 7,
+    "spans": 9,
+    "gates": 0,
+    "timelineCues": {
+      "q1": {
+        "startMs": 805,
+        "endMs": 1485,
+        "precision": "word"
+      },
+      "q2": {
+        "startMs": 3125,
+        "endMs": 4405,
+        "precision": "word"
+      },
+      "q3": {
+        "startMs": 5620,
+        "endMs": 6740,
+        "precision": "word"
+      },
+      "q4": {
+        "startMs": 7060,
+        "endMs": 8500,
+        "precision": "word"
+      },
+      "q5": {
+        "startMs": 11340,
+        "endMs": 13100,
+        "precision": "word"
+      },
+      "q6": {
+        "startMs": 13925,
+        "endMs": 14645,
+        "precision": "word"
+      },
+      "q7": {
+        "startMs": 15365,
+        "endMs": 16125,
+        "precision": "word"
+      }
+    }
+  },
+  "ttsAudit": [
+    {
+      "clipId": "p1",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 5420.0,
+      "trimStartMs": 315.0,
+      "trimEndMs": 4790.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p2",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 9020.0,
+      "trimStartMs": 295.0,
+      "trimEndMs": 8410.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p3",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 3700.0,
+      "trimStartMs": 305.0,
+      "trimEndMs": 3400.0,
+      "warnings": []
+    }
+  ],
+  "attempts": 1,
+  "elapsedSec": 56.6,
+  "model": "qwen3.5-plus"
+}

@@ -1,0 +1,90 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta charset="utf-8"><title>相遇问题</title><style>body{margin:0;overflow:hidden;background:#f0f8ff;font-family:'Segoe UI',sans-serif}</style></head><body><svg id="app" viewBox="0 0 680 380" width="100%" height="100%"></svg><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});const svg=document.getElementById('app');let state={};function render(s){state=s;svg.innerHTML='';const w=680,h=380;const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('width',w);bg.setAttribute('height',h);bg.setAttribute('fill','#e6f3ff');svg.appendChild(bg);
+// Ground
+const ground=document.createElementNS('http://www.w3.org/2000/svg','line');ground.setAttribute('x1',50);ground.setAttribute('y1',300);ground.setAttribute('x2',630);ground.setAttribute('y2',300);ground.setAttribute('stroke','#888');ground.setAttribute('stroke-width','4');svg.appendChild(ground);
+// Labels A & B
+const lblA=document.createElementNS('http://www.w3.org/2000/svg','text');lblA.setAttribute('x',50);lblA.setAttribute('y',320);lblA.setAttribute('font-size','16');lblA.textContent='甲 (Start A)';svg.appendChild(lblA);
+const lblB=document.createElementNS('http://www.w3.org/2000/svg','text');lblB.setAttribute('x',610);lblB.setAttribute('y',320);lblB.setAttribute('font-size','16');lblB.textContent='乙 (Start B)';svg.appendChild(lblB);
+
+// Distance Bracket
+const bracket=document.createElementNS('http://www.w3.org/2000/svg','path');bracket.setAttribute('d','M50,280 L50,260 L630,260 L630,280');bracket.setAttribute('fill','none');bracket.setAttribute('stroke','#555');bracket.setAttribute('stroke-width','2');svg.appendChild(bracket);
+const distText=document.createElementNS('http://www.w3.org/2000/svg','text');distText.setAttribute('x',340);distText.setAttribute('y',250);distText.setAttribute('text-anchor','middle');distText.setAttribute('font-size','18');distText.setAttribute('fill','#333');distText.textContent='300 米';svg.appendChild(distText);
+
+// Characters
+const createChar=(x,color,name,speedLabel)=>{
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  const body=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  body.setAttribute('cx',x);body.setAttribute('cy',270);body.setAttribute('r',20);body.setAttribute('fill',color);
+  const face=document.createElementNS('http://www.w3.org/2000/svg','text');
+  face.setAttribute('x',x);face.setAttribute('y',275);face.setAttribute('text-anchor','middle');face.setAttribute('font-size','14');face.setAttribute('fill','white');face.textContent=name;
+  const label=document.createElementNS('http://www.w3.org/2000/svg','text');
+  label.setAttribute('x',x);label.setAttribute('y',240);label.setAttribute('text-anchor','middle');label.setAttribute('font-size','14');label.setAttribute('fill','#444');label.textContent=speedLabel;
+  g.appendChild(body);g.appendChild(face);g.appendChild(label);return g;
+};
+
+// Initial positions
+const mingX=50+(state.p1Reveal||0)*0; // Static start for p1
+const hongX=630-(state.p1Reveal||0)*0;
+
+// Animation Logic based on state values
+// p1Reveal: 0->1 (Intro)
+// p2Action: 0->1 (Movement & Calculation)
+// p3Verify: 0->1 (Conclusion)
+
+// Ming (Blue)
+const mingGroup=createChar(50,'#4facfe','明','60m/m');
+if(state.p2Action>0.1){
+  // Move Ming: 50 -> 50 + (300 * (60/100)) = 50 + 180 = 230
+  const progress=Math.min(1,(state.p2Action-0.1)*1.2);
+  const curX=50+(180*progress);
+  mingGroup.children[0].setAttribute('cx',curX);
+  mingGroup.children[1].setAttribute('x',curX);
+  mingGroup.children[2].setAttribute('x',curX);
+}
+svg.appendChild(mingGroup);
+
+// Hong (Pink)
+const hongGroup=createChar(630,'#ff9a9e','红','40m/m');
+if(state.p2Action>0.1){
+  // Move Hong: 630 -> 630 - (300 * (40/100)) = 630 - 120 = 510
+  const progress=Math.min(1,(state.p2Action-0.1)*1.2);
+  const curX=630-(120*progress);
+  hongGroup.children[0].setAttribute('cx',curX);
+  hongGroup.children[1].setAttribute('x',curX);
+  hongGroup.children[2].setAttribute('x',curX);
+}
+svg.appendChild(hongGroup);
+
+// Formulas Overlay
+if(state.f1){
+  const f1El=document.createElementNS('http://www.w3.org/2000/svg','text');
+  f1El.setAttribute('x',340);f1El.setAttribute('y',100);f1El.setAttribute('text-anchor','middle');
+  f1El.setAttribute('font-size','24');f1El.setAttribute('fill','#2c3e50');f1El.setAttribute('font-weight','bold');
+  f1El.textContent=state.f1;
+  svg.appendChild(f1El);
+}
+if(state.f2){
+  const f2El=document.createElementNS('http://www.w3.org/2000/svg','text');
+  f2El.setAttribute('x',340);f2El.setAttribute('y',140);f2El.setAttribute('text-anchor','middle');
+  f2El.setAttribute('font-size','24');f2El.setAttribute('fill','#27ae60');f2El.setAttribute('font-weight','bold');
+  f2El.textContent=state.f2;
+  svg.appendChild(f2El);
+}
+
+// Caption Bar
+if(state.caption){
+  const capBg=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  capBg.setAttribute('x',140);capBg.setAttribute('y',330);capBg.setAttribute('width',400);capBg.setAttribute('height',40);capBg.setAttribute('rx',20);capBg.setAttribute('fill','white');capBg.setAttribute('stroke','#ddd');
+  const capText=document.createElementNS('http://www.w3.org/2000/svg','text');
+  capText.setAttribute('x',340);capText.setAttribute('y',358);capText.setAttribute('text-anchor','middle');capText.setAttribute('font-size','18');capText.setAttribute('fill','#333');capText.textContent=state.caption;
+  svg.appendChild(capBg);svg.appendChild(capText);
+}
+
+// Meeting Point Marker
+if(state.p2Action>0.9){
+  const marker=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  marker.setAttribute('cx',230);marker.setAttribute('cy',270);marker.setAttribute('r',8);marker.setAttribute('fill','#f1c40f');marker.setAttribute('stroke','#fff');marker.setAttribute('stroke-width','3');
+  svg.appendChild(marker);
+}
+}
+port.onmessage=ev=>{if(ev.data.type==='FRAME')render(ev.data.state);}});</script></body></html>

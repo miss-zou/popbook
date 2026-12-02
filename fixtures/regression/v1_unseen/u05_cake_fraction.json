@@ -1,0 +1,876 @@
+{
+  "problemId": "u05_cake_fraction",
+  "stem": "一个大西瓜平均切成 8 块，妹妹吃了 3 块，哥哥吃了 2 块，还剩下这个西瓜的几分之几？",
+  "title": "西瓜分分乐",
+  "answer": "3/8",
+  "mathCheck": "1. 总块数：8 块\n2. 吃掉总数：3 + 2 = 5 (块)\n3. 剩下块数：8 - 5 = 3 (块)\n4. 分数表示：3 ÷ 8 = 3/8\n5. 逆向验算：剩下的 3/8 + 妹妹吃的 3/8 + 哥哥吃的 2/8 = (3+3+2)/8 = 8/8 = 1 (整个西瓜)，计算正确。",
+  "quiz": {
+    "prompt": "如果哥哥再多吃 1 块，剩下的西瓜是几分之几？",
+    "options": [
+      "2/8",
+      "3/8",
+      "1/8"
+    ],
+    "correct_index": 0,
+    "feedback_correct": "太棒了！剩下 3 块减去 1 块等于 2 块，也就是 2/8。"
+  },
+  "version": "av_v1",
+  "htmlCode": "<!doctype html><html lang=\"zh-CN\"><head>\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\"><meta charset=\"utf-8\"><style>body{margin:0;overflow:hidden;background:#f0f9ff;font-family:'Segoe UI',sans-serif}</style></head><body><svg id=\"app\" viewBox=\"0 0 680 380\"></svg><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});const svg=document.getElementById('app');function render(state){let h='';const cx=340,cy=190,r=120;const slices=[];for(let i=0;i<8;i++){const a1=i*Math.PI/4,a2=(i+1)*Math.PI/4;const x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);const x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);let fill='#4ade80';if(i>=3&&i<5)fill='#fbbf24';else if(i>=5)fill='#f87171';if(state.p2Action>0&&i>=5)fill='#ef4444';slices.push(`<path d=\"M${cx},${cy} L${x1},${y1} A${r},${r} 0 0,1 ${x2},${y2} Z\" fill=\"${fill}\" stroke=\"#fff\" stroke-width=\"2\"/>`);}const alpha1=state.p1Reveal;const alpha2=state.p2Action;const alpha3=state.p3Verify;h+=`<g transform=\"translate(180,190) scale(${0.8+0.2*alpha1})\"><circle cx=\"0\" cy=\"0\" r=\"130\" fill=\"#dcfce7\" opacity=\"0.5\"/></g>`;h+=`<g>${slices.join('')}</g>`;if(alpha1>0.5){h+=`<g transform=\"translate(50,50)\"><rect x=\"0\" y=\"0\" width=\"240\" height=\"60\" rx=\"10\" fill=\"white\" fill-opacity=\"0.9\"/><text x=\"20\" y=\"35\" font-size=\"24\" fill=\"#333\">妹妹：3/8</text></g>`;h+=`<g transform=\"translate(50,120)\"><rect x=\"0\" y=\"0\" width=\"240\" height=\"60\" rx=\"10\" fill=\"white\" fill-opacity=\"0.9\"/><text x=\"20\" y=\"35\" font-size=\"24\" fill=\"#333\">哥哥：2/8</text></g>`;}if(state.f1)h+=`<g transform=\"translate(420,80)\"><text x=\"0\" y=\"0\" font-size=\"28\" fill=\"#d97706\" font-weight=\"bold\">${state.f1}</text></g>`;if(state.f2)h+=`<g transform=\"translate(420,160)\"><text x=\"0\" y=\"0\" font-size=\"28\" fill=\"#dc2626\" font-weight=\"bold\">${state.f2}</text></g>`;if(state.f3)h+=`<g transform=\"translate(240,320)\"><rect x=\"-100\" y=\"-25\" width=\"200\" height=\"50\" rx=\"25\" fill=\"#3b82f6\"/><text x=\"0\" y=\"5\" text-anchor=\"middle\" font-size=\"24\" fill=\"white\" font-weight=\"bold\">${state.f3}</text></g>`;h+=`<g transform=\"translate(340,40)\"><text x=\"0\" y=\"0\" text-anchor=\"middle\" font-size=\"22\" fill=\"#1e3a8a\" font-weight=\"bold\">${state.caption}</text></g>`;svg.innerHTML=h;}port.onmessage=ev=>{if(ev.data.type==='FRAME')render(ev.data.state);}});</script></body></html>",
+  "plan": {
+    "clips": [
+      {
+        "id": "p1",
+        "stepIndex": 0,
+        "text": "看这个大西瓜，平均切成了八块。妹妹吃了三块，哥哥吃了两块",
+        "durationMs": 6140.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 5530.0,
+        "gapAfterMs": 600,
+        "audioUrl": "/av_lessons/unseen/audio/u05_cake_fraction_p1.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 480.0,
+            "text": "看"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 480.0,
+            "endMs": 640.0,
+            "text": "这"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 640.0,
+            "endMs": 720.0,
+            "text": "个"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 720.0,
+            "endMs": 880.0,
+            "text": "大"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 880.0,
+            "endMs": 1080.0,
+            "text": "西"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1080.0,
+            "endMs": 1240.0,
+            "text": "瓜"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1240.0,
+            "endMs": 1560.0,
+            "text": "，"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1560.0,
+            "endMs": 1800.0,
+            "text": "平"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1840.0,
+            "endMs": 2080.0,
+            "text": "均"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2080.0,
+            "endMs": 2280.0,
+            "text": "切"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2280.0,
+            "endMs": 2440.0,
+            "text": "成"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2440.0,
+            "endMs": 2480.0,
+            "text": "了"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2520.0,
+            "endMs": 2680.0,
+            "text": "八"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2680.0,
+            "endMs": 2920.0,
+            "text": "块"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2960.0,
+            "endMs": 3200.0,
+            "text": "。"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3200.0,
+            "endMs": 3360.0,
+            "text": "妹"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3360.0,
+            "endMs": 3520.0,
+            "text": "妹"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3520.0,
+            "endMs": 3680.0,
+            "text": "吃"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3680.0,
+            "endMs": 3800.0,
+            "text": "了"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3800.0,
+            "endMs": 3960.0,
+            "text": "三"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 3960.0,
+            "endMs": 4240.0,
+            "text": "块"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4240.0,
+            "endMs": 4480.0,
+            "text": "，"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4480.0,
+            "endMs": 4640.0,
+            "text": "哥"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4640.0,
+            "endMs": 4760.0,
+            "text": "哥"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4760.0,
+            "endMs": 4920.0,
+            "text": "吃"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4920.0,
+            "endMs": 5040.0,
+            "text": "了"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5040.0,
+            "endMs": 5200.0,
+            "text": "两"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5200.0,
+            "endMs": 5440.0,
+            "text": "块"
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "stepIndex": 2,
+        "text": "两人一共吃掉五块，从八块里拿走五块，还剩下三块，就是八分之三",
+        "durationMs": 6420.0,
+        "trimStartMs": 295.0,
+        "trimEndMs": 5860.0,
+        "gapAfterMs": 200,
+        "audioUrl": "/av_lessons/unseen/audio/u05_cake_fraction_p2.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 295.0,
+            "endMs": 480.0,
+            "text": "两"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 480.0,
+            "endMs": 640.0,
+            "text": "人"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 640.0,
+            "endMs": 760.0,
+            "text": "一"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 760.0,
+            "endMs": 920.0,
+            "text": "共"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 920.0,
+            "endMs": 1120.0,
+            "text": "吃"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1120.0,
+            "endMs": 1280.0,
+            "text": "掉"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1280.0,
+            "endMs": 1440.0,
+            "text": "五"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1440.0,
+            "endMs": 1680.0,
+            "text": "块"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1720.0,
+            "endMs": 2040.0,
+            "text": "，"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2040.0,
+            "endMs": 2240.0,
+            "text": "从"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2240.0,
+            "endMs": 2440.0,
+            "text": "八"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2440.0,
+            "endMs": 2640.0,
+            "text": "块"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2640.0,
+            "endMs": 2760.0,
+            "text": "里"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2800.0,
+            "endMs": 2920.0,
+            "text": "拿"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2920.0,
+            "endMs": 3080.0,
+            "text": "走"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3080.0,
+            "endMs": 3240.0,
+            "text": "五"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3240.0,
+            "endMs": 3440.0,
+            "text": "块"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3480.0,
+            "endMs": 3680.0,
+            "text": "，"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3720.0,
+            "endMs": 3800.0,
+            "text": "还"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3800.0,
+            "endMs": 3960.0,
+            "text": "剩"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4000.0,
+            "endMs": 4120.0,
+            "text": "下"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4120.0,
+            "endMs": 4320.0,
+            "text": "三"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4320.0,
+            "endMs": 4560.0,
+            "text": "块"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4560.0,
+            "endMs": 4720.0,
+            "text": "，"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4720.0,
+            "endMs": 4920.0,
+            "text": "就"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4920.0,
+            "endMs": 5040.0,
+            "text": "是"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5080.0,
+            "endMs": 5240.0,
+            "text": "八"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5240.0,
+            "endMs": 5360.0,
+            "text": "分"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5400.0,
+            "endMs": 5560.0,
+            "text": "之"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5560.0,
+            "endMs": 5800.0,
+            "text": "三"
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "stepIndex": 3,
+        "text": "算式验证：八减五等于三，答案就是八分之三",
+        "durationMs": 5020.0,
+        "trimStartMs": 305.0,
+        "trimEndMs": 4450.0,
+        "gapAfterMs": 0,
+        "audioUrl": "/av_lessons/unseen/audio/u05_cake_fraction_p3.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 305.0,
+            "endMs": 560.0,
+            "text": "算"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 560.0,
+            "endMs": 720.0,
+            "text": "式"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 720.0,
+            "endMs": 880.0,
+            "text": "验"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 880.0,
+            "endMs": 1120.0,
+            "text": "证"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1120.0,
+            "endMs": 1280.0,
+            "text": "："
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1280.0,
+            "endMs": 1520.0,
+            "text": "八"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1560.0,
+            "endMs": 1720.0,
+            "text": "减"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1760.0,
+            "endMs": 1960.0,
+            "text": "五"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2000.0,
+            "endMs": 2160.0,
+            "text": "等"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2160.0,
+            "endMs": 2280.0,
+            "text": "于"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2280.0,
+            "endMs": 2480.0,
+            "text": "三"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2520.0,
+            "endMs": 2640.0,
+            "text": "，"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2680.0,
+            "endMs": 2920.0,
+            "text": "答"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2960.0,
+            "endMs": 3040.0,
+            "text": "案"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3080.0,
+            "endMs": 3200.0,
+            "text": "就"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3200.0,
+            "endMs": 3480.0,
+            "text": "是"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3600.0,
+            "endMs": 3840.0,
+            "text": "八"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3840.0,
+            "endMs": 3960.0,
+            "text": "分"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3960.0,
+            "endMs": 4160.0,
+            "text": "之"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4160.0,
+            "endMs": 4360.0,
+            "text": "三"
+          }
+        ]
+      }
+    ],
+    "cues": [
+      {
+        "id": "q1",
+        "clipId": "p1",
+        "startChar": 3,
+        "endChar": 6,
+        "text": "大西瓜"
+      },
+      {
+        "id": "q2",
+        "clipId": "p1",
+        "startChar": 12,
+        "endChar": 14,
+        "text": "八块"
+      },
+      {
+        "id": "q3",
+        "clipId": "p1",
+        "startChar": 15,
+        "endChar": 21,
+        "text": "妹妹吃了三块"
+      },
+      {
+        "id": "q4",
+        "clipId": "p2",
+        "startChar": 2,
+        "endChar": 8,
+        "text": "一共吃掉五块"
+      },
+      {
+        "id": "q5",
+        "clipId": "p2",
+        "startChar": 18,
+        "endChar": 23,
+        "text": "还剩下三块"
+      },
+      {
+        "id": "q6",
+        "clipId": "p2",
+        "startChar": 26,
+        "endChar": 30,
+        "text": "八分之三"
+      },
+      {
+        "id": "q7",
+        "clipId": "p3",
+        "startChar": 5,
+        "endChar": 11,
+        "text": "八减五等于三"
+      },
+      {
+        "id": "q8",
+        "clipId": "p3",
+        "startChar": 16,
+        "endChar": 20,
+        "text": "八分之三"
+      }
+    ],
+    "initial": {
+      "camZoom": 1,
+      "p1Reveal": 0,
+      "p2Action": 0,
+      "p3Verify": 0,
+      "f1": "",
+      "f2": "",
+      "f3": "",
+      "caption": "还剩几分之几？",
+      "sfx": ""
+    },
+    "actions": [
+      {
+        "id": "a1",
+        "channel": "p1Reveal",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a2",
+        "channel": "f1",
+        "from": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "value": "3/8 + 2/8 = 5/8",
+        "easing": "step"
+      },
+      {
+        "id": "a3",
+        "channel": "p2Action",
+        "from": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a4",
+        "channel": "f2",
+        "from": {
+          "cue": "q5",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "value": "8 - 5 = 3",
+        "easing": "step"
+      },
+      {
+        "id": "a5",
+        "channel": "caption",
+        "from": {
+          "cue": "q6",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "start"
+        },
+        "value": "列式计算",
+        "easing": "step"
+      },
+      {
+        "id": "a6",
+        "channel": "p3Verify",
+        "from": {
+          "cue": "q7",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q8",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a7",
+        "channel": "f3",
+        "from": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q8",
+          "edge": "end"
+        },
+        "value": "答：3/8",
+        "easing": "step"
+      },
+      {
+        "id": "a8",
+        "channel": "sfx",
+        "from": {
+          "cue": "q8",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q8",
+          "edge": "end"
+        },
+        "value": "ding",
+        "easing": "step"
+      }
+    ],
+    "gates": []
+  },
+  "compiledSummary": {
+    "durationMs": 15755,
+    "clips": 3,
+    "cues": 8,
+    "spans": 8,
+    "gates": 0,
+    "timelineCues": {
+      "q1": {
+        "startMs": 435,
+        "endMs": 955,
+        "precision": "word"
+      },
+      "q2": {
+        "startMs": 2235,
+        "endMs": 2635,
+        "precision": "word"
+      },
+      "q3": {
+        "startMs": 2915,
+        "endMs": 3955,
+        "precision": "word"
+      },
+      "q4": {
+        "startMs": 6190,
+        "endMs": 7230,
+        "precision": "word"
+      },
+      "q5": {
+        "startMs": 9270,
+        "endMs": 10110,
+        "precision": "word"
+      },
+      "q6": {
+        "startMs": 10630,
+        "endMs": 11350,
+        "precision": "word"
+      },
+      "q7": {
+        "startMs": 12585,
+        "endMs": 13785,
+        "precision": "word"
+      },
+      "q8": {
+        "startMs": 14905,
+        "endMs": 15665,
+        "precision": "word"
+      }
+    }
+  },
+  "ttsAudit": [
+    {
+      "clipId": "p1",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 6140.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 5530.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p2",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 6420.0,
+      "trimStartMs": 295.0,
+      "trimEndMs": 5860.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p3",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 5020.0,
+      "trimStartMs": 305.0,
+      "trimEndMs": 4450.0,
+      "warnings": []
+    }
+  ],
+  "attempts": 1,
+  "elapsedSec": 43.71,
+  "model": "qwen3.5-plus"
+}

@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta charset="utf-8"><style>body{margin:0;overflow:hidden;background:#f0f8ff;font-family:"Comic Sans MS",sans-serif}</style></head><body><svg id="stage" viewBox="0 0 680 380"></svg><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});let lastState=null;function render(state){if(lastState===state)return;lastState=state;const s=document.getElementById('stage');s.innerHTML='';const w=680,h=380;const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('width',w);bg.setAttribute('height',h);bg.setAttribute('fill','#f0f8ff');s.appendChild(bg);
+// Draw Title/Caption
+const capText=state.caption||'';const cap=document.createElementNS('http://www.w3.org/2000/svg','text');cap.setAttribute('x',340);cap.setAttribute('y',40);cap.setAttribute('text-anchor','middle');cap.setAttribute('font-size','24');cap.setAttribute('fill','#333');cap.textContent=capText;s.appendChild(cap);
+// Draw Beads Pattern (Visual Aid)
+const colors=['#ff6b6b','#ffd93d','#4ecdc4','#6c5ce7'];// Red, Yellow, Blue(Cyanish for visual), Purple(Blue-ish)
+// Actually strict mapping: Red, Yellow, Blue, Green. Let's use standard colors.
+const beadColors=['#FF5252','#FFEB3B','#448AFF','#69F0AE'];// Red, Yellow, Blue, Green
+const groupY=120;
+for(let i=0;i<20;i++){const x=60+(i%4)*50+Math.floor(i/4)*220;const y=groupY+(Math.floor(i/4)%2)*60;if(i<16){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',18);c.setAttribute('fill',beadColors[i%4]);c.setAttribute('opacity',0.3);s.appendChild(c);}}
+// Highlight the logic
+if(state.f1){const f1El=document.createElementNS('http://www.w3.org/2000/svg','text');f1El.setAttribute('x',340);f1El.setAttribute('y',220);f1El.setAttribute('text-anchor','middle');f1El.setAttribute('font-size','32');f1El.setAttribute('fill','#d32f2f');f1El.textContent=state.f1;s.appendChild(f1El);}
+if(state.f2){const f2El=document.createElementNS('http://www.w3.org/2000/svg','text');f2El.setAttribute('x',340);f2El.setAttribute('y',260);f2El.setAttribute('text-anchor','middle');f2El.setAttribute('font-size','32');f2El.setAttribute('fill','#1976d2');f2El.textContent=state.f2;s.appendChild(f2El);}
+// Visual Pointer for Remainder
+if(state.p2Action>=0.5){const targetX=60+2*50;// 3rd bead (index 2)
+const targetY=groupY;
+const ptr=document.createElementNS('http://www.w3.org/2000/svg','path');ptr.setAttribute('d',`M ${targetX} ${targetY-25} L ${targetX} ${targetY+25}`);ptr.setAttribute('stroke','#ff0000');ptr.setAttribute('stroke-width','4');ptr.setAttribute('marker-end','url(#arrow)');s.appendChild(ptr);const lbl=document.createElementNS('http://www.w3.org/2000/svg','text');lbl.setAttribute('x',targetX);lbl.setAttribute('y',targetY+45);lbl.setAttribute('text-anchor','middle');lbl.setAttribute('font-size','16');lbl.setAttribute('fill','#d32f2f');lbl.textContent='余数 3';s.appendChild(lbl);}
+if(state.f3){const f3El=document.createElementNS('http://www.w3.org/2000/svg','text');f3El.setAttribute('x',340);f3El.setAttribute('y',310);f3El.setAttribute('text-anchor','middle');f3El.setAttribute('font-size','28');f3El.setAttribute('fill','#388e3c');f3El.textContent=state.f3;s.appendChild(f3El);}
+if(state.p3Verify>=0.8){const ansCircle=document.createElementNS('http://www.w3.org/2000/svg','circle');ansCircle.setAttribute('cx',340);ansCircle.setAttribute('cy',350);ansCircle.setAttribute('r',25);ansCircle.setAttribute('fill','#69F0AE');ansCircle.setAttribute('stroke','#333');ansCircle.setAttribute('stroke-width','2');s.appendChild(ansCircle);const ansText=document.createElementNS('http://www.w3.org/2000/svg','text');ansText.setAttribute('x',340);ansText.setAttribute('y',355);ansText.setAttribute('text-anchor','middle');ansText.setAttribute('font-size','20');ansText.setAttribute('fill','#000');ansText.textContent='蓝色';s.appendChild(ansText);}
+}
+port.onmessage=ev=>{if(ev.data.type==='FRAME'){render(ev.data.state);}};});</script></body></html>

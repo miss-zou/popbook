@@ -8,6 +8,7 @@ across 10 diverse unseen elementary math problems (ZERO templates, ZERO Volcengi
 
 from __future__ import annotations
 
+import argparse
 import concurrent.futures
 import json
 import sys
@@ -120,8 +121,17 @@ def _run_one(item: Dict[str, str], out_dir: Path) -> Dict[str, Any]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Run 10 unseen AV lessons benchmark.")
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=ROOT / "public" / "av_lessons" / "unseen",
+        help="Output directory for generated lessons, audio, and report.",
+    )
+    args = parser.parse_args()
+
     t0 = time.perf_counter()
-    out_dir = ROOT / "public" / "av_lessons" / "unseen"
+    out_dir = args.out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # Concurrency=3 runs LLM generation swiftly while CosyVoiceAlignedTTSService internally gates WS via Semaphore(2)

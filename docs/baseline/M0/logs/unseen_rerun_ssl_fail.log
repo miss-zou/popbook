@@ -1,0 +1,16 @@
+[FAIL] u02_sum_diff (和差问题) | ans='' | attempts=2 | 38.97s | <urlopen error EOF occurred in violation of protocol (_ssl.c:1129)>[FAIL] u03_meet_motion (行程相遇问题) | ans='' | attempts=2 | 38.97s | <urlopen error EOF occurred in violation of protocol (_ssl.c:1129)>
+
+[FAIL] u01_trees_both_ends (植树问题（两端都种）) | ans='' | attempts=2 | 39.0s | <urlopen error EOF occurred in violation of protocol (_ssl.c:1129)>
+[FAIL] u05_cake_fraction (分数减法与剩余) | ans='' | attempts=2 | 39.2s | <urlopen error EOF occurred in violation of protocol (_ssl.c:1129)>[FAIL] u06_rect_cut_perimeter (正方形拼长方形周长) | ans='' | attempts=2 | 39.17s | <urlopen error EOF occurred in violation of protocol (_ssl.c:1129)>
+
+[FAIL] u04_age_diff (年龄差不变问题) | ans='' | attempts=2 | 39.2s | <urlopen error EOF occurred in violation of protocol (_ssl.c:1129)>
+[FAIL] u08_reverse_water (倒推还原问题) | ans='' | attempts=2 | 39.14s | <urlopen error EOF occurred in violation of protocol (_ssl.c:1129)>
+[FAIL] u09_periodic_beads (周期余数找规律) | ans='' | attempts=2 | 39.14s | <urlopen error EOF occurred in violation of protocol (_ssl.c:1129)>
+[FAIL] u07_surplus_deficit (盈亏问题) | ans='' | attempts=2 | 39.14s | <urlopen error EOF occurred in violation of protocol (_ssl.c:1129)>
+[FAIL] u10_queue_overlap (排队重叠问题) | ans='' | attempts=2 | 38.91s | <urlopen error EOF occurred in violation of protocol (_ssl.c:1129)>
+
+=== 10 UNSEEN PROBLEMS SUMMARY ===
+Compile+Security Passed: 0/10
+Math+Compile Passed    : 0/10
+Total Time             : 156.22s
+Report                 : /Users/josen/.gemini/antigravity/scratch/popbook/docs/baseline/M0/rerun_unseen/unseen_10_report.json

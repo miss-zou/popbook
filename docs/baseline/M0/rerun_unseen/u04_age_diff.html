@@ -1,0 +1,67 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta charset="utf-8"><style>body{margin:0;overflow:hidden;background:#f0f8ff;font-family:'Segoe UI',sans-serif}</style></head><body><svg id="app" viewBox="0 0 680 380"></svg><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});const svg=document.getElementById('app');let state={};function render(s){state=s;let h='';const zoom=state.camZoom||1;const cx=340,cy=190;h+=`<rect width="680" height="380" fill="#f0f8ff"/>`;h+=`<g transform="translate(${cx},${cy}) scale(${zoom})">`; // Dad & Son Circles
+const rD=40,rS=25;const gap=120;
+// Positions
+const dadX=-gap/2,sonX=gap/2;
+// Draw Dad
+h+=`<circle cx="${dadX}" cy="-40" r="${rD}" fill="#ffccbc" stroke="#e64a19" stroke-width="3"/>`;
+h+=`<text x="${dadX}" y="-35" text-anchor="middle" font-size="14" fill="#333">爸爸</text>`;
+h+=`<text x="${dadX}" y="-15" text-anchor="middle" font-size="18" font-weight="bold" fill="#d84315">34</text>`;
+// Draw Son
+h+=`<circle cx="${sonX}" cy="-40" r="${rS}" fill="#b3e5fc" stroke="#0288d1" stroke-width="3"/>`;
+h+=`<text x="${sonX}" y="-35" text-anchor="middle" font-size="14" fill="#333">儿子</text>`;
+h+=`<text x="${sonX}" y="-15" text-anchor="middle" font-size="18" font-weight="bold" fill="#0277bd">8</text>`;
+// Age Difference Bar (Dynamic)
+if(state.p1Reveal>0){
+  const barW=140;const barH=20;
+  h+=`<rect x="${dadX+rD+10}" y="20" width="${barW*state.p1Reveal}" height="${barH}" rx="10" fill="#fff9c4" stroke="#fbc02d" stroke-width="2"/>`;
+  if(state.p1Reveal>0.8) h+=`<text x="${dadX+rD+10+barW/2}" y="34" text-anchor="middle" font-size="16" fill="#f57f17">差 26 岁</text>`;
+}
+// Future Scenario (Step 2)
+if(state.p2Action>0){
+  const futureDadX=-gap/2;const futureSonX=gap/2;
+  // Blocks representation
+  const blockSize=30;
+  // Son: 1 block
+  h+=`<rect x="${futureSonX-blockSize/2}" y="80" width="${blockSize}" height="${blockSize}" fill="#4fc3f7" stroke="#01579b"/>`;
+  h+=`<text x="${futureSonX}" y="105" text-anchor="middle" font-size="14" fill="#01579b">1 份</text>`;
+  // Dad: 3 blocks
+  for(let i=0;i<3;i++){
+    h+=`<rect x="${futureDadX-blockSize*1.5+i*blockSize}" y="80" width="${blockSize}" height="${blockSize}" fill="#ffab91" stroke="#bf360c"/>`;
+  }
+  h+=`<text x="${futureDadX}" y="105" text-anchor="middle" font-size="14" fill="#bf360c">3 份</text>`;
+  // Highlight difference (2 blocks)
+  if(state.p2Action>0.5){
+     h+=`<rect x="${futureDadX-blockSize*0.5}" y="80" width="${blockSize*2}" height="${blockSize}" fill="none" stroke="#d50000" stroke-width="4" stroke-dasharray="5,5"/>`;
+     h+=`<text x="${futureDadX+blockSize/2}" y="70" text-anchor="middle" font-size="14" fill="#d50000">2 份=26</text>`;
+  }
+  // Result Son Age
+  if(state.p2Action>0.9){
+     h+=`<circle cx="${futureSonX}" cy="140" r="20" fill="#fff" stroke="#0288d1"/><text x="${futureSonX}" y="145" text-anchor="middle" font-size="16" font-weight="bold">13</text>`;
+  }
+}
+// Verification (Step 3)
+if(state.p3Verify>0){
+  const arrowY=220;
+  h+=`<path d="M${sonX},160 L${sonX},${arrowY}" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>`;
+  h+=`<text x="${sonX+5}" y="${arrowY-10}" font-size="14" fill="#555">+5 年</text>`;
+  if(state.p3Verify>0.5){
+     h+=`<g transform="translate(0,240)">`;
+     h+=`<text x="0" y="0" text-anchor="middle" font-size="16" fill="#333">爸爸：34+5=39</text>`;
+     h+=`<text x="0" y="25" text-anchor="middle" font-size="16" fill="#333">儿子：8+5=13</text>`;
+     if(state.p3Verify>0.8){
+        h+=`<rect x="-60" y="35" width="120" height="30" rx="5" fill="#c8e6c9" stroke="#2e7d32"/>`;
+        h+=`<text x="0" y="57" text-anchor="middle" font-size="16" font-weight="bold" fill="#2e7d32">39 ÷ 13 = 3</text>`;
+     }
+     h+=`</g>`;
+  }
+}
+// Formulas Overlay
+const fOffset=280;
+if(state.f1) h+=`<text x="${fOffset}" y="-100" font-size="20" fill="#d84315" font-weight="bold">${state.f1}</text>`;
+if(state.f2) h+=`<text x="${fOffset}" y="-60" font-size="20" fill="#f57f17" font-weight="bold">${state.f2}</text>`;
+if(state.f3) h+=`<text x="${fOffset}" y="-20" font-size="20" fill="#0277bd" font-weight="bold">${state.f3}</text>`;
+// Caption
+h+=`<rect x="20" y="20" rx="10" ry="10" width="200" height="40" fill="white" fill-opacity="0.9" stroke="#ddd"/>`;
+h+=`<text x="120" y="48" text-anchor="middle" font-size="18" font-weight="bold" fill="#333">${state.caption}</text>`;
+h+=`</g>`;svg.innerHTML=h;}port.onmessage=ev=>{if(ev.data.type==='FRAME')render(ev.data.state);}});</script></body></html>

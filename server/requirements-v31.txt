@@ -1,0 +1,8 @@
+# Bivvia V3.1 Python dependencies (pinned for Python 3.9+ compatibility)
+# Managed exclusively by M1-001; install into project-local .venv:
+#   /usr/bin/python3 -m venv .venv
+#   .venv/bin/pip install -r server/requirements-v31.txt
+pydantic==2.10.6
+jsonschema==4.23.0
+sympy==1.13.3
+playwright==1.49.1

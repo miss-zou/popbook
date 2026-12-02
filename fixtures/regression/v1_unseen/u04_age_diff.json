@@ -1,0 +1,1203 @@
+{
+  "problemId": "u04_age_diff",
+  "stem": "今年爸爸 34 岁，儿子 8 岁，再过几年爸爸的年龄正好是儿子的 3 倍？",
+  "title": "年龄倍数大侦探",
+  "answer": "5 年",
+  "mathCheck": "1. 核心原理：年龄差不变。爸爸与儿子的年龄差 = 34 - 8 = 26 岁。\n2. 倍数关系推导：当爸爸年龄是儿子 3 倍时，爸爸比儿子多 (3-1)=2 倍的量。\n3. 计算那时儿子的年龄：26 ÷ 2 = 13 岁。\n4. 计算经过年份：13 - 8 = 5 年。\n5. 验算：5 年后，儿子 8+5=13 岁，爸爸 34+5=39 岁。39 ÷ 13 = 3。符合题意。",
+  "quiz": {
+    "prompt": "为什么我们要先算出'26 岁'这个不变的数字？",
+    "options": [
+      "因为它是两人永远不变的年龄差",
+      "因为它是爸爸现在的年龄",
+      "因为它是儿子未来的年龄"
+    ],
+    "correct_index": 0,
+    "feedback_correct": "太棒了！无论过多少年，爸爸永远比儿子大 26 岁，这是解题的金钥匙！"
+  },
+  "version": "av_v1",
+  "htmlCode": "<!doctype html><html lang=\"zh-CN\"><head>\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\"><meta charset=\"utf-8\"><style>body{margin:0;overflow:hidden;background:#f0f8ff;font-family:'Segoe UI',sans-serif}svg{width:100vw;height:100vh}</style></head><body><svg viewBox=\"0 0 680 380\" id=\"stage\"><defs><marker id=\"arrow\" markerWidth=\"10\" markerHeight=\"10\" refX=\"9\" refY=\"3\" orient=\"auto\"><path d=\"M0,0L0,6L9,3z\" fill=\"#555\"/></marker></defs><rect width=\"680\" height=\"380\" fill=\"#e6f7ff\"/><g id=\"scene\" transform=\"scale(1)\"><line x1=\"100\" y1=\"300\" x2=\"580\" y2=\"300\" stroke=\"#ccc\" stroke-width=\"2\"/><circle id=\"dadDot\" cx=\"100\" cy=\"300\" r=\"12\" fill=\"#ff9f43\"/><circle id=\"sonDot\" cx=\"100\" cy=\"300\" r=\"8\" fill=\"#54a0ff\"/><text id=\"dadLabel\" x=\"100\" y=\"270\" text-anchor=\"middle\" font-size=\"16\" fill=\"#d35400\">爸 34</text><text id=\"sonLabel\" x=\"100\" y=\"325\" text-anchor=\"middle\" font-size=\"16\" fill=\"#2e86de\">儿 8</text><line id=\"diffLine\" x1=\"100\" y1=\"280\" x2=\"100\" y2=\"280\" stroke=\"#ee5253\" stroke-width=\"4\" stroke-dasharray=\"5,5\"/><text id=\"diffText\" x=\"100\" y=\"260\" text-anchor=\"middle\" font-size=\"14\" fill=\"#c0392b\" opacity=\"0\">差 26</text><g id=\"futureGroup\" opacity=\"0\"><line x1=\"400\" y1=\"300\" x2=\"400\" y2=\"250\" stroke=\"#aaa\" stroke-dasharray=\"4,4\"/><circle cx=\"400\" cy=\"300\" r=\"8\" fill=\"#54a0ff\" opacity=\"0.5\"/><circle cx=\"400\" cy=\"250\" r=\"12\" fill=\"#ff9f43\" opacity=\"0.5\"/><text x=\"400\" y=\"230\" text-anchor=\"middle\" font-size=\"14\" fill=\"#7f8c8d\">3 倍时刻</text></g><rect x=\"200\" y=\"50\" width=\"280\" height=\"60\" rx=\"10\" fill=\"white\" stroke=\"#bdc3c7\" stroke-width=\"2\" opacity=\"0.9\"/><text id=\"formula1\" x=\"340\" y=\"80\" text-anchor=\"middle\" font-size=\"20\" font-weight=\"bold\" fill=\"#2c3e50\"></text><text id=\"formula2\" x=\"340\" y=\"110\" text-anchor=\"middle\" font-size=\"20\" font-weight=\"bold\" fill=\"#27ae60\"></text><text id=\"formula3\" x=\"340\" y=\"140\" text-anchor=\"middle\" font-size=\"20\" font-weight=\"bold\" fill=\"#8e44ad\"></text><text id=\"caption\" x=\"340\" y=\"350\" text-anchor=\"middle\" font-size=\"18\" font-weight=\"bold\" fill=\"#34495e\">审题标题</text></g></svg><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});let lastState=null;function render(state){if(JSON.stringify(state)===JSON.stringify(lastState))return;lastState=state;const t=state.time||0;const getT=cue=>{const map={q1:0,q2:1500,q3:2800,q4:3500,q5:4800,q6:5800,q7:6500,q8:7500,q9:8200};return map[cue]||0};const isBetween=(cid,startEdge,endEdge)=>{const s=getT(cid)+(startEdge==='start'?0:300);const e=getT(cid)+(endEdge==='end'?300:0);return t>=s&&t<=e;};const val=(chan,fromCue,fromEdge,toCue,toEdge)=>{const s=getT(fromCue)+(fromEdge==='start'?0:200);const e=getT(toCue)+(toEdge==='end'?300:0);if(t<s)return 0;if(t>e)return 1;return(t-s)/(e-s);};// Caption update\nlet cap=\"审题标题\";if(t>getT('q1'))cap=\"寻找不变的差\";if(t>getT('q4'))cap=\"倍数魔法时间\";if(t>getT('q7'))cap=\"小小验算师\";document.getElementById('caption').textContent=cap;// Formulas\nif(t>getT('q2')+100)document.getElementById('formula1').textContent=state.f1||\"\";\nif(t>getT('q5')+100)document.getElementById('formula2').textContent=state.f2||\"\";\nif(t>getT('q6')+100)document.getElementById('formula3').textContent=state.f3||\"\";// Animations\nconst p1=val('p1Reveal','q1','start','q3','end');const p2=val('p2Action','q4','start','q6','end');const p3=val('p3Verify','q7','start','q9','end');document.getElementById('dadDot').setAttribute('cx',100+p1*0);\ndocument.getElementById('sonDot').setAttribute('cx',100+p1*0);// Draw diff line visually\nconst diffY=280-p1*40;document.getElementById('diffLine').setAttribute('x1',100);document.getElementById('diffLine').setAttribute('x2',100);document.getElementById('diffLine').setAttribute('y1',280);document.getElementById('diffLine').setAttribute('y2',diffY);document.getElementById('diffText').setAttribute('opacity',p1);// Future group fade in\nconst futGroup=document.getElementById('futureGroup');futGroup.setAttribute('opacity',p2);const futureX=100+p2*300;document.getElementById('dadDot').setAttribute('cx',100*(1-p2)+futureX*p2);document.getElementById('sonDot').setAttribute('cx',100*(1-p2)+futureX*p2);// Simple visual representation of 3x at future\nif(p2>0.5){document.getElementById('dadDot').setAttribute('cy',300-p2*50);document.getElementById('sonDot').setAttribute('cy',300);}\n// SFX placeholders (visual only)\nif(state.sfx==='ding'){/* Visual flash */}\nif(state.sfx==='cheer'){/* Confetti logic could go here */}\n}port.onmessage=ev=>{if(ev.data.type==='FRAME')render(ev.data.state);};});</script></body></html>",
+  "plan": {
+    "clips": [
+      {
+        "id": "p1",
+        "stepIndex": 0,
+        "text": "爸爸今年三十四岁，儿子八岁，他们之间永远相差二十六岁，这个数字是不会变的哦。",
+        "durationMs": 7260.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 6960.0,
+        "gapAfterMs": 600,
+        "audioUrl": "/av_lessons/unseen/audio/u04_age_diff_p1.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 440.0,
+            "text": "爸"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 440.0,
+            "endMs": 560.0,
+            "text": "爸"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 560.0,
+            "endMs": 720.0,
+            "text": "今"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 720.0,
+            "endMs": 880.0,
+            "text": "年"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 880.0,
+            "endMs": 1040.0,
+            "text": "三"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1040.0,
+            "endMs": 1200.0,
+            "text": "十"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1200.0,
+            "endMs": 1400.0,
+            "text": "四"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1400.0,
+            "endMs": 1600.0,
+            "text": "岁"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1640.0,
+            "endMs": 1800.0,
+            "text": "，"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 1800.0,
+            "endMs": 1960.0,
+            "text": "儿"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2000.0,
+            "endMs": 2120.0,
+            "text": "子"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2120.0,
+            "endMs": 2320.0,
+            "text": "八"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2320.0,
+            "endMs": 2520.0,
+            "text": "岁"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2520.0,
+            "endMs": 2680.0,
+            "text": "，"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2840.0,
+            "endMs": 3040.0,
+            "text": "他"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3040.0,
+            "endMs": 3120.0,
+            "text": "们"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3120.0,
+            "endMs": 3240.0,
+            "text": "之"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3280.0,
+            "endMs": 3400.0,
+            "text": "间"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3440.0,
+            "endMs": 3560.0,
+            "text": "永"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3560.0,
+            "endMs": 3720.0,
+            "text": "远"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 3760.0,
+            "endMs": 3920.0,
+            "text": "相"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 3920.0,
+            "endMs": 4120.0,
+            "text": "差"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4120.0,
+            "endMs": 4240.0,
+            "text": "二"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4240.0,
+            "endMs": 4360.0,
+            "text": "十"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4400.0,
+            "endMs": 4520.0,
+            "text": "六"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4560.0,
+            "endMs": 4760.0,
+            "text": "岁"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 4760.0,
+            "endMs": 4960.0,
+            "text": "，"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 4960.0,
+            "endMs": 5120.0,
+            "text": "这"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5120.0,
+            "endMs": 5240.0,
+            "text": "个"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5240.0,
+            "endMs": 5400.0,
+            "text": "数"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 5440.0,
+            "endMs": 5640.0,
+            "text": "字"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 5760.0,
+            "endMs": 5920.0,
+            "text": "是"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 5920.0,
+            "endMs": 6000.0,
+            "text": "不"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6040.0,
+            "endMs": 6160.0,
+            "text": "会"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 6160.0,
+            "endMs": 6320.0,
+            "text": "变"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 6320.0,
+            "endMs": 6440.0,
+            "text": "的"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 6440.0,
+            "endMs": 6560.0,
+            "text": "哦"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 6560.0,
+            "endMs": 6960.0,
+            "text": "。"
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "stepIndex": 2,
+        "text": "当爸爸是儿子三倍时，多出的两份正好就是二十六岁，所以那时儿子是十三岁，再过五年就达标啦。",
+        "durationMs": 8740.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 8440.0,
+        "gapAfterMs": 200,
+        "audioUrl": "/av_lessons/unseen/audio/u04_age_diff_p2.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 400.0,
+            "text": "当"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 400.0,
+            "endMs": 600.0,
+            "text": "爸"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 600.0,
+            "endMs": 760.0,
+            "text": "爸"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 800.0,
+            "endMs": 920.0,
+            "text": "是"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 920.0,
+            "endMs": 1080.0,
+            "text": "儿"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1080.0,
+            "endMs": 1200.0,
+            "text": "子"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1200.0,
+            "endMs": 1360.0,
+            "text": "三"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1360.0,
+            "endMs": 1560.0,
+            "text": "倍"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1600.0,
+            "endMs": 1840.0,
+            "text": "时"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 1880.0,
+            "endMs": 2040.0,
+            "text": "，"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2040.0,
+            "endMs": 2280.0,
+            "text": "多"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2280.0,
+            "endMs": 2440.0,
+            "text": "出"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2440.0,
+            "endMs": 2520.0,
+            "text": "的"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2520.0,
+            "endMs": 2680.0,
+            "text": "两"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2720.0,
+            "endMs": 2920.0,
+            "text": "份"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3040.0,
+            "endMs": 3240.0,
+            "text": "正"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3280.0,
+            "endMs": 3440.0,
+            "text": "好"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3440.0,
+            "endMs": 3600.0,
+            "text": "就"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3600.0,
+            "endMs": 3720.0,
+            "text": "是"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3720.0,
+            "endMs": 3840.0,
+            "text": "二"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 3880.0,
+            "endMs": 3960.0,
+            "text": "十"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 3960.0,
+            "endMs": 4080.0,
+            "text": "六"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4120.0,
+            "endMs": 4320.0,
+            "text": "岁"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4320.0,
+            "endMs": 4600.0,
+            "text": "，"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4600.0,
+            "endMs": 4840.0,
+            "text": "所"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4840.0,
+            "endMs": 4920.0,
+            "text": "以"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 4920.0,
+            "endMs": 5080.0,
+            "text": "那"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5080.0,
+            "endMs": 5200.0,
+            "text": "时"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5200.0,
+            "endMs": 5400.0,
+            "text": "儿"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5400.0,
+            "endMs": 5560.0,
+            "text": "子"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 5640.0,
+            "endMs": 5760.0,
+            "text": "是"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 5760.0,
+            "endMs": 5960.0,
+            "text": "十"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 5960.0,
+            "endMs": 6120.0,
+            "text": "三"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6120.0,
+            "endMs": 6320.0,
+            "text": "岁"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 6320.0,
+            "endMs": 6600.0,
+            "text": "，"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 6600.0,
+            "endMs": 6800.0,
+            "text": "再"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 6840.0,
+            "endMs": 6960.0,
+            "text": "过"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 7000.0,
+            "endMs": 7120.0,
+            "text": "五"
+          },
+          {
+            "startChar": 38,
+            "endChar": 39,
+            "startMs": 7120.0,
+            "endMs": 7320.0,
+            "text": "年"
+          },
+          {
+            "startChar": 39,
+            "endChar": 40,
+            "startMs": 7440.0,
+            "endMs": 7560.0,
+            "text": "就"
+          },
+          {
+            "startChar": 40,
+            "endChar": 41,
+            "startMs": 7600.0,
+            "endMs": 7720.0,
+            "text": "达"
+          },
+          {
+            "startChar": 41,
+            "endChar": 42,
+            "startMs": 7720.0,
+            "endMs": 7880.0,
+            "text": "标"
+          },
+          {
+            "startChar": 42,
+            "endChar": 43,
+            "startMs": 7880.0,
+            "endMs": 8080.0,
+            "text": "啦"
+          },
+          {
+            "startChar": 43,
+            "endChar": 44,
+            "startMs": 8080.0,
+            "endMs": 8440.0,
+            "text": "。"
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "stepIndex": 3,
+        "text": "验算一下：三十九除以十三等于三，完全正确！记住年龄差不变这个秘密武器吧",
+        "durationMs": 8140.0,
+        "trimStartMs": 325.0,
+        "trimEndMs": 7500.0,
+        "gapAfterMs": 0,
+        "audioUrl": "/av_lessons/unseen/audio/u04_age_diff_p3.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 325.0,
+            "endMs": 480.0,
+            "text": "验"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 480.0,
+            "endMs": 680.0,
+            "text": "算"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 680.0,
+            "endMs": 800.0,
+            "text": "一"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 800.0,
+            "endMs": 1000.0,
+            "text": "下"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1000.0,
+            "endMs": 1280.0,
+            "text": "："
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1280.0,
+            "endMs": 1520.0,
+            "text": "三"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1520.0,
+            "endMs": 1720.0,
+            "text": "十"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1720.0,
+            "endMs": 2000.0,
+            "text": "九"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2080.0,
+            "endMs": 2320.0,
+            "text": "除"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2360.0,
+            "endMs": 2440.0,
+            "text": "以"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2480.0,
+            "endMs": 2640.0,
+            "text": "十"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2640.0,
+            "endMs": 2840.0,
+            "text": "三"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2960.0,
+            "endMs": 3120.0,
+            "text": "等"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 3160.0,
+            "endMs": 3280.0,
+            "text": "于"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3280.0,
+            "endMs": 3520.0,
+            "text": "三"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3520.0,
+            "endMs": 3800.0,
+            "text": "，"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3800.0,
+            "endMs": 4040.0,
+            "text": "完"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 4120.0,
+            "endMs": 4200.0,
+            "text": "全"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 4200.0,
+            "endMs": 4280.0,
+            "text": "正"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4280.0,
+            "endMs": 4320.0,
+            "text": "确"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4760.0,
+            "endMs": 5000.0,
+            "text": "！"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 5160.0,
+            "endMs": 5360.0,
+            "text": "记"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 5360.0,
+            "endMs": 5520.0,
+            "text": "住"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 5520.0,
+            "endMs": 5680.0,
+            "text": "年"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5680.0,
+            "endMs": 5840.0,
+            "text": "龄"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5840.0,
+            "endMs": 6000.0,
+            "text": "差"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 6000.0,
+            "endMs": 6160.0,
+            "text": "不"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 6160.0,
+            "endMs": 6360.0,
+            "text": "变"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 6440.0,
+            "endMs": 6600.0,
+            "text": "这"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 6600.0,
+            "endMs": 6680.0,
+            "text": "个"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6680.0,
+            "endMs": 6800.0,
+            "text": "秘"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6840.0,
+            "endMs": 6960.0,
+            "text": "密"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6960.0,
+            "endMs": 7080.0,
+            "text": "武"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 7080.0,
+            "endMs": 7280.0,
+            "text": "器"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 7280.0,
+            "endMs": 7440.0,
+            "text": "吧"
+          }
+        ]
+      }
+    ],
+    "cues": [
+      {
+        "id": "q1",
+        "clipId": "p1",
+        "startChar": 0,
+        "endChar": 8,
+        "text": "爸爸今年三十四岁"
+      },
+      {
+        "id": "q2",
+        "clipId": "p1",
+        "startChar": 18,
+        "endChar": 26,
+        "text": "永远相差二十六岁"
+      },
+      {
+        "id": "q3",
+        "clipId": "p1",
+        "startChar": 32,
+        "endChar": 37,
+        "text": "不会变的哦"
+      },
+      {
+        "id": "q4",
+        "clipId": "p2",
+        "startChar": 1,
+        "endChar": 8,
+        "text": "爸爸是儿子三倍"
+      },
+      {
+        "id": "q5",
+        "clipId": "p2",
+        "startChar": 10,
+        "endChar": 15,
+        "text": "多出的两份"
+      },
+      {
+        "id": "q6",
+        "clipId": "p2",
+        "startChar": 35,
+        "endChar": 39,
+        "text": "再过五年"
+      },
+      {
+        "id": "q7",
+        "clipId": "p3",
+        "startChar": 5,
+        "endChar": 12,
+        "text": "三十九除以十三"
+      },
+      {
+        "id": "q8",
+        "clipId": "p3",
+        "startChar": 16,
+        "endChar": 20,
+        "text": "完全正确"
+      },
+      {
+        "id": "q9",
+        "clipId": "p3",
+        "startChar": 30,
+        "endChar": 34,
+        "text": "秘密武器"
+      }
+    ],
+    "initial": {
+      "camZoom": 1,
+      "p1Reveal": 0,
+      "p2Action": 0,
+      "p3Verify": 0,
+      "f1": "",
+      "f2": "",
+      "f3": "",
+      "caption": "年龄问题大挑战",
+      "sfx": ""
+    },
+    "actions": [
+      {
+        "id": "a1",
+        "channel": "caption",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q1",
+          "edge": "end"
+        },
+        "value": "寻找不变的差",
+        "easing": "step"
+      },
+      {
+        "id": "a2",
+        "channel": "p1Reveal",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a3",
+        "channel": "f1",
+        "from": {
+          "cue": "q2",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "value": "34 - 8 = 26",
+        "easing": "step"
+      },
+      {
+        "id": "a4",
+        "channel": "sfx",
+        "from": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "value": "ding",
+        "easing": "step"
+      },
+      {
+        "id": "a5",
+        "channel": "caption",
+        "from": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q4",
+          "edge": "end"
+        },
+        "value": "倍数魔法时间",
+        "easing": "step"
+      },
+      {
+        "id": "a6",
+        "channel": "p2Action",
+        "from": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a7",
+        "channel": "f2",
+        "from": {
+          "cue": "q5",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": "26 ÷ 2 = 13",
+        "easing": "step"
+      },
+      {
+        "id": "a8",
+        "channel": "f3",
+        "from": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "end"
+        },
+        "value": "13 - 8 = 5",
+        "easing": "step"
+      },
+      {
+        "id": "a9",
+        "channel": "caption",
+        "from": {
+          "cue": "q7",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": "小小验算师",
+        "easing": "step"
+      },
+      {
+        "id": "a10",
+        "channel": "p3Verify",
+        "from": {
+          "cue": "q7",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q9",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a11",
+        "channel": "sfx",
+        "from": {
+          "cue": "q8",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q8",
+          "edge": "end"
+        },
+        "value": "cheer",
+        "easing": "step"
+      }
+    ],
+    "gates": []
+  },
+  "compiledSummary": {
+    "durationMs": 22805,
+    "clips": 3,
+    "cues": 9,
+    "spans": 11,
+    "gates": 0,
+    "timelineCues": {
+      "q1": {
+        "startMs": 0,
+        "endMs": 1315,
+        "precision": "word"
+      },
+      "q2": {
+        "startMs": 3155,
+        "endMs": 4475,
+        "precision": "word"
+      },
+      "q3": {
+        "startMs": 5635,
+        "endMs": 6275,
+        "precision": "word"
+      },
+      "q4": {
+        "startMs": 7390,
+        "endMs": 8550,
+        "precision": "word"
+      },
+      "q5": {
+        "startMs": 9030,
+        "endMs": 9910,
+        "precision": "word"
+      },
+      "q6": {
+        "startMs": 13590,
+        "endMs": 14310,
+        "precision": "word"
+      },
+      "q7": {
+        "startMs": 16585,
+        "endMs": 18145,
+        "precision": "word"
+      },
+      "q8": {
+        "startMs": 19105,
+        "endMs": 19625,
+        "precision": "word"
+      },
+      "q9": {
+        "startMs": 21985,
+        "endMs": 22585,
+        "precision": "word"
+      }
+    }
+  },
+  "ttsAudit": [
+    {
+      "clipId": "p1",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 7260.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 6960.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p2",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 8740.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 8440.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p3",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 8140.0,
+      "trimStartMs": 325.0,
+      "trimEndMs": 7500.0,
+      "warnings": []
+    }
+  ],
+  "attempts": 1,
+  "elapsedSec": 66.02,
+  "model": "qwen3.5-plus"
+}

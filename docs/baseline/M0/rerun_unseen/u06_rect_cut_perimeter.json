@@ -1,0 +1,1018 @@
+{
+  "problemId": "u06_rect_cut_perimeter",
+  "stem": "把两个边长都是 4 厘米的正方形拼成一个大长方形，大长方形的周长是多少厘米？",
+  "title": "正方形拼组长方形",
+  "answer": "24 厘米",
+  "mathCheck": "1. 单个正方形边长：4 厘米\n2. 拼组后长方形的长：4 + 4 = 8 厘米\n3. 拼组后长方形的宽：保持不变，仍为 4 厘米\n4. 计算周长公式：(长 + 宽) × 2\n5. 代入数值：(8 + 4) × 2 = 12 × 2 = 24 厘米\n6. 逆向验算：周长 24 ÷ 2 = 12 (半周长)，12 - 4 (宽) = 8 (长)，8 ÷ 4 = 2 (个正方形边长)，符合题意。",
+  "quiz": {
+    "prompt": "如果把两个正方形上下叠放拼起来，新图形的周长是多少？",
+    "options": [
+      "24 厘米",
+      "16 厘米",
+      "32 厘米"
+    ],
+    "correct_index": 0,
+    "feedback_correct": "太棒了！无论横着拼还是竖着拼，消失的边长总数一样，周长都是 24 厘米。"
+  },
+  "version": "av_v1",
+  "htmlCode": "<!doctype html><html lang=\"zh-CN\"><head>\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\"><meta charset=\"utf-8\"><style>body{margin:0;overflow:hidden;background:#f0f8ff;font-family:'Segoe UI',sans-serif}#c{width:100vw;height:100vh;display:flex;justify-content:center;align-items:center}</style></head><body><div id=\"c\"></div><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});let state=null;function draw(s){const w=680,h=380,svg=`<svg viewBox=\"0 0 ${w} ${h}\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"shadow\"><feDropShadow dx=\"2\" dy=\"2\" stdDeviation=\"2\" flood-opacity=\"0.2\"/></filter></defs><rect width=\"100%\" height=\"100%\" fill=\"#f0f8ff\"/><g transform=\"translate(340,190) scale(${s.camZoom})\">\n<g opacity=\"${0.3+s.p1Reveal*0.7}\">\n<rect x=\"-160\" y=\"-60\" width=\"120\" height=\"120\" fill=\"#4facfe\" stroke=\"#005bea\" stroke-width=\"3\" rx=\"8\" filter=\"url(#shadow)\"/>\n<text x=\"-100\" y=\"-75\" font-size=\"16\" fill=\"#003366\" font-weight=\"bold\">4cm</text>\n<rect x=\"-40\" y=\"-60\" width=\"120\" height=\"120\" fill=\"#4facfe\" stroke=\"#005bea\" stroke-width=\"3\" rx=\"8\" filter=\"url(#shadow)\"/>\n<text x=\"20\" y=\"-75\" font-size=\"16\" fill=\"#003366\" font-weight=\"bold\">4cm</text>\n</g>\n<g opacity=\"${s.p2Action}\" transform=\"translate(0,0)\">\n<rect x=\"-160\" y=\"-60\" width=\"240\" height=\"120\" fill=\"none\" stroke=\"#ff9a9e\" stroke-width=\"4\" stroke-dasharray=\"5,5\" rx=\"10\"/>\n<line x1=\"-40\" y1=\"-60\" x2=\"-40\" y2=\"60\" stroke=\"#ff6b6b\" stroke-width=\"4\" stroke-dasharray=\"4\"/>\n<circle cx=\"-40\" cy=\"0\" r=\"6\" fill=\"#ff6b6b\"/>\n<text x=\"0\" y=\"-90\" font-size=\"18\" fill=\"#d63384\" font-weight=\"bold\">重合消失!</text>\n</g>\n<g opacity=\"${s.p2Action}\" transform=\"translate(0,80)\">\n<text x=\"-100\" y=\"0\" font-size=\"20\" fill=\"#333\" font-family=\"monospace\">${s.f1}</text>\n<text x=\"100\" y=\"0\" font-size=\"20\" fill=\"#333\" font-family=\"monospace\" text-anchor=\"end\">${s.f2}</text>\n</g>\n<g opacity=\"${s.p3Verify}\" transform=\"translate(0,140)\">\n<rect x=\"-120\" y=\"-30\" width=\"240\" height=\"60\" fill=\"#fff\" stroke=\"#4facfe\" stroke-width=\"2\" rx=\"10\"/>\n<text x=\"0\" y=\"10\" font-size=\"24\" fill=\"#005bea\" font-weight=\"bold\" text-anchor=\"middle\">${s.f3}</text>\n</g>\n<text x=\"0\" y=\"-140\" font-size=\"22\" fill=\"#555\" font-weight=\"bold\" text-anchor=\"middle\">${s.caption}</text>\n</g></svg>`;document.getElementById('c').innerHTML=svg;}port.onmessage=ev=>{if(ev.data.type==='FRAME'){state=ev.data.state;draw(state);}}});</script></body></html>",
+  "plan": {
+    "clips": [
+      {
+        "id": "p1",
+        "stepIndex": 0,
+        "text": "看这两个小正方形，边长都是四厘米。现在要把它们手拉手，拼成一个大长方形",
+        "durationMs": 7060.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 6470.0,
+        "gapAfterMs": 600,
+        "audioUrl": "/av_lessons/unseen/audio/u06_rect_cut_perimeter_p1.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 480.0,
+            "text": "看"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 480.0,
+            "endMs": 600.0,
+            "text": "这"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 600.0,
+            "endMs": 720.0,
+            "text": "两"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 720.0,
+            "endMs": 800.0,
+            "text": "个"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 800.0,
+            "endMs": 1000.0,
+            "text": "小"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1000.0,
+            "endMs": 1120.0,
+            "text": "正"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1160.0,
+            "endMs": 1320.0,
+            "text": "方"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1320.0,
+            "endMs": 1560.0,
+            "text": "形"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1560.0,
+            "endMs": 1880.0,
+            "text": "，"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 1880.0,
+            "endMs": 2080.0,
+            "text": "边"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2120.0,
+            "endMs": 2320.0,
+            "text": "长"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2320.0,
+            "endMs": 2480.0,
+            "text": "都"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2480.0,
+            "endMs": 2600.0,
+            "text": "是"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2600.0,
+            "endMs": 2800.0,
+            "text": "四"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2800.0,
+            "endMs": 2960.0,
+            "text": "厘"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 2960.0,
+            "endMs": 3160.0,
+            "text": "米"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3160.0,
+            "endMs": 3480.0,
+            "text": "。"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3480.0,
+            "endMs": 3680.0,
+            "text": "现"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3680.0,
+            "endMs": 3840.0,
+            "text": "在"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3840.0,
+            "endMs": 3960.0,
+            "text": "要"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 3960.0,
+            "endMs": 4080.0,
+            "text": "把"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4080.0,
+            "endMs": 4200.0,
+            "text": "它"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4200.0,
+            "endMs": 4280.0,
+            "text": "们"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4360.0,
+            "endMs": 4480.0,
+            "text": "手"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4480.0,
+            "endMs": 4640.0,
+            "text": "拉"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4680.0,
+            "endMs": 4880.0,
+            "text": "手"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 4920.0,
+            "endMs": 5000.0,
+            "text": "，"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5000.0,
+            "endMs": 5200.0,
+            "text": "拼"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5240.0,
+            "endMs": 5400.0,
+            "text": "成"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5440.0,
+            "endMs": 5520.0,
+            "text": "一"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 5520.0,
+            "endMs": 5600.0,
+            "text": "个"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 5600.0,
+            "endMs": 5760.0,
+            "text": "大"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 5760.0,
+            "endMs": 5960.0,
+            "text": "长"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 5960.0,
+            "endMs": 6120.0,
+            "text": "方"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 6160.0,
+            "endMs": 6360.0,
+            "text": "形"
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "stepIndex": 2,
+        "text": "注意看中间，两条边重合藏起来了。新长方形的长变成了八厘米，宽还是四厘米哦",
+        "durationMs": 8020.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 7430.0,
+        "gapAfterMs": 200,
+        "audioUrl": "/av_lessons/unseen/audio/u06_rect_cut_perimeter_p2.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 440.0,
+            "text": "注"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 480.0,
+            "endMs": 560.0,
+            "text": "意"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 560.0,
+            "endMs": 720.0,
+            "text": "看"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 720.0,
+            "endMs": 880.0,
+            "text": "中"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 920.0,
+            "endMs": 1120.0,
+            "text": "间"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1120.0,
+            "endMs": 1560.0,
+            "text": "，"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1560.0,
+            "endMs": 1800.0,
+            "text": "两"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1840.0,
+            "endMs": 2000.0,
+            "text": "条"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2040.0,
+            "endMs": 2200.0,
+            "text": "边"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2200.0,
+            "endMs": 2360.0,
+            "text": "重"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2400.0,
+            "endMs": 2560.0,
+            "text": "合"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2560.0,
+            "endMs": 2760.0,
+            "text": "藏"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2800.0,
+            "endMs": 2960.0,
+            "text": "起"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2960.0,
+            "endMs": 3120.0,
+            "text": "来"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3120.0,
+            "endMs": 3280.0,
+            "text": "了"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3320.0,
+            "endMs": 3520.0,
+            "text": "。"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3640.0,
+            "endMs": 3840.0,
+            "text": "新"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3880.0,
+            "endMs": 4080.0,
+            "text": "长"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 4080.0,
+            "endMs": 4240.0,
+            "text": "方"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4280.0,
+            "endMs": 4440.0,
+            "text": "形"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4440.0,
+            "endMs": 4560.0,
+            "text": "的"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4560.0,
+            "endMs": 4760.0,
+            "text": "长"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4800.0,
+            "endMs": 5000.0,
+            "text": "变"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 5040.0,
+            "endMs": 5160.0,
+            "text": "成"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5160.0,
+            "endMs": 5240.0,
+            "text": "了"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5280.0,
+            "endMs": 5440.0,
+            "text": "八"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5480.0,
+            "endMs": 5640.0,
+            "text": "厘"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5640.0,
+            "endMs": 5880.0,
+            "text": "米"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5880.0,
+            "endMs": 6120.0,
+            "text": "，"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 6120.0,
+            "endMs": 6400.0,
+            "text": "宽"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6440.0,
+            "endMs": 6600.0,
+            "text": "还"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6600.0,
+            "endMs": 6720.0,
+            "text": "是"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6720.0,
+            "endMs": 6920.0,
+            "text": "四"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 6920.0,
+            "endMs": 7040.0,
+            "text": "厘"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 7040.0,
+            "endMs": 7240.0,
+            "text": "米"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 7240.0,
+            "endMs": 7360.0,
+            "text": "哦"
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "stepIndex": 3,
+        "text": "算一算：八加四等于十二，再乘二，周长就是二十四厘米啦！",
+        "durationMs": 6380.0,
+        "trimStartMs": 315.0,
+        "trimEndMs": 6080.0,
+        "gapAfterMs": 0,
+        "audioUrl": "/av_lessons/unseen/audio/u06_rect_cut_perimeter_p3.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 320.0,
+            "endMs": 600.0,
+            "text": "算"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 600.0,
+            "endMs": 720.0,
+            "text": "一"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 720.0,
+            "endMs": 920.0,
+            "text": "算"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 960.0,
+            "endMs": 1160.0,
+            "text": "："
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1200.0,
+            "endMs": 1480.0,
+            "text": "八"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1480.0,
+            "endMs": 1680.0,
+            "text": "加"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1720.0,
+            "endMs": 1960.0,
+            "text": "四"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1960.0,
+            "endMs": 2120.0,
+            "text": "等"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2160.0,
+            "endMs": 2240.0,
+            "text": "于"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2240.0,
+            "endMs": 2480.0,
+            "text": "十"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2480.0,
+            "endMs": 2680.0,
+            "text": "二"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2680.0,
+            "endMs": 3000.0,
+            "text": "，"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 3000.0,
+            "endMs": 3200.0,
+            "text": "再"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 3200.0,
+            "endMs": 3400.0,
+            "text": "乘"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3400.0,
+            "endMs": 3600.0,
+            "text": "二"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3600.0,
+            "endMs": 3960.0,
+            "text": "，"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3960.0,
+            "endMs": 4200.0,
+            "text": "周"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 4200.0,
+            "endMs": 4360.0,
+            "text": "长"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 4400.0,
+            "endMs": 4560.0,
+            "text": "就"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4560.0,
+            "endMs": 4640.0,
+            "text": "是"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4640.0,
+            "endMs": 4800.0,
+            "text": "二"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4840.0,
+            "endMs": 4920.0,
+            "text": "十"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4960.0,
+            "endMs": 5200.0,
+            "text": "四"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 5200.0,
+            "endMs": 5320.0,
+            "text": "厘"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5320.0,
+            "endMs": 5480.0,
+            "text": "米"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5480.0,
+            "endMs": 5680.0,
+            "text": "啦"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5680.0,
+            "endMs": 6080.0,
+            "text": "！"
+          }
+        ]
+      }
+    ],
+    "cues": [
+      {
+        "id": "q1",
+        "clipId": "p1",
+        "startChar": 2,
+        "endChar": 8,
+        "text": "两个小正方形"
+      },
+      {
+        "id": "q2",
+        "clipId": "p1",
+        "startChar": 27,
+        "endChar": 35,
+        "text": "拼成一个大长方形"
+      },
+      {
+        "id": "q3",
+        "clipId": "p2",
+        "startChar": 6,
+        "endChar": 11,
+        "text": "两条边重合"
+      },
+      {
+        "id": "q4",
+        "clipId": "p2",
+        "startChar": 21,
+        "endChar": 28,
+        "text": "长变成了八厘米"
+      },
+      {
+        "id": "q5",
+        "clipId": "p2",
+        "startChar": 29,
+        "endChar": 35,
+        "text": "宽还是四厘米"
+      },
+      {
+        "id": "q6",
+        "clipId": "p3",
+        "startChar": 4,
+        "endChar": 11,
+        "text": "八加四等于十二"
+      },
+      {
+        "id": "q7",
+        "clipId": "p3",
+        "startChar": 16,
+        "endChar": 25,
+        "text": "周长就是二十四厘米"
+      }
+    ],
+    "initial": {
+      "camZoom": 1,
+      "p1Reveal": 0,
+      "p2Action": 0,
+      "p3Verify": 0,
+      "f1": "",
+      "f2": "",
+      "f3": "",
+      "caption": "审题：拼组图形",
+      "sfx": ""
+    },
+    "actions": [
+      {
+        "id": "a1",
+        "channel": "p1Reveal",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a2",
+        "channel": "caption",
+        "from": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "value": "观察变化",
+        "easing": "step"
+      },
+      {
+        "id": "a3",
+        "channel": "p2Action",
+        "from": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "a4",
+        "channel": "f1",
+        "from": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q4",
+          "edge": "end"
+        },
+        "value": "长 = 4 + 4 = 8",
+        "easing": "step"
+      },
+      {
+        "id": "a5",
+        "channel": "f2",
+        "from": {
+          "cue": "q5",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": "宽 = 4",
+        "easing": "step"
+      },
+      {
+        "id": "a6",
+        "channel": "caption",
+        "from": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": "计算周长",
+        "easing": "step"
+      },
+      {
+        "id": "a7",
+        "channel": "p3Verify",
+        "from": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a8",
+        "channel": "f3",
+        "from": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q6",
+          "edge": "end"
+        },
+        "value": "(8+4)×2=24",
+        "easing": "step"
+      },
+      {
+        "id": "a9",
+        "channel": "sfx",
+        "from": {
+          "cue": "q7",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "start"
+        },
+        "value": "ding",
+        "easing": "step"
+      }
+    ],
+    "gates": []
+  },
+  "compiledSummary": {
+    "durationMs": 19895,
+    "clips": 3,
+    "cues": 7,
+    "spans": 9,
+    "gates": 0,
+    "timelineCues": {
+      "q1": {
+        "startMs": 315,
+        "endMs": 1275,
+        "precision": "word"
+      },
+      "q2": {
+        "startMs": 4715,
+        "endMs": 6075,
+        "precision": "word"
+      },
+      "q3": {
+        "startMs": 8060,
+        "endMs": 9060,
+        "precision": "word"
+      },
+      "q4": {
+        "startMs": 11060,
+        "endMs": 12380,
+        "precision": "word"
+      },
+      "q5": {
+        "startMs": 12620,
+        "endMs": 13740,
+        "precision": "word"
+      },
+      "q6": {
+        "startMs": 15015,
+        "endMs": 16495,
+        "precision": "word"
+      },
+      "q7": {
+        "startMs": 17775,
+        "endMs": 19295,
+        "precision": "word"
+      }
+    }
+  },
+  "ttsAudit": [
+    {
+      "clipId": "p1",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 7060.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 6470.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p2",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 8020.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 7430.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p3",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 6380.0,
+      "trimStartMs": 315.0,
+      "trimEndMs": 6080.0,
+      "warnings": []
+    }
+  ],
+  "attempts": 1,
+  "elapsedSec": 46.7,
+  "model": "qwen3.5-plus"
+}

@@ -1,0 +1,1024 @@
+{
+  "problemId": "u01_trees_both_ends",
+  "stem": "一条笔直的小路长 20 米，在路的一侧每隔 5 米种一棵树，两端都种，一共要种多少棵树？",
+  "title": "植树问题：两端都种",
+  "answer": "5 棵",
+  "mathCheck": "1. 计算间隔数：总长 20 米 ÷ 间距 5 米 = 4 个间隔。\n2. 计算棵数（两端都种）：间隔数 4 + 1 = 5 棵。\n3. 逆向验算：5 棵树之间有 4 个空隙，4 × 5 米 = 20 米，符合题意。",
+  "quiz": {
+    "prompt": "如果小路长 30 米，每隔 5 米种一棵（两端都种），需要几棵树？",
+    "options": [
+      "6 棵",
+      "7 棵",
+      "5 棵"
+    ],
+    "correct_index": 1,
+    "feedback_correct": "太棒了！30÷5=6 个间隔，两端都种就是 6+1=7 棵。"
+  },
+  "version": "av_v1",
+  "htmlCode": "<!doctype html><html lang=\"zh-CN\"><head>\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\"><meta charset=\"utf-8\"><title>Bivvia Planting</title></head><body style=\"margin:0;overflow:hidden;background:#f0f9ff\"><svg id=\"stage\" viewBox=\"0 0 680 380\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"arrow\" markerWidth=\"10\" markerHeight=\"10\" refX=\"9\" refY=\"3\" orient=\"auto\"><path d=\"M0,0 L0,6 L9,3 z\" fill=\"#555\"/></marker></defs><rect width=\"680\" height=\"380\" fill=\"#f0f9ff\"/><g id=\"road-group\" transform=\"translate(100,200)\"><line x1=\"0\" y1=\"0\" x2=\"480\" y2=\"0\" stroke=\"#8d6e63\" stroke-width=\"8\" stroke-linecap=\"round\"/><text x=\"240\" y=\"-20\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"16\" fill=\"#555\">20 米</text></g><g id=\"trees-group\"></g><g id=\"formula-group\" transform=\"translate(340,80)\"><text id=\"f1-display\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"24\" fill=\"#1565c0\" font-weight=\"bold\"></text><text id=\"f2-display\" y=\"40\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"24\" fill=\"#d84315\" font-weight=\"bold\"></text></g><text id=\"caption-text\" x=\"340\" y=\"340\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"20\" fill=\"#333\"></text></svg><script>window.addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='BIVVIA_AV_INIT'||e.data.version!==1||!e.ports[0])return;const port=e.ports[0];port.postMessage({type:'READY',version:1});let lastState=null;function render(state){if(JSON.stringify(state)===JSON.stringify(lastState))return;lastState=state;const svg=document.getElementById('stage');const treesG=document.getElementById('trees-group');treesG.innerHTML='';const f1=document.getElementById('f1-display');const f2=document.getElementById('f2-display');const cap=document.getElementById('caption-text');f1.textContent=state.f1||'';f2.textContent=state.f2||'';cap.textContent=state.caption||'';const zoom=state.camZoom||1;svg.setAttribute('transform',`scale(${zoom}) translate(${(1-zoom)*340},${(1-zoom)*190})`);if(state.p1Reveal>0||state.p2Action>0||state.p3Verify>0){const totalLen=480;const intervalCount=4;const stepLen=totalLen/intervalCount;for(let i=0;i<=intervalCount;i++){const x=i*stepLen;const showCount=Math.floor((state.p1Reveal+state.p2Action+state.p3Verify)*5);if(i<=showCount&&i>=0){const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');circle.setAttribute('cx',x);circle.setAttribute('cy',0);circle.setAttribute('r',12);circle.setAttribute('fill','#4caf50');circle.setAttribute('stroke','#fff');circle.setAttribute('stroke-width','3');treesG.appendChild(circle);const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',x);label.setAttribute('y',-25);label.setAttribute('text-anchor','middle');label.setAttribute('font-family','sans-serif');label.setAttribute('font-size','14');label.setAttribute('fill','#2e7d32');label.textContent='🌳';treesG.appendChild(label);}}}}port.onmessage=ev=>{if(ev.data.type==='FRAME')render(ev.data.state);};});</script></body></html>",
+  "plan": {
+    "clips": [
+      {
+        "id": "p1",
+        "stepIndex": 0,
+        "text": "这条小路全长二十米，我们要每隔五米种一棵树，而且两头都要种哦。",
+        "durationMs": 6220.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 5880.0,
+        "gapAfterMs": 600,
+        "audioUrl": "/av_lessons/unseen/audio/u01_trees_both_ends_p1.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 440.0,
+            "text": "这"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 440.0,
+            "endMs": 560.0,
+            "text": "条"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 560.0,
+            "endMs": 800.0,
+            "text": "小"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 800.0,
+            "endMs": 960.0,
+            "text": "路"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 960.0,
+            "endMs": 1120.0,
+            "text": "全"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1120.0,
+            "endMs": 1320.0,
+            "text": "长"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1320.0,
+            "endMs": 1480.0,
+            "text": "二"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1480.0,
+            "endMs": 1640.0,
+            "text": "十"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 1680.0,
+            "endMs": 1840.0,
+            "text": "米"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 1840.0,
+            "endMs": 2040.0,
+            "text": "，"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2080.0,
+            "endMs": 2240.0,
+            "text": "我"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2240.0,
+            "endMs": 2320.0,
+            "text": "们"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2360.0,
+            "endMs": 2480.0,
+            "text": "要"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2480.0,
+            "endMs": 2640.0,
+            "text": "每"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 2640.0,
+            "endMs": 2800.0,
+            "text": "隔"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 2800.0,
+            "endMs": 3000.0,
+            "text": "五"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3000.0,
+            "endMs": 3200.0,
+            "text": "米"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3280.0,
+            "endMs": 3480.0,
+            "text": "种"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3480.0,
+            "endMs": 3560.0,
+            "text": "一"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 3640.0,
+            "endMs": 3760.0,
+            "text": "棵"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 3760.0,
+            "endMs": 3960.0,
+            "text": "树"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4000.0,
+            "endMs": 4200.0,
+            "text": "，"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4280.0,
+            "endMs": 4440.0,
+            "text": "而"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 4440.0,
+            "endMs": 4600.0,
+            "text": "且"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 4600.0,
+            "endMs": 4760.0,
+            "text": "两"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 4800.0,
+            "endMs": 4960.0,
+            "text": "头"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 4960.0,
+            "endMs": 5080.0,
+            "text": "都"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5080.0,
+            "endMs": 5240.0,
+            "text": "要"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 5240.0,
+            "endMs": 5400.0,
+            "text": "种"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 5440.0,
+            "endMs": 5560.0,
+            "text": "哦"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 5600.0,
+            "endMs": 5880.0,
+            "text": "。"
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "stepIndex": 2,
+        "text": "看，二十除以五等于四个间隔。因为两端都种，所以棵树比间隔多一，四加一等于五。",
+        "durationMs": 8780.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 8480.0,
+        "gapAfterMs": 200,
+        "audioUrl": "/av_lessons/unseen/audio/u01_trees_both_ends_p2.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 480.0,
+            "text": "看"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 480.0,
+            "endMs": 720.0,
+            "text": "，"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 840.0,
+            "endMs": 1080.0,
+            "text": "二"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 1120.0,
+            "endMs": 1320.0,
+            "text": "十"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1320.0,
+            "endMs": 1480.0,
+            "text": "除"
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1480.0,
+            "endMs": 1600.0,
+            "text": "以"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1640.0,
+            "endMs": 1840.0,
+            "text": "五"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1920.0,
+            "endMs": 2120.0,
+            "text": "等"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2120.0,
+            "endMs": 2240.0,
+            "text": "于"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2240.0,
+            "endMs": 2440.0,
+            "text": "四"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2440.0,
+            "endMs": 2520.0,
+            "text": "个"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2520.0,
+            "endMs": 2680.0,
+            "text": "间"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2680.0,
+            "endMs": 2920.0,
+            "text": "隔"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 2960.0,
+            "endMs": 3200.0,
+            "text": "。"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3280.0,
+            "endMs": 3440.0,
+            "text": "因"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3440.0,
+            "endMs": 3600.0,
+            "text": "为"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3600.0,
+            "endMs": 3760.0,
+            "text": "两"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3760.0,
+            "endMs": 3960.0,
+            "text": "端"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 4000.0,
+            "endMs": 4160.0,
+            "text": "都"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4160.0,
+            "endMs": 4360.0,
+            "text": "种"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4360.0,
+            "endMs": 4680.0,
+            "text": "，"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4720.0,
+            "endMs": 4920.0,
+            "text": "所"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4920.0,
+            "endMs": 5000.0,
+            "text": "以"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 5000.0,
+            "endMs": 5200.0,
+            "text": "棵"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5200.0,
+            "endMs": 5440.0,
+            "text": "树"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5560.0,
+            "endMs": 5760.0,
+            "text": "比"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5760.0,
+            "endMs": 5960.0,
+            "text": "间"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5960.0,
+            "endMs": 6120.0,
+            "text": "隔"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 6120.0,
+            "endMs": 6320.0,
+            "text": "多"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 6320.0,
+            "endMs": 6520.0,
+            "text": "一"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6520.0,
+            "endMs": 6800.0,
+            "text": "，"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6800.0,
+            "endMs": 7080.0,
+            "text": "四"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 7080.0,
+            "endMs": 7320.0,
+            "text": "加"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 7320.0,
+            "endMs": 7480.0,
+            "text": "一"
+          },
+          {
+            "startChar": 34,
+            "endChar": 35,
+            "startMs": 7480.0,
+            "endMs": 7640.0,
+            "text": "等"
+          },
+          {
+            "startChar": 35,
+            "endChar": 36,
+            "startMs": 7640.0,
+            "endMs": 7800.0,
+            "text": "于"
+          },
+          {
+            "startChar": 36,
+            "endChar": 37,
+            "startMs": 7800.0,
+            "endMs": 8040.0,
+            "text": "五"
+          },
+          {
+            "startChar": 37,
+            "endChar": 38,
+            "startMs": 8040.0,
+            "endMs": 8480.0,
+            "text": "。"
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "stepIndex": 3,
+        "text": "记住口诀：两端都种，棵数等于间隔加一。数一数，一二三四五，完全正确！",
+        "durationMs": 7700.0,
+        "trimStartMs": 285.0,
+        "trimEndMs": 7360.0,
+        "gapAfterMs": 0,
+        "audioUrl": "/av_lessons/unseen/audio/u01_trees_both_ends_p3.wav",
+        "precision": "word",
+        "tokens": [
+          {
+            "startChar": 0,
+            "endChar": 1,
+            "startMs": 285.0,
+            "endMs": 440.0,
+            "text": "记"
+          },
+          {
+            "startChar": 1,
+            "endChar": 2,
+            "startMs": 440.0,
+            "endMs": 560.0,
+            "text": "住"
+          },
+          {
+            "startChar": 2,
+            "endChar": 3,
+            "startMs": 560.0,
+            "endMs": 760.0,
+            "text": "口"
+          },
+          {
+            "startChar": 3,
+            "endChar": 4,
+            "startMs": 760.0,
+            "endMs": 1000.0,
+            "text": "诀"
+          },
+          {
+            "startChar": 4,
+            "endChar": 5,
+            "startMs": 1000.0,
+            "endMs": 1320.0,
+            "text": "："
+          },
+          {
+            "startChar": 5,
+            "endChar": 6,
+            "startMs": 1320.0,
+            "endMs": 1560.0,
+            "text": "两"
+          },
+          {
+            "startChar": 6,
+            "endChar": 7,
+            "startMs": 1600.0,
+            "endMs": 1800.0,
+            "text": "端"
+          },
+          {
+            "startChar": 7,
+            "endChar": 8,
+            "startMs": 1800.0,
+            "endMs": 2000.0,
+            "text": "都"
+          },
+          {
+            "startChar": 8,
+            "endChar": 9,
+            "startMs": 2000.0,
+            "endMs": 2200.0,
+            "text": "种"
+          },
+          {
+            "startChar": 9,
+            "endChar": 10,
+            "startMs": 2200.0,
+            "endMs": 2440.0,
+            "text": "，"
+          },
+          {
+            "startChar": 10,
+            "endChar": 11,
+            "startMs": 2440.0,
+            "endMs": 2720.0,
+            "text": "棵"
+          },
+          {
+            "startChar": 11,
+            "endChar": 12,
+            "startMs": 2720.0,
+            "endMs": 2920.0,
+            "text": "数"
+          },
+          {
+            "startChar": 12,
+            "endChar": 13,
+            "startMs": 2920.0,
+            "endMs": 3040.0,
+            "text": "等"
+          },
+          {
+            "startChar": 13,
+            "endChar": 14,
+            "startMs": 3080.0,
+            "endMs": 3160.0,
+            "text": "于"
+          },
+          {
+            "startChar": 14,
+            "endChar": 15,
+            "startMs": 3200.0,
+            "endMs": 3360.0,
+            "text": "间"
+          },
+          {
+            "startChar": 15,
+            "endChar": 16,
+            "startMs": 3400.0,
+            "endMs": 3520.0,
+            "text": "隔"
+          },
+          {
+            "startChar": 16,
+            "endChar": 17,
+            "startMs": 3520.0,
+            "endMs": 3680.0,
+            "text": "加"
+          },
+          {
+            "startChar": 17,
+            "endChar": 18,
+            "startMs": 3720.0,
+            "endMs": 3920.0,
+            "text": "一"
+          },
+          {
+            "startChar": 18,
+            "endChar": 19,
+            "startMs": 3920.0,
+            "endMs": 4120.0,
+            "text": "。"
+          },
+          {
+            "startChar": 19,
+            "endChar": 20,
+            "startMs": 4160.0,
+            "endMs": 4400.0,
+            "text": "数"
+          },
+          {
+            "startChar": 20,
+            "endChar": 21,
+            "startMs": 4400.0,
+            "endMs": 4560.0,
+            "text": "一"
+          },
+          {
+            "startChar": 21,
+            "endChar": 22,
+            "startMs": 4560.0,
+            "endMs": 4640.0,
+            "text": "数"
+          },
+          {
+            "startChar": 22,
+            "endChar": 23,
+            "startMs": 4640.0,
+            "endMs": 5200.0,
+            "text": "，"
+          },
+          {
+            "startChar": 23,
+            "endChar": 24,
+            "startMs": 5200.0,
+            "endMs": 5360.0,
+            "text": "一"
+          },
+          {
+            "startChar": 24,
+            "endChar": 25,
+            "startMs": 5400.0,
+            "endMs": 5520.0,
+            "text": "二"
+          },
+          {
+            "startChar": 25,
+            "endChar": 26,
+            "startMs": 5520.0,
+            "endMs": 5680.0,
+            "text": "三"
+          },
+          {
+            "startChar": 26,
+            "endChar": 27,
+            "startMs": 5680.0,
+            "endMs": 5840.0,
+            "text": "四"
+          },
+          {
+            "startChar": 27,
+            "endChar": 28,
+            "startMs": 5880.0,
+            "endMs": 6040.0,
+            "text": "五"
+          },
+          {
+            "startChar": 28,
+            "endChar": 29,
+            "startMs": 6040.0,
+            "endMs": 6240.0,
+            "text": "，"
+          },
+          {
+            "startChar": 29,
+            "endChar": 30,
+            "startMs": 6240.0,
+            "endMs": 6400.0,
+            "text": "完"
+          },
+          {
+            "startChar": 30,
+            "endChar": 31,
+            "startMs": 6440.0,
+            "endMs": 6640.0,
+            "text": "全"
+          },
+          {
+            "startChar": 31,
+            "endChar": 32,
+            "startMs": 6680.0,
+            "endMs": 6800.0,
+            "text": "正"
+          },
+          {
+            "startChar": 32,
+            "endChar": 33,
+            "startMs": 6840.0,
+            "endMs": 7000.0,
+            "text": "确"
+          },
+          {
+            "startChar": 33,
+            "endChar": 34,
+            "startMs": 7040.0,
+            "endMs": 7360.0,
+            "text": "！"
+          }
+        ]
+      }
+    ],
+    "cues": [
+      {
+        "id": "q1",
+        "clipId": "p1",
+        "startChar": 4,
+        "endChar": 9,
+        "text": "全长二十米"
+      },
+      {
+        "id": "q2",
+        "clipId": "p1",
+        "startChar": 13,
+        "endChar": 17,
+        "text": "每隔五米"
+      },
+      {
+        "id": "q3",
+        "clipId": "p2",
+        "startChar": 9,
+        "endChar": 13,
+        "text": "四个间隔"
+      },
+      {
+        "id": "q4",
+        "clipId": "p2",
+        "startChar": 28,
+        "endChar": 30,
+        "text": "多一"
+      },
+      {
+        "id": "q5",
+        "clipId": "p2",
+        "startChar": 34,
+        "endChar": 37,
+        "text": "等于五"
+      },
+      {
+        "id": "q6",
+        "clipId": "p3",
+        "startChar": 14,
+        "endChar": 18,
+        "text": "间隔加一"
+      },
+      {
+        "id": "q7",
+        "clipId": "p3",
+        "startChar": 23,
+        "endChar": 28,
+        "text": "一二三四五"
+      }
+    ],
+    "initial": {
+      "camZoom": 1,
+      "p1Reveal": 0,
+      "p2Action": 0,
+      "p3Verify": 0,
+      "f1": "",
+      "f2": "",
+      "caption": "植树问题：两端都种",
+      "sfx": ""
+    },
+    "actions": [
+      {
+        "id": "a1",
+        "channel": "p1Reveal",
+        "from": {
+          "cue": "q1",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q2",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a2",
+        "channel": "f1",
+        "from": {
+          "cue": "q3",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "value": "20 ÷ 5 = 4",
+        "easing": "step"
+      },
+      {
+        "id": "a3",
+        "channel": "p2Action",
+        "from": {
+          "cue": "q3",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "value": 1,
+        "easing": "easeOut"
+      },
+      {
+        "id": "a4",
+        "channel": "f2",
+        "from": {
+          "cue": "q4",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q5",
+          "edge": "end"
+        },
+        "value": "4 + 1 = 5",
+        "easing": "step"
+      },
+      {
+        "id": "a5",
+        "channel": "p3Verify",
+        "from": {
+          "cue": "q6",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": 1,
+        "easing": "smooth"
+      },
+      {
+        "id": "a6",
+        "channel": "caption",
+        "from": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": "答案：5 棵",
+        "easing": "step"
+      },
+      {
+        "id": "a7",
+        "channel": "sfx",
+        "from": {
+          "cue": "q7",
+          "edge": "start"
+        },
+        "to": {
+          "cue": "q7",
+          "edge": "end"
+        },
+        "value": "ding",
+        "easing": "step"
+      }
+    ],
+    "gates": []
+  },
+  "compiledSummary": {
+    "durationMs": 21665,
+    "clips": 3,
+    "cues": 7,
+    "spans": 7,
+    "gates": 0,
+    "timelineCues": {
+      "q1": {
+        "startMs": 675,
+        "endMs": 1555,
+        "precision": "word"
+      },
+      "q2": {
+        "startMs": 2195,
+        "endMs": 2915,
+        "precision": "word"
+      },
+      "q3": {
+        "startMs": 8150,
+        "endMs": 8830,
+        "precision": "word"
+      },
+      "q4": {
+        "startMs": 12030,
+        "endMs": 12430,
+        "precision": "word"
+      },
+      "q5": {
+        "startMs": 13390,
+        "endMs": 13950,
+        "precision": "word"
+      },
+      "q6": {
+        "startMs": 17505,
+        "endMs": 18225,
+        "precision": "word"
+      },
+      "q7": {
+        "startMs": 19505,
+        "endMs": 20345,
+        "precision": "word"
+      }
+    }
+  },
+  "ttsAudit": [
+    {
+      "clipId": "p1",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 6220.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 5880.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p2",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 8780.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 8480.0,
+      "warnings": []
+    },
+    {
+      "clipId": "p3",
+      "voice": "longanhuan",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word",
+      "durationMs": 7700.0,
+      "trimStartMs": 285.0,
+      "trimEndMs": 7360.0,
+      "warnings": []
+    }
+  ],
+  "attempts": 2,
+  "elapsedSec": 92.97,
+  "model": "qwen3.5-plus"
+}

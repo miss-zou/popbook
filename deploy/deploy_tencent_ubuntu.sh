@@ -119,6 +119,9 @@ if path.exists():
             if value and value not in ('""', "''"):
                 values[match.group(1)] = value
 values["BIVVIA_PIPELINE"] = sys.argv[2]
+if sys.argv[2] == "v31":
+    values.setdefault("BIVVIA_PATH_B_PROVIDER", "dashscope")
+    values.setdefault("BIVVIA_PATH_B_MODEL", "qwen-plus")
 json.dump(values, sys.stdout)
 PY
 

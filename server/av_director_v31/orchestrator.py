@@ -724,8 +724,10 @@ class LessonOrchestrator:
         # formal IR validation, exact arithmetic and reverse-substitution agreement.
         with ThreadPoolExecutor(max_workers=2) as pool:
             def call(path: str, prompt: str) -> dict:
+                b_provider = os.environ.get("BIVVIA_PATH_B_PROVIDER", "gemini")
+                b_model = os.environ.get("BIVVIA_PATH_B_MODEL", "gemini-3.5-flash")
                 provider, model = (("dashscope", "qwen3.5-plus") if path == "A"
-                                   else ("gemini", "gemini-3.5-flash"))
+                                   else (b_provider, b_model))
                 response = self.gateway.solve_math(prompt + "\n题目：" + stem,
                                                    provider=provider, model=model,
                                                    json_output=True, timeout_sec=60.0)

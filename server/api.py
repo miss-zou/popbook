@@ -3003,7 +3003,7 @@ class PopbookGatewayService:
             return {
                 "status": "ok",
                 "service": "popbook-cloud-gateway",
-                "version": "3.1.1",
+                "version": "3.1.2",
                 "pipeline": os.environ.get("BIVVIA_PIPELINE", "v1"),
                 "timestamp": _utc_iso(),
                 "canonical_bank_count": len(self.canonical_items),
@@ -3820,7 +3820,9 @@ class PopbookGatewayService:
             # PERMANENT HARD BAN: NEVER invoke Volcengine Ark (`volces.com` / `ARK_API_KEY`) for solving!
             # If `live_3d_generator` targets Volcengine on real network transport, bypass it cleanly and
             # fall through to canonical bank match + local deterministic solvers + non-Volcengine LLM.
-            if self._is_live_3d_blocked_by_volcengine_policy():
+            if os.environ.get("BIVVIA_PIPELINE", "v1") == "v31":
+                prefer_live_3d = False
+            elif self._is_live_3d_blocked_by_volcengine_policy():
                 self.error_logger.log_event(
                     level="INFO",
                     source="solver_policy",

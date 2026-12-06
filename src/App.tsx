@@ -1340,7 +1340,7 @@ export default function App() {
     try {
       const solveRes = await solveScanViaCloud({
         imageBase64: imageDataUrl,
-        preferLive3d: true,
+        preferLive3d: !isV31Pipeline(),
         timeoutMs: 65000,
         onFreshResult: (freshRes) => {
           if (uploadAttemptRef.current !== attemptSnapshot) return;
@@ -1410,7 +1410,7 @@ export default function App() {
       if (bankItemId) {
         const res = await solveScanViaCloud({
           bankItemId,
-          preferLive3d: true,
+          preferLive3d: !isV31Pipeline(),
           timeoutMs: 15000,
         });
         if (uploadAttemptRef.current !== currentAttempt) {
@@ -1485,7 +1485,7 @@ export default function App() {
 
       const res = await solveScanViaCloud({
         imageBase64: cropped.dataUrl,
-        preferLive3d: true,
+        preferLive3d: !isV31Pipeline(),
         timeoutMs: 65000,
       });
       if (uploadAttemptRef.current !== currentAttempt) {
@@ -1575,7 +1575,7 @@ export default function App() {
     try {
       await solveScanViaCloud({
         rawText: `${activeItem.title ? `${activeItem.title}：` : ''}${stemQuery}`,
-        preferLive3d: true,
+        preferLive3d: !isV31Pipeline(),
         forceRegenerate: activeItem.engineType === 'LIVE_GEN_3D',
         timeoutMs: 65000,
         onFreshResult: (res) => {
@@ -1874,7 +1874,7 @@ export default function App() {
       if (onlyProblem.matched_bank_item?.id) {
         const bankRes = await solveScanViaCloud({
           bankItemId: onlyProblem.matched_bank_item.id,
-          preferLive3d: true,
+          preferLive3d: !isV31Pipeline(),
           timeoutMs: 15000,
         });
         if (uploadAttemptRef.current !== attemptId) return;
@@ -3796,7 +3796,7 @@ export default function App() {
                                           setGeneratingBookCardKey(cardKey);
                                           void solveScanViaCloud({
                                             rawText: queryStem,
-                                            preferLive3d: true,
+                                            preferLive3d: !isV31Pipeline(),
                                             timeoutMs: 65000,
                                             onFreshResult: (res) => {
                                               setGeneratingBookCardKey(null);
@@ -3873,7 +3873,7 @@ export default function App() {
                                           setGeneratingBookCardKey(cardKey);
                                           void solveScanViaCloud({
                                             rawText: queryStem,
-                                            preferLive3d: true,
+                                            preferLive3d: !isV31Pipeline(),
                                             timeoutMs: 65000,
                                             onFreshResult: (res) => {
                                               setGeneratingBookCardKey(null);
@@ -5037,7 +5037,7 @@ export default function App() {
                 try {
                   const res = await solveScanViaCloud({
                     bankItemId,
-                    preferLive3d: true,
+                    preferLive3d: !isV31Pipeline(),
                     timeoutMs: 15000,
                   });
                   if (res.discarded || res.status === 'STALE_DISCARDED') {
@@ -5091,7 +5091,7 @@ export default function App() {
                 try {
                   await solveScanViaCloud({
                     rawText: editedStem,
-                    preferLive3d: true,
+                    preferLive3d: !isV31Pipeline(),
                     timeoutMs: 65000,
                     onFreshResult: (freshRes) => {
                       applyCloudScanResponse(freshRes);
@@ -5480,7 +5480,7 @@ export default function App() {
                         const preservedOrigin = inputOrigin;
                         void solveScanViaCloud({
                           rawText: nextRaw,
-                          preferLive3d: true,
+                          preferLive3d: !isV31Pipeline(),
                           timeoutMs: 65000,
                           onFreshResult: (res) => {
                             setIsReSolvingStem(false);

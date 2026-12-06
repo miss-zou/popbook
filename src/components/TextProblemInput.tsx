@@ -16,6 +16,7 @@ import {
   solveScanViaCloud,
 } from '../core/apiClient';
 import { PopbookProblemItem } from '../core/schema';
+import { isV31Pipeline } from '../config/featureFlags';
 import { buildZeroApiSandboxProblemItem } from '../core/multimodalSpecAdapter';
 import { hasQaLabQueryParam } from '../core/scanHelpers';
 import { POPBOOK_LIBRARY } from '../data/bsdb_library';
@@ -173,6 +174,47 @@ export const TextProblemInput: React.FC<TextProblemInputProps> = ({
       return;
     }
     setValidationHint(null);
+
+    // Pure Bivvia V3.1 fast-path: open the V3.1 director player immediately (0ms)
+    // without going through legacy `/api/v1/scan/solve` Live-3D generation.
+    if (isV31Pipeline() && !qaLabEnabled) {
+      const title = textToSolve.length > 18 ? `${textToSolve.slice(0, 18)}…` : textToSolve;
+      const v31Item: PopbookProblemItem = {
+        ...POPBOOK_LIBRARY[0],
+        id: `v31_text_${Date.now().toString(36)}`,
+        title,
+        stemText: textToSolve,
+        badge: 'Bivvia V3.1',
+        engineType: 'UNIVERSAL_MATH_3D',
+        multimodalSpec: {
+          render_mode: 'planar_25d',
+          subtype: 'dynamic_scene',
+          title,
+          stem: textToSolve,
+          answer: '',
+          formula_summary: '',
+          thinking_guide: {
+            step1_understand: textToSolve,
+            step2_breakthrough: '',
+            step3_derivation: [],
+            step4_takeaway: '',
+          },
+          quiz: {
+            prompt: '',
+            options: [],
+            correct_index: 0,
+          },
+          payload: {},
+        },
+      };
+      setLastResult(null);
+      onOpenProblem(v31Item, {
+        latencyMs: 0,
+        routePath: 'V31_DIRECT_DIRECTOR',
+        gatewayMode: 'cloud',
+      });
+      return;
+    }
 
     // 0ms fast-path for our 4 curated zero-API interactive sandbox benchmark problems!
     const instantSandboxItem = buildZeroApiSandboxProblemItem(textToSolve);

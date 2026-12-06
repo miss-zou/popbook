@@ -2,6 +2,13 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.2] - 2026-12-06
+
+### 主流程彻底去旧 3D 化与国内机房双路加速
+- **输入题目 0ms 直入 V3.1 导演播放器**：`TextProblemInput.tsx` 在 V3.1 模式下不再请求旧 `/api/v1/scan/solve` Three.js 生成链路，输入或点选示例后 0ms 直达 V3.1 播放器（已缓存题 9ms 秒开，新题 2.5s 出 Stage-0 审题先导卡）。
+- **拍题主流程禁用旧版 `live_3d_generator`**：`App.tsx` 与 `server/api.py` 在 `BIVVIA_PIPELINE=v31` 下全面关闭旧版 Gemini Three.js 场景生成，拍照识题仅做快速 OCR/题库题干抽取后直接交由 V3.1 视听导演编排，消除大陆机房直连 Google 超时熔断。
+- **大陆机房异构双路加速**：`orchestrator.py` 支持通过 `BIVVIA_PATH_B_PROVIDER` / `BIVVIA_PATH_B_MODEL` 配置 Path B 模型，腾讯云部署默认以 `qwen3.5-plus`（代数方程视角）× `qwen-plus`（量纲算术视角）双路独立验算，大幅降低 Stage-0 首屏等待。
+
 ## [v3.1.1] - 2026-12-06
 
 ### 生产构建期关键修复

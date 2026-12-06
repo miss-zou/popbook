@@ -2,6 +2,8 @@ import { classifyProblemRenderMode, RenderModeCategory } from './renderModeRoute
 import { PopbookProblemItem, SolutionScript } from './schema';
 import type { TeachingChoreography } from './teachingChoreographer';
 import type { AvCompiledLessonSpec } from './avCompiler';
+import type { BtpV31Bundle } from './btp/btpTypes';
+import { isV31Pipeline } from '../config/featureFlags';
 
 /* ============================================================================
  * 1. Unified MultimodalLessonSpec Contract (Backend + Catalog + Local Fallback)
@@ -125,6 +127,10 @@ export interface MultimodalLessonSpec {
   choreography?: TeachingChoreography;
   /** Optional Bivvia Audiovisual Compiler V1 spec (real word-level timestamps + single unified audio clock) */
   avPlan?: AvCompiledLessonSpec;
+  /** Optional BTP V3.1 signed lesson bundle */
+  btpBundle?: BtpV31Bundle;
+  btpCacheKey?: string;
+  btpAudioUrl?: string;
   /** 'backend' if hydrated from API/catalog spec, 'synthesized' if derived locally */
   source?: 'backend' | 'synthesized';
 }
@@ -155,7 +161,9 @@ export function pickOptimalStageKind(
   item?: PopbookProblemItem | null
 ): 'classic_3d' | 'multimodal' {
   if (!item) return 'multimodal';
+  if (isV31Pipeline()) return 'multimodal';
   const rawSpec = extractRawMultimodalSpec(item);
+  if (rawSpec && (rawSpec.btpBundle || rawSpec.avPlan)) return 'multimodal';
   const rawSubtype = rawSpec ? pickStr(rawSpec.subtype, rawSpec.sub_type, rawSpec.subType) : '';
   if (rawSubtype === 'interactive_sandbox') {
     return 'multimodal';
@@ -530,6 +538,14 @@ export function normalizeMultimodalSpec(
     quiz,
     payload,
     ...(normalizedChoreography ? { choreography: normalizedChoreography } : {}),
+    ...(isRecord(raw.avPlan) && raw.avPlan.version === 'av_v1'
+      ? { avPlan: raw.avPlan as unknown as AvCompiledLessonSpec } : {}),
+    ...(isRecord(raw.btpBundle) && raw.btpBundle.schemaVersion === 'btp.v3.1'
+      ? {
+          btpBundle: raw.btpBundle as unknown as BtpV31Bundle,
+          ...(typeof raw.btpCacheKey === 'string' ? { btpCacheKey: raw.btpCacheKey } : {}),
+          ...(typeof raw.btpAudioUrl === 'string' ? { btpAudioUrl: raw.btpAudioUrl } : {}),
+        } : {}),
     source: 'backend',
   };
 

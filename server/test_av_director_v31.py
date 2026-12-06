@@ -144,6 +144,20 @@ class DirectorTests(unittest.TestCase):
                                        gateway=self.gateway, tts=self.tts, solver=lambda _: solution(),
                                        signing_key=KEY)
 
+    def test_seed_prebuilt_lesson_resigns_and_preserves_audio(self):
+        source = Path(__file__).resolve().parent.parent / "public/av_lessons/v31_unseen/u01_trees_both_ends.json"
+        lesson = json.loads(source.read_text(encoding="utf-8"))
+        stem = lesson["bundle"]["problemSpec"]["statementText"]
+        lesson_dir = Path(self.tmp.name) / "lessons"
+        lesson_dir.mkdir()
+        (lesson_dir / source.name).write_text(json.dumps(lesson, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(self.orch._seed_prebuilt_v31_lessons(lesson_dir), 1)
+        hit = self.orch.get(stem)
+        self.assertEqual(hit["status"], "ok")
+        self.assertTrue(hit["cacheHit"])
+        self.assertEqual(hit["audioUrl"], lesson["audioUrl"])
+        self.assertEqual(self.orch._seed_prebuilt_v31_lessons(lesson_dir), 0)
+
     def test_40_catalog_and_spoken_normalization(self):
         self.assertEqual(len(PRIMITIVES), 40)
         director = TeachingDirector(self.gateway)

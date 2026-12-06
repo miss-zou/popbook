@@ -114,6 +114,7 @@ import {
   pickOptimalStageKind,
   resolveMultimodalSpecForProblem,
 } from './core/multimodalSpecAdapter';
+import { isV31Pipeline } from './config/featureFlags';
 
 const TextProblemInput = React.lazy(() =>
   import('./components/TextProblemInput').then((m) => ({ default: m.TextProblemInput }))
@@ -853,6 +854,33 @@ export default function App() {
         : null
     );
     setView('player');
+  };
+
+  const handleOpenPrebuiltAvLesson = async (lessonPath: string, fallbackTitle: string) => {
+    try {
+      const response = await fetch(lessonPath);
+      if (!response.ok) throw new Error('lesson unavailable');
+      const data = await response.json();
+      const bundle = data.bundle?.schemaVersion === 'btp.v3.1' ? data.bundle
+        : data.schemaVersion === 'btp.v3.1' ? data : null;
+      const avPlan = data.version === 'av_v1' && data.plan ? data : null;
+      if (!bundle && !avPlan) throw new Error('unsupported lesson');
+      const stem = bundle?.problemSpec?.statementText || fallbackTitle;
+      const answer = bundle?.verifiedSolution?.finalAnswer?.displayText || '';
+      const item: PopbookProblemItem = {
+        ...POPBOOK_LIBRARY[0], id: 'prebuilt_' + lessonPath.replace(/\W+/g, '_'),
+        title: fallbackTitle, stemText: stem, engineType: 'UNIVERSAL_MATH_3D',
+        badge: bundle ? 'V3.1 声画同步' : '字级声画同步', fullAnswerText: answer,
+        multimodalSpec: { render_mode: 'planar_25d', subtype: 'dynamic_scene',
+          title: fallbackTitle, stem, answer,
+          ...(bundle ? { btpBundle: bundle, btpAudioUrl: data.audioUrl,
+            btpCacheKey: data.cacheKey } : { avPlan }) },
+      };
+      openProblem(item, undefined, 'home', 'explain', 'catalog');
+    } catch (error) {
+      reportClientError({ route_or_engine: 'prebuilt_av_lesson', code: 'LOAD_FAILED',
+        message: error instanceof Error ? error.message : String(error) });
+    }
   };
 
   const gridSolution = useMemo(
@@ -2571,6 +2599,7 @@ export default function App() {
       {/* ==================== HOME VIEW ==================== */}
       {view === 'home' && (
         <PopbookHomeView
+          onOpenPrebuiltAvLesson={handleOpenPrebuiltAvLesson}
           ttsVoice={ttsVoice}
           onTriggerCamera={triggerDirectCamera}
           onTriggerAlbum={triggerDirectAlbum}
@@ -2777,9 +2806,7 @@ export default function App() {
                   北师大版 1～6 年级 12 册 · 教材动画库
                 </div>
                 <div style={{ fontSize: 11, color: '#64748b' }}>
-                  {libraryMode === 'core_units'
-                    ? `共 ${allTextbookItems.length} 门教材标准课 · 16 大 3D 引擎全覆盖 · 按册次与单元分组浏览`
-                    : '课本逐页全量原题库 · 按印刷页码点题直达 16 引擎 3D 舞台与语音讲解'}
+                  北师大 1～6 年级 12 册全量原题库 · 点题直达 Bivvia V3.1 视听导演黑板课
                 </div>
               </div>
             </div>
@@ -5178,7 +5205,11 @@ export default function App() {
               </span>
             </div>
 
-            <button
+            {isV31Pipeline() ? (
+              <span style={{ border: '1px solid #c7d2fe', background: '#eef2ff', color: '#4338ca',
+                borderRadius: 999, padding: '6px 11px', fontSize: 12, fontWeight: 800,
+                whiteSpace: 'nowrap' }}>Bivvia V3.1 · 逐字同步</span>
+            ) : <button
               type="button"
               data-testid="player-top-voice-btn"
               aria-pressed={voiceEnabled}
@@ -5224,7 +5255,7 @@ export default function App() {
                   : ttsStatus === 'playing'
                     ? '🔊 讲题中'
                     : '🔊 开启语音'}
-            </button>
+            </button>}
           </div>
 
           {(isGeneratingLive3DInPlayer || live3DPlayerError) && (

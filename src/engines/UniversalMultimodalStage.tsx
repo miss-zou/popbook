@@ -11,6 +11,8 @@ import { Planar25DView } from './multimodal/Planar25DView';
 import { Spatial3DView } from './multimodal/Spatial3DView';
 import { StoryCinemaView } from './multimodal/StoryCinemaView';
 import { AvCompiledMultimodalStage } from './multimodal/AvCompiledMultimodalStage';
+import { isV31Pipeline } from '../config/featureFlags';
+import type { BtpV31Bundle } from '../core/btp/btpTypes';
 
 const FOUR_STEP_TABS = [
   { idx: 0, circled: '①', label: '① 审题' },
@@ -1404,7 +1406,206 @@ const LegacyFourStepMultimodalStage: React.FC<UniversalMultimodalStageProps> = (
   );
 };
 
+export function hydrateSpecFromBtpBundle(
+  bundle: BtpV31Bundle, fallback: MultimodalLessonSpec
+): MultimodalLessonSpec {
+  const { verifiedSolution: sol } = bundle;
+  const warm = sol.stage0Warmup;
+  const gate = (bundle.sceneArtifact.sceneTree?.interactionGates as Array<{
+    prompt?: string; options?: string[]; correctOptionIndex?: number; gentleHint?: string;
+  }> | undefined)?.[0];
+  const derivation = sol.steps.map((step) =>
+    [step.explanation, step.expression, String(step.result)].filter(Boolean).join(' · '));
+  return {
+    ...fallback,
+    title: fallback.title.trim() || warm.coreQuestion || bundle.problemSpec.statementText,
+    stem: bundle.problemSpec.statementText,
+    answer: sol.finalAnswer.displayText,
+    formula_summary: sol.steps.map((step) => step.expression).filter(Boolean).join('；'),
+    thinking_guide: {
+      key_clues: warm.knownConditions,
+      step1_understand: [...warm.knownConditions, warm.coreQuestion].filter(Boolean).join('；'),
+      step2_breakthrough: sol.steps[0]?.explanation || fallback.thinking_guide.step2_breakthrough,
+      step3_derivation: derivation.length ? derivation : fallback.thinking_guide.step3_derivation,
+      step4_takeaway: sol.invariants.join('；') || fallback.thinking_guide.step4_takeaway,
+    },
+    quiz: gate?.prompt && gate.options?.length ? {
+      prompt: gate.prompt, options: gate.options,
+      correct_index: gate.correctOptionIndex ?? 0,
+      feedback_retry: gate.gentleHint,
+    } : fallback.quiz,
+    btpBundle: bundle,
+  };
+}
+
+const LegacyStage: React.FC<UniversalMultimodalStageProps> = (props) => {
+  const choreo = props.spec.choreography;
+  if (choreo && choreo.version === '2.0' && choreo.beats.length > 0) {
+    return <ChoreographedMultimodalStage {...props} choreography={choreo} />;
+  }
+  return <LegacyFourStepMultimodalStage {...props} />;
+};
+
+type ReadyLesson = { bundle: BtpV31Bundle; cacheKey?: string; audioUrl?: string };
+
+type V31Warmup = BtpV31Bundle['verifiedSolution']['stage0Warmup'];
+type V31Solution = BtpV31Bundle['verifiedSolution'];
+
+const V31VerifiedStepsCard: React.FC<{
+  spec: MultimodalLessonSpec;
+  warmup: V31Warmup | null;
+  solution: V31Solution | null;
+  onRetry: () => void;
+  onOpenFollowUpQuiz?: () => void;
+  isLoadingFollowUpQuiz?: boolean;
+}> = ({ spec, warmup, solution, onRetry, onOpenFollowUpQuiz, isLoadingFollowUpQuiz }) => {
+  const clues = warmup?.knownConditions?.length ? warmup.knownConditions : (spec.thinking_guide.key_clues ?? []);
+  const steps = solution?.steps?.length
+    ? solution.steps.map((step) => [step.explanation, step.expression, step.result].filter(
+      (part) => part !== undefined && part !== null && part !== '').join(' · '))
+    : spec.thinking_guide.step3_derivation;
+  return <section data-testid="v31-verified-steps-card" style={{ padding: 22, borderRadius: 20,
+    background: 'linear-gradient(145deg,#eef4ff,#f7f3ff)', color: '#26365f' }}>
+    <strong style={{ color: '#5147bb' }}>📘 Bivvia V3.1 · 审题与验证步骤讲义</strong>
+    <p>本题包含多问或图表情境，已启用 V3.1 安全图文推演模式。</p>
+    <h3>已知条件</h3>
+    <ul>{clues.map((clue, index) => <li key={`${index}-${clue}`}>{clue}</li>)}</ul>
+    <p><strong>核心问题：</strong>{warmup?.coreQuestion || spec.thinking_guide.step1_understand || spec.stem}</p>
+    <h3>分步推演</h3>
+    <ol>{steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
+    <details><summary style={{ cursor: 'pointer' }}>查看参考答案</summary>
+      <p>{solution?.finalAnswer?.displayText || spec.answer}</p>
+    </details>
+    <p><strong>口诀总结：</strong>{spec.thinking_guide.step4_takeaway}</p>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      <button type="button" onClick={onRetry}>重新尝试编排 V3.1 动画</button>
+      {onOpenFollowUpQuiz && <button type="button" onClick={onOpenFollowUpQuiz}
+        disabled={isLoadingFollowUpQuiz}>同类巩固题</button>}
+    </div>
+  </section>;
+};
+
+const V31AutoDirectorStage: React.FC<UniversalMultimodalStageProps> = (props) => {
+  const stem = props.spec.stem.trim();
+  const context = props.spec.thinking_guide?.step2_breakthrough?.trim() || '';
+  const answer = props.spec.answer.trim();
+  const safeContext = /结合|情境|看图|看表|统计/.test(stem) && context
+    ? context.split(/[。；\n]/).map((part) => part.trim()).find((part) =>
+      part && (!answer || !part.includes(answer))) || ''
+    : '';
+  const effectiveStem = safeContext ? `${stem}（已知情境：${safeContext}）` : stem;
+  const [status, setStatus] = useState<'checking' | 'generating' | 'ready' | 'fallback'>('checking');
+  const [ready, setReady] = useState<ReadyLesson | null>(null);
+  const [stage0Warmup, setStage0Warmup] = useState<V31Warmup | null>(null);
+  const [verifiedSolution, setVerifiedSolution] = useState<V31Solution | null>(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [retrySeq, setRetrySeq] = useState(0);
+
+  useEffect(() => {
+    ttsClient.stop();
+    if (props.spec.btpBundle?.schemaVersion === 'btp.v3.1') return;
+    if (!stem) {
+      setStatus('fallback');
+      return;
+    }
+    const abort = new AbortController();
+    let active = true;
+    let settled = false;
+    setReady(null);
+    setStatus('checking');
+    setStage0Warmup(null);
+    setVerifiedSolution(null);
+    setElapsedSec(0);
+    const started = Date.now();
+    const timer = setInterval(() => setElapsedSec(Math.floor((Date.now() - started) / 1000)), 1000);
+    const fallback = (data?: Record<string, unknown>) => {
+      if (!active || settled) return;
+      settled = true;
+      abort.abort();
+      if (data?.stage0Warmup) setStage0Warmup(data.stage0Warmup as V31Warmup);
+      if (data?.verifiedSolution) setVerifiedSolution(data.verifiedSolution as V31Solution);
+      setStatus('fallback');
+    };
+    const accept = (data: Record<string, unknown>) => {
+      const bundle = data.bundle as BtpV31Bundle | undefined;
+      if (!active || settled || bundle?.schemaVersion !== 'btp.v3.1') return false;
+      settled = true;
+      setReady({ bundle, cacheKey: data.cacheKey as string | undefined,
+        audioUrl: data.audioUrl as string | undefined });
+      setStatus('ready');
+      return true;
+    };
+    const post = async (path: string) => {
+      const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stem: effectiveStem, provider: 'dashscope' }), signal: abort.signal });
+      if (!response.ok) throw new Error('lesson request failed');
+      return response.json();
+    };
+    void (async () => {
+      try {
+        const response = await fetch('/api/v1/v31/lesson/get?stem=' + encodeURIComponent(stem)
+          + '&provider=dashscope', { signal: abort.signal });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.status === 'ok' && accept(data)) return;
+        }
+        if (!active || settled) return;
+        setStatus('generating');
+        void post('/api/v1/v31/lesson/stage0').then((data) => {
+          if (!active || settled) return;
+          if (data.status !== 'stage0_ready') return fallback(data);
+          setStage0Warmup(data.stage0Warmup ?? null);
+        }).catch(() => fallback());
+        void post('/api/v1/v31/lesson/generate').then((data) => {
+          if (data.status === 'fallback_verified_steps' || data.status === 'uncertain_fallback') {
+            fallback(data);
+          } else if (data.status !== 'ok' || !accept(data)) {
+            fallback(data);
+          }
+        }).catch(() => fallback());
+      } catch {
+        fallback();
+      }
+    })();
+    return () => { active = false; abort.abort(); clearInterval(timer); };
+  }, [stem, effectiveStem, retrySeq, props.spec.btpBundle]);
+
+  const lesson = props.spec.btpBundle?.schemaVersion === 'btp.v3.1'
+    ? { bundle: props.spec.btpBundle, cacheKey: props.spec.btpCacheKey,
+        audioUrl: props.spec.btpAudioUrl } : ready;
+  if (lesson && (status === 'ready' || props.spec.btpBundle)) {
+    return <AvCompiledMultimodalStage spec={hydrateSpecFromBtpBundle(lesson.bundle, props.spec)}
+      btpBundle={lesson.bundle} cacheKey={lesson.cacheKey} audioUrl={lesson.audioUrl}
+      pipelineOverride="v31" voiceEnabled={props.voiceEnabled}
+      onOpenFollowUpQuiz={props.onOpenFollowUpQuiz}
+      isLoadingFollowUpQuiz={props.isLoadingFollowUpQuiz} />;
+  }
+  if (status === 'fallback') return <V31VerifiedStepsCard spec={props.spec}
+    warmup={stage0Warmup} solution={verifiedSolution}
+    onRetry={() => setRetrySeq((value) => value + 1)}
+    onOpenFollowUpQuiz={props.onOpenFollowUpQuiz}
+    isLoadingFollowUpQuiz={props.isLoadingFollowUpQuiz} />;
+  return <section data-testid="v31-stage0-loading-card" style={{ padding: 22, borderRadius: 20,
+    background: 'linear-gradient(145deg,#eef4ff,#f7f3ff)', color: '#26365f' }}>
+    <strong style={{ color: '#5147bb' }}>🎬 Bivvia V3.1 AI 视听导演 · 已编排 {elapsedSec}s</strong>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '18px 0' }}>
+      {['① 双路数学验算', '② 40 图元黑板分镜', '③ CosyVoice 逐字对齐与门禁'].map((label, index) =>
+        <span key={label} style={{ background: '#fff', borderRadius: 10, padding: '8px 10px' }}>
+          {label}{index === 0 && stage0Warmup ? ' ✓ 已锁定' : ''}
+        </span>)}
+    </div>
+    {stage0Warmup && <div>
+      <div>已知条件：{stage0Warmup.knownConditions.map((text) =>
+        <span key={text} style={{ display: 'inline-block', margin: 4, padding: '5px 9px',
+          borderRadius: 20, background: '#fff' }}>{text}</span>)}</div>
+      <p><strong>核心问题：</strong>{stage0Warmup.coreQuestion}</p>
+      {stage0Warmup.unitReminder && <p>单位提醒：{stage0Warmup.unitReminder}</p>}
+    </div>}
+  </section>;
+};
+
 export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> = (props) => {
+  if (props.spec.btpBundle?.schemaVersion === 'btp.v3.1') return <V31AutoDirectorStage {...props} />;
   // Single-clock invariant: when an Audiovisual Compiler V1 plan is attached, ONLY AvCompiledMultimodalStage
   // runs (zero dual clocks; teachingChoreographer & ttsClient.speak are never mounted or invoked).
   if (props.spec.avPlan && props.spec.avPlan.version === 'av_v1') {
@@ -1418,11 +1619,10 @@ export const UniversalMultimodalStage: React.FC<UniversalMultimodalStageProps> =
       />
     );
   }
-  const choreo = props.spec.choreography;
-  if (choreo && choreo.version === '2.0' && choreo.beats.length > 0) {
-    return <ChoreographedMultimodalStage {...props} choreography={choreo} />;
+  if (isV31Pipeline()) {
+    return <V31AutoDirectorStage {...props} />;
   }
-  return <LegacyFourStepMultimodalStage {...props} />;
+  return <LegacyStage {...props} />;
 };
 
 export default UniversalMultimodalStage;

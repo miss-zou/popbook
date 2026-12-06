@@ -1,4 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactElement } from 'react';
+import type { BtpV31Bundle } from '../core/btp/btpTypes';
+import { ttsClient } from '../core/ttsClient';
+
+const hookHarness = vi.hoisted(() => ({
+  slots: [] as unknown[], index: 0, effectDeps: [] as unknown[][],
+  effects: [] as Array<() => void | (() => void)>, cleanups: [] as Array<() => void>, effectIndex: 0,
+}));
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>();
+  return { ...actual,
+    useState: (initial: unknown) => {
+      const index = hookHarness.index++;
+      if (!(index in hookHarness.slots)) hookHarness.slots[index] = initial;
+      return [hookHarness.slots[index], (value: unknown) => {
+        hookHarness.slots[index] = typeof value === 'function'
+          ? (value as (previous: unknown) => unknown)(hookHarness.slots[index]) : value;
+      }];
+    },
+    useEffect: (effect: () => void, deps: unknown[]) => {
+      const index = hookHarness.effectIndex++;
+      if (!hookHarness.effectDeps[index] || deps.some((v, i) => v !== hookHarness.effectDeps[index][i])) {
+        hookHarness.effectDeps[index] = deps;
+        hookHarness.effects.push(effect);
+      }
+    },
+  };
+});
 import { MultimodalLessonSpec } from '../core/multimodalSpecAdapter';
 import { readSavedTtsVoice, SpeakOptions } from '../core/ttsClient';
 import {
@@ -10,6 +38,7 @@ import {
   DEFAULT_VISUAL_SETTLE_MS,
   MultimodalTtsAdapter,
   resolveMiniTeacherStatus,
+  UniversalMultimodalStage,
 } from './UniversalMultimodalStage';
 
 const SAMPLE_SPEC: MultimodalLessonSpec = {
@@ -68,6 +97,110 @@ function createMockTts() {
     },
   };
 }
+
+const V31_BUNDLE = {
+  schemaVersion: 'btp.v3.1',
+  problemSpec: { statementText: SAMPLE_SPEC.stem },
+  verifiedSolution: {
+    finalAnswer: { displayText: '13 只' },
+    steps: [{ explanation: '先凑十', expression: '8+5=13', result: 13 }],
+    stage0Warmup: { knownConditions: ['8 只白兔', '5 只灰兔'],
+      coreQuestion: '共有几只？', unitReminder: '单位：只' },
+    invariants: ['8+5=13'],
+  },
+  sceneArtifact: { sceneTree: { interactionGates: [{ prompt: '选答案',
+    options: ['12', '13'], correctOptionIndex: 1 }] } },
+} as unknown as BtpV31Bundle;
+
+function renderV31() {
+  hookHarness.index = 0;
+  hookHarness.effectIndex = 0;
+  const outer = UniversalMultimodalStage({ spec: SAMPLE_SPEC, voiceEnabled: true }) as ReactElement<Record<string, unknown>>;
+  return (outer.type as (props: unknown) => ReactElement<Record<string, unknown>>)(outer.props);
+}
+
+function flushEffects() {
+  for (const effect of hookHarness.effects.splice(0)) {
+    const cleanup = effect();
+    if (cleanup) hookHarness.cleanups.push(cleanup);
+  }
+}
+
+async function flushRequests() {
+  for (let i = 0; i < 8; i += 1) await Promise.resolve();
+}
+
+describe('V3.1 single-clock auto director routing', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_BIVVIA_PIPELINE', 'v31');
+    hookHarness.slots = [];
+    hookHarness.effectDeps = [];
+    hookHarness.effects = [];
+    hookHarness.cleanups = [];
+    vi.spyOn(ttsClient, 'stop').mockImplementation(() => {});
+    vi.spyOn(ttsClient, 'speak').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    for (const cleanup of hookHarness.cleanups.splice(0)) cleanup();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('uses a cache hit to mount only the V3.1 stage without legacy TTS', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () =>
+      ({ status: 'ok', bundle: V31_BUNDLE, cacheKey: 'cached', audioUrl: '/audio.wav' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    expect(renderV31().props['data-testid']).toBe('v31-stage0-loading-card');
+    flushEffects();
+    await flushRequests();
+    const ready = renderV31();
+    expect(ready.props.pipelineOverride).toBe('v31');
+    expect(ready.props.btpBundle).toBe(V31_BUNDLE);
+    expect(ready.props.cacheKey).toBe('cached');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(ttsClient.speak).not.toHaveBeenCalled();
+  });
+
+  it('starts stage0 and generation together, then switches from the loading card', async () => {
+    let finishGenerate!: (value: unknown) => void;
+    const generate = new Promise((resolve) => { finishGenerate = resolve; });
+    const fetchMock = vi.fn((url: string) => {
+      if (url.includes('/get?')) return Promise.resolve({ ok: true, json: async () => ({ status: 'miss' }) });
+      if (url.endsWith('/stage0')) return Promise.resolve({ ok: true, json: async () =>
+        ({ status: 'stage0_ready', stage0Warmup: V31_BUNDLE.verifiedSolution.stage0Warmup }) });
+      return generate;
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderV31(); flushEffects(); await flushRequests();
+    const card = renderV31();
+    expect(card.props['data-testid']).toBe('v31-stage0-loading-card');
+    expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/stage0'))).toBe(true);
+    expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/generate'))).toBe(true);
+    finishGenerate({ ok: true, json: async () => ({ status: 'ok', bundle: V31_BUNDLE }) });
+    await flushRequests();
+    expect(renderV31().props.btpBundle).toBe(V31_BUNDLE);
+    expect(ttsClient.speak).not.toHaveBeenCalled();
+  });
+
+  it('aborts generation and shows only V3.1 verified steps when stage0 is uncertain', async () => {
+    let generateSignal: AbortSignal | undefined;
+    vi.stubGlobal('fetch', vi.fn((url: string, options?: RequestInit) => {
+      if (url.includes('/get?')) return Promise.resolve({ ok: true, json: async () => ({ status: 'miss' }) });
+      if (url.endsWith('/stage0')) return Promise.resolve({ ok: true, json: async () =>
+        ({ status: 'uncertain_fallback' }) });
+      generateSignal = options?.signal ?? undefined;
+      return new Promise(() => {});
+    }));
+    renderV31(); flushEffects(); await flushRequests();
+    const fallback = renderV31();
+    const card = (fallback.type as (props: unknown) => ReactElement<Record<string, unknown>>)(fallback.props);
+    expect(card.props['data-testid']).toBe('v31-verified-steps-card');
+    expect(card.type).toBe('section');
+    expect(generateSignal?.aborted).toBe(true);
+    expect(ttsClient.speak).not.toHaveBeenCalled();
+  });
+});
 
 describe('UniversalMultimodalStage conversational teacher speech & default voice', () => {
   it('uses warm natural elementary teacher lead-ins across all 4 steps', () => {

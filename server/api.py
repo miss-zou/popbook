@@ -3003,7 +3003,8 @@ class PopbookGatewayService:
             return {
                 "status": "ok",
                 "service": "popbook-cloud-gateway",
-                "version": "1.2.0",
+                "version": "3.1.0",
+                "pipeline": os.environ.get("BIVVIA_PIPELINE", "v1"),
                 "timestamp": _utc_iso(),
                 "canonical_bank_count": len(self.canonical_items),
                 "question_bank": self.question_bank.get_bank_summary(),

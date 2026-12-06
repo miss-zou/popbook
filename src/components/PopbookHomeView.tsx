@@ -1,10 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { PopbookProblemItem } from '../core/schema';
-import { ttsClient, TtsVoice } from '../core/ttsClient';
-import {
-  buildPopbookSyncMessage,
-  SANDBOX_IFRAME_POLICY,
-} from '../engines/multimodal/InteractiveSandboxStage';
+import { TtsVoice } from '../core/ttsClient';
 
 export interface PopbookHomeViewProps {
   ttsVoice: TtsVoice;
@@ -16,6 +12,7 @@ export interface PopbookHomeViewProps {
   onOpenFractionExample: () => void;
   onOpenAdminConsole: () => void;
   onOpenPrivacyModal: () => void;
+  onOpenPrebuiltAvLesson?: (lessonPath: string, title: string) => void;
 }
 
 export function hasAdminQueryParam(search?: string): boolean {
@@ -150,21 +147,6 @@ export const HOME_FRACTION_EXAMPLE_ITEM: PopbookProblemItem = {
   },
 };
 
-const DAY_NIGHT_STEPS: ReadonlyArray<{ title: string; text: string }> = [
-  {
-    title: '面向太阳，正是白天',
-    text: '从北极上方看，地球逆时针自转。太阳光从左侧照来，标记点此刻正对太阳。',
-  },
-  {
-    title: '转到背光面，进入黑夜',
-    text: '太阳光的方向保持不变。地球转过半圈，标记点也从向阳的一侧转到了背光的一侧。',
-  },
-  {
-    title: '再转半圈，迎来新一天',
-    text: '标记点再次朝向太阳。从这一次正午到下一次正午，平均约为 24 小时。',
-  },
-];
-
 /* ============================================================================
  * Inline Stroke Icons (100% verbatim paths from Popbook.html)
  * ============================================================================ */
@@ -223,337 +205,10 @@ const EngineReadyIcon = () => (
 );
 
 /* ============================================================================
- * Interactive Day-Night Earth Rotation Modal (Sandboxed HTML Widget + CosyVoice 3.0 TTS)
- * ============================================================================ */
-
-const DayNightLessonModal: React.FC<{
-  open: boolean;
-  ttsVoice: TtsVoice;
-  onClose: () => void;
-}> = ({ open, ttsVoice, onClose }) => {
-  const [step, setStep] = useState<number>(0);
-  const [stepRunNonce, setStepRunNonce] = useState<number>(0);
-  const [autoPlay, setAutoPlay] = useState<boolean>(true);
-  const [iframeHeight, setIframeHeight] = useState<number>(290);
-
-  const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const iframeReadyRef = useRef<boolean>(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const autoPlayRef = useRef<boolean>(true);
-  const stepRef = useRef<number>(0);
-  const nonceRef = useRef<number>(0);
-
-  autoPlayRef.current = autoPlay;
-  stepRef.current = step;
-  nonceRef.current = stepRunNonce;
-
-  const clearTimers = useCallback(() => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  }, []);
-
-  const postSyncToOrbit = useCallback((targetStep: number, targetNonce: number, playing: boolean) => {
-    if (!iframeReadyRef.current) return;
-    iframeRef.current?.contentWindow?.postMessage(
-      buildPopbookSyncMessage({
-        step: targetStep,
-        stepRunNonce: targetNonce,
-        isPlaying: playing,
-        quizSolved: false,
-      }),
-      '*'
-    );
-  }, []);
-
-  const speakAndMaybeSchedule = useCallback(
-    (targetStep: number, keepAuto: boolean) => {
-      const current = DAY_NIGHT_STEPS[targetStep];
-      const next = DAY_NIGHT_STEPS[targetStep + 1];
-      if (!current) return;
-
-      let advanced = false;
-      const scheduleAdvance = (delayMs: number) => {
-        if (!keepAuto || !autoPlayRef.current || advanced) return;
-        if (timerRef.current !== null) clearTimeout(timerRef.current);
-        timerRef.current = setTimeout(() => {
-          timerRef.current = null;
-          if (!autoPlayRef.current) return;
-          if (stepRef.current < DAY_NIGHT_STEPS.length - 1) {
-            advanced = true;
-            goToStepRef.current(stepRef.current + 1, true);
-          } else {
-            setAutoPlay(false);
-          }
-        }, delayMs);
-      };
-
-      ttsClient.speak(`${current.title}。${current.text}`, {
-        voice: ttsVoice,
-        onEnd: () => {
-          scheduleAdvance(900);
-        },
-      });
-      if (next) {
-        void ttsClient.prefetch(`${next.title}。${next.text}`, ttsVoice);
-      }
-      // Safety fallback if browser blocks autoplay audio or speech is silent
-      if (keepAuto) {
-        scheduleAdvance(5400);
-      }
-    },
-    [ttsVoice]
-  );
-
-  const goToStepRef = useRef<(n: number, keepAuto?: boolean) => void>(() => {});
-
-  const goToStep = useCallback(
-    (n: number, keepAuto = false) => {
-      if (n < 0 || n >= DAY_NIGHT_STEPS.length) return;
-      clearTimers();
-      if (!keepAuto) {
-        setAutoPlay(false);
-        autoPlayRef.current = false;
-      } else {
-        setAutoPlay(true);
-        autoPlayRef.current = true;
-      }
-
-      const nextNonce = nonceRef.current + 1;
-      nonceRef.current = nextNonce;
-      setStepRunNonce(nextNonce);
-      setStep(n);
-      stepRef.current = n;
-
-      postSyncToOrbit(n, nextNonce, keepAuto);
-      speakAndMaybeSchedule(n, keepAuto);
-    },
-    [clearTimers, postSyncToOrbit, speakAndMaybeSchedule]
-  );
-
-  goToStepRef.current = goToStep;
-
-  // Listen to PopbookSandboxBridge v1 messages from day_night_orbit.html
-  useEffect(() => {
-    if (!open) return;
-    const onMessage = (e: MessageEvent) => {
-      if (!iframeRef.current?.contentWindow || e.source !== iframeRef.current.contentWindow) return;
-      const msg = e.data;
-      if (!msg || typeof msg !== 'object') return;
-      const rec = msg as Record<string, unknown>;
-      if (rec.type === 'POPBOOK_READY') {
-        iframeReadyRef.current = true;
-        postSyncToOrbit(stepRef.current, nonceRef.current, autoPlayRef.current);
-      } else if (rec.type === 'POPBOOK_HEIGHT') {
-        const h = Number(rec.height);
-        if (Number.isFinite(h) && h > 0) {
-          setIframeHeight(Math.max(230, Math.min(420, Math.ceil(h))));
-        }
-      } else if (rec.type === 'POPBOOK_INTERACTED') {
-        clearTimers();
-        setAutoPlay(false);
-        autoPlayRef.current = false;
-      }
-    };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [open, clearTimers, postSyncToOrbit]);
-
-  // Start at Step 0 with voice + auto-play when opened; stop cleanly on close/unmount
-  useEffect(() => {
-    if (!open) {
-      iframeReadyRef.current = false;
-      clearTimers();
-      ttsClient.stop();
-      return;
-    }
-    iframeReadyRef.current = false;
-    setIframeHeight(290);
-    goToStep(0, true);
-    return () => {
-      iframeReadyRef.current = false;
-      clearTimers();
-      ttsClient.stop();
-    };
-  }, [open, clearTimers, goToStep]);
-
-  // Keyboard navigation (Escape, ArrowLeft, ArrowRight)
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        goToStep(stepRef.current - 1, false);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        goToStep(stepRef.current + 1, false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose, goToStep]);
-
-  if (!open) return null;
-
-  const currentStep = DAY_NIGHT_STEPS[step];
-
-  const handleToggleAuto = () => {
-    if (autoPlay) {
-      setAutoPlay(false);
-      autoPlayRef.current = false;
-      if (timerRef.current !== null) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
-      ttsClient.stop();
-      postSyncToOrbit(step, stepRunNonce, false);
-      return;
-    }
-    if (step === DAY_NIGHT_STEPS.length - 1) {
-      goToStep(0, true);
-    } else {
-      setAutoPlay(true);
-      autoPlayRef.current = true;
-      postSyncToOrbit(step, stepRunNonce, true);
-      speakAndMaybeSchedule(step, true);
-    }
-  };
-
-  return (
-    <div
-      className="pb-home-backdrop"
-      data-testid="home-daynight-modal"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="pb-home-dialog" role="dialog" aria-modal="true" aria-labelledby="pb-dn-title">
-        <div className="pb-home-modalbody">
-          <div className="pb-home-modalhead">
-            <div>
-              <h2 id="pb-dn-title">昼夜交替</h2>
-              <div
-                data-testid="daynight-scope-note"
-                style={{
-                  fontSize: 11.5,
-                  color: '#64748b',
-                  marginTop: 3,
-                  fontWeight: 600,
-                }}
-              >
-                科普动画预览 · 拍题功能当前专注小学数学
-              </div>
-            </div>
-            <button
-              type="button"
-              className="pb-home-close"
-              onClick={onClose}
-              aria-label="关闭"
-            >
-              <CloseIcon />
-            </button>
-          </div>
-
-          <div className="pb-home-lesson">
-            <div
-              className="pb-home-stage"
-              style={{
-                padding: 0,
-                height: 'auto',
-                minHeight: 0,
-                aspectRatio: 'auto',
-                display: 'block',
-                overflow: 'hidden',
-                background: '#f4f7fc',
-              }}
-            >
-              <iframe
-                ref={iframeRef}
-                data-testid="daynight-sandbox-iframe"
-                title={`昼夜交替互动演示：${currentStep.title}`}
-                sandbox={SANDBOX_IFRAME_POLICY}
-                src="/interactive_widgets/day_night_orbit.html"
-                scrolling="no"
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  height: `${iframeHeight}px`,
-                  border: 'none',
-                  background: '#f4f7fc',
-                  transition: 'height 0.22s ease',
-                  overflow: 'hidden',
-                }}
-              />
-            </div>
-
-            <div aria-live="polite" aria-atomic="true">
-              <div className="pb-home-lessonstep">
-                第 {step + 1} / {DAY_NIGHT_STEPS.length} 步
-              </div>
-              <h3>{currentStep.title}</h3>
-              <p>{currentStep.text}</p>
-            </div>
-
-            <div className="pb-home-progress" aria-label="选择步骤">
-              {DAY_NIGHT_STEPS.map((s, idx) => (
-                <button
-                  key={s.title}
-                  type="button"
-                  className={idx <= step ? 'pb-home-done' : undefined}
-                  aria-label={`第 ${idx + 1} 步，${s.title}`}
-                  aria-current={idx === step ? 'step' : undefined}
-                  onClick={() => goToStep(idx, false)}
-                />
-              ))}
-            </div>
-
-            <div className="pb-home-controls">
-              <button
-                type="button"
-                className="pb-home-softbtn"
-                disabled={step === 0}
-                onClick={() => goToStep(step - 1, false)}
-              >
-                上一步
-              </button>
-              <button
-                type="button"
-                className="pb-home-softbtn"
-                disabled={step === DAY_NIGHT_STEPS.length - 1}
-                onClick={() => goToStep(step + 1, false)}
-              >
-                下一步
-              </button>
-              <button
-                type="button"
-                className="pb-home-mainbtn"
-                aria-pressed={autoPlay}
-                onClick={handleToggleAuto}
-              >
-                {autoPlay
-                  ? '暂停播放'
-                  : step === DAY_NIGHT_STEPS.length - 1
-                    ? '重新播放'
-                    : '自动播放'}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/* ============================================================================
  * Main Popbook Editorial Home View (100% Pixel-Faithful to Popbook.html)
  * ============================================================================ */
 
 export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
-  ttsVoice,
   onTriggerCamera,
   onTriggerAlbum,
   onOpenTextInput,
@@ -562,9 +217,9 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
   onOpenFractionExample,
   onOpenAdminConsole,
   onOpenPrivacyModal,
+  onOpenPrebuiltAvLesson,
 }) => {
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [dayNightOpen, setDayNightOpen] = useState(false);
 
   // Close About modal on Escape
   useEffect(() => {
@@ -575,30 +230,6 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [aboutOpen]);
-
-  const exampleCards = [
-    {
-      topic: '空间几何',
-      title: '正方体展开',
-      desc: '沿着棱，展开六个面。',
-      ariaLabel: '播放正方体展开互动 3D 讲解',
-      onClick: onOpenCubeExample,
-    },
-    {
-      topic: '数与运算',
-      title: '认识分数',
-      desc: '把一份，放回整体里。',
-      ariaLabel: '播放认识分数互动动画讲解',
-      onClick: onOpenFractionExample,
-    },
-    {
-      topic: '地球科学',
-      title: '昼夜交替',
-      desc: '跟着地球上的一点，转过一天。',
-      ariaLabel: '播放昼夜交替，共 3 步',
-      onClick: () => setDayNightOpen(true),
-    },
-  ];
 
   return (
     <div className="pb-home-root" data-testid="popbook-home-view">
@@ -619,7 +250,7 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
             </svg>
             Popbook
           </button>
-          <span className="pb-home-brandnote">AI 动画讲题</span>
+          <span className="pb-home-brandnote">V3.1 AI 视听导演</span>
           <nav className="pb-home-nav">
             <button
               type="button"
@@ -630,6 +261,8 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
               <BookIcon />
               教材库
             </button>
+            <button type="button" className="pb-home-nav-link" data-testid="home-toolkit-nav-btn"
+              onClick={() => { window.location.href = '/?toolkit=1'; }}>40图元画板</button>
             <button
               type="button"
               className="pb-home-circle"
@@ -650,7 +283,7 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
           <div className="pb-home-intro">
             <div className="pb-home-kicker">
               <span className="pb-home-pulse" />
-              拍照解题 · 动画演示
+              Bivvia V3.1 · 40图元黑板 · 逐字声画同步
             </div>
             <h1 id="pb-home-title">
               看见，<span>就懂了。</span>
@@ -716,48 +349,20 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
               <i className="pb-home-corner pb-home-c4" />
               <div className="pb-home-paper">
                 <div className="pb-home-paperhead">
-                  <span>数学练习 · 空间与几何</span>
-                  <span className="pb-home-mono">01 / 03</span>
+                  <span>Bivvia V3.1 · 植树与间隔</span>
+                  <span className="pb-home-mono">01 / 06</span>
                 </div>
-                <strong>一个正方体有几个面？</strong>
+                <strong>小路长 20 米，每隔 5 米种一棵树，两端都种要种几棵？</strong>
                 <svg className="pb-home-drawing" viewBox="0 0 220 110" aria-hidden="true">
-                  <defs>
-                    <pattern
-                      id="pb-home-grid"
-                      width="11"
-                      height="11"
-                      patternUnits="userSpaceOnUse"
-                    >
-                      <path
-                        d="M11 0H0V11"
-                        fill="none"
-                        stroke="#cfdeef"
-                        strokeWidth="0.65"
-                      />
-                    </pattern>
-                  </defs>
-                  <rect x="6" y="5" width="208" height="100" fill="url(#pb-home-grid)" />
-                  <g stroke="#456ba9" strokeLinejoin="round" strokeWidth="1.6">
-                    <path fill="#e7f1ff" d="m64 30 37-20 46 17-38 24z" />
-                    <path fill="#d1e4ff" d="m64 30 45 21v45L64 73z" />
-                    <path fill="#aecbf8" d="m109 51 38-24v45l-38 24z" />
-                  </g>
-                  <path
-                    d="M101 10v43L64 73m37-20 46 19"
-                    fill="none"
-                    stroke="#6d91bf"
-                    strokeDasharray="3 3"
-                  />
-                  <g
-                    fill="#6884ac"
-                    fontFamily="Georgia,serif"
-                    fontStyle="italic"
-                    fontSize="10"
-                  >
-                    <text x="52" y="30">A</text>
-                    <text x="151" y="26">B</text>
-                    <text x="111" y="106">C</text>
-                  </g>
+                  <path d="M18 68H202" fill="none" stroke="#7894bc" strokeWidth="3" strokeLinecap="round" />
+                  {[18, 64, 110, 156, 202].map((x) => (
+                    <g key={x} transform={`translate(${x} 0)`}>
+                      <path d="M0 68V36" stroke="#7b5a40" strokeWidth="3" />
+                      <path d="M0 25c-11 0-15 11-8 18 5 5 11 5 16 0 7-7 3-18-8-18Z" fill="#72ba84" />
+                    </g>
+                  ))}
+                  <path d="M18 91H64M64 91h46M110 91h46M156 91h46" stroke="#9bb8dc" strokeWidth="2" />
+                  <text x="96" y="107" fill="#6884ac" fontSize="10">每段 5 米</text>
                 </svg>
                 <div className="pb-home-paperfoot">我的答案</div>
               </div>
@@ -767,42 +372,33 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
           </div>
         </section>
 
-        {/* Featured Examples Section (3 High-Craft 3D Atlas Cards) */}
-        <section
-          className="pb-home-examples"
-          id="examples"
-          aria-labelledby="pb-home-examples-title"
-        >
+        <section data-testid="home-v31-showcase" style={{ margin: '24px 0' }}>
           <div className="pb-home-sectionhead">
-            <h2 id="pb-home-examples-title">原来，还能这样学。</h2>
-            <small>精选示例 · 逐步播放</small>
+            <h2>Bivvia V3.1 声画同步黑板课</h2>
+            <small>40 图元动态推演 · 即点即播</small>
           </div>
-          <div className="pb-home-cards">
-            {exampleCards.map((card, idx) => (
-              <button
-                key={card.title}
-                type="button"
-                className="pb-home-card"
-                data-testid={`home-example-card-${idx}`}
-                aria-label={card.ariaLabel}
-                onClick={card.onClick}
-              >
-                <span className="pb-home-cover">
-                  <span className="pb-home-art" />
-                  <span className="pb-home-tag">{card.topic}</span>
-                </span>
-                <span className="pb-home-cardbody">
-                  <span>
-                    <strong>{card.title}</strong>
-                    <span className="pb-home-desc">{card.desc}</span>
-                  </span>
-                  <span className="pb-home-playicon">
-                    <PlayIcon />
-                  </span>
-                </span>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 10 }} className="pb-home-v31-grid">
+            {([
+              ['数与规律', '植树问题（两端都种）', '间隔与棵数动态生长', '/av_lessons/v31_unseen/u01_trees_both_ends.json', 'v31_unseen/u01_trees_both_ends'],
+              ['数量关系', '和差问题（移多补少）', '双线段对齐求大小数', '/av_lessons/v31_unseen/u02_sum_diff.json', 'v31_unseen/u02_sum_diff'],
+              ['行程问题', '相遇行程（双车相向）', '路程和与实时计时', '/av_lessons/v31_unseen/u03_meet_motion.json', 'v31_unseen/u03_meet_motion'],
+              ['分数意义', '分数加减（切分圆饼）', '等分扇区高亮推演', '/av_lessons/v31_unseen/u05_cake_fraction.json', 'v31_unseen/u05_cake_fraction'],
+              ['分配问题', '盈亏问题（分物对比）', '两次分配差量对齐', '/av_lessons/v31_unseen/u07_surplus_deficit.json', 'v31_unseen/u07_surplus_deficit'],
+              ['逻辑思维', '排队重叠（容斥去重）', '集合交集防重复计数', '/av_lessons/v31_unseen/u10_queue_overlap.json', 'v31_unseen/u10_queue_overlap'],
+            ] as const).map(([topic, title, desc, path, slug]) => (
+              <button key={path} type="button" onClick={() => onOpenPrebuiltAvLesson
+                ? onOpenPrebuiltAvLesson(path, title)
+                : window.location.href = '/?av_lesson=' + slug}
+                style={{ textAlign: 'left', border: '1px solid #dbe7fa', borderRadius: 12,
+                  padding: 12, background: '#fff', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <small style={{ color: '#5147bb', fontWeight: 700 }}>{topic}</small>
+                <strong>{title}</strong>
+                <span style={{ color: '#64748b', fontSize: 12 }}>{desc}</span>
+                <span className="pb-home-playicon" aria-hidden="true"><PlayIcon /></span>
               </button>
             ))}
           </div>
+          <style>{'@media (max-width: 640px) { .pb-home-v31-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; } }'}</style>
         </section>
       </main>
 
@@ -812,7 +408,7 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
           <span>Popbook · 动画讲题</span>
           <span className="pb-home-footer-mini">
             <EngineReadyIcon />
-            AI 动画引擎 · 语音讲题已就绪
+            Bivvia V3.1 视听导演 · 40图元与逐字同步已就绪
           </span>
         </footer>
       </div>
@@ -834,7 +430,7 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
           >
             <div className="pb-home-modalbody">
               <div className="pb-home-modalhead">
-                <h2 id="pb-about-title">关于 Popbook</h2>
+                <h2 id="pb-about-title">关于 Bivvia V3.1</h2>
                 <button
                   type="button"
                   className="pb-home-close"
@@ -845,10 +441,10 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
                 </button>
               </div>
               <p>
-                Popbook 用同步语音和互动动画帮孩子看懂每一道小学数学题。拍下作业、从相册选图，或手动输入题目，即可一步步拆解思路。
+                双路独立数学求解验算 · 40 图元动态黑板 · CosyVoice 3.0 逐字声画同步 · M4 自主教学进化引擎。
               </p>
               <p>
-                点击顶部「教材库」可浏览北师大 1～6 年级 12 册全目录与一二年级精选真题，全部支持实时动画演示与语音陪讲。
+                点击顶部「教材库」可浏览北师大 1～6 年级 12 册题库，选题后进入 Bivvia V3.1 视听导演黑板课。
               </p>
               <div
                 style={{
@@ -909,12 +505,6 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
         </div>
       )}
 
-      {/* Interactive Day-Night Earth Rotation Modal */}
-      <DayNightLessonModal
-        open={dayNightOpen}
-        ttsVoice={ttsVoice}
-        onClose={() => setDayNightOpen(false)}
-      />
     </div>
   );
 };

@@ -238,14 +238,17 @@ describe('InteractiveSandboxStage & PopbookSandboxBridge v1', () => {
     expect(fracSpec.payload.widgetUrl).toBe('/interactive_widgets/fraction_lab.html');
     expect(fracSpec.stem).not.toContain('1/4');
 
-    // TextProblemInput 8-animal Ring Toss capsule + 8-head Chicken-Rabbit capsule both hit 0ms sandbox
-    const ringCapsule = DEFAULT_TEXT_PROBLEM_CAPSULES.find((c) => c.id === 'ring_toss_52');
-    expect(ringCapsule).toBeDefined();
-    expect(ringCapsule!.fillText).toContain('小鹿11分');
-    expect(ringCapsule!.fillText).toContain('小羊41分');
-    expect(ringCapsule!.fillText).not.toContain('小狗26分');
+    // TextProblemInput V3.1 default capsules + 8-animal Ring Toss solver contract + Chicken-Rabbit capsule
+    expect(DEFAULT_TEXT_PROBLEM_CAPSULES.map((c) => c.id)).toEqual([
+      'trees_both_ends',
+      'meet_motion_240',
+      'surplus_apples',
+      'chicken_rabbit_8_26',
+    ]);
 
-    const ringItem = buildZeroApiSandboxProblemItem(ringCapsule!.fillText);
+    const ringStem =
+      '游乐场套圈游戏中，小亮套中了两个不同的动物，总得分是52分。场地上的动物得分分别为：小鹿11分、小熊13分、小兔16分、小狗20分、白鹅29分、小猴32分、小猫36分、小羊41分。请找出所有满足两个得分相加等于52的组合，并写出两组。';
+    const ringItem = buildZeroApiSandboxProblemItem(ringStem);
     expect(ringItem).not.toBeNull();
     expect(ringItem!.fullAnswerText).toContain('11');
     expect(ringItem!.fullAnswerText).toContain('41');

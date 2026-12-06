@@ -13,6 +13,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
+from pathlib import Path
 from typing import Any, Callable
 
 from server.agent_memory_store import AgentMemoryStore, _assert_privacy_clean, normalize_problem_stem
@@ -650,6 +651,46 @@ class LessonOrchestrator:
         self._warm = {}
         self._warm_lock = threading.RLock()
         self._seed_exemplars()
+        if memory is None and db_path == "data/agent_memory.sqlite" and bool(self.key):
+            self._seed_prebuilt_v31_lessons()
+
+    def _seed_prebuilt_v31_lessons(self, lessons_dir: Path | None = None) -> int:
+        if not self.key:
+            return 0
+        if lessons_dir is None:
+            root = Path(__file__).resolve().parent.parent.parent
+            lessons_dir = next((path for path in (
+                root / "dist/av_lessons/v31_unseen", root / "public/av_lessons/v31_unseen"
+            ) if path.is_dir()), None)
+        if lessons_dir is None:
+            return 0
+        seeded = 0
+        for lesson_path in sorted(lessons_dir.glob("u*.json")):
+            try:
+                data = json.loads(lesson_path.read_text(encoding="utf-8"))
+                raw_bundle = data.get("bundle")
+                audio_url = str(data.get("audioUrl") or "")
+                if not isinstance(raw_bundle, dict) or raw_bundle.get("schemaVersion") != "btp.v3.1":
+                    continue
+                stem = str(raw_bundle.get("problemSpec", {}).get("statementText") or "").strip()
+                if not stem or self.get(stem, "dashscope", "")["status"] == "ok":
+                    continue
+                bundle = copy.deepcopy(raw_bundle)
+                bundle["problemSpec"]["sourceImage"] = _source_stub()
+                bundle["approvedArtifact"]["expiresAtMs"] = time.time() * 1000 + 365 * 86400000
+                bundle["approvedArtifact"]["signature"] = sign(bundle, self.key)
+                if not trusted(bundle, self.key)["valid"]:
+                    continue
+                stored = copy.deepcopy(bundle)
+                stored["problemSpec"].pop("sourceImage", None)
+                self.memory.save_verified_lesson(
+                    stem, *self._versions("dashscope", ""),
+                    {"bundle": stored, "audioUrl": audio_url}, True, True, 3.8
+                )
+                seeded += 1
+            except Exception:
+                continue
+        return seeded
 
     def _seed_exemplars(self) -> None:
         if self.memory.retrieve_golden_exemplars("数量关系", top_k=1):

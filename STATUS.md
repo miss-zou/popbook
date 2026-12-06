@@ -1,12 +1,13 @@
 # Popbook / Bivvia 项目运行状态（STATUS）
 
-> **更新时间**：2026-12-02  
-> **当前阶段**：**第 0 批 `M0-001` 与先导核心件「黑板画图工具箱（`src/core/creativeSdk/`）」均已通过双关 `PASS`；即将推进剩余 4 大核心拼图**——研发规范与方案见 [docs/DEVELOPMENT_SPEC.md](docs/DEVELOPMENT_SPEC.md) 与 [docs/AGENT_DEVELOPMENT_PLAN.md](docs/AGENT_DEVELOPMENT_PLAN.md)  
-> **线上生产分支**：`main`（`3711c8e`，运行于 `https://bivvia.com`，**保持未动**）  
-> **当前实验分支**：`exp/av-compiler-v1`（基于 `f8f2770`；本地回滚标签 `baseline/v1-f8f2770`）  
-> **特性开关**：前端 `VITE_BIVVIA_PIPELINE` / 后端 `BIVVIA_PIPELINE`，默认 `v1`（尚未接入业务分流，见 [docs/ROLLBACK.md](docs/ROLLBACK.md)）
+> **当前正式发布版本**：**`v3.1.0`**（2026-12-06，已同步至 `main` / `exp/av-compiler-v1` 与线上 `https://bivvia.com`，详见 [CHANGELOG.md](CHANGELOG.md)）
+> **当前架构**：纯净 **Bivvia V3.1 AI 视听导演**（40 图元黑板工具箱 + CosyVoice 3.0 逐字 `<cue>` 单时钟同步 + 双路独立形式化求解）+ **M4 离线教学进化引擎（M4-0 ～ M4-3，全部通过跨族独立终审 `VERDICT: PASS`）**
+> **旧版历史归档回滚锚点**：Git 标签 `backup/prod-main-3711c8e`（原 `3711c8e`）与本地标签 `baseline/v1-f8f2770`
+> **线上运行开关**：`VITE_BIVVIA_PIPELINE=v31` / `BIVVIA_PIPELINE=v31`（`/api/v1/health` 实时汇报 `"version": "3.1.0", "pipeline": "v31"`）
 
 ---
+
+## 历史里程碑记录（2026-12-02 M0 基线归档）
 
 ## 〇、V3.1 研发进度（2026-12-02）
 

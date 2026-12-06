@@ -33,29 +33,24 @@ export interface TextProblemSampleCapsule {
 
 export const DEFAULT_TEXT_PROBLEM_CAPSULES: TextProblemSampleCapsule[] = [
   {
-    id: 'ring_toss_52',
-    label: '🎯 套圈凑 52 分',
-    fillText:
-      '游乐场套圈游戏中，小亮套中了两个不同的动物，总得分是52分。场地上的动物得分分别为：小鹿11分、小熊13分、小兔16分、小狗20分、白鹅29分、小猴32分、小猫36分、小羊41分。请找出所有满足两个得分相加等于52的组合，并写出两组。',
-    tone: 'normal',
+    id: 'trees_both_ends',
+    label: '🌳 植树两端都种',
+    fillText: '一条笔直的小路长 20 米，在路的一侧每隔 5 米种一棵树，两端都种，一共要种多少棵树？',
   },
   {
-    id: 'animal_multiples',
-    label: '🐿️ 小动物倍数',
-    fillText: '松鼠有2只，小鸡有8只，小鸡的只数是松鼠的几倍？',
-    tone: 'normal',
+    id: 'meet_motion_240',
+    label: '🏃 双车相向相遇',
+    fillText: '甲、乙两地相距 240 千米，客车每小时行 50 千米，货车每小时行 30 千米，两车同时从两地相向开出，几小时相遇？',
+  },
+  {
+    id: 'surplus_apples',
+    label: '🍎 盈亏分苹果',
+    fillText: '老师给小朋友分苹果，每人分 4 个多出 6 个，每人分 6 个还差 4 个，有多少个小朋友？',
   },
   {
     id: 'chicken_rabbit_8_26',
     label: '🐓 鸡兔同笼',
     fillText: '鸡兔同笼，共有 8 个头、26 条腿，鸡和兔各有多少只？',
-    tone: 'normal',
-  },
-  {
-    id: 'make_ten_9_6',
-    label: '🧮 凑十法 9 + 6',
-    fillText: '凑十法：9 + 6 等于几？',
-    tone: 'normal',
   },
 ];
 

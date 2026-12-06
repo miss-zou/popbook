@@ -139,19 +139,56 @@ class TeachingDirector:
 
     def generate_av_script(self, stem: str, solution: dict, plan: dict,
                            enforce_length: bool = True, *, strategy_directive: str = "") -> dict:
-        prompt = script_prompt(stem, solution, plan, strategy_directive=strategy_directive)
+        base_prompt = script_prompt(stem, solution, plan, strategy_directive=strategy_directive)
+        prompt = base_prompt
         for attempt in range(3):
-            script = self._call("generate_av_script", prompt)
-            if isinstance(script.get("avScript"), dict) and "segments" not in script:
+            repair_model = os.environ.get("BIVVIA_REPAIR_MODEL", "").strip()
+            if attempt == 2 and self.provider == "dashscope" and repair_model:
+                resp = self.gateway.generate_av_script(
+                    prompt, provider=self.provider, model=repair_model,
+                    json_output=True, timeout_sec=60.0,
+                )
+                if self.ledger is not None:
+                    self.ledger.record(resp, step="generate_av_script")
+                script = _json_response(resp)
+            else:
+                script = self._call("generate_av_script", prompt)
+            if isinstance(script.get("avScript"), dict) and not script.get("segments"):
                 script = script["avScript"]
+            if (not script.get("segments") and isinstance(script.get("acts"), list)
+                    and any(isinstance(a, dict) and (a.get("markedSpokenText") or a.get("spokenText"))
+                            for a in script["acts"])):
+                script["segments"] = script["acts"]
             segments = script.get("segments")
-            if not isinstance(segments, list) or not segments:
+            valid_segments = isinstance(segments, list) and bool(segments)
+            if valid_segments:
+                for segment in segments:
+                    if not isinstance(segment, dict):
+                        valid_segments = False
+                        break
+                    raw_marked = segment.get("markedSpokenText")
+                    if isinstance(raw_marked, list):
+                        segment["markedSpokenText"] = "".join(str(x or "") for x in raw_marked)
+                    elif not isinstance(raw_marked, str) or not raw_marked.strip():
+                        fallback_spoken = segment.get("spokenText")
+                        if isinstance(fallback_spoken, str) and fallback_spoken.strip():
+                            segment["markedSpokenText"] = fallback_spoken
+                        else:
+                            valid_segments = False
+                            break
+            if not valid_segments:
+                if attempt < 2:
+                    prompt = (
+                        base_prompt
+                        + "\n错误纠正：你刚才输出的 segments 为空或缺少 markedSpokenText！"
+                        + "必须输出包含 3–4 个非空段落对象的 segments 数组，每段必须含非空字符串 "
+                        + "markedSpokenText（带 <cue id=\"cN\">动作词</cue>）与 displaySubtitles，严禁输出 segments: []！"
+                    )
+                    continue
                 raise ValueError("INVALID_AV_SCRIPT")
             spoken_chars = 0
             precompile_ok = True
             for segment in segments:
-                if not isinstance(segment, dict) or not isinstance(segment.get("markedSpokenText"), str):
-                    raise ValueError("INVALID_AV_SCRIPT")
                 segment["markedSpokenText"] = normalize_marked_spoken_math(segment["markedSpokenText"])
                 segment["displaySubtitles"] = _clean_display_subtitles(
                     segment.get("displaySubtitles"), segment["markedSpokenText"])
@@ -164,7 +201,7 @@ class TeachingDirector:
                 return script
             if not enforce_length or MIN_SPOKEN_CHARS <= spoken_chars <= MAX_SPOKEN_CHARS:
                 return script
-            prompt = (script_prompt(stem, solution, plan, strategy_directive=strategy_directive)
+            prompt = (base_prompt
                       + f"\n当前口播可见汉字为 {spoken_chars} 字，必须调整为 {MIN_SPOKEN_CHARS}–{MAX_SPOKEN_CHARS} 字；"
                       + "只调整通用讲解篇幅，保留全部 cue、已知条件、推导与互动，不得改变权威解。")
         raise ValueError("INVALID_AV_SCRIPT_LENGTH")

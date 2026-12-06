@@ -1061,6 +1061,31 @@ class DirectorTests(unittest.TestCase):
         self.assertNotEqual(out.get("errorCode"), "AttributeError")
         self.assertEqual([g["status"] for g in out["bundle"]["gateResults"]], ["PASS"] * 5)
 
+    def test_v319_empty_av_script_segments_retries_and_recovers(self):
+        orig_script = self.gateway.generate_av_script
+        attempts = {"count": 0}
+        def empty_once(prompt_text, **kw):
+            attempts["count"] += 1
+            resp = orig_script(prompt_text, **kw)
+            if attempts["count"] == 1:
+                resp.parsed_json = {"learningObjectives": ["理解题意"], "stateContracts": [], "segments": []}
+                resp.text = json.dumps(resp.parsed_json, ensure_ascii=False)
+            return resp
+        self.gateway.generate_av_script = empty_once
+        out = self.orch.generate(STEM)
+        self.assertEqual(out["status"], "ok", out)
+        self.assertEqual(attempts["count"], 2)
+
+        def always_empty(prompt_text, **kw):
+            resp = orig_script(prompt_text, **kw)
+            resp.parsed_json = {"learningObjectives": ["理解题意"], "stateContracts": [], "segments": []}
+            resp.text = json.dumps(resp.parsed_json, ensure_ascii=False)
+            return resp
+        self.gateway.generate_av_script = always_empty
+        from server.av_director_v31.director import TeachingDirector
+        with self.assertRaisesRegex(ValueError, "INVALID_AV_SCRIPT"):
+            TeachingDirector(self.gateway, "dashscope").generate_av_script(STEM, solution(), plan())
+
 
 if __name__ == "__main__":
     unittest.main()

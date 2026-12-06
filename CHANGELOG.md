@@ -2,6 +2,11 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.9] - 2026-12-07
+
+### 修复 `generate_av_script` 空 `segments: []` 未重试缺陷
+- **强化 `AVScript` 段落重试与兜底（`director.py` / `prompts.py`）**：将 `segments` 置顶并明确禁止空数组 `[]`；当模型偶发输出 `segments: []` 或列表型 `markedSpokenText` 时，自动解包并在 3 次循环内追加纠错提示重试（第 3 次在生产环境升档至 `BIVVIA_REPAIR_MODEL` 兜底），根治简单应用题（如《12 个苹果平均分给 3 个小朋友》）偶发 `INVALID_AV_SCRIPT` 直接退回静态讲义卡的问题。
+
 ## [v3.1.8] - 2026-12-07
 
 ### 修复教材题双路标签误杀、消除多元素图元 G4-Lite 碰撞熔断并增强图元动态切分动画

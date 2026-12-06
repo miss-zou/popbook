@@ -40,7 +40,8 @@ def pedagogy_prompt(stem: str, solution: dict, exemplars: list,
 
 
 def script_prompt(stem: str, solution: dict, plan: dict, *, strategy_directive: str = "") -> str:
-    return ("只输出 JSON AVScript，字段 learningObjectives、stateContracts、segments。"
+    return ("只输出 JSON AVScript，顶层字段为 segments、learningObjectives、stateContracts"
+            "（其中 segments 必须为包含 3–4 段对象的非空数组，严禁输出空数组 segments: []！）。"
             "learningObjectives 为非空字符串列表，如 [\"目标1\"]。"
             "每段 segmentId、markedSpokenText、displaySubtitles、spans、interactions、expectedRelations；"
             "spans 格式为 [{\"cueId\": \"c1\", \"intent\": \"视觉动作意图\"}]，"

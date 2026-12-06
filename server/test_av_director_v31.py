@@ -959,6 +959,24 @@ class DirectorTests(unittest.TestCase):
             self.assertTrue(recorded["quarantined"])
             self.assertEqual(self.orch.get(STEM)["status"], "miss")
 
+    def test_v316_subtitle_list_join_and_flat_scene_tree_lifting(self):
+        from server.av_director_v31.director import _clean_display_subtitles
+        self.assertEqual(_clean_display_subtitles(["第一句", "第二句。"], ""), "第一句，第二句。")
+        self.assertEqual(_clean_display_subtitles("['嗨，你好！', '来看黑板。']", ""), "嗨，你好！来看黑板。")
+        flat = {
+            "tier": "tier1_ir",
+            "primitiveId": "fraction_pie_grid",
+            "primitiveConfig": {"totalParts": "$sol.entities.total_pieces", "removedParts": "$sol.entities.eaten", "remainParts": "$sol.entities.remain"},
+            "knownPills": ["平均分成10块"],
+            "formulas": [{"cueId": "c1", "prefix": "剩余：", "tokens": [{"text": "10 - 7 = 3"}]}],
+            "interactionGates": plan()["interactionGates"],
+        }
+        shaped = _scene_shape(flat, plan(), {"total_pieces": 10, "eaten": 7, "remain": 3})
+        self.assertEqual(shaped["tier"], "tier1_ir")
+        self.assertEqual(shaped["sceneTree"]["primitiveId"], "fraction_pie_grid")
+        with self.assertRaisesRegex(ValueError, "INVALID_SCENE_TIER"):
+            _scene_shape({"tier": "tier1_ir", "primitiveId": "unknown"}, plan())
+
 
 if __name__ == "__main__":
     unittest.main()

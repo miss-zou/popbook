@@ -2,6 +2,13 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.6] - 2026-12-06
+
+### 消除 Path B 双路分歧、收拢顶层 SceneTree、清洗字幕数组与修正章节胶囊高亮
+- **双路数学求解升级为 `qwen4-35b-a3b × qwen-plus`（零 `3.x` 模型）**：经实测基准对比，将 Path B 从易产生双路分歧的 `qwen-flash` 升级为滚动旗舰 `qwen-plus`，三道代表题双路一致率由 `33%` 提升至 `100%`（`6.7s–8.3s`）。
+- **顶层 `SceneArtifact` 自动收拢与 `cueId` 容错（`director.py` / `orchestrator.py` / `prompts.py`）**：在 `scene_prompt` 显式列出可用 `$sol.entities.*` 键名与 `<cue>` ID 集合并锁死顶层 `sceneTree` 结构；同时兼容模型偶发平铺输出自动收拢进 `sceneTree`、公式/图元越界 `cueId` 安全回退至实测锚点，并将 `_build()` 详细异常原因透传给 `qwen4-max` 修复器。
+- **字幕列表清洗与四步章节胶囊精准同步（`director.py` / `AvCompiledMultimodalStage.tsx`）**：修复 `displaySubtitles` 为列表时渲染出 `['...']` 原始数组字符串的问题（后端拼接 + 前端缓存防御双保险）；`segmentAt(index)` 改为优先按 `compiledTimeline.subtitles[index].startMs` 定位四幕起点，修复第 1 幕就误点亮 `④ 验算` 的胶囊错位。
+
 ## [v3.1.5] - 2026-12-06
 
 ### 根治门禁点击后续播卡顿、补齐 HTTP 206 音频寻址与消除分数题 G2 误杀

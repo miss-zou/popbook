@@ -166,6 +166,29 @@ function approvedContentIsIntact(bundle: BtpV31Bundle): boolean {
     && approved.audioHash === bundle.alignedAudio.audioHash;
 }
 
+function cleanV31SubtitleText(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    const items: string[] = [];
+    const re = /(['"])((?:\\.|(?!\1).)*?)\1/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(trimmed)) !== null) {
+      const part = m[2].replace(/\\(['"\\])/g, '$1').trim();
+      if (part) items.push(part);
+    }
+    if (items.length > 0) {
+      let joined = '';
+      for (const part of items) {
+        if (!joined) joined = part;
+        else if (/[，。！？；：,.!?;:、—…]$/.test(joined)) joined += part;
+        else joined += `，${part}`;
+      }
+      return joined;
+    }
+  }
+  return trimmed;
+}
+
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -1196,14 +1219,18 @@ const AvCompiledStageV31: React.FC<{
   const segmentAt = (index: number): number | null => {
     if (index === 0) return 0;
     if (index >= segmentCount) return durationMs;
-    const stepTrack = bundle.compiledTimeline.tracks.find((track) => track.channel === 'stepIndex');
-    const stepKeyframe = stepTrack?.keyframes.find((frame) => Number(frame.value) === index);
-    if (stepKeyframe) return stepKeyframe.timeMs;
+    if (bundle.compiledTimeline.subtitles.length === segmentCount) {
+      const sub = bundle.compiledTimeline.subtitles[index];
+      if (sub && typeof sub.startMs === 'number') return sub.startMs;
+    }
     const cueIds = new Set(bundle.avScript.segments[index]?.spans.map((span) => span.cueId));
     const cueTimes = bundle.alignedAudio.cues
       .filter((cue) => cueIds.has(cue.cueId))
       .map((cue) => cue.startMs);
-    return cueTimes.length ? Math.min(...cueTimes) : null;
+    if (cueTimes.length) return Math.min(...cueTimes);
+    const stepTrack = bundle.compiledTimeline.tracks.find((track) => track.channel === 'stepIndex');
+    const stepKeyframe = stepTrack?.keyframes.find((frame) => Number(frame.value) === index);
+    return stepKeyframe ? stepKeyframe.timeMs : null;
   };
   const finishGate = () => {
     if (!activeGate) return;
@@ -1396,23 +1423,24 @@ const AvCompiledStageV31: React.FC<{
           </div>
 
           {(() => {
-            const rawCaption = evalFrame.subtitleText || bundle.verifiedSolution.stage0Warmup.coreQuestion;
+            const cleanedEvalSubtitle = evalFrame.subtitleText ? cleanV31SubtitleText(evalFrame.subtitleText) : '';
+            const rawCaption = cleanedEvalSubtitle || bundle.verifiedSolution.stage0Warmup.coreQuestion;
             const waitingGate = Boolean(
               activeGate && activeGateData && gateChoice !== activeGateData.correctOptionIndex
             );
             let displayCaption = rawCaption;
-            if (waitingGate && evalFrame.subtitleText) {
+            if (waitingGate && cleanedEvalSubtitle) {
               const correctIdx = activeGateData?.correctOptionIndex;
               const correctOption =
                 typeof correctIdx === 'number' && Array.isArray(activeGateData?.options)
                   ? String(activeGateData.options[correctIdx] ?? '').replace(/\s+/g, '')
                   : '';
               const finalAns = String(bundle.verifiedSolution.finalAnswer.value ?? '').trim();
-              const normalizedSubtitle = evalFrame.subtitleText.replace(/\s+/g, '');
+              const normalizedSubtitle = cleanedEvalSubtitle.replace(/\s+/g, '');
               const leaksOption = correctOption.length >= 1 && normalizedSubtitle.includes(correctOption);
               const leaksFinal =
                 finalAns.length >= 1 &&
-                (evalFrame.subtitleText.includes(finalAns) ||
+                (cleanedEvalSubtitle.includes(finalAns) ||
                   normalizedSubtitle.includes(finalAns.replace(/\s+/g, '')));
               if (leaksOption || leaksFinal) {
                 displayCaption = '👆 先动脑筋想一想下方的互动问题，选对后继续看老师揭晓！';

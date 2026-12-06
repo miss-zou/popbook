@@ -2,20 +2,49 @@ from __future__ import annotations
 
 """Two stage teaching director. Model output remains untrusted until gates run."""
 
+import ast
 import json
 import os
 import re
 from typing import Any
 
 from server.cue_precompiler import normalize_marked_spoken_math, precompile_marked_spoken_text
+from .catalog_prompt import PRIMITIVES
+from .gates import ALLOWED_SCENE_TREE_KEYS
 from .prompts import pedagogy_prompt, scene_prompt, script_prompt
 
 MIN_SPOKEN_CHARS = 100
 MAX_SPOKEN_CHARS = 380
 
 
+def _join_subtitle_parts(parts: list[Any]) -> str:
+    joined = ""
+    for item in parts:
+        chunk = str(item or "").strip()
+        if not chunk:
+            continue
+        if not joined:
+            joined = chunk
+        elif joined[-1] in "，。！？；：,.!?;:、—…":
+            joined += chunk
+        else:
+            joined += "，" + chunk
+    return joined
+
+
 def _clean_display_subtitles(raw: Any, marked: str) -> str:
-    sub = re.sub(r"</?cue(?=[ \t\r\n/>])[^<>]*>", "", str(raw or "")).strip()
+    if isinstance(raw, list):
+        raw_text = _join_subtitle_parts(raw)
+    else:
+        raw_text = str(raw or "").strip()
+        if raw_text.startswith("[") and raw_text.endswith("]"):
+            try:
+                parsed = ast.literal_eval(raw_text)
+                if isinstance(parsed, list) and all(isinstance(x, (str, int, float)) for x in parsed):
+                    raw_text = _join_subtitle_parts(parsed)
+            except (ValueError, SyntaxError):
+                pass
+    sub = re.sub(r"</?cue(?=[ \t\r\n/>])[^<>]*>", "", raw_text).strip()
     if sub.replace("\\$", "").count("$") % 2:
         sub = sub.replace("$", "")
     if not sub:
@@ -146,4 +175,10 @@ class TeachingDirector:
             stem, solution, plan, script, promoted_lessons, strategy_directive=strategy_directive))
         if isinstance(scene.get("sceneArtifact"), dict) and "sceneTree" not in scene:
             scene = scene["sceneArtifact"]
+        if ("sceneTree" not in scene and "moduleCode" not in scene
+                and scene.get("primitiveId") in PRIMITIVES):
+            scene = {
+                **scene,
+                "sceneTree": {k: v for k, v in scene.items() if k in ALLOWED_SCENE_TREE_KEYS},
+            }
         return scene

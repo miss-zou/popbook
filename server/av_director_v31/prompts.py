@@ -63,7 +63,18 @@ def script_prompt(stem: str, solution: dict, plan: dict, *, strategy_directive: 
 def scene_prompt(stem: str, solution: dict, plan: dict, script: dict,
                  promoted_lessons: list | None = None, *, strategy_directive: str = "") -> str:
     primary = plan.get("primitiveId") if isinstance(plan, dict) else None
-    return ("只输出 JSON SceneArtifact，遵循下列真实渲染契约；不得生成示例题数值或虚构节点属性。\n"
+    entity_keys = sorted(str(k) for k in (solution.get("entities") or {}).keys()) if isinstance(solution, dict) else []
+    cue_ids: list[str] = []
+    if isinstance(script, dict):
+        import re as _re
+        for seg in script.get("segments") or []:
+            if isinstance(seg, dict):
+                cue_ids.extend(_re.findall(r'<cue\s+id="([^"]+)">', str(seg.get("markedSpokenText") or "")))
+    return ("只输出单个 JSON SceneArtifact 对象，顶层必须包含 sceneId、tier(\"tier1_ir\")、dataBindings、sceneTree。"
+            "sceneTree 内必须包含 primitiveId、subMode、knownPills、primitiveConfig、formulas、interactionGates，"
+            "绝不能把 primitiveId/primitiveConfig/formulas 放在顶层漏写 sceneTree；不得生成示例题数值或虚构节点属性。\n"
+            "可用权威实体键（所有 $sol.entities.<key> 只能从下列键中选取）：" + json.dumps(entity_keys, ensure_ascii=False) + "\n"
+            "可用口语锚点 cueId（所有 cueId 只能从下列 ID 中选取）：" + json.dumps(cue_ids, ensure_ascii=False) + "\n"
             "sceneTree.primitiveConfig 必须选用对应图元 Config 的完整字段；数学量逐一绑定 verifiedSolution.entities。"
             "选择能直接展示该题关键关系的通用图元，不按题名选模板。"
             "包含排除/排队重叠优先 relation_graph_venn（venn_overlap）或 object_cluster（queue_group）；"

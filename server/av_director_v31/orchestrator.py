@@ -502,6 +502,11 @@ def _scene_shape(scene: dict, plan: dict, entities: dict | None = None, stem: st
                  solution: dict | None = None) -> dict:
     raw_tree = scene.get("sceneTree")
     tier = scene.get("tier")
+    if (raw_tree is None and "moduleCode" not in scene
+            and tier in (None, "tier1", "tier1_ir")
+            and scene.get("primitiveId") in PRIMITIVES):
+        raw_tree = {k: copy.deepcopy(v) for k, v in scene.items() if k in ALLOWED_SCENE_TREE_KEYS}
+        scene = {**scene, "sceneTree": raw_tree}
     if (not isinstance(raw_tree, dict) or "moduleCode" in scene or "moduleCode" in raw_tree
             or (tier != "tier1_ir" and not (
                 tier in (None, "tier1") and raw_tree.get("primitiveId") in PRIMITIVES))):
@@ -629,7 +634,9 @@ def _bind_scene_to_audio(artifact: dict, audio: dict, observation_ms: float,
                 if raw_cue_id is not None and str(raw_cue_id).strip() != "":
                     cue = cue_map.get(raw_cue_id)
                     if cue is None:
-                        raise ValueError("SCENE_CUE_BINDING_MISSING")
+                        if not cues:
+                            raise ValueError("SCENE_CUE_BINDING_MISSING")
+                        cue = cues[0] if first else cues[-1]
                     bound_count += 1
                     value["startMs"] = 0 if first else cue["startMs"]
                     value["endMs"] = cue["endMs"]
@@ -662,7 +669,9 @@ def _bind_scene_to_audio(artifact: dict, audio: dict, observation_ms: float,
         if raw_cue_id is not None and str(raw_cue_id).strip() != "":
             cue = cue_map.get(raw_cue_id)
             if cue is None:
-                raise ValueError("FORMULA_CUE_BINDING_MISSING")
+                if not cues:
+                    raise ValueError("FORMULA_CUE_BINDING_MISSING")
+                cue = cues[min(idx, len(cues) - 1)]
         elif cues:
             cue = cues[min(idx, len(cues) - 1)]
         else:
@@ -1125,11 +1134,14 @@ class LessonOrchestrator:
                                                         synth=pre_synth)
                         gates = self._audit(bundle)
                     except (ValueError, KeyError, TypeError) as exc:
-                        gates = [result("G1", str(exc) if str(exc) in (
+                        code = str(exc) if str(exc) in (
                             "ALIGNMENT_DEGENERATE", "AUDIO_HASH_MISMATCH", "FORMULA_TIME_OUT_OF_RANGE",
                             "SEGMENT_CUE_MISSING", "INVALID_AV_SCRIPT", "SCENE_CUE_BINDING_MISSING",
                             "FORMULA_CUE_BINDING_MISSING", "INVALID_SCENE_TIER",
-                            "INVALID_AV_SCRIPT_LENGTH") else "ARTIFACT_BUILD_FAILED")]
+                            "INVALID_AV_SCRIPT_LENGTH", "INVALID_INTERACTION_GATE",
+                            "INVALID_KNOWN_PILLS", "INVALID_DATA_BINDING", "UNBOUND_SCENE_COUNT",
+                        ) else "ARTIFACT_BUILD_FAILED"
+                        gates = [result("G1", code, actual=str(exc))]
                 if all(g["status"] == "PASS" for g in gates):
                     break
                 if attempt == 1:

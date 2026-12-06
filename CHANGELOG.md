@@ -2,6 +2,13 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.5] - 2026-12-06
+
+### 根治门禁点击后续播卡顿、补齐 HTTP 206 音频寻址与消除分数题 G2 误杀
+- **修复门禁点击后音频被静音占位覆盖的根因（`src/core/v31AudioUnlock.ts`）**：一旦绑定真实课程音频 `bindV31LessonAudio(url)`，立即标记 `lessonBound = true` 并解绑全局手势监听，杜绝在门禁暂停态（`audio.paused === true`）点击选项时被 `pointerdown` 覆写为 `SILENT_WAV_URI` 导致续播卡在门禁时刻；同时为 `AvCompiledStageV31` 的 `readyState < 3` 缓冲等待补齐 6s 上界守卫。
+- **全链路补齐 HTTP `206 Partial Content` 字节范围寻址（`deploy/prod_server.mjs` + `server/api.py`）**：静态 `.wav` 与 `/api/v1/tts/aligned-audio/<hash>` 均完整支持 `Range: bytes=start-end` 与 `Accept-Ranges: bytes`，彻底修复 Chromium / iOS Safari 拖动进度条与门禁断点精准续播。
+- **修复多步分数题 G2 已知总量陈述误判（`server/g2_math_checker.py`）**：区分显式终值关键词（`答案`/`结果`/`得数`）与上下文总量词（`一共`/`总共`/`所以`）——仅当数字属于已验证实体/步骤且全文已出现正确终值时豁免“总共10块”类已知条件陈述误报，保持一切错误答案、未验证数字与除零表达式 100% 严格拦截。
+
 ## [v3.1.4] - 2026-12-06
 
 ### 对齐《生成式 AI 教学系统开发说明书》全面重构视听体验与千问 4 代加速

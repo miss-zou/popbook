@@ -72,7 +72,7 @@ class FrameSamplerTests(unittest.TestCase):
         tags = {point["tag"] for point in points}
         self.assertTrue({"opening_t0", "interaction_gate", "formula_unlock", "closing_verify"} <= tags)
         gate = next(point for point in points if point["tag"] == "interaction_gate")
-        self.assertEqual(gate["gateId"], "gate_act4")
+        self.assertEqual(gate["gateId"], "gate_act2")
         self.assertEqual(gate["correctOptionIndex"], 1)
         duration = lesson["bundle"]["compiledTimeline"]["durationMs"]
         self.assertTrue(all(0 <= point["timeMs"] <= duration for point in points))

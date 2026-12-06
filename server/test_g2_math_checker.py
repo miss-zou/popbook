@@ -380,3 +380,17 @@ class G2HardeningTests(unittest.TestCase):
                      {"sourcePoint": 1, "reflectedPoint": 2, "axis": 3}, {"parts": 5, "fraction": "1/3"}):
             art = {"answer": "10 个", "sceneArtifact": {"sceneTree": tree}}
             self.assertIn(check_g2(solution(), art)["status"], ("PASS", "REJECT"))
+
+    def test_intermediate_total_in_fraction_problem_does_not_false_reject(self):
+        sol = {
+            "status": "verified",
+            "finalAnswer": {"value": "3/10", "displayText": "3/10", "unit": ""},
+            "entities": {"total_slices": 10, "ming_slices": 4, "hong_slices": 3, "eaten": 7, "remain": 3},
+            "steps": [{"expression": "4 + 3", "result": 7}, {"expression": "10 - 7", "result": 3}, {"expression": "3 / 10", "result": "3/10"}],
+            "solutionHash": "a" * 64,
+        }
+        good = {"narration": "大披萨总共10块，两人一共7块，剩余 10 - 7 = 3 块，占 3/10"}
+        self.assertEqual(check_g2(sol, good)["status"], "PASS")
+        self.assertEqual(check_g2(sol, {"narration": "所以答案是 10 块，占 3/10"})["errorCode"], "MATH_ANSWER_MISMATCH")
+        self.assertEqual(check_g2(sol, {"narration": "总共 9 块，占 3/10"})["errorCode"], "MATH_ANSWER_MISMATCH")
+        self.assertEqual(check_g2(sol, {"narration": "大披萨总共10块"})["errorCode"], "MATH_ANSWER_MISMATCH")

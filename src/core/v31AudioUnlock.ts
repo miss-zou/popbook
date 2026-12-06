@@ -4,6 +4,7 @@ const SILENT_PREFIX = 'data:audio/wav;base64,UklGRig';
 let sharedAudio: HTMLAudioElement | null = null;
 let audioUnlocked = false;
 let unlockInFlight = false;
+let lessonBound = false;
 
 function detachGestureListeners(): void {
   if (typeof window === 'undefined') return;
@@ -21,12 +22,21 @@ function attachGestureListeners(): void {
 
 export function primeV31AudioFromUserGesture(): void {
   if (typeof window === 'undefined' || typeof Audio !== 'function' || audioUnlocked || unlockInFlight) return;
+  if (lessonBound) {
+    audioUnlocked = true;
+    detachGestureListeners();
+    return;
+  }
   if (!sharedAudio) {
     sharedAudio = new Audio();
     sharedAudio.setAttribute('playsinline', 'true');
   }
   const audio = sharedAudio;
-  if (!audio.paused && audio.src && !audio.src.startsWith(SILENT_PREFIX)) return;
+  if (audio.src && !audio.src.startsWith(SILENT_PREFIX)) {
+    audioUnlocked = true;
+    detachGestureListeners();
+    return;
+  }
   audio.muted = true;
   audio.src = SILENT_WAV_URI;
   unlockInFlight = true;
@@ -44,13 +54,19 @@ export function primeV31AudioFromUserGesture(): void {
 
 export function bindV31LessonAudio(url: string): HTMLAudioElement | null {
   if (typeof Audio !== 'function') return null;
-  const audio = sharedAudio ?? new Audio(url);
+  lessonBound = true;
+  audioUnlocked = true;
+  detachGestureListeners();
+  const audio = sharedAudio ?? new Audio();
   sharedAudio = audio;
   audio.pause();
   audio.muted = false;
   audio.preload = 'auto';
-  audio.src = url;
-  audio.load?.();
+  if (audio.getAttribute?.('data-v31-url') !== url) {
+    audio.setAttribute?.('data-v31-url', url);
+    audio.src = url;
+    audio.load?.();
+  }
   return audio;
 }
 
@@ -63,6 +79,7 @@ export function resetV31AudioForTests(): void {
   sharedAudio = null;
   audioUnlocked = false;
   unlockInFlight = false;
+  lessonBound = false;
   detachGestureListeners();
   attachGestureListeners();
 }

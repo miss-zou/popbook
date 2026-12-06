@@ -111,11 +111,59 @@ function serveStaticFile(req, res, filePath, isHashedAsset) {
         ? 'no-cache'
         : 'public, max-age=3600';
 
-    res.writeHead(200, {
+    const baseHeaders = {
       'Content-Type': contentType,
-      'Content-Length': String(stat.size),
+      'Accept-Ranges': 'bytes',
       'Cache-Control': cacheControl,
       'X-Content-Type-Options': 'nosniff',
+    };
+
+    const rangeHeader = typeof req.headers.range === 'string' ? req.headers.range.trim() : '';
+    if (rangeHeader && stat.size > 0) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
+      if (m && (m[1] !== '' || m[2] !== '')) {
+        let start;
+        let end;
+        if (m[1] === '') {
+          const suffix = Number.parseInt(m[2], 10);
+          start = Math.max(0, stat.size - suffix);
+          end = stat.size - 1;
+        } else {
+          start = Number.parseInt(m[1], 10);
+          end = m[2] === '' ? stat.size - 1 : Math.min(stat.size - 1, Number.parseInt(m[2], 10));
+        }
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= stat.size || start > end) {
+          res.writeHead(416, {
+            ...baseHeaders,
+            'Content-Range': `bytes */${stat.size}`,
+          });
+          res.end();
+          return;
+        }
+        res.writeHead(206, {
+          ...baseHeaders,
+          'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+          'Content-Length': String(end - start + 1),
+        });
+        if (req.method === 'HEAD') {
+          res.end();
+          return;
+        }
+        const stream = fs.createReadStream(filePath, { start, end });
+        stream.on('error', () => {
+          if (!res.headersSent) {
+            res.writeHead(500);
+          }
+          res.end();
+        });
+        stream.pipe(res);
+        return;
+      }
+    }
+
+    res.writeHead(200, {
+      ...baseHeaders,
+      'Content-Length': String(stat.size),
     });
 
     if (req.method === 'HEAD') {

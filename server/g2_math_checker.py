@@ -129,8 +129,9 @@ def _equality_matches(text: str) -> Iterator[Dict[str, Any]]:
 _ZERO_WIDTH = re.compile("[\u200b\u200c\u200d\u2060\ufeff]")
 _UNIT_WORDS = "|".join(re.escape(k) for k in sorted((k for k in U.UNIT_TABLE if k), key=len, reverse=True))
 _ANSWER_NUMBER = re.compile(
-    r"(?:答案|结果|所以|一共|总共|得数)\s*(?:为|是|就是|等于)?\s*(-?\d+(?:\.\d+)?(?:/\d+)?)"
+    r"(?P<kw>(?:所以|因此)\s*(?:答案|结果|得数)|答案|结果|所以|一共|总共|得数)\s*(?:为|是|就是|等于)?\s*(?P<num>-?\d+(?:\.\d+)?(?:/\d+)?)"
     r"(?!\d|\.\d|\s*[-+×÷*=/])\s*(?P<unit>(?:" + _UNIT_WORDS + r")(?![A-Za-z]))?")
+_STANDALONE_NUMBER = re.compile(r"(?<![0-9./])(-?\d+(?:\.\d+)?(?:/\d+)?)(?![0-9./])")
 
 _SHAPE_TAGS = ("circle", "ellipse")
 _COUNT_KEYS = ("count", "total", "totalCount")
@@ -580,6 +581,33 @@ def _check(solution: Any, artifact: Any) -> Dict[str, Any]:
             expected_number = _number(final_value)
         except (ValueError, ZeroDivisionError):
             expected_number = None
+    verified_numbers: Set[Fraction] = set()
+    expected_in_texts = False
+    if expected_number is not None:
+        for val in entities.values():
+            if not isinstance(val, bool) and isinstance(val, (int, float, str)):
+                try:
+                    verified_numbers.add(_number(val))
+                except (ValueError, ZeroDivisionError):
+                    pass
+        for step in (solution.get("steps") or []):
+            if isinstance(step, dict):
+                s_res = step.get("result")
+                if not isinstance(s_res, bool) and isinstance(s_res, (int, float, str)):
+                    try:
+                        verified_numbers.add(_number(s_res))
+                    except (ValueError, ZeroDivisionError):
+                        pass
+        for t in texts:
+            for tok in _STANDALONE_NUMBER.findall(t):
+                try:
+                    if _number(tok) == expected_number:
+                        expected_in_texts = True
+                        break
+                except (ValueError, ZeroDivisionError):
+                    pass
+            if expected_in_texts:
+                break
     for text in texts:
         for equality in _equality_matches(text):
             try:
@@ -610,9 +638,9 @@ def _check(solution: Any, artifact: Any) -> Dict[str, Any]:
         if expected_number is not None:
             for match in _ANSWER_NUMBER.finditer(text):
                 try:
-                    actual_number = _number(match.group(1))
+                    actual_number = _number(match.group("num"))
                 except (ValueError, ZeroDivisionError):
-                    return _fail("MATH_ANSWER_MISMATCH", str(expected_number), match.group(1), match.group())
+                    return _fail("MATH_ANSWER_MISMATCH", str(expected_number), match.group("num"), match.group())
                 unit = match.group("unit")
                 unit_dims = U.dimension_set(unit) if unit else None
                 expected_dims = U.dimension_set(expected_unit)
@@ -621,6 +649,9 @@ def _check(solution: Any, artifact: Any) -> Dict[str, Any]:
                 else:
                     same = actual_number == expected_number
                 if not same:
+                    kw_clean = re.sub(r"\s+", "", match.group("kw"))
+                    if kw_clean in ("一共", "总共", "所以") and actual_number in verified_numbers and expected_in_texts:
+                        continue
                     return _fail("MATH_ANSWER_MISMATCH", str(expected_number), str(actual_number), match.group())
 
     bindings = scene.get("dataBindings", {}) if isinstance(scene, dict) else {}

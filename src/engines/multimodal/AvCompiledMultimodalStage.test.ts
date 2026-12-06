@@ -653,4 +653,52 @@ describe('AvCompiledMultimodalStage — V3.1 按需懒加载接入、熔断图�
       expect(actual.chStepStr).toBe(expected.chStepStr);
     }
   });
+
+  it('7. [v3.1.5 回归] 课程音频在门禁暂停态触发 pointerdown 绝不覆盖 lesson src 或静音', async () => {
+    const mod = await import('../../core/v31AudioUnlock');
+    const origAudio = globalThis.Audio;
+    const origWin = globalThis.window;
+    const listeners = new Map<string, Set<() => void>>();
+    class FakeAudio {
+      src = '';
+      muted = false;
+      paused = true;
+      preload = '';
+      private attrs = new Map<string, string>();
+      setAttribute(k: string, v: string) { this.attrs.set(k, v); }
+      getAttribute(k: string) { return this.attrs.get(k) ?? null; }
+      load() {}
+      pause() { this.paused = true; }
+      play() {
+        this.paused = false;
+        return new Promise<void>(() => {});
+      }
+    }
+    const fakeWin = {
+      addEventListener(type: string, fn: () => void) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)!.add(fn);
+      },
+      removeEventListener(type: string, fn: () => void) {
+        listeners.get(type)?.delete(fn);
+      },
+    };
+    (globalThis as unknown as { Audio: unknown }).Audio = FakeAudio;
+    (globalThis as unknown as { window: unknown }).window = fakeWin;
+    try {
+      mod.resetV31AudioForTests();
+      mod.primeV31AudioFromUserGesture();
+      const audio = mod.bindV31LessonAudio('/av_lessons/v31_unseen/audio/test.wav') as unknown as FakeAudio;
+      audio.pause();
+      // 模拟点击门禁选项再次触发 pointerdown（此时 audio.paused === true）
+      for (const fn of Array.from(listeners.get('pointerdown') ?? [])) fn();
+      mod.primeV31AudioFromUserGesture();
+      expect(audio.src).toContain('/av_lessons/v31_unseen/audio/test.wav');
+      expect(audio.muted).toBe(false);
+    } finally {
+      mod.resetV31AudioForTests();
+      (globalThis as unknown as { Audio: unknown }).Audio = origAudio;
+      (globalThis as unknown as { window: unknown }).window = origWin;
+    }
+  });
 });

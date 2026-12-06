@@ -3005,7 +3005,7 @@ class PopbookGatewayService:
             return {
                 "status": "ok",
                 "service": "popbook-cloud-gateway",
-                "version": "3.1.4",
+                "version": "3.1.5",
                 "pipeline": os.environ.get("BIVVIA_PIPELINE", "v1"),
                 "timestamp": _utc_iso(),
                 "canonical_bank_count": len(self.canonical_items),
@@ -6932,15 +6932,42 @@ class PopbookGatewayService:
             return self._json_raw_response(
                 404, {"status": "ERROR", "error": f"Aligned audio not found: {cache_key}"}, req_headers=req_headers
             )
+        total_size = len(wav_bytes)
         headers: Dict[str, str] = {
             "Content-Type": "audio/wav",
-            "Content-Length": str(len(wav_bytes)),
+            "Content-Length": str(total_size),
             "Cache-Control": "public, max-age=86400",
             "Accept-Ranges": "bytes",
             "X-TTS-Provider": "bailian_cosyvoice_ws",
             "X-TTS-Precision": "word",
         }
         headers.update(_build_cors_headers(req_headers))
+        range_hdr = ""
+        if isinstance(req_headers, dict):
+            for k, v in req_headers.items():
+                if str(k).lower() == "range" and isinstance(v, str):
+                    range_hdr = v.strip()
+                    break
+        if range_hdr and total_size > 0:
+            rm = re.fullmatch(r"bytes=(\d*)-(\d*)", range_hdr)
+            if rm and (rm.group(1) or rm.group(2)):
+                if not rm.group(1):
+                    suffix = int(rm.group(2))
+                    start = max(0, total_size - suffix)
+                    end = total_size - 1
+                else:
+                    start = int(rm.group(1))
+                    end = total_size - 1 if not rm.group(2) else min(total_size - 1, int(rm.group(2)))
+                if start < 0 or start >= total_size or start > end:
+                    headers["Content-Range"] = f"bytes */{total_size}"
+                    headers["Content-Length"] = "0"
+                    return 416, headers, b""
+                chunk = wav_bytes[start : end + 1]
+                headers["Content-Range"] = f"bytes {start}-{end}/{total_size}"
+                headers["Content-Length"] = str(len(chunk))
+                if method.upper() == "HEAD":
+                    return 206, headers, b""
+                return 206, headers, chunk
         if method.upper() == "HEAD":
             return 200, headers, b""
         return 200, headers, wav_bytes

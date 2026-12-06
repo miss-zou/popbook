@@ -1095,7 +1095,7 @@ const AvCompiledStageV31: React.FC<{
         const probe = mediaProbeRef.current;
         if (!probe || mediaMs > probe.mediaMs + 2) {
           mediaProbeRef.current = { mediaMs, wallMs: now };
-        } else if (audio.readyState < 3) {
+        } else if (audio.readyState < 3 && (!probe || now - probe.wallMs <= 6000)) {
           rafRef.current = requestAnimationFrame(tick);
           return;
         } else if (now - probe.wallMs > 6000) {

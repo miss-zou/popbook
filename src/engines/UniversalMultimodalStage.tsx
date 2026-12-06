@@ -1451,7 +1451,7 @@ type ReadyLesson = { bundle: BtpV31Bundle; cacheKey?: string; audioUrl?: string 
 type V31Warmup = BtpV31Bundle['verifiedSolution']['stage0Warmup'];
 type V31Solution = BtpV31Bundle['verifiedSolution'];
 
-const V31VerifiedStepsCard: React.FC<{
+export const V31VerifiedStepsCard: React.FC<{
   spec: MultimodalLessonSpec;
   warmup: V31Warmup | null;
   solution: V31Solution | null;
@@ -1459,28 +1459,47 @@ const V31VerifiedStepsCard: React.FC<{
   onOpenFollowUpQuiz?: () => void;
   isLoadingFollowUpQuiz?: boolean;
 }> = ({ spec, warmup, solution, onRetry, onOpenFollowUpQuiz, isLoadingFollowUpQuiz }) => {
+  const [showStepsAndAnswer, setShowStepsAndAnswer] = useState(false);
   const clues = warmup?.knownConditions?.length ? warmup.knownConditions : (spec.thinking_guide.key_clues ?? []);
-  const steps = solution?.steps?.length
-    ? solution.steps.map((step) => [step.explanation, step.expression, step.result].filter(
-      (part) => part !== undefined && part !== null && part !== '').join(' · '))
-    : spec.thinking_guide.step3_derivation;
-  return <section data-testid="v31-verified-steps-card" style={{ padding: 22, borderRadius: 20,
+  const INTERNAL_STEP_RE = /独立双路结果|条件核验|未核验|内部占位|uncertain/i;
+  const cleanSolSteps = (solution?.steps ?? [])
+    .filter((step) => !INTERNAL_STEP_RE.test(`${step.explanation ?? ''} ${step.expression ?? ''} ${step.result ?? ''}`))
+    .map((step) => [step.explanation, step.expression, step.result]
+      .filter((part) => part !== undefined && part !== null && String(part).trim() !== '').join(' · '));
+  const steps = cleanSolSteps.length > 0 ? cleanSolSteps
+    : (spec.thinking_guide.step3_derivation ?? []).filter((step) => !INTERNAL_STEP_RE.test(step));
+  return <section data-testid="v31-verified-steps-card" style={{ padding: 16, borderRadius: 16,
+    display: 'flex', flexDirection: 'column', gap: 12, border: '1px solid #dbeafe',
     background: 'linear-gradient(145deg,#eef4ff,#f7f3ff)', color: '#26365f' }}>
     <strong style={{ color: '#5147bb' }}>📘 Bivvia V3.1 · 审题与验证步骤讲义</strong>
     <p>本题包含多问或图表情境，已启用 V3.1 安全图文推演模式。</p>
     <h3>已知条件</h3>
-    <ul>{clues.map((clue, index) => <li key={`${index}-${clue}`}>{clue}</li>)}</ul>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{clues.map((clue, index) =>
+      <span key={`${index}-${clue}`} style={{ padding: '6px 9px', background: '#fff', borderRadius: 9,
+        border: '1px solid #dbeafe', fontSize: 12 }}>{clue}</span>)}</div>
     <p><strong>核心问题：</strong>{warmup?.coreQuestion || spec.thinking_guide.step1_understand || spec.stem}</p>
-    <h3>分步推演</h3>
-    <ol>{steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
-    <details><summary style={{ cursor: 'pointer' }}>查看参考答案</summary>
-      <p>{solution?.finalAnswer?.displayText || spec.answer}</p>
-    </details>
-    <p><strong>口诀总结：</strong>{spec.thinking_guide.step4_takeaway}</p>
+    <button type="button" aria-expanded={showStepsAndAnswer}
+      onClick={() => setShowStepsAndAnswer((value) => !value)}
+      style={{ minHeight: 42, borderRadius: 10, border: '1px solid #93c5fd',
+        background: '#fff', color: '#1d4ed8', fontWeight: 800, cursor: 'pointer' }}>
+      {showStepsAndAnswer ? '▲ 收起分步推演与参考答案' : '👀 展开分步推演与参考答案'}
+    </button>
+    {showStepsAndAnswer && <div>
+      <h3>分步推演</h3>
+      <ol>{steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
+      <p><strong>参考答案：</strong>{solution?.finalAnswer?.displayText || spec.answer}</p>
+      <p><strong>口诀总结：</strong>{spec.thinking_guide.step4_takeaway}</p>
+    </div>}
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-      <button type="button" onClick={onRetry}>重新尝试编排 V3.1 动画</button>
+      <button type="button" onClick={onRetry} style={{ minHeight: 42, borderRadius: 10,
+        padding: '9px 14px', fontSize: 13, fontWeight: 800, cursor: 'pointer', border: 'none',
+        background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)', color: '#fff' }}>
+        🔄 重新编排声画动画</button>
       {onOpenFollowUpQuiz && <button type="button" onClick={onOpenFollowUpQuiz}
-        disabled={isLoadingFollowUpQuiz}>同类巩固题</button>}
+        disabled={isLoadingFollowUpQuiz} style={{ minHeight: 42, borderRadius: 10,
+          padding: '9px 14px', fontSize: 13, fontWeight: 800, cursor: 'pointer', border: 'none',
+          background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)', color: '#fff' }}>
+        {isLoadingFollowUpQuiz ? '✨ 正在生成同类新题…' : '🏆 做一道同类巩固题'}</button>}
     </div>
   </section>;
 };
@@ -1543,7 +1562,7 @@ const V31AutoDirectorStage: React.FC<UniversalMultimodalStageProps> = (props) =>
     };
     void (async () => {
       try {
-        const response = await fetch('/api/v1/v31/lesson/get?stem=' + encodeURIComponent(stem)
+        const response = await fetch('/api/v1/v31/lesson/get?stem=' + encodeURIComponent(effectiveStem)
           + '&provider=dashscope', { signal: abort.signal });
         if (response.ok) {
           const data = await response.json();

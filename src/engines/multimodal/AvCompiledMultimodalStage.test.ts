@@ -22,6 +22,8 @@ import {
   resolveStageRoute,
   V31_FEEDBACK_CATEGORIES,
   VerifiedStepFallbackView,
+  V31HeroPlayButton,
+  v31GateOptionPresentation,
 } from './AvCompiledMultimodalStage';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -208,6 +210,17 @@ function makeSampleV31Bundle(overrides?: Partial<BtpV31Bundle>): BtpV31Bundle {
 }
 
 describe('AvCompiledMultimodalStage — V3.1 按需懒加载接入、熔断图文兜底与 V1 标杆零退化', () => {
+  it('shows a centered hero play control and distinct gate choice feedback', () => {
+    const html = renderToStaticMarkup(React.createElement(V31HeroPlayButton, { onPlay: vi.fn() }));
+    expect(html).toContain('data-testid="v31-hero-play-btn"');
+    expect(html).toContain('点击开始声画同步讲题');
+    expect(v31GateOptionPresentation(null, 0, 1).prefix).toBe('');
+    expect(v31GateOptionPresentation(0, 0, 1)).toMatchObject({ prefix: '✗ ', border: '2px solid #ef4444' });
+    expect(v31GateOptionPresentation(1, 1, 1)).toMatchObject({ prefix: '✓ ', border: '2px solid #10b981' });
+    const source = fs.readFileSync(path.join(__dirname, 'AvCompiledMultimodalStage.tsx'), 'utf8');
+    expect(source).toContain('const safeVisualMs = Math.max(0, gateMs - 900)');
+    expect(source).toContain('renderGateFrozenFrame(gateMs, gateId)');
+  });
   it('反馈载荷与后端 reasonCode 枚举严格一致', () => {
     expect(V31_FEEDBACK_CATEGORIES.map(([, value]) => value)).toEqual([
       'answer_wrong', 'visual_overlap', 'hard_to_understand', 'ocr_mismatch',

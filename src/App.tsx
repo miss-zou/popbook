@@ -161,13 +161,32 @@ import {
 } from './data/bsdb_12books_full_catalog';
 import {
   BOOK_ID_SHORT_LABELS,
-  convertExtractedItemToPopbookProblem,
+  convertExtractedItemToPopbookProblem as convertCatalogItem,
   fetchFullBookCatalog,
   FullBookCatalogPayload,
   FullBookExtractedItem,
   isCatalogItemVerifiedReady,
   resolveEngineType,
 } from './data/fullBookCatalogLoader';
+
+export function sanitizeLegacy3dStem(text: string): string {
+  const cleaned = text.replace(/[（(]?\s*用\s*3D[^。！？!\n]*[。！？!]?[）)]?/gi, ' ')
+    .replace(/[ \t]{2,}/g, ' ').replace(/\s+([。！？!])/g, '$1').trim();
+  return cleaned || text;
+}
+
+export function convertExtractedItemToPopbookProblem(entry: FullBookExtractedItem): PopbookProblemItem {
+  const item = convertCatalogItem(entry);
+  return {
+    ...item,
+    stemText: sanitizeLegacy3dStem(item.stemText),
+    multimodalSpec: item.multimodalSpec ? {
+      ...item.multimodalSpec,
+      stem: sanitizeLegacy3dStem(String(item.multimodalSpec.stem ?? '')),
+      btpBundle: undefined, avPlan: undefined, btpAudioUrl: undefined, btpCacheKey: undefined,
+    } : undefined,
+  };
+}
 
 interface StageErrorBoundaryProps {
   engineType: string;
@@ -742,6 +761,16 @@ export default function App() {
     originOverride?: 'photo' | 'text' | 'catalog',
     options?: { isSimilarPractice?: boolean }
   ) => {
+    if (isV31Pipeline()) {
+      item = {
+        ...item,
+        stemText: sanitizeLegacy3dStem(item.stemText),
+        multimodalSpec: item.multimodalSpec ? {
+          ...item.multimodalSpec,
+          stem: sanitizeLegacy3dStem(String(item.multimodalSpec.stem ?? '')),
+        } : undefined,
+      };
+    }
     const effectiveFrom =
       fromView ??
       (view === 'home' || view === 'library' || view === 'scan_modal' ? view : returnView);
@@ -854,6 +883,9 @@ export default function App() {
         : null
     );
     setView('player');
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleOpenPrebuiltAvLesson = async (lessonPath: string, fallbackTitle: string) => {
@@ -867,10 +899,23 @@ export default function App() {
       if (!bundle && !avPlan) throw new Error('unsupported lesson');
       const stem = bundle?.problemSpec?.statementText || fallbackTitle;
       const answer = bundle?.verifiedSolution?.finalAnswer?.displayText || '';
+      const gate = bundle?.sceneArtifact?.sceneTree?.interactionGates?.[0];
       const item: PopbookProblemItem = {
-        ...POPBOOK_LIBRARY[0], id: 'prebuilt_' + lessonPath.replace(/\W+/g, '_'),
+        id: 'prebuilt_' + lessonPath.replace(/\W+/g, '_'),
         title: fallbackTitle, stemText: stem, engineType: 'UNIVERSAL_MATH_3D',
-        badge: bundle ? 'V3.1 声画同步' : '字级声画同步', fullAnswerText: answer,
+        badge: bundle ? 'V3.1 声画同步' : '字级声画同步',
+        gridFold: undefined, clueText: stem, fullAnswerText: answer,
+        acts: ['读懂题意', '破题思路', '分步推演', '避坑总结'].map((title, index) => ({
+          id: `act_${index}`, act: index + 1, title, subtitle: stem, narration: stem,
+          cameraPreset: 'top_ortho' as const, defaultProgress: index / 3,
+        })),
+        followUpQuiz: gate?.options?.length ? {
+          prompt: gate.prompt || stem, options: gate.options,
+          correctIndex: gate.correctOptionIndex ?? 0,
+          retryHint: gate.gentleHint || '再想一想。',
+          explanation: gate.explanation || answer,
+        } : { prompt: stem, options: [answer], correctIndex: 0,
+          retryHint: '结合题目条件再想一想。', explanation: answer },
         multimodalSpec: { render_mode: 'planar_25d', subtype: 'dynamic_scene',
           title: fallbackTitle, stem, answer,
           ...(bundle ? { btpBundle: bundle, btpAudioUrl: data.audioUrl,
@@ -2263,13 +2308,17 @@ export default function App() {
     setIsLoadingSimilarPractice(true);
     try {
       const res = await requestSimilarPracticeViaCloud({
-        stem: activeItem.stemText,
+        stem: activeMultimodalSpec.stem || activeItem.stemText,
         title: displayPlayerTitle,
         renderMode: activeMultimodalSpec.render_mode,
         subtype: activeMultimodalSpec.subtype,
       });
       if (res.ok && res.problemItem) {
-        openProblem(res.problemItem, undefined, returnView, 'explain', 'catalog', {
+        const freshItem = { ...res.problemItem, multimodalSpec: res.problemItem.multimodalSpec ? {
+          ...res.problemItem.multimodalSpec,
+          btpBundle: undefined, avPlan: undefined, btpAudioUrl: undefined, btpCacheKey: undefined,
+        } : undefined };
+        openProblem(freshItem, undefined, returnView, 'explain', 'catalog', {
           isSimilarPractice: true,
         });
         return;
@@ -2279,7 +2328,7 @@ export default function App() {
     } finally {
       setIsLoadingSimilarPractice(false);
     }
-    setShowQuizModal(true);
+    setLive3DPlayerError('同类巩固题生成繁忙，请再点一次重试');
   };
 
   const handleBackFromPlayer = () => {
@@ -3725,7 +3774,12 @@ export default function App() {
                                       </span>
                                     </div>
 
-                                    {has3D ? (
+                                    {isV31Pipeline() ? (
+                                      <span style={{ fontSize: 10.5, fontWeight: 800, padding: '2px 8px',
+                                        borderRadius: 999, background: '#eef2ff', color: '#4338ca', whiteSpace: 'nowrap' }}>
+                                        {has3D ? '🎬 V3.1 声画讲题' : '📘 课本原题'}
+                                      </span>
+                                    ) : has3D ? (
                                       <span
                                         style={{
                                           fontSize: 10.5,
@@ -3782,10 +3836,33 @@ export default function App() {
                                       wordBreak: 'break-word',
                                     }}
                                   >
-                                    {entry.stemText}
+                                    {isV31Pipeline() ? sanitizeLegacy3dStem(entry.stemText) : entry.stemText}
                                   </div>
 
-                                  {has3D ? (
+                                  {isV31Pipeline() ? (
+                                    <div style={{ display: 'grid', gap: 7 }}>
+                                      <button type="button" onClick={() => openProblem(
+                                        convertExtractedItemToPopbookProblem(entry), undefined, 'library', 'explain')}
+                                        style={{ width: '100%', minHeight: 42, border: 'none', borderRadius: 10,
+                                          background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
+                                          color: '#fff', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>
+                                        🎬 进入 V3.1 声画同步讲题
+                                      </button>
+                                      <button type="button" aria-expanded={isTextAnsOpen}
+                                        onClick={() => setExpandedTextAnswerIds((prev) => ({ ...prev, [cardKey]: !prev[cardKey] }))}
+                                        style={{ minHeight: 38, border: '1px solid #cbd5e1', borderRadius: 9,
+                                          background: '#f8fafc', color: '#334155', fontWeight: 800, cursor: 'pointer' }}>
+                                        {/(紧扣题干|有序观察|规范作图|导学提示|审题指导|动手操作)/.test(textSummary)
+                                          ? '💡 查看本题审题指导' : '📖 查看本题文字解答'}
+                                      </button>
+                                      {isTextAnsOpen && <div style={{ padding: 10, borderRadius: 9,
+                                        background: '#fffbeb', color: '#1e293b', fontSize: 12 }}>
+                                        {textSummary && <p>{textSummary}</p>}
+                                        {textEqLines.map((line, index) => <p key={index}>{line}</p>)}
+                                        {textFullAns && <p>{textFullAns}</p>}
+                                      </div>}
+                                    </div>
+                                  ) : has3D ? (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                                       <button
                                         type="button"
@@ -4047,7 +4124,8 @@ export default function App() {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 6,
-                      overflowX: 'auto',
+                      flexWrap: isV31Pipeline() ? 'wrap' : 'nowrap',
+                      overflowX: isV31Pipeline() ? 'visible' : 'auto',
                       paddingBottom: 2,
                       WebkitOverflowScrolling: 'touch',
                     }}
@@ -4080,8 +4158,8 @@ export default function App() {
                             background: isSelected ? '#2563eb' : '#ffffff',
                             color: isSelected ? '#ffffff' : '#334155',
                             borderRadius: 999,
-                            padding: '6px 11px',
-                            fontSize: 12,
+                            padding: isV31Pipeline() ? '5px 10px' : '6px 11px',
+                            fontSize: isV31Pipeline() ? 11.5 : 12,
                             fontWeight: 800,
                             whiteSpace: 'nowrap',
                             flexShrink: 0,
@@ -4302,7 +4380,7 @@ export default function App() {
                                           whiteSpace: 'nowrap',
                                         }}
                                       >
-                                        {engTag.label}
+                                        {isV31Pipeline() ? '🎬 V3.1 声画讲题' : engTag.label}
                                       </span>
                                     </div>
                                     <div style={{ fontSize: 15, fontWeight: 800, margin: '4px 0' }}>
@@ -4332,20 +4410,20 @@ export default function App() {
                                     )}
                                     <button
                                       type="button"
-                                      onClick={() => openProblem(item, undefined, 'library')}
+                                      onClick={() => openProblem(item, undefined, 'library', 'explain')}
                                       style={{
                                         width: '100%',
-                                        background: '#2563eb',
+                                        background: isV31Pipeline() ? 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)' : '#2563eb',
                                         color: '#fff',
                                         border: 'none',
                                         borderRadius: 10,
-                                        padding: '10px',
+                                        padding: '10px', minHeight: 42,
                                         fontSize: 13,
                                         fontWeight: 700,
                                         cursor: 'pointer',
                                       }}
                                     >
-                                      打开已审核 3D 标准课讲解
+                                      {isV31Pipeline() ? '🎬 进入 V3.1 声画同步讲题' : '打开已审核 3D 标准课讲解'}
                                     </button>
                                   </div>
                                 </div>

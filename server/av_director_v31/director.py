@@ -3,6 +3,7 @@ from __future__ import annotations
 """Two stage teaching director. Model output remains untrusted until gates run."""
 
 import json
+import os
 import re
 from typing import Any
 
@@ -48,7 +49,8 @@ class TeachingDirector:
             raise ValueError("INVALID_PROVIDER")
         self.gateway = gateway
         self.provider = provider
-        self.model = model or ("qwen3.5-plus" if provider == "dashscope" else "gemini-3.5-flash")
+        self.model = model or ((os.environ.get("BIVVIA_DIRECTOR_MODEL", "").strip() or "qwen3.5-plus")
+                               if provider == "dashscope" else "gemini-3.5-flash")
         self.ledger = ledger
 
     def _call(self, capability: str, prompt: str) -> dict:

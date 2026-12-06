@@ -10,6 +10,8 @@ body,
   padding: 0;
   width: 100%;
   min-height: 100dvh;
+  max-width: 100vw;
+  overflow-x: hidden;
   background: #f1f5f9;
   color: #0f172a;
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
@@ -17,6 +19,8 @@ body,
 }
 
 .mobile-shell {
+  width: 100%;
+  overflow-x: hidden;
   max-width: 480px;
   min-height: 100dvh;
   margin: 0 auto;
@@ -470,6 +474,8 @@ input[type='range'] {
 }
 
 .pb-home-brand {
+  white-space: nowrap;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -490,6 +496,8 @@ input[type='range'] {
 }
 
 .pb-home-brandnote {
+  white-space: nowrap;
+  flex-shrink: 0;
   font-size: 13px;
   letter-spacing: 0.06em;
   padding-left: 15px;
@@ -507,6 +515,8 @@ input[type='range'] {
 }
 
 .pb-home-nav-link {
+  white-space: nowrap;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1396,13 +1406,17 @@ input[type='range'] {
   }
 }
 
-@media (max-width: 365px) {
+@media (max-width: 480px) {
   .pb-home-brandnote {
     display: none;
   }
   .pb-home-wrap {
     width: calc(100% - 24px);
   }
+  .pb-home-top { gap: 6px; }
+  .pb-home-brand { font-size: 20px; }
+  .pb-home-nav { gap: 8px; flex-shrink: 0; }
+  .pb-home-nav-link { font-size: 12.5px; padding: 6px 8px; }
   .pb-home-cardbody {
     padding: 9px;
   }

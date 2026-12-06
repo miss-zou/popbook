@@ -717,6 +717,11 @@ export const CreativeToolkitWorkbench: React.FC = () => {
   return (
     <div className="ctk-root">
       <style>{`
+        .ctk-root, .ctk-shell, .ctk-card { max-width: 100%; box-sizing: border-box; }
+        .ctk-root svg, .ctk-root canvas { max-width: 100% !important; height: auto !important; }
+        @media (max-width: 640px) {
+          .ctk-root [style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; }
+        }
         .ctk-root {
           min-height: 100dvh;
           background: #F4F6FB;
@@ -976,6 +981,13 @@ export const CreativeToolkitWorkbench: React.FC = () => {
       <div className="ctk-shell">
         {/* 顶部工作台标题头 */}
         <header className="ctk-card ctk-header">
+          <button type="button" data-testid="ctk-back-home-btn"
+            onClick={() => { window.location.href = '/'; }}
+            style={{ border: '1px solid #cbd5e1', background: '#f8fafc', color: '#1e293b',
+              borderRadius: 9, padding: '7px 12px', minHeight: 38, fontSize: 12.5,
+              fontWeight: 800, whiteSpace: 'nowrap', cursor: 'pointer', flexShrink: 0 }}>
+            ← 返回首页
+          </button>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0 }}>
             <span
               style={{

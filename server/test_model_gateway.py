@@ -18,6 +18,18 @@ from server.model_gateway.gemini_adapter import GeminiAdapter
 
 
 class ModelGatewayTests(unittest.TestCase):
+    def test_dashscope_only_fallback_switch_and_default_chain(self):
+        with mock.patch.dict(os.environ, {"BIVVIA_DISABLE_GEMINI_FALLBACK": "1"}):
+            images = ModelGateway._fallback_candidates("dashscope", "qwen3-vl-plus", has_images=True)
+            text = ModelGateway._fallback_candidates("dashscope", "qwen3.5-plus")
+        self.assertEqual(images, [("dashscope", "qwen3.8-flash")])
+        self.assertTrue(text)
+        self.assertTrue(all(provider == "dashscope" for provider, _ in text))
+        self.assertIn(("dashscope", "qwen-plus"), text)
+        with mock.patch.dict(os.environ, {"BIVVIA_DISABLE_GEMINI_FALLBACK": ""}):
+            self.assertIn(("gemini", os.environ.get("GEMINI_FAST_MODEL", "gemini-3.5-flash")),
+                          ModelGateway._fallback_candidates("dashscope", "qwen3.5-plus"))
+
     def test_dashscope_top_level_thinking_and_usage(self):
         captured = {}
 

@@ -7,8 +7,11 @@ import os
 import tempfile
 import time
 import unittest
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import quote
 from unittest.mock import patch
 
 from server.agent_memory_store import AgentMemoryStore
@@ -143,6 +146,39 @@ class DirectorTests(unittest.TestCase):
         self.orch = LessonOrchestrator(memory=AgentMemoryStore(str(Path(self.tmp.name) / "memory.sqlite")),
                                        gateway=self.gateway, tts=self.tts, solver=lambda _: solution(),
                                        signing_key=KEY)
+
+    def test_director_model_env_matches_cache_version(self):
+        with patch.dict(os.environ, {"BIVVIA_DIRECTOR_MODEL": "qwen-plus"}):
+            self.assertEqual(TeachingDirector(self.gateway).model,
+                             self.orch._versions("dashscope", "")[0])
+            self.assertEqual(self.orch._versions("dashscope", "")[0], "qwen-plus")
+            self.assertEqual(self.orch._versions("dashscope", "custom")[0], "custom")
+
+    def test_solution_single_flight_for_same_stem(self):
+        lock = threading.Lock()
+        calls = []
+        def slow_solver(stem):
+            with lock:
+                calls.append(stem)
+            time.sleep(0.05)
+            return solution()
+        self.orch.solver = slow_solver
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(self.orch._solution, [STEM] * 6))
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(all(result["status"] == "verified" for result in results))
+
+    def test_practice_generator_exception_returns_offline_variant(self):
+        from server.api import PopbookGatewayService
+        def broken(*args, **kwargs):
+            raise RuntimeError("upstream unavailable")
+        api = PopbookGatewayService(similar_practice_generator=broken,
+                                    rate_limit_enabled=False, log_dir=Path(self.tmp.name))
+        code, response = api.dispatch("POST", "/api/v1/practice/similar",
+                                      json.dumps({"stem": STEM, "title": "排队人数"}, ensure_ascii=False).encode())
+        self.assertEqual(code, 200)
+        self.assertEqual(response["status"], "OK")
+        self.assertNotEqual(response["problem_item"]["stemText"], STEM)
 
     def test_seed_prebuilt_lesson_resigns_and_preserves_audio(self):
         source = Path(__file__).resolve().parent.parent / "public/av_lessons/v31_unseen/u01_trees_both_ends.json"
@@ -887,7 +923,7 @@ class DirectorTests(unittest.TestCase):
             code, made = api.dispatch("POST", "/api/v1/v31/lesson/generate", body)
             self.assertEqual(code, 200)
             self.assertEqual(made["status"], "ok", made)
-            code, hit = api.dispatch("GET", "/api/v1/v31/lesson/get?stem=" + STEM)
+            code, hit = api.dispatch("GET", "/api/v1/v31/lesson/get?stem=" + quote(STEM) + "&provider=dashscope")
             self.assertEqual(code, 200)
             self.assertTrue(hit["cacheHit"])
             feedback = json.dumps({"cacheKey": made["cacheKey"],

@@ -2,6 +2,24 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.3] - 2026-12-06
+
+### 手机端互动体验打磨、新题实时提速与旧版 3D 残余彻底清零
+- **新题实时生成提速 & 缓存命中修复**：
+  - 修复 `GET /api/v1/v31/lesson/get` 路由仅放行 `POST` 导致前端缓存查询返回 `404` 的缺陷，同时前端统一传 `effectiveStem`，实现已学题目 `<10ms` 秒开。
+  - `LessonOrchestrator._solution()` 新增按题干粒度的 single-flight 并发去重锁，避免 `/stage0` 与 `/generate` 并发重复打 4 路模型请求。
+  - `ModelGateway` 新增 `BIVVIA_DISABLE_GEMINI_FALLBACK=1` 国内机房容灾开关，彻底消除 DashScope 重试切往 `googleapis.com` 触发 180 秒黑洞超时；导演与求解链路支持 `BIVVIA_DIRECTOR_MODEL` / `BIVVIA_MATH_MODEL_A`（生产配置 `qwen-plus` × `qwen3.5-flash` 异构双路，代理与 Nginx 超时同步放宽至 `180s`）。
+- **手机端 `390×844` 播放器体验升级**：
+  - 黑板初始化在保持单时钟 `timeMs = 0` 不变的前提下渲染安全预览帧，彻底告别空白首帧；舞台正中央新增高对比度 `▶ 点击开始声画同步讲题` 大按钮，时间轴左侧补充内联播控键，未看完前弱化巩固题次级按钮视觉权重。
+  - 互动门禁卡片改为黑板底部屏内悬浮（选项热区 `>=44px`、答对/答错红绿明确状态反馈），并将门禁冻结帧前移至揭晓前安全时刻，彻底杜绝提前剧透画布答案。
+  - `html, body, #root` 与 `.mobile-shell` 加固 `overflow-x: hidden`，消除窄屏撑宽缩放。
+- **教材库纯净 V3.1 化 & `V31VerifiedStepsCard` 防剧透美化**：
+  - 彻底清除教材库中全部旧版 `⚡ 实时生成 3D 动画讲题`、`Three.js`、`标准教具预置动画` 等残余文案与慢速绕路请求，统一为一键直达 `🎬 进入 V3.1 声画同步讲题`，并自动净化旧题干中的 `用 3D ...` 指令；年级筛选改为自适应多行排布零截断。
+  - `V31VerifiedStepsCard` 过滤 `独立双路结果 / uncertain` 内部调试占位，默认折叠分步推演与参考答案防剧透，并美化底部操作按钮。
+- **`40图元画板`、首页窄屏与同类巩固题根治**：
+  - `40图元画板`（`/?toolkit=1`）左上角新增 `← 返回首页` 按钮并加固 `390px` 响应式零横向溢出；首页顶栏与 6 张精选课卡片消除窄屏单字孤行折行。
+  - `handleOpenPrebuiltAvLesson` 停止继承旧方格折叠题 `POPBOOK_LIBRARY[0]` 的 `gridFold`/`followUpQuiz`，打开新题自动滚回顶部；`/api/v1/practice/similar` 默认切至稳定 `qwen-plus` 并增加异常平滑兜底，根除 `HTTP 500` 与错跳方格题弹窗。
+
 ## [v3.1.2] - 2026-12-06
 
 ### 主流程彻底去旧 3D 化与国内机房双路加速

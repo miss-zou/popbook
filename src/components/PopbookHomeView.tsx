@@ -262,7 +262,7 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
               教材库
             </button>
             <button type="button" className="pb-home-nav-link" data-testid="home-toolkit-nav-btn"
-              onClick={() => { window.location.href = '/?toolkit=1'; }}>40图元画板</button>
+              onClick={() => { window.location.href = '/?toolkit=1'; }} aria-label="40图元画板">40图元</button>
             <button
               type="button"
               className="pb-home-circle"
@@ -379,20 +379,20 @@ export const PopbookHomeView: React.FC<PopbookHomeViewProps> = ({
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 10 }} className="pb-home-v31-grid">
             {([
-              ['数与规律', '植树问题（两端都种）', '间隔与棵数动态生长', '/av_lessons/v31_unseen/u01_trees_both_ends.json', 'v31_unseen/u01_trees_both_ends'],
-              ['数量关系', '和差问题（移多补少）', '双线段对齐求大小数', '/av_lessons/v31_unseen/u02_sum_diff.json', 'v31_unseen/u02_sum_diff'],
-              ['行程问题', '相遇行程（双车相向）', '路程和与实时计时', '/av_lessons/v31_unseen/u03_meet_motion.json', 'v31_unseen/u03_meet_motion'],
-              ['分数意义', '分数加减（切分圆饼）', '等分扇区高亮推演', '/av_lessons/v31_unseen/u05_cake_fraction.json', 'v31_unseen/u05_cake_fraction'],
-              ['分配问题', '盈亏问题（分物对比）', '两次分配差量对齐', '/av_lessons/v31_unseen/u07_surplus_deficit.json', 'v31_unseen/u07_surplus_deficit'],
-              ['逻辑思维', '排队重叠（容斥去重）', '集合交集防重复计数', '/av_lessons/v31_unseen/u10_queue_overlap.json', 'v31_unseen/u10_queue_overlap'],
+              ['数与规律', '植树问题·两端栽', '间隔与棵数动态生长', '/av_lessons/v31_unseen/u01_trees_both_ends.json', 'v31_unseen/u01_trees_both_ends'],
+              ['数量关系', '和差问题·移多补少', '双线段对齐求大小数', '/av_lessons/v31_unseen/u02_sum_diff.json', 'v31_unseen/u02_sum_diff'],
+              ['行程问题', '相遇行程·双车相向', '路程和与实时计时', '/av_lessons/v31_unseen/u03_meet_motion.json', 'v31_unseen/u03_meet_motion'],
+              ['分数意义', '分数加减·切圆饼', '等分扇区高亮推演', '/av_lessons/v31_unseen/u05_cake_fraction.json', 'v31_unseen/u05_cake_fraction'],
+              ['分配问题', '盈亏问题·分物对比', '两次分配差量对齐', '/av_lessons/v31_unseen/u07_surplus_deficit.json', 'v31_unseen/u07_surplus_deficit'],
+              ['逻辑思维', '排队重叠·容斥去重', '集合交集防重复计数', '/av_lessons/v31_unseen/u10_queue_overlap.json', 'v31_unseen/u10_queue_overlap'],
             ] as const).map(([topic, title, desc, path, slug]) => (
               <button key={path} type="button" onClick={() => onOpenPrebuiltAvLesson
                 ? onOpenPrebuiltAvLesson(path, title)
                 : window.location.href = '/?av_lesson=' + slug}
                 style={{ textAlign: 'left', border: '1px solid #dbe7fa', borderRadius: 12,
-                  padding: 12, background: '#fff', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  padding: '11px 10px', background: '#fff', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <small style={{ color: '#5147bb', fontWeight: 700 }}>{topic}</small>
-                <strong>{title}</strong>
+                <strong style={{ fontSize: 13.5, lineHeight: 1.35 }}>{title}</strong>
                 <span style={{ color: '#64748b', fontSize: 12 }}>{desc}</span>
                 <span className="pb-home-playicon" aria-hidden="true"><PlayIcon /></span>
               </button>

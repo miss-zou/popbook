@@ -108,6 +108,8 @@ allowed = {
     "OPENAI_API_KEY", "DEEPSEEK_API_KEY", "POPBOOK_SOLVER_API_KEY",
     "POPBOOK_SOLVER_BASE_URL", "POPBOOK_SOLVER_MODEL",
     "BIVVIA_V31_SIGNING_KEY", "BIVVIA_PIPELINE",
+    "BIVVIA_DISABLE_GEMINI_FALLBACK", "BIVVIA_DIRECTOR_MODEL", "BIVVIA_MATH_MODEL_A",
+    "BIVVIA_PATH_B_PROVIDER", "BIVVIA_PATH_B_MODEL", "BIVVIA_PRACTICE_MODEL",
 }
 values = {}
 path = Path(sys.argv[1])
@@ -120,8 +122,12 @@ if path.exists():
                 values[match.group(1)] = value
 values["BIVVIA_PIPELINE"] = sys.argv[2]
 if sys.argv[2] == "v31":
-    values.setdefault("BIVVIA_PATH_B_PROVIDER", "dashscope")
-    values.setdefault("BIVVIA_PATH_B_MODEL", "qwen-plus")
+    values.setdefault("BIVVIA_DISABLE_GEMINI_FALLBACK", "1")
+    values.setdefault("BIVVIA_DIRECTOR_MODEL", "qwen-plus")
+    values.setdefault("BIVVIA_MATH_MODEL_A", "qwen-plus")
+    values["BIVVIA_PATH_B_PROVIDER"] = values.get("BIVVIA_PATH_B_PROVIDER") or "dashscope"
+    values["BIVVIA_PATH_B_MODEL"] = "qwen3.5-flash"
+    values.setdefault("BIVVIA_PRACTICE_MODEL", "qwen-plus")
 json.dump(values, sys.stdout)
 PY
 
@@ -220,8 +226,8 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_read_timeout 120s;
-        proxy_send_timeout 120s;
+        proxy_read_timeout 180s;
+        proxy_send_timeout 180s;
     }
 }
 NGINX
@@ -229,6 +235,9 @@ fi
 
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo ln -sf /etc/nginx/sites-available/popbook /etc/nginx/sites-enabled/popbook
+if [ -f /etc/nginx/sites-available/popbook ]; then
+  sudo sed -i 's/proxy_read_timeout 120s;/proxy_read_timeout 180s;/g; s/proxy_send_timeout 120s;/proxy_send_timeout 180s;/g' /etc/nginx/sites-available/popbook
+fi
 sudo nginx -t
 
 sudo systemctl daemon-reload

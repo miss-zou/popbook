@@ -65,7 +65,7 @@ function proxyToCloudGateway(req, res) {
         ...req.headers,
         host: `${API_UPSTREAM_HOST}:${API_UPSTREAM_PORT}`,
       },
-      timeout: 118000,
+      timeout: 180000,
     },
     (upstreamRes) => {
       res.writeHead(upstreamRes.statusCode || 502, upstreamRes.headers);

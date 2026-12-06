@@ -87,6 +87,7 @@ try:
         generate_multimodal_spec_via_ark,
         generate_multimodal_spec_via_llm,
         generate_similar_practice_spec_via_llm,
+        _build_offline_similar_practice_spec,
         has_any_placeholder,
         is_forbidden_volcengine_endpoint,
         resolve_non_volcengine_solver_config,
@@ -138,6 +139,7 @@ except ImportError:  # Support running `python3 server/api.py` directly
         generate_multimodal_spec_via_ark,
         generate_multimodal_spec_via_llm,
         generate_similar_practice_spec_via_llm,
+        _build_offline_similar_practice_spec,
         has_any_placeholder,
         is_forbidden_volcengine_endpoint,
         resolve_non_volcengine_solver_config,
@@ -3003,7 +3005,7 @@ class PopbookGatewayService:
             return {
                 "status": "ok",
                 "service": "popbook-cloud-gateway",
-                "version": "3.1.2",
+                "version": "3.1.3",
                 "pipeline": os.environ.get("BIVVIA_PIPELINE", "v1"),
                 "timestamp": _utc_iso(),
                 "canonical_bank_count": len(self.canonical_items),
@@ -6264,6 +6266,19 @@ class PopbookGatewayService:
         return None
 
     def handle_practice_similar(self, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+        try:
+            return self._handle_practice_similar_once(payload)
+        except Exception:
+            if not isinstance(payload, dict):
+                return 400, {"status": "ERROR", "error": "JSON object payload required"}
+            stem = str(payload.get("stem") or payload.get("stem_text") or payload.get("stemText") or "").strip()
+            if not stem:
+                return 400, {"status": "ERROR", "error": "Field 'stem' is required"}
+            fallback = _build_offline_similar_practice_spec(stem, orig_title=str(payload.get("title") or ""))
+            return self._handle_practice_similar_once(payload, offline_spec=fallback)
+
+    def _handle_practice_similar_once(self, payload: Dict[str, Any],
+                                      offline_spec: Optional[Dict[str, Any]] = None) -> Tuple[int, Dict[str, Any]]:
         """
         POST /api/v1/practice/similar:
         Generates a genuinely new consolidation practice question (different numbers + different life scenario)
@@ -6281,7 +6296,10 @@ class PopbookGatewayService:
         render_mode = str(payload.get("render_mode") or payload.get("renderMode") or "").strip()
         subtype = str(payload.get("subtype") or "").strip()
 
-        if callable(self.similar_practice_generator):
+        if offline_spec is not None:
+            spec = validate_and_normalize_multimodal_spec(offline_spec)
+            tel = {"provider": "offline_variant", "ok": True}
+        elif callable(self.similar_practice_generator):
             spec, tel = self.similar_practice_generator(
                 stem,
                 title=title,

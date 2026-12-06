@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { BtpV31Bundle } from '../core/btp/btpTypes';
 import { ttsClient } from '../core/ttsClient';
 
@@ -39,6 +40,7 @@ import {
   MultimodalTtsAdapter,
   resolveMiniTeacherStatus,
   UniversalMultimodalStage,
+  V31VerifiedStepsCard,
 } from './UniversalMultimodalStage';
 
 const SAMPLE_SPEC: MultimodalLessonSpec = {
@@ -131,6 +133,25 @@ async function flushRequests() {
 }
 
 describe('V3.1 single-clock auto director routing', () => {
+  it('hides answer by default and filters internal uncertain steps on expansion', () => {
+    hookHarness.slots = [];
+    hookHarness.index = 0;
+    const sol = { ...V31_BUNDLE.verifiedSolution, steps: [
+      { explanation: '独立双路结果 uncertain', expression: '', result: '' },
+      { explanation: '先凑十', expression: '8+5', result: 13 },
+    ] } as BtpV31Bundle['verifiedSolution'];
+    const props = { spec: SAMPLE_SPEC, warmup: sol.stage0Warmup, solution: sol, onRetry: vi.fn() };
+    const closed = renderToStaticMarkup(V31VerifiedStepsCard(props) as ReactElement);
+    expect(closed).toContain('展开分步推演与参考答案');
+    expect(closed).not.toContain('13 只');
+    hookHarness.index = 0;
+    hookHarness.slots[0] = true;
+    const opened = renderToStaticMarkup(V31VerifiedStepsCard(props) as ReactElement);
+    expect(opened).toContain('先凑十');
+    expect(opened).toContain('13 只');
+    expect(opened).not.toContain('独立双路结果');
+    expect(opened).not.toContain('uncertain');
+  });
   beforeEach(() => {
     vi.stubEnv('VITE_BIVVIA_PIPELINE', 'v31');
     hookHarness.slots = [];

@@ -650,6 +650,7 @@ class LessonOrchestrator:
         self.require_g5_deep_for_cache = require_g5_deep_for_cache
         self._warm = {}
         self._warm_lock = threading.RLock()
+        self._inflight: dict[str, threading.Event] = {}
         self._seed_exemplars()
         if memory is None and db_path == "data/agent_memory.sqlite" and bool(self.key):
             self._seed_prebuilt_v31_lessons()
@@ -708,7 +709,8 @@ class LessonOrchestrator:
     def _versions(provider: str, model: str) -> tuple:
         if provider not in ("dashscope", "gemini"):
             raise ValueError("INVALID_PROVIDER")
-        actual = model or ("qwen3.5-plus" if provider == "dashscope" else "gemini-3.5-flash")
+        actual = model or ((os.environ.get("BIVVIA_DIRECTOR_MODEL", "").strip() or "qwen3.5-plus")
+                           if provider == "dashscope" else "gemini-3.5-flash")
         return actual, PROMPT_VERSION, PROTOCOL_VERSION, VALIDATOR_VERSION
 
     @staticmethod
@@ -726,7 +728,7 @@ class LessonOrchestrator:
             def call(path: str, prompt: str) -> dict:
                 b_provider = os.environ.get("BIVVIA_PATH_B_PROVIDER", "gemini")
                 b_model = os.environ.get("BIVVIA_PATH_B_MODEL", "gemini-3.5-flash")
-                provider, model = (("dashscope", "qwen3.5-plus") if path == "A"
+                provider, model = (("dashscope", os.environ.get("BIVVIA_MATH_MODEL_A", "").strip() or "qwen3.5-plus") if path == "A"
                                    else (b_provider, b_model))
                 response = self.gateway.solve_math(prompt + "\n题目：" + stem,
                                                    provider=provider, model=model,
@@ -762,10 +764,29 @@ class LessonOrchestrator:
             item = self._warm.get(stem)
             if item and time.monotonic() - item[0] < 120:
                 return item[1]
-        solution = self._solve(stem)
-        with self._warm_lock:
-            self._warm[stem] = (time.monotonic(), solution)
-        return solution
+            event = self._inflight.get(stem)
+            owner = event is None
+            if owner:
+                event = threading.Event()
+                self._inflight[stem] = event
+        if not owner:
+            finished = event.wait(90)
+            with self._warm_lock:
+                item = self._warm.get(stem)
+                if item and time.monotonic() - item[0] < 120:
+                    return item[1]
+            if not finished:
+                return self._solve(stem)
+            return self._solution(stem)
+        try:
+            solution = self._solve(stem)
+            with self._warm_lock:
+                self._warm[stem] = (time.monotonic(), solution)
+            return solution
+        finally:
+            with self._warm_lock:
+                self._inflight.pop(stem, None)
+                event.set()
 
     def stage0(self, stem: str) -> dict:
         solution = self._solution(stem)

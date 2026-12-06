@@ -688,6 +688,28 @@ export const VerifiedStepFallbackView: React.FC<{
 // V3.1 舞台组件（懒加载 SandboxHost + DeclarativeSceneRenderer + Stage-0 + 熔断兜底）
 // ============================================================================
 
+export function v31GateOptionPresentation(choice: number | null, index: number, correctIndex: number) {
+  const selected = choice === index;
+  const correct = index === correctIndex;
+  return {
+    prefix: selected ? (correct ? '✓ ' : '✗ ') : '',
+    background: selected ? (correct ? '#ecfdf5' : '#fef2f2') : '#ffffff',
+    border: selected ? (correct ? '2px solid #10b981' : '2px solid #ef4444') : '1px solid #fcd34d',
+    color: selected ? (correct ? '#065f46' : '#991b1b') : '#1e293b',
+  };
+}
+
+export const V31HeroPlayButton: React.FC<{ onPlay: () => void }> = ({ onPlay }) =>
+  <button type="button" data-testid="v31-hero-play-btn" onClick={onPlay}
+    style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)',
+      zIndex: 15, minHeight: 48, padding: '12px 22px', borderRadius: 999,
+      border: '2px solid rgba(255,255,255,0.85)',
+      background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
+      color: '#ffffff', fontSize: 14, fontWeight: 800, whiteSpace: 'nowrap',
+      boxShadow: '0 10px 28px rgba(37, 99, 235, 0.38)', cursor: 'pointer' }}>
+    ▶ 点击开始声画同步讲题
+  </button>;
+
 const AvCompiledStageV31: React.FC<{
   spec: MultimodalLessonSpec;
   bundle: BtpV31Bundle;
@@ -711,6 +733,7 @@ const AvCompiledStageV31: React.FC<{
   const startPlaybackRef = useRef<() => void>(() => {});
   const renderFrameRef = useRef<(timeMs: number, status: HostFrameState['status']) => void>(() => {});
   const gateTimerRef = useRef<number | null>(null);
+  const gateCardRef = useRef<HTMLDivElement | null>(null);
   const playGenerationRef = useRef(0);
 
   const [hostState, setHostState] = useState<HostState>('BOOTING');
@@ -741,6 +764,14 @@ const AvCompiledStageV31: React.FC<{
     gateId?: string; prompt?: string; options?: string[]; correctOptionIndex?: number; gentleHint?: string;
   }>;
   const gateIdAt = (index: number) => gateIds[index] ?? `pause-${index}`;
+  const firstCueEnd = bundle.alignedAudio.cues[0]?.endMs;
+  const firstGateMs = gateTimes[0] ?? durationMs;
+  const rawPreviewMs = typeof firstCueEnd === 'number' && firstCueEnd > 0
+    ? Math.min(firstCueEnd, 2600)
+    : Math.min(2200, Math.max(800, Math.round(durationMs * 0.12)));
+  const previewMs = firstGateMs > 600
+    ? Math.max(0, Math.min(rawPreviewMs, firstGateMs - 500)) : 0;
+  const quizReadyHighlight = timeMs >= durationMs * 0.6 || completedGates.size > 0;
   const activeGateData = activeGate
     ? gateDefinitions.find((gate) => gate.gateId === activeGate.id) ?? gateDefinitions[activeGate.index] ?? null
     : null;
@@ -755,6 +786,16 @@ const AvCompiledStageV31: React.FC<{
       gateId: declaredGate ? gateId : undefined,
       rate,
       state: ev.state,
+    });
+  };
+  const renderGateFrozenFrame = (gateMs: number, gateId: string) => {
+    timeRef.current = gateMs;
+    setTimeMs(gateMs);
+    const safeVisualMs = Math.max(0, gateMs - 900);
+    const visualEval = evaluateV31TimelineAt(bundle.compiledTimeline, safeVisualMs, completedRef.current, gateIds);
+    const declaredGate = gateIds.includes(gateId);
+    sessionRef.current?.renderAt(safeVisualMs, {
+      status: 'gate', gateId: declaredGate ? gateId : undefined, rate, state: visualEval.state,
     });
   };
   renderFrameRef.current = renderFrame;
@@ -784,7 +825,7 @@ const AvCompiledStageV31: React.FC<{
     );
     if (exactGateIndex >= 0) {
       const id = gateIdAt(exactGateIndex);
-      renderFrame(gateTimes[exactGateIndex], 'gate', id);
+      renderGateFrozenFrame(gateTimes[exactGateIndex], id);
       setActiveGate({ id, index: exactGateIndex });
       return;
     }
@@ -883,17 +924,17 @@ const AvCompiledStageV31: React.FC<{
       setHostState(session.getState());
       setFaultInfo(session.getFaultInfo());
 
-      const initEval = evaluateV31TimelineAt(
+      const previewEval = evaluateV31TimelineAt(
         bundle.compiledTimeline,
-        0,
-        completedGates,
-        bundle.sceneArtifact.interactionGates
+        previewMs,
+        completedRef.current,
+        gateIds
       );
-      session.renderAt(0, {
-        status: initEval.gateId ? 'gate' : 'paused',
-        gateId: initEval.gateId,
+      session.renderAt(previewMs, {
+        status: 'paused',
+        gateId: undefined,
         rate: 1,
-        state: initEval.state,
+        state: previewEval.state,
       });
     });
 
@@ -1018,7 +1059,7 @@ const AvCompiledStageV31: React.FC<{
         const gateMs = gateTimes[crossedGateIndex];
         const gateId = gateIdAt(crossedGateIndex);
         pausePlaybackSync();
-        renderFrame(gateMs, 'gate', gateId);
+        renderGateFrozenFrame(gateMs, gateId);
         setActiveGate({ id: gateId, index: crossedGateIndex });
         setGateChoice(null);
         return;
@@ -1071,7 +1112,7 @@ const AvCompiledStageV31: React.FC<{
       pausePlaybackSync();
       const id = gateIdAt(exactGateIndex);
       setActiveGate({ id, index: exactGateIndex });
-      renderFrame(gateTimes[exactGateIndex], 'gate', id);
+      renderGateFrozenFrame(gateTimes[exactGateIndex], id);
       return;
     }
     setActiveGate(null);
@@ -1083,6 +1124,11 @@ const AvCompiledStageV31: React.FC<{
   };
 
   const isFaulted = hostState === 'FAULTED' || faultInfo !== null;
+  useEffect(() => {
+    if (activeGate && gateCardRef.current?.scrollIntoView) {
+      gateCardRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }, [activeGate]);
   const segmentCount = Math.max(1, bundle.avScript.segments.length);
   const segmentAt = (index: number): number | null => {
     if (index === 0) return 0;
@@ -1236,6 +1282,11 @@ const AvCompiledStageV31: React.FC<{
             data-testid="av-timeline-scrubber"
             style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 2px' }}
           >
+            <button type="button" aria-label={isPlaying ? '暂停讲解' : '播放讲解'}
+              onClick={() => isPlaying ? pausePlaybackSync() : startPlayback()}
+              style={{ minHeight: 34, padding: '4px 10px', borderRadius: 999, border: 'none',
+                background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
+                color: '#fff', fontWeight: 800, cursor: 'pointer' }}>{isPlaying ? '⏸' : '▶'}</button>
             <span style={{ fontSize: 10.5, fontWeight: 800, color: '#475569', minWidth: 36 }}>
               {formatMs(timeMs)}
             </span>
@@ -1328,6 +1379,7 @@ const AvCompiledStageV31: React.FC<{
             data-tier={bundle.sceneArtifact.tier}
             data-ready={hostState === 'READY' || hostState === 'RENDERING' || hostState === 'PAUSED_AT_GATE' ? 'true' : 'false'}
             style={{
+              position: 'relative',
               background: '#FAF7F0',
               borderRadius: 14,
               border: '1px solid #e2e8f0',
@@ -1352,19 +1404,23 @@ const AvCompiledStageV31: React.FC<{
                 justifyContent: 'center',
               }}
             />
-          </div>
-
-          {activeGate && activeGateData && <div data-testid="v31-gate-card" role="dialog" aria-label="课堂互动" style={{ background: '#fffbea', border: '1px solid #fbbf24', borderRadius: 12, padding: 10, paddingRight: 42, display: 'grid', gap: 7 }}>
+            {!isPlaying && timeMs === 0 && !activeGate && (hostState === 'READY' || hostState === 'RENDERING') &&
+              <V31HeroPlayButton onPlay={startPlayback} />}
+          {activeGate && activeGateData && <div ref={gateCardRef} data-testid="v31-gate-card" role="dialog" aria-label="课堂互动" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 20, background: 'rgba(255, 251, 235, 0.98)', border: '1.5px solid #f59e0b', borderRadius: 12, padding: 12, boxShadow: '0 10px 28px rgba(15, 23, 42, 0.2)', display: 'grid', gap: 8 }}>
             <strong style={{ color: '#92400e', fontSize: 13 }}>先想一想：{activeGateData.prompt}</strong>
-            {(activeGateData.options ?? []).map((option, index) => <button type="button" key={index} onClick={() => {
+            {(activeGateData.options ?? []).map((option, index) => { const presentation = v31GateOptionPresentation(gateChoice, index, activeGateData.correctOptionIndex ?? -1); return <button type="button" key={index} onClick={() => {
               setGateChoice(index);
               if (index === activeGateData.correctOptionIndex) gateTimerRef.current = window.setTimeout(finishGate, 550);
-            }} style={{ textAlign: 'left', border: '1px solid #fcd34d', background: '#fff', borderRadius: 8, padding: '6px 8px', fontSize: 12 }}>{option}</button>)}
+            }} style={{ textAlign: 'left', minHeight: 44, padding: '10px 12px', fontSize: 13,
+              fontWeight: 700, borderRadius: 9, cursor: 'pointer',
+              background: presentation.background, border: presentation.border, color: presentation.color }}>
+              {presentation.prefix}{option}</button>; })}
             {gateChoice !== null && <span style={{ color: gateChoice === activeGateData.correctOptionIndex ? '#047857' : '#b45309', fontSize: 11.5 }}>
               {gateChoice === activeGateData.correctOptionIndex ? '答对啦！继续看老师讲。' : (activeGateData.gentleHint || '再想一想。')}
             </span>}
             {gateChoice === activeGateData.correctOptionIndex && <button type="button" onClick={finishGate} style={{ justifySelf: 'end', border: 0, background: '#fef3c7', color: '#92400e', borderRadius: 7, padding: '5px 9px', fontSize: 11 }}>看老师继续讲 →</button>}
           </div>}
+          </div>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <button
@@ -1402,12 +1458,12 @@ const AvCompiledStageV31: React.FC<{
                 disabled={isLoadingFollowUpQuiz}
                 onClick={onOpenFollowUpQuiz}
                 style={{
-                  border: 'none',
-                  background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-                  color: '#ffffff',
+                  border: quizReadyHighlight ? 'none' : '1.5px solid #6ee7b7',
+                  background: quizReadyHighlight ? 'linear-gradient(135deg, #059669 0%, #10b981 100%)' : '#ffffff',
+                  color: quizReadyHighlight ? '#ffffff' : '#047857',
                   borderRadius: 10,
-                  padding: '9px 16px',
-                  fontSize: 13,
+                  padding: quizReadyHighlight ? '9px 16px' : '8px 13px',
+                  fontSize: quizReadyHighlight ? 13 : 12.5,
                   fontWeight: 800,
                   cursor: 'pointer',
                 }}

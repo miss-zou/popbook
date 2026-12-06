@@ -52,14 +52,20 @@ class ModelGateway:
     def _fallback_candidates(provider: str, model: str, *,
                              has_images: bool = False) -> list[tuple[str, str]]:
         gemini_model = os.environ.get("GEMINI_FAST_MODEL", "gemini-3.5-flash")
+        dash_only = (provider == "dashscope" and
+                     os.environ.get("BIVVIA_DISABLE_GEMINI_FALLBACK", "").strip().lower()
+                     in ("1", "true", "yes"))
         if has_images:
             dash_vlm = os.environ.get("DASHSCOPE_VLM_MODEL", "qwen3-vl-plus")
-            candidates = ([("dashscope", "qwen3.8-flash"), ("gemini", gemini_model)]
+            candidates = ([("dashscope", dash_vlm), ("dashscope", "qwen3.8-flash")] if dash_only else
+                          [("dashscope", "qwen3.8-flash"), ("gemini", gemini_model)]
                           if provider == "dashscope" else
                           [("dashscope", dash_vlm), ("dashscope", "qwen3.8-flash")])
         else:
             dash_model = os.environ.get("DASHSCOPE_MATH_MODEL", "qwen3.5-plus")
-            candidates = ([("dashscope", "qwen3.8-flash"), ("gemini", gemini_model)]
+            candidates = ([("dashscope", "qwen-plus"), ("dashscope", "qwen3.5-flash"),
+                           ("dashscope", "qwen3.8-flash"), ("dashscope", dash_model)] if dash_only else
+                          [("dashscope", "qwen3.8-flash"), ("gemini", gemini_model)]
                           if provider == "dashscope" else
                           [("dashscope", dash_model), ("dashscope", "qwen3.8-flash")])
         return list(dict.fromkeys((p, m) for p, m in candidates if (p, m) != (provider, model)))

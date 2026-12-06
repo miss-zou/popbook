@@ -12,6 +12,7 @@ import re
 import sqlite3
 import time
 import unicodedata
+from collections.abc import Sequence
 from urllib.parse import unquote
 
 
@@ -284,6 +285,23 @@ def build_cache_key(
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
+def compute_policy_bundle_hash(
+    prompt_version: str, contract_version: str,
+    promoted_lesson_ids: Sequence[int], exemplar_ids: Sequence[str],
+    routing_policy: dict,
+) -> str:
+    payload = {
+        "promptVersion": prompt_version,
+        "contractVersion": contract_version,
+        "promotedLessonIds": sorted(set(int(value) for value in promoted_lesson_ids)),
+        "exemplarIds": sorted(set(str(value) for value in exemplar_ids)),
+        "routingPolicy": routing_policy,
+    }
+    encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                         separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
 def _validate_lesson(payload: dict, math_verified: bool,
                      cache_eligible: bool, overall_score: float) -> None:
     if not isinstance(payload, dict):
@@ -394,6 +412,8 @@ CREATE TABLE IF NOT EXISTS regression_runs (
     total_cases INTEGER NOT NULL CHECK(total_cases >= 0),
     passed_cases INTEGER NOT NULL CHECK(passed_cases >= 0),
     failed_cases INTEGER NOT NULL CHECK(failed_cases >= 0),
+    candidate_hash TEXT,
+    metrics_json TEXT,
     created_at REAL NOT NULL,
     CHECK(passed_cases + failed_cases <= total_cases)
 );
@@ -444,7 +464,9 @@ _AGENT_LESSONS_TRIGGERS = (
         WHEN NEW.status = 'promoted' AND (
             NOT EXISTS (SELECT 1 FROM regression_runs r
                         WHERE r.run_id = NEW.regression_run_id
-                          AND r.passed_cases > 0 AND r.failed_cases = 0)
+                          AND r.total_cases > 0
+                          AND r.passed_cases = r.total_cases
+                          AND r.failed_cases = 0)
             OR lower(trim(NEW.approved_by, {BLANK}))
                 IN ('ai', 'self', 'auto', 'system', 'agent')
             OR lower(trim(NEW.approved_by, {BLANK}))
@@ -461,9 +483,78 @@ _AGENT_LESSONS_TRIGGERS = (
 )
 
 
+_POLICY_TABLES = (
+    """CREATE TABLE IF NOT EXISTS policy_bundles (
+        bundle_version TEXT PRIMARY KEY CHECK(length(trim(bundle_version, {BLANK})) > 0),
+        bundle_hash TEXT NOT NULL UNIQUE CHECK(length(trim(bundle_hash, {BLANK})) > 0),
+        prompt_version TEXT NOT NULL CHECK(length(trim(prompt_version, {BLANK})) > 0),
+        contract_version TEXT NOT NULL CHECK(length(trim(contract_version, {BLANK})) > 0),
+        promoted_lesson_ids TEXT NOT NULL,
+        exemplar_ids TEXT NOT NULL,
+        routing_policy TEXT NOT NULL,
+        created_by TEXT NOT NULL CHECK(length(trim(created_by, {BLANK})) > 0),
+        created_at REAL NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS policy_releases (
+        release_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bundle_version TEXT NOT NULL REFERENCES policy_bundles(bundle_version),
+        bundle_hash TEXT NOT NULL,
+        release_kind TEXT NOT NULL CHECK(release_kind IN ('promote', 'rollback')),
+        regression_run_id TEXT REFERENCES regression_runs(run_id),
+        approved_by TEXT NOT NULL CHECK(length(trim(approved_by, {BLANK})) > 0),
+        reason TEXT NOT NULL,
+        released_at REAL NOT NULL
+    )""",
+)
+
+_POLICY_TRIGGERS = (
+    """CREATE TRIGGER IF NOT EXISTS policy_bundles_no_update
+        BEFORE UPDATE ON policy_bundles
+        BEGIN SELECT RAISE(ABORT, 'policy bundles are immutable'); END""",
+    """CREATE TRIGGER IF NOT EXISTS policy_bundles_no_delete
+        BEFORE DELETE ON policy_bundles
+        BEGIN SELECT RAISE(ABORT, 'policy bundles are immutable'); END""",
+    """CREATE TRIGGER IF NOT EXISTS policy_releases_no_update
+        BEFORE UPDATE ON policy_releases
+        BEGIN SELECT RAISE(ABORT, 'policy releases are immutable'); END""",
+    """CREATE TRIGGER IF NOT EXISTS policy_releases_no_delete
+        BEFORE DELETE ON policy_releases
+        BEGIN SELECT RAISE(ABORT, 'policy releases are immutable'); END""",
+    """CREATE TRIGGER policy_releases_insert_gate
+        BEFORE INSERT ON policy_releases
+        BEGIN
+            SELECT RAISE(ABORT, 'bundle hash mismatch') WHERE NOT EXISTS (
+                SELECT 1 FROM policy_bundles b
+                WHERE b.bundle_version = NEW.bundle_version
+                  AND b.bundle_hash = NEW.bundle_hash);
+            SELECT RAISE(ABORT, 'human approver required')
+                WHERE lower(trim(NEW.approved_by, {BLANK}))
+                    IN ('ai', 'self', 'auto', 'system', 'agent');
+            SELECT RAISE(ABORT, 'creator cannot approve release')
+                WHERE NEW.release_kind = 'promote' AND EXISTS (
+                    SELECT 1 FROM policy_bundles b
+                    WHERE b.bundle_version = NEW.bundle_version
+                      AND lower(trim(NEW.approved_by, {BLANK}))
+                          = lower(trim(b.created_by, {BLANK})));
+            SELECT RAISE(ABORT, 'full matching regression required')
+                WHERE NEW.release_kind = 'promote' AND NOT EXISTS (
+                    SELECT 1 FROM regression_runs r
+                    WHERE r.run_id = NEW.regression_run_id
+                      AND r.total_cases > 0 AND r.passed_cases = r.total_cases
+                      AND r.failed_cases = 0 AND r.candidate_hash = NEW.bundle_hash);
+            SELECT RAISE(ABORT, 'rollback target was never promoted')
+                WHERE NEW.release_kind = 'rollback' AND NOT EXISTS (
+                    SELECT 1 FROM policy_releases prev
+                    WHERE prev.bundle_version = NEW.bundle_version
+                      AND prev.release_kind = 'promote');
+        END""",
+)
+
+
 class AgentMemoryStore:
     normalize_problem_stem = staticmethod(normalize_problem_stem)
     build_cache_key = staticmethod(build_cache_key)
+    compute_policy_bundle_hash = staticmethod(compute_policy_bundle_hash)
 
     def __init__(self, db_path: str = "data/agent_memory.sqlite") -> None:
         self.db_path = str(db_path)
@@ -476,13 +567,27 @@ class AgentMemoryStore:
             db.executescript(_BASE_SCHEMA)
             db.execute("BEGIN IMMEDIATE")
             try:
-                self._init_agent_lessons(db)
+                self._init_schema(db)
                 db.commit()
             except Exception:
                 db.rollback()
                 raise
         finally:
             db.close()
+
+    @staticmethod
+    def _init_schema(db: sqlite3.Connection) -> None:
+        columns = {row[1] for row in db.execute("PRAGMA table_info(regression_runs)")}
+        for name in ("candidate_hash", "metrics_json"):
+            if name not in columns:
+                db.execute("ALTER TABLE regression_runs ADD COLUMN " + name + " TEXT")
+        AgentMemoryStore._init_agent_lessons(db)
+        for statement in _POLICY_TABLES:
+            db.execute(statement.replace("{BLANK}", _BLANK_SQL))
+        for statement in _POLICY_TRIGGERS[:-1]:
+            db.execute(statement)
+        db.execute("DROP TRIGGER IF EXISTS policy_releases_insert_gate")
+        db.execute(_POLICY_TRIGGERS[-1].replace("{BLANK}", _BLANK_SQL))
 
     @staticmethod
     def _init_agent_lessons(db: sqlite3.Connection) -> None:
@@ -505,6 +610,7 @@ class AgentMemoryStore:
             db.execute("DROP TABLE agent_lessons_legacy")
         elif not columns:
             db.execute(_AGENT_LESSONS_TABLE.replace("{NAME}", "agent_lessons"))
+        db.execute("DROP TRIGGER IF EXISTS agent_lessons_promotion_gate")
         for statement in _AGENT_LESSONS_TRIGGERS:
             db.execute(statement)
 
@@ -881,7 +987,8 @@ class AgentMemoryStore:
 
     def record_regression_run(self, run_id: str, suite_version: str,
                               total_cases: int, passed_cases: int,
-                              failed_cases: int) -> str:
+                              failed_cases: int, *, candidate_hash: str | None = None,
+                              metrics: dict | None = None) -> str:
         """Persist an immutable regression-suite result usable as a promotion proof."""
         _require_text(run_id, "run_id")
         _require_text(suite_version, "suite_version")
@@ -892,14 +999,25 @@ class AgentMemoryStore:
             ("failed_cases", failed_cases))]
         if min(counts) < 0 or counts[1] + counts[2] > counts[0]:
             raise ValueError("regression case counts are inconsistent")
+        if candidate_hash is not None:
+            _require_text(candidate_hash, "candidate_hash")
+            _assert_privacy_clean(candidate_hash, "candidate_hash")
+        if metrics is not None:
+            if not isinstance(metrics, dict):
+                raise ValueError("metrics must be a dictionary")
+            _assert_privacy_clean(metrics, "metrics")
+        metrics_json = (json.dumps(metrics, ensure_ascii=False, separators=(",", ":"),
+                                   allow_nan=False) if metrics is not None else None)
         db = self._connect()
         try:
             with db:
                 try:
                     db.execute("""INSERT INTO regression_runs
                         (run_id, suite_version, total_cases, passed_cases,
-                         failed_cases, created_at) VALUES (?, ?, ?, ?, ?, ?)""",
-                        (run_id.strip(), suite_version.strip(), *counts, time.time()))
+                         failed_cases, candidate_hash, metrics_json, created_at)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (run_id.strip(), suite_version.strip(), *counts,
+                         candidate_hash, metrics_json, time.time()))
                 except sqlite3.IntegrityError:
                     raise ValueError("regression run already recorded or invalid") from None
             return run_id.strip()
@@ -926,12 +1044,14 @@ class AgentMemoryStore:
                 WHERE lesson_id = ?""", (lesson_id,)).fetchone()
             if lesson is None or lesson["status"] != "candidate":
                 raise ValueError("unknown or already promoted agent lesson")
-            run = db.execute("""SELECT passed_cases, failed_cases FROM regression_runs
+            run = db.execute("""SELECT total_cases, passed_cases, failed_cases
+                FROM regression_runs
                 WHERE run_id = ?""", (run_id,)).fetchone()
             if run is None:
                 raise ValueError("unknown regression run")
-            if run["passed_cases"] <= 0 or run["failed_cases"] != 0:
-                raise ValueError("regression run did not pass")
+            if (run["total_cases"] <= 0 or run["passed_cases"] != run["total_cases"]
+                    or run["failed_cases"] != 0):
+                raise ValueError("regression run did not pass all cases")
             proposer_key = _WHITESPACE.sub("", lesson["proposed_by"]).casefold()
             if approver_key == proposer_key:
                 raise ValueError("approver must differ from the proposer")
@@ -944,5 +1064,201 @@ class AgentMemoryStore:
         except Exception:
             db.rollback()
             raise
+        finally:
+            db.close()
+
+    def list_promoted_lessons(
+        self, domain: str | None = None, *, active_ids: Sequence[int] | None = None,
+        limit: int = 12,
+    ) -> list[dict]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+            raise ValueError("limit must be a nonnegative integer")
+        if limit == 0:
+            return []
+        params: list = []
+        query = "SELECT * FROM agent_lessons WHERE status = 'promoted'"
+        if active_ids is not None:
+            ids = list(active_ids)
+            if any(isinstance(value, bool) or not isinstance(value, int)
+                   for value in ids):
+                raise ValueError("active_ids must contain integers")
+            if not ids:
+                return []
+            query += " AND lesson_id IN (" + ",".join("?" for _ in ids) + ")"
+            params.extend(ids)
+        if domain is not None and domain:
+            query += " AND (domain = ? OR domain = '通用')"
+            params.append(domain)
+        query += " ORDER BY lesson_id ASC LIMIT ?"
+        params.append(limit)
+        db = self._connect()
+        try:
+            return [dict(row) for row in db.execute(query, params).fetchall()]
+        finally:
+            db.close()
+
+    @staticmethod
+    def _unpack_bundle(row: sqlite3.Row) -> dict:
+        result = dict(row)
+        for name in ("promoted_lesson_ids", "exemplar_ids", "routing_policy"):
+            result[name] = json.loads(result[name])
+        return result
+
+    @staticmethod
+    def _human_approver(value: str) -> str:
+        approver = _clean_person(value, "approved_by")
+        _assert_privacy_clean(approver, "approved_by")
+        if _WHITESPACE.sub("", approver).casefold() in _FORBIDDEN_APPROVERS:
+            raise ValueError("a human approver is required")
+        return approver
+
+    def register_policy_bundle(
+        self, bundle_version: str, *, prompt_version: str,
+        contract_version: str, promoted_lesson_ids: Sequence[int] = (),
+        exemplar_ids: Sequence[str] = (), routing_policy: dict | None = None,
+        created_by: str = "agent",
+    ) -> dict:
+        for name, value in (("bundle_version", bundle_version),
+                            ("prompt_version", prompt_version),
+                            ("contract_version", contract_version)):
+            _require_text(value, name)
+            _assert_privacy_clean(value, name)
+        creator = _clean_person(created_by, "created_by")
+        _assert_privacy_clean(creator, "created_by")
+        policy = {} if routing_policy is None else routing_policy
+        if not isinstance(policy, dict):
+            raise ValueError("routing_policy must be a dictionary")
+        _assert_privacy_clean(policy, "routing_policy")
+        lesson_ids = list(promoted_lesson_ids)
+        exemplars = list(exemplar_ids)
+        for lesson_id in lesson_ids:
+            _require_int(lesson_id, "lesson_id")
+        for exemplar_id in exemplars:
+            _require_text(exemplar_id, "exemplar_id")
+            _assert_privacy_clean(exemplar_id, "exemplar_id")
+        lesson_ids = sorted(set(lesson_ids))
+        exemplars = sorted(set(exemplars))
+        bundle_hash = compute_policy_bundle_hash(
+            prompt_version, contract_version, lesson_ids, exemplars, policy)
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            for lesson_id in lesson_ids:
+                row = db.execute("SELECT status FROM agent_lessons WHERE lesson_id = ?",
+                                 (lesson_id,)).fetchone()
+                if row is None or row["status"] != "promoted":
+                    raise ValueError("policy lesson must already be promoted")
+            for exemplar_id in exemplars:
+                if db.execute("SELECT 1 FROM golden_exemplars WHERE exemplar_id = ?",
+                              (exemplar_id,)).fetchone() is None:
+                    raise ValueError("unknown exemplar_id")
+            db.execute("""INSERT INTO policy_bundles
+                (bundle_version, bundle_hash, prompt_version, contract_version,
+                 promoted_lesson_ids, exemplar_ids, routing_policy, created_by, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (bundle_version, bundle_hash, prompt_version, contract_version,
+                 json.dumps(lesson_ids), json.dumps(exemplars, ensure_ascii=False),
+                 json.dumps(policy, ensure_ascii=False, sort_keys=True,
+                            separators=(",", ":"), allow_nan=False), creator, time.time()))
+            row = db.execute("SELECT * FROM policy_bundles WHERE bundle_version = ?",
+                             (bundle_version,)).fetchone()
+            db.commit()
+            return self._unpack_bundle(row)
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+
+    def activate_policy_bundle(
+        self, bundle_version: str, *, approved_by: str, regression_run_id: str,
+        expected_bundle_hash: str, reason: str = "approved release",
+    ) -> dict:
+        _require_text(bundle_version, "bundle_version")
+        _assert_privacy_clean(bundle_version, "bundle_version")
+        approver = self._human_approver(approved_by)
+        _require_text(regression_run_id, "regression_run_id")
+        _assert_privacy_clean(regression_run_id, "regression_run_id")
+        _require_text(expected_bundle_hash, "expected_bundle_hash")
+        _assert_privacy_clean(expected_bundle_hash, "expected_bundle_hash")
+        _require_text(reason, "reason")
+        _assert_privacy_clean(reason, "reason")
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            bundle = db.execute("SELECT * FROM policy_bundles WHERE bundle_version = ?",
+                                (bundle_version,)).fetchone()
+            if bundle is None:
+                raise ValueError("unknown policy bundle")
+            if bundle["bundle_hash"] != expected_bundle_hash:
+                raise ValueError("bundle hash mismatch")
+            if _WHITESPACE.sub("", approver).casefold() == _WHITESPACE.sub(
+                    "", bundle["created_by"]).casefold():
+                raise ValueError("approver must differ from creator")
+            run = db.execute("""SELECT total_cases, passed_cases, failed_cases,
+                candidate_hash FROM regression_runs WHERE run_id = ?""",
+                (regression_run_id,)).fetchone()
+            if (run is None or run["total_cases"] <= 0
+                    or run["passed_cases"] != run["total_cases"]
+                    or run["failed_cases"] != 0
+                    or run["candidate_hash"] != bundle["bundle_hash"]):
+                raise ValueError("full regression for bundle hash is required")
+            cursor = db.execute("""INSERT INTO policy_releases
+                (bundle_version, bundle_hash, release_kind, regression_run_id,
+                 approved_by, reason, released_at)
+                VALUES (?, ?, 'promote', ?, ?, ?, ?)""",
+                (bundle_version, bundle["bundle_hash"], regression_run_id,
+                 approver, reason, time.time()))
+            release = dict(db.execute("SELECT * FROM policy_releases WHERE release_id = ?",
+                                      (cursor.lastrowid,)).fetchone())
+            db.commit()
+            return release
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+
+    def rollback_policy_bundle(
+        self, target_bundle_version: str, *, approved_by: str, reason: str,
+    ) -> dict:
+        _require_text(target_bundle_version, "target_bundle_version")
+        _assert_privacy_clean(target_bundle_version, "target_bundle_version")
+        approver = self._human_approver(approved_by)
+        _require_text(reason, "reason")
+        _assert_privacy_clean(reason, "reason")
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            bundle = db.execute("""SELECT b.bundle_hash FROM policy_bundles b
+                WHERE b.bundle_version = ? AND EXISTS (
+                    SELECT 1 FROM policy_releases r WHERE r.bundle_version = b.bundle_version
+                    AND r.release_kind = 'promote')""",
+                (target_bundle_version,)).fetchone()
+            if bundle is None:
+                raise ValueError("rollback target was never promoted")
+            cursor = db.execute("""INSERT INTO policy_releases
+                (bundle_version, bundle_hash, release_kind, approved_by, reason, released_at)
+                VALUES (?, ?, 'rollback', ?, ?, ?)""",
+                (target_bundle_version, bundle["bundle_hash"], approver,
+                 reason, time.time()))
+            release = dict(db.execute("SELECT * FROM policy_releases WHERE release_id = ?",
+                                      (cursor.lastrowid,)).fetchone())
+            db.commit()
+            return release
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+
+    def get_active_policy_bundle(self) -> dict | None:
+        db = self._connect()
+        try:
+            row = db.execute("""SELECT b.*, r.release_id, r.release_kind,
+                r.approved_by, r.released_at FROM policy_releases r
+                JOIN policy_bundles b ON b.bundle_version = r.bundle_version
+                ORDER BY r.release_id DESC LIMIT 1""").fetchone()
+            return self._unpack_bundle(row) if row is not None else None
         finally:
             db.close()

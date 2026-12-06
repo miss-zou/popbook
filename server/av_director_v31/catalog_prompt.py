@@ -2,6 +2,8 @@ from __future__ import annotations
 
 """Creative SDK inventory. Names and modes mirror the parameterized renderers."""
 
+from typing import Sequence
+
 PRIMITIVES = {
     "object_cluster": ("实物、钱币和点阵分组", "queue_group,currency_coins"),
     "segment_bar": ("比较线段与盈亏关系", "sum_diff,surplus_deficit"),
@@ -93,3 +95,68 @@ def catalog_prompt() -> str:
     rows = [f"- {name}: {description}; subMode={modes or '默认'}"
             for name, (description, modes) in PRIMITIVES.items()]
     return "40 个标准图元及真实子模式：\n" + "\n".join(rows) + "\n" + SCENE_CONTRACT + EXTRA_CONFIG_CONTRACT
+
+
+CONTRACT_VERSION = "catalog-v31-m4-1"
+PRIMITIVE_INDEX_BLOCK = "40 个标准图元及真实子模式：\n" + "\n".join(
+    f"- {name}: {description}; subMode={modes or '默认'}"
+    for name, (description, modes) in PRIMITIVES.items()
+)
+GLOBAL_SCENE_SAFETY_CONTRACT = SCENE_CONTRACT.split("\nobject_cluster/queue_group:", 1)[0]
+
+
+def _field_specs() -> dict[str, str]:
+    """Keep renderer field examples beside their original, stable contracts."""
+    specs: dict[str, list[str]] = {name: [] for name in PRIMITIVES}
+    for contract in (SCENE_CONTRACT, EXTRA_CONFIG_CONTRACT):
+        for line in contract.splitlines():
+            name = line.split("/", 1)[0].split(":", 1)[0].split(" ", 1)[0]
+            if name in specs and (line.startswith(name + "/") or line.startswith(name + ":")
+                                  or line.startswith(name + " ")):
+                specs[name].append(line)
+    # The existing contract delegates these renderers to their Config interface.
+    # State that delegation explicitly instead of inventing unverified field names.
+    for name, lines in specs.items():
+        if not lines:
+            lines.append(f"{name}: 按该图元真实 Config 接口填写字段；核心数学量绑定 $sol.entities.<key>，每个动画条目填写真实 cueId。")
+    return {name: "\n".join(lines) for name, lines in specs.items()}
+
+
+PRIMITIVE_FIELD_SPECS: dict[str, str] = _field_specs()
+RELATED_PRIMITIVES: dict[str, tuple[str, ...]] = {
+    "relation_graph_venn": ("object_cluster",),
+    "object_cluster": ("relation_graph_venn", "segment_bar"),
+    "segment_bar": ("number_bond_tree", "fraction_pie_grid"),
+    "interval_boundary_ruler": ("object_cluster", "number_line_shape_2d"),
+    "number_line_shape_2d": ("polygon_area_derive", "interval_boundary_ruler"),
+    "fraction_pie_grid": ("number_bond_tree", "segment_bar"),
+    "number_bond_tree": ("segment_bar", "fraction_pie_grid"),
+    "dual_motion_track": ("number_line_shape_2d",),
+    "pattern_cycle_gnomon": ("object_cluster", "matrix_grid_board"),
+    "vertical_calc_grid": ("vertical_calc_advanced",),
+    "vertical_calc_advanced": ("vertical_calc_grid",),
+    "chart_bar_line": ("stat_table_and_pie",),
+    "polygon_area_derive": ("number_line_shape_2d",),
+    "volume_water_displace": ("solid_cross_section",),
+    "unit_stair_converter": ("ruler_and_cm2_measure",),
+    "parallel_gantt_flow": ("dual_motion_track",),
+}
+
+
+def pedagogy_catalog_prompt() -> str:
+    return (PRIMITIVE_INDEX_BLOCK
+            + "\n选能直观呈现核心数学关系的图元；排队重叠优先 relation_graph_venn 或 object_cluster；"
+            "剪拼周长 polygon_merge 的 outerEdgeCount 是外围边条数；"
+            "多步逆推优先 number_bond_tree 或 segment_bar。")
+
+
+def focused_scene_catalog_prompt(primary_primitive: str | None = None,
+                                 extra_primitives: Sequence[str] = ()) -> str:
+    if primary_primitive not in PRIMITIVES:
+        return catalog_prompt()
+    names = dict.fromkeys((primary_primitive, *RELATED_PRIMITIVES.get(primary_primitive, ()),
+                           *extra_primitives))
+    fields = "\n".join(PRIMITIVE_FIELD_SPECS[name] for name in names if name in PRIMITIVES)
+    return (PRIMITIVE_INDEX_BLOCK + "\n" + GLOBAL_SCENE_SAFETY_CONTRACT
+            + "\n若你结合已生成剧本后判断另一标准图元更能直观呈现算理，允许自主改选其他合法 primitiveId，并严格按该图元 Config 字段使用 `$sol.entities.<key>` 绑定。"
+            + "\n按需图元 Config 字段契约：\n" + fields)

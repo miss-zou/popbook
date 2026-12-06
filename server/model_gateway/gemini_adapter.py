@@ -14,7 +14,7 @@ from urllib.parse import quote
 
 from server.multimodal_lesson_schema import is_forbidden_volcengine_endpoint
 from ._http import post_json
-from .types import GatewayError, ModelRequest, ModelResponse, TokenUsage
+from .types import GatewayError, ModelRequest, ModelResponse, TokenUsage, effective_images
 
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 
@@ -29,15 +29,16 @@ class GeminiAdapter:
         self.pro_model = os.environ.get("GEMINI_PRO_MODEL", "gemini-3.1-pro-preview")
 
     def generate(self, request: ModelRequest) -> ModelResponse:
-        if is_forbidden_volcengine_endpoint(self.base_url) or is_forbidden_volcengine_endpoint(request.image):
+        imgs = effective_images(request)
+        if (is_forbidden_volcengine_endpoint(self.base_url)
+                or any(is_forbidden_volcengine_endpoint(image) for image in imgs)):
             raise GatewayError("FORBIDDEN_ENDPOINT", "gemini")
         if not self.api_key:
             raise GatewayError("MISSING_API_KEY", "gemini")
         model = request.model or (self.pro_model if request.capability in
                                   ("audit_multimodal", "repair_artifact") else self.fast_model)
         parts: list = [{"text": request.prompt}]
-        if request.image:
-            image = request.image
+        for image in imgs:
             if image.startswith("data:"):
                 try:
                     header, encoded = image.split(",", 1)

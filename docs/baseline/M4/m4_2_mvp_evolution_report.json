@@ -1,0 +1,1009 @@
+{
+  "mode": "live",
+  "syntheticEvidence": false,
+  "provider": "gemini",
+  "judgeProvider": "dashscope",
+  "dataset": {
+    "devSet": [
+      {
+        "id": "bsdb_2a_p003_01",
+        "grade": 2,
+        "unitTitle": "第一单元 100以内数加与减（二）",
+        "lessonTitle": "100以内数的进位加法练习",
+        "stem": "和植物有关的书一共有多少本？其中一类有16本，另一类有37本，列式计算总数。",
+        "skeleton": "和植物有关的书<N>共有多少本其中<N>类有<N>本另<N>类有<N>本列式计算总数",
+        "maxSimToExcluded": 0.1212
+      },
+      {
+        "id": "bsdb_3a_p002_01",
+        "grade": 3,
+        "unitTitle": "第一单元 混合运算",
+        "lessonTitle": "小熊购物",
+        "stem": "小熊购物货架上商品标价为：饼干每包4元，面包每个3元，糖果每袋5元，蛋糕每个6元，花生每包7元。胖胖买1个蛋糕和4个面包，计算胖胖应付多少元。",
+        "skeleton": "小熊购物货架上商品标价为饼干每包<N>元面包每个<N>元糖果每袋<N>元蛋糕每个<N>元花生每包<N>元胖胖买<N>个蛋糕和<N>个面包计算胖胖应付多少元",
+        "maxSimToExcluded": 0.0652
+      }
+    ],
+    "unseenEvalSet": [
+      {
+        "id": "bsdb_2a_p009_04",
+        "grade": 2,
+        "unitTitle": "第一单元 100以内数加与减（二）",
+        "lessonTitle": "两位数减两位数（退位）",
+        "stem": "2017年野生东北虎有27只，2021年野生东北虎有50只，2021年比2017年增加了多少只野生东北虎？",
+        "skeleton": "<N>年野生东北虎有<N>只<N>年野生东北虎有<N>只<N>年比<N>年增加了多少只野生东北虎",
+        "maxSimToExcluded": 0.0667,
+        "maxSimToDev": 0.0606
+      },
+      {
+        "id": "bsdb_3a_p003_03",
+        "grade": 3,
+        "unitTitle": "第一单元 混合运算",
+        "lessonTitle": "小熊购物（乘加、乘减混合运算）",
+        "stem": "结合小熊购物图，说说下面每个算式的意思，再算一算：20-2×7、5×3+4、4×6-20。其中2×7表示买2包花生用了多少元，20是总钱数。",
+        "skeleton": "结合小熊购物图说说下面每个算式的意思再算<N>算<N><N>×<N><N>×<N>+<N><N>×<N><N>其中<N>×<N>表示买<N>包花生用了多少元<N>是总钱数",
+        "maxSimToExcluded": 0.1138,
+        "maxSimToDev": 0.0754
+      }
+    ],
+    "dedupStats": {
+      "maxSimilarityThreshold": 0.4,
+      "observedMaxDevToEvalSim": 0.0754,
+      "observedMaxToExcludedSim": 0.1212,
+      "sharedLessonTitles": 0
+    }
+  },
+  "phaseAEvolution": [
+    {
+      "id": "bsdb_2a_p003_01",
+      "status": "ok",
+      "baseline": {
+        "status": "REJECT",
+        "diagnosticScore": 2.44
+      },
+      "candidates": [
+        {
+          "candidateId": "baseline",
+          "qualificationTier": "playable_fast",
+          "previewScore": 100.0,
+          "g5DeepStatus": "REJECT",
+          "diagnosticScore": 2.44
+        },
+        {
+          "candidateId": "hyp_1",
+          "qualificationTier": "playable_fast",
+          "previewScore": 100.0,
+          "g5DeepStatus": "REJECT",
+          "diagnosticScore": 2.56
+        },
+        {
+          "candidateId": "hyp_2",
+          "qualificationTier": "playable_fast",
+          "previewScore": 100.0,
+          "g5DeepStatus": "PASS",
+          "diagnosticScore": 3.76
+        }
+      ],
+      "screeningAudit": {
+        "evaluatedCount": 2,
+        "simulatedTopM": 1,
+        "top1Preserved": false,
+        "falseRejectionCount": 1,
+        "falseRejectionRate": 1.0
+      },
+      "pairwiseResults": [
+        {
+          "winner": "B",
+          "swapConsistent": true,
+          "positionBiasDetected": false,
+          "judgeProvider": "dashscope",
+          "judgeModel": "qwen3-vl-plus",
+          "executionLedger": {
+            "total_calls": 2,
+            "total_tokens": 32026,
+            "prompt_tokens": 31180,
+            "completion_tokens": 846,
+            "total_latency_ms": 22696.95,
+            "executed_models": [
+              "dashscope:qwen3-vl-plus"
+            ],
+            "requested_models": [
+              "dashscope:qwen3-vl-plus"
+            ],
+            "fallback_count": 0,
+            "records": [
+              {
+                "provider": "dashscope",
+                "model": "qwen3-vl-plus",
+                "capability": "audit_multimodal",
+                "latency_ms": 11180.9,
+                "usage": {
+                  "prompt_tokens": 15590,
+                  "completion_tokens": 407,
+                  "total_tokens": 15997
+                },
+                "request_id": "chatcmpl-c0d4ed37-dadf-9e37-9607-b5ac25bdebdf",
+                "requested_provider": "dashscope",
+                "requested_model": "qwen3-vl-plus",
+                "fallback_used": false,
+                "step": "g5_deep_compare"
+              },
+              {
+                "provider": "dashscope",
+                "model": "qwen3-vl-plus",
+                "capability": "audit_multimodal",
+                "latency_ms": 11516.05,
+                "usage": {
+                  "prompt_tokens": 15590,
+                  "completion_tokens": 439,
+                  "total_tokens": 16029
+                },
+                "request_id": "chatcmpl-a9e91d0e-2e64-9280-bd97-30ebc2ef76f8",
+                "requested_provider": "dashscope",
+                "requested_model": "qwen3-vl-plus",
+                "fallback_used": false,
+                "step": "g5_deep_compare"
+              }
+            ]
+          }
+        }
+      ],
+      "winner": "hyp_2",
+      "winnerCandidateId": "hyp_2",
+      "improvedOverBaseline": true,
+      "exemplarDistilled": true,
+      "costLedger": {
+        "directorCalls": 9,
+        "directorTokens": 48687,
+        "repairCalls": 0,
+        "ttsSynthesesCount": 3,
+        "ttsAudioTotalMs": 158505.0,
+        "frameCaptureCount": 3,
+        "judgeCalls": 5,
+        "judgeTokens": 71651,
+        "totalTokens": 120338,
+        "wallTimeMs": 269656.18
+      }
+    },
+    {
+      "id": "bsdb_3a_p002_01",
+      "status": "ok",
+      "baseline": {
+        "status": "PASS",
+        "diagnosticScore": 3.91
+      },
+      "candidates": [
+        {
+          "candidateId": "baseline",
+          "qualificationTier": "playable_fast",
+          "previewScore": 100.0,
+          "g5DeepStatus": "PASS",
+          "diagnosticScore": 3.91
+        },
+        {
+          "candidateId": "hyp_1",
+          "qualificationTier": "playable_fast",
+          "previewScore": 100.0,
+          "g5DeepStatus": "REJECT",
+          "diagnosticScore": 2.75
+        },
+        {
+          "candidateId": "hyp_2",
+          "qualificationTier": "playable_fast",
+          "previewScore": 93.0,
+          "g5DeepStatus": "PASS",
+          "diagnosticScore": 3.58
+        }
+      ],
+      "screeningAudit": {
+        "evaluatedCount": 2,
+        "simulatedTopM": 1,
+        "top1Preserved": false,
+        "falseRejectionCount": 1,
+        "falseRejectionRate": 1.0
+      },
+      "pairwiseResults": [
+        {
+          "winner": "A",
+          "swapConsistent": true,
+          "positionBiasDetected": false,
+          "judgeProvider": "dashscope",
+          "judgeModel": "qwen3-vl-plus",
+          "executionLedger": {
+            "total_calls": 2,
+            "total_tokens": 32086,
+            "prompt_tokens": 30930,
+            "completion_tokens": 1156,
+            "total_latency_ms": 30154.81,
+            "executed_models": [
+              "dashscope:qwen3-vl-plus"
+            ],
+            "requested_models": [
+              "dashscope:qwen3-vl-plus"
+            ],
+            "fallback_count": 0,
+            "records": [
+              {
+                "provider": "dashscope",
+                "model": "qwen3-vl-plus",
+                "capability": "audit_multimodal",
+                "latency_ms": 15306.1,
+                "usage": {
+                  "prompt_tokens": 15465,
+                  "completion_tokens": 580,
+                  "total_tokens": 16045
+                },
+                "request_id": "chatcmpl-e155e71a-a708-99e3-a582-209361ca4755",
+                "requested_provider": "dashscope",
+                "requested_model": "qwen3-vl-plus",
+                "fallback_used": false,
+                "step": "g5_deep_compare"
+              },
+              {
+                "provider": "dashscope",
+                "model": "qwen3-vl-plus",
+                "capability": "audit_multimodal",
+                "latency_ms": 14848.71,
+                "usage": {
+                  "prompt_tokens": 15465,
+                  "completion_tokens": 576,
+                  "total_tokens": 16041
+                },
+                "request_id": "chatcmpl-778e9d05-09ad-9a1e-b748-fdb7276bf76f",
+                "requested_provider": "dashscope",
+                "requested_model": "qwen3-vl-plus",
+                "fallback_used": false,
+                "step": "g5_deep_compare"
+              }
+            ]
+          }
+        }
+      ],
+      "winner": "baseline",
+      "winnerCandidateId": "baseline",
+      "improvedOverBaseline": false,
+      "exemplarDistilled": true,
+      "costLedger": {
+        "directorCalls": 9,
+        "directorTokens": 40196,
+        "repairCalls": 0,
+        "ttsSynthesesCount": 3,
+        "ttsAudioTotalMs": 125150.0,
+        "frameCaptureCount": 3,
+        "judgeCalls": 5,
+        "judgeTokens": 71382,
+        "totalTokens": 111578,
+        "wallTimeMs": 258435.62
+      }
+    }
+  ],
+  "phaseASummary": {
+    "overallFalseRejectionRate": 1.0,
+    "evolutionWinRate": 0.5,
+    "distilledCount": 2,
+    "exemplarSource": "phase_a_memory"
+  },
+  "distilledExemplars": [
+    {
+      "exemplar_id": "m4-2b-bsdb_2a_p003_01",
+      "domain": "数学数量关系",
+      "topic_tags": [
+        "第一单元 100以内数加与减（二）"
+      ],
+      "normalized_stem": "和植物有关的书一共有多少本?其中一类有16本,另一类有37本,列式计算总数.",
+      "pedagogy_plan": {
+        "schema": "bivvia.transferable_exemplar.v1",
+        "cognitive_bottleneck": "理解关键数量关系",
+        "pedagogical_principle": "若改进interaction_quality的教学表达，学习者将更容易理解并验证推导。",
+        "visual_math_correspondence": "每次画面数量变化对应一条可解释的算式推导，图元选择服从实际数量关系。",
+        "comprehension_mechanism": "先观察并预测变化，再用语言解释数量关系，最后以算式和代入核验理解。",
+        "applicable_conditions": [
+          "已验证解明确关键数量、约束与推导关系，且画面能真实表达这些变化。"
+        ],
+        "inapplicable_conditions": [
+          "不可仅因题干关键词相似就机械套用原图元；若新题数量结构或约束条件不同，必须自主重新选型与设计。"
+        ],
+        "failed_approaches_and_causes": [
+          {
+            "source": "baseline",
+            "diagnostic_score": 2.44,
+            "failure_reasons": [
+              "全程静态UI，无任何动态视觉表征数量关系变化或进位机制，违反‘视觉因果’核心原则",
+              "过程互动门禁虽存在但未在画面中呈现，用户无法参与，互动设计失效",
+              "未解释‘为何用加法’的认知根源（如集合合并模型），仅机械列式"
+            ],
+            "redlines": [
+              "REDLINE_3_STATIC_OR_FAULTED_STAGE"
+            ]
+          },
+          {
+            "source": "hyp_1",
+            "diagnostic_score": 2.56,
+            "failure_reasons": [
+              "全程静态画面（unique_frame_hashes=1, adjacent_unchanged_count=7），违反‘视觉因果’核心原则",
+              "声称使用树状图/计数器但无任何对应视觉呈现，构成教学失信",
+              "过程互动门禁存在但未在截图中体现，疑似功能故障或未激活"
+            ],
+            "redlines": [
+              "REDLINE_3_STATIC_OR_FAULTED_STAGE"
+            ]
+          }
+        ],
+        "transferable_insight": "计数器珠子动态演示满十进一过程，视觉因果极强",
+        "non_binding_reference": {
+          "acts_summary": [
+            "审题建模：明确部分与整体",
+            "视觉操作：计数器演示进位过程",
+            "列式推导：竖式计算与抽象符号化",
+            "互动检验与逆向验算"
+          ],
+          "reference_primitives": [
+            "vertical_calc_grid"
+          ],
+          "sub_mode": "carry_add",
+          "usage_note": "仅供参考，非固定模板；Agent 必须自主决定参考、组合或创造全新表达。"
+        }
+      },
+      "primitives_used": [
+        "vertical_calc_grid"
+      ],
+      "overall_score": 3.76
+    },
+    {
+      "exemplar_id": "m4-2b-bsdb_3a_p002_01",
+      "domain": "数学数量关系",
+      "topic_tags": [
+        "第一单元 混合运算"
+      ],
+      "normalized_stem": "小熊购物货架上商品标价为:饼干每包4元,面包每个3元,糖果每袋5元,蛋糕每个6元,花生每包7元.胖胖买1个蛋糕和4个面包,计算胖胖应付多少元.",
+      "pedagogy_plan": {
+        "schema": "bivvia.transferable_exemplar.v1",
+        "cognitive_bottleneck": "理解关键数量关系",
+        "pedagogical_principle": "先呈现数量变化，再解释对应推导并逆向检验",
+        "visual_math_correspondence": "每次画面数量变化对应一条可解释的算式推导，图元选择服从实际数量关系。",
+        "comprehension_mechanism": "先观察并预测变化，再用语言解释数量关系，最后以算式和代入核验理解。",
+        "applicable_conditions": [
+          "已验证解明确关键数量、约束与推导关系，且画面能真实表达这些变化。"
+        ],
+        "inapplicable_conditions": [
+          "不可仅因题干关键词相似就机械套用原图元；若新题数量结构或约束条件不同，必须自主重新选型与设计。"
+        ],
+        "failed_approaches_and_causes": [
+          {
+            "source": "hyp_1",
+            "diagnostic_score": 2.75,
+            "failure_reasons": [
+              "全程静态画面（8帧中7帧相邻未变），无动态因果演示，导致视觉因果薄弱",
+              "镜头无聚焦行为，关键数字与运算符号未被强调，削弱注意力引导",
+              "过程互动门禁形同虚设：弹出即跳过，未实现‘思考-反馈-修正’闭环"
+            ],
+            "redlines": [
+              "REDLINE_3_STATIC_OR_FAULTED_STAGE"
+            ]
+          },
+          {
+            "source": "hyp_2",
+            "diagnostic_score": 3.58,
+            "failure_reasons": [
+              "过程无互动门禁，仅结尾测验，违反‘过程互动’教学原则",
+              "未显式处理常见错误（如先加后乘），认知难点防护不足",
+              "‘蛋糕费用’标签在未计算前即出现，造成焦点干扰"
+            ],
+            "redlines": []
+          }
+        ],
+        "transferable_insight": "精准剥离干扰信息，突出核心数量关系",
+        "non_binding_reference": {
+          "acts_summary": [
+            "货架选购与条件筛选",
+            "分组计数与价格发现",
+            "综合算式与逐步推导",
+            "互动检验与逆向验算"
+          ],
+          "reference_primitives": [
+            "object_cluster"
+          ],
+          "sub_mode": "currency_coins",
+          "usage_note": "仅供参考，非固定模板；Agent 必须自主决定参考、组合或创造全新表达。"
+        }
+      },
+      "primitives_used": [
+        "object_cluster"
+      ],
+      "overall_score": 3.91
+    }
+  ],
+  "phaseBAblation": [
+    {
+      "id": "bsdb_2a_p009_04",
+      "status": "ok",
+      "modes": {
+        "A": {
+          "mode": "A",
+          "previewStatus": "preview_rejected",
+          "qualificationTier": "rejected",
+          "previewScore": 0.0,
+          "gatePassed": false,
+          "g5DeepPassed": false,
+          "diagnosticScore": null,
+          "gateResults": [
+            {
+              "gateId": "G1",
+              "track": "online_fast",
+              "status": "REJECT",
+              "severity": "error",
+              "errorCode": "DISPLAY_SUBTITLES_INVALID",
+              "segmentId": "seg1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            }
+          ],
+          "costLedger": {
+            "directorCalls": 4,
+            "directorTokens": 22759,
+            "repairCalls": 1,
+            "ttsSynthesesCount": 0,
+            "ttsAudioTotalMs": 0.0,
+            "frameCaptureCount": 0,
+            "judgeCalls": 0,
+            "judgeTokens": 0,
+            "totalTokens": 22759,
+            "wallTimeMs": 0
+          }
+        },
+        "B": {
+          "mode": "B",
+          "previewStatus": "preview_ready",
+          "qualificationTier": "playable_fast",
+          "previewScore": 100.0,
+          "gatePassed": true,
+          "g5DeepPassed": true,
+          "diagnosticScore": 3.76,
+          "gateResults": [
+            {
+              "gateId": "G1",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 35445.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G2",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 35445.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G3",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 35445.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G4-Lite",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 35445.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G5-Fast",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 35445.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            }
+          ],
+          "g5DeepStatus": "PASS",
+          "costLedger": {
+            "directorCalls": 3,
+            "directorTokens": 12652,
+            "repairCalls": 0,
+            "ttsSynthesesCount": 1,
+            "ttsAudioTotalMs": 35445.0,
+            "frameCaptureCount": 1,
+            "judgeCalls": 1,
+            "judgeTokens": 13106,
+            "totalTokens": 25758,
+            "wallTimeMs": 0
+          }
+        },
+        "C": {
+          "mode": "C",
+          "previewStatus": "preview_rejected",
+          "qualificationTier": "rejected",
+          "previewScore": 0.0,
+          "gatePassed": false,
+          "g5DeepPassed": false,
+          "diagnosticScore": null,
+          "gateResults": [
+            {
+              "gateId": "G1",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_01",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 54545.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G2",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_01",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 54545.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G3",
+              "track": "online_fast",
+              "status": "REJECT",
+              "severity": "error",
+              "errorCode": "INCONSISTENT_PRIMITIVE_QUANTITY",
+              "segmentId": "seg_01",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 54545.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G4-Lite",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_01",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 54545.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G5-Fast",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_01",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 54545.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            }
+          ],
+          "costLedger": {
+            "directorCalls": 4,
+            "directorTokens": 20522,
+            "repairCalls": 1,
+            "ttsSynthesesCount": 1,
+            "ttsAudioTotalMs": 54545.0,
+            "frameCaptureCount": 0,
+            "judgeCalls": 0,
+            "judgeTokens": 0,
+            "totalTokens": 20522,
+            "wallTimeMs": 0
+          }
+        }
+      },
+      "pairwise": {
+        "cVsA": null,
+        "cVsB": null
+      },
+      "exemplarSource": "phase_a_memory"
+    },
+    {
+      "id": "bsdb_3a_p003_03",
+      "status": "ok",
+      "modes": {
+        "A": {
+          "mode": "A",
+          "previewStatus": "preview_ready",
+          "qualificationTier": "playable_fast",
+          "previewScore": 100.0,
+          "gatePassed": true,
+          "g5DeepPassed": false,
+          "diagnosticScore": 2.44,
+          "gateResults": [
+            {
+              "gateId": "G1",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_act1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 66555.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G2",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_act1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 66555.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G3",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_act1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 66555.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G4-Lite",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_act1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 66555.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G5-Fast",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_act1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 66555.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            }
+          ],
+          "g5DeepStatus": "REJECT",
+          "costLedger": {
+            "directorCalls": 3,
+            "directorTokens": 17992,
+            "repairCalls": 0,
+            "ttsSynthesesCount": 1,
+            "ttsAudioTotalMs": 66555.0,
+            "frameCaptureCount": 1,
+            "judgeCalls": 1,
+            "judgeTokens": 13438,
+            "totalTokens": 31430,
+            "wallTimeMs": 0
+          }
+        },
+        "B": {
+          "mode": "B",
+          "previewStatus": "preview_rejected",
+          "qualificationTier": "rejected",
+          "previewScore": 0.0,
+          "gatePassed": false,
+          "g5DeepPassed": false,
+          "diagnosticScore": null,
+          "gateResults": [
+            {
+              "gateId": "G1",
+              "track": "online_fast",
+              "status": "REJECT",
+              "severity": "error",
+              "errorCode": "DISPLAY_SUBTITLES_INVALID",
+              "segmentId": "seg1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            }
+          ],
+          "costLedger": {
+            "directorCalls": 4,
+            "directorTokens": 25383,
+            "repairCalls": 1,
+            "ttsSynthesesCount": 0,
+            "ttsAudioTotalMs": 0.0,
+            "frameCaptureCount": 0,
+            "judgeCalls": 0,
+            "judgeTokens": 0,
+            "totalTokens": 25383,
+            "wallTimeMs": 0
+          }
+        },
+        "C": {
+          "mode": "C",
+          "previewStatus": "preview_ready",
+          "qualificationTier": "rejected",
+          "previewScore": 100.0,
+          "gatePassed": false,
+          "g5DeepPassed": false,
+          "diagnosticScore": null,
+          "gateResults": [
+            {
+              "gateId": "G1",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_act1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 76065.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G2",
+              "track": "online_fast",
+              "status": "PASS",
+              "severity": "info",
+              "errorCode": "",
+              "segmentId": "seg_act1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 76065.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G3",
+              "track": "online_fast",
+              "status": "REJECT",
+              "severity": "error",
+              "errorCode": "UNBOUND_PRIMITIVE_CONFIG",
+              "segmentId": "seg_act1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 76065.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G4-Lite",
+              "track": "online_fast",
+              "status": "REJECT",
+              "severity": "error",
+              "errorCode": "ZONE_DENSITY_EXCEEDED",
+              "segmentId": "seg_act1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 76065.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            },
+            {
+              "gateId": "G5-Fast",
+              "track": "online_fast",
+              "status": "REJECT",
+              "severity": "error",
+              "errorCode": "FIRST_FRAME_ANSWER_LEAK",
+              "segmentId": "seg_act1",
+              "timeRangeMs": {
+                "startMs": 0,
+                "endMs": 76065.0
+              },
+              "expected": "",
+              "actual": "",
+              "evidenceRefs": [],
+              "validatorVersion": "v31-fast-2"
+            }
+          ],
+          "costLedger": {
+            "directorCalls": 4,
+            "directorTokens": 24823,
+            "repairCalls": 1,
+            "ttsSynthesesCount": 2,
+            "ttsAudioTotalMs": 152130.0,
+            "frameCaptureCount": 0,
+            "judgeCalls": 0,
+            "judgeTokens": 0,
+            "totalTokens": 24823,
+            "wallTimeMs": 0
+          }
+        }
+      },
+      "pairwise": {
+        "cVsA": null,
+        "cVsB": null
+      },
+      "exemplarSource": "phase_a_memory"
+    }
+  ],
+  "ablationSummary": {
+    "A": {
+      "gatePassRate": 0.5,
+      "g5DeepPassRate": 0.0,
+      "meanDiagnosticScore": 2.44,
+      "costLedger": {
+        "directorCalls": 7,
+        "directorTokens": 40751,
+        "repairCalls": 1,
+        "ttsSynthesesCount": 1,
+        "ttsAudioTotalMs": 66555.0,
+        "frameCaptureCount": 1,
+        "judgeCalls": 1,
+        "judgeTokens": 13438,
+        "totalTokens": 54189,
+        "wallTimeMs": 0
+      }
+    },
+    "B": {
+      "gatePassRate": 0.5,
+      "g5DeepPassRate": 0.5,
+      "meanDiagnosticScore": 3.76,
+      "costLedger": {
+        "directorCalls": 7,
+        "directorTokens": 38035,
+        "repairCalls": 1,
+        "ttsSynthesesCount": 1,
+        "ttsAudioTotalMs": 35445.0,
+        "frameCaptureCount": 1,
+        "judgeCalls": 1,
+        "judgeTokens": 13106,
+        "totalTokens": 51141,
+        "wallTimeMs": 0
+      }
+    },
+    "C": {
+      "gatePassRate": 0.0,
+      "g5DeepPassRate": 0.0,
+      "meanDiagnosticScore": null,
+      "costLedger": {
+        "directorCalls": 8,
+        "directorTokens": 45345,
+        "repairCalls": 2,
+        "ttsSynthesesCount": 3,
+        "ttsAudioTotalMs": 206675.0,
+        "frameCaptureCount": 0,
+        "judgeCalls": 0,
+        "judgeTokens": 0,
+        "totalTokens": 45345,
+        "wallTimeMs": 0
+      }
+    },
+    "cVsA": {
+      "win": 0,
+      "tie": 0,
+      "loss": 0,
+      "insufficientEvidence": 0
+    },
+    "cVsB": {
+      "win": 0,
+      "tie": 0,
+      "loss": 0,
+      "insufficientEvidence": 0
+    }
+  },
+  "totalCostLedger": {
+    "directorCalls": 40,
+    "directorTokens": 213014,
+    "repairCalls": 4,
+    "ttsSynthesesCount": 11,
+    "ttsAudioTotalMs": 592330.0,
+    "frameCaptureCount": 8,
+    "judgeCalls": 12,
+    "judgeTokens": 169577,
+    "totalTokens": 382591,
+    "wallTimeMs": 528091.8
+  }
+}

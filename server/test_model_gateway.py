@@ -8,9 +8,11 @@ import tempfile
 import threading
 import unittest
 import urllib.error
+from types import SimpleNamespace
 from unittest import mock
 
-from server.model_gateway import GatewayError, ModelGateway, ModelRequest
+from server.model_gateway import (ExecutionLedger, GatewayError, ModelGateway,
+                                  ModelRequest, ModelResponse, TokenUsage, effective_images)
 from server.model_gateway.dashscope_adapter import DashScopeAdapter
 from server.model_gateway.gemini_adapter import GeminiAdapter
 
@@ -267,6 +269,147 @@ class ModelGatewayTests(unittest.TestCase):
         with self.assertRaises(GatewayError) as cancelled:
             gateway.plan_pedagogy("x", cancel_event=event)
         self.assertEqual(cancelled.exception.code, "CANCELLED")
+
+
+    def test_multi_image_gemini_and_dashscope_order(self):
+        images = tuple(f"data:image/png;base64,{encoded}" for encoded in
+                       ("YQ==", "Yg==", "Yw==", "ZA==", "ZQ==", "Zg=="))
+        seen = {}
+
+        def google(url, headers, body, timeout, cancel, provider):
+            seen["parts"] = body["contents"][0]["parts"]
+            return {"candidates": [{"content": {"parts": [{"text": "{}"}]}}]}
+
+        def dash(url, headers, body, timeout, cancel, provider):
+            seen["content"] = body["messages"][0]["content"]
+            seen["model"] = body["model"]
+            return {"choices": [{"message": {"content": "{}"}}]}
+
+        request = ModelRequest("audit_multimodal", "check frames", images=images)
+        GeminiAdapter("key", transport=google).generate(request)
+        DashScopeAdapter("key", transport=dash).generate(request)
+        self.assertEqual(seen["parts"], [{"text": "check frames"}] + [
+            {"inline_data": {"mime_type": "image/png", "data": image.split(",", 1)[1]}}
+            for image in images])
+        self.assertEqual(seen["content"], [
+            {"type": "image_url", "image_url": {"url": image}} for image in images
+        ] + [{"type": "text", "text": "check frames"}])
+        self.assertEqual(seen["model"], "qwen3-vl-plus")
+
+    def test_multi_image_blocks_volcengine_and_overlimit(self):
+        image = "data:image/png;base64,YQ=="
+        forbidden = "https://ark.cn-beijing." + "vol" + "ces.com/image.png"
+        for adapter in (GeminiAdapter("key"), DashScopeAdapter("key")):
+            with self.subTest(adapter=type(adapter).__name__):
+                with self.assertRaises(GatewayError) as blocked:
+                    adapter.generate(ModelRequest("audit_multimodal", "x",
+                                                  images=(image, image, image, forbidden)))
+                self.assertEqual(blocked.exception.code, "FORBIDDEN_ENDPOINT")
+                with self.assertRaises(GatewayError) as overlimit:
+                    adapter.generate(ModelRequest("audit_multimodal", "x", images=(image,) * 13))
+                self.assertEqual(overlimit.exception.code, "UPSTREAM_ERROR")
+                self.assertFalse(overlimit.exception.retryable)
+
+    def test_audit_multimodal_failover_uses_vlm_and_records_actual_model(self):
+        attempts = []
+        images = ("data:image/png;base64,YQ==",) * 6
+
+        def google(url, headers, body, timeout, cancel, provider):
+            attempts.append((provider, "gemini", len(body["contents"][0]["parts"]) - 1))
+            raise GatewayError("UPSTREAM_ERROR", provider, retryable=False)
+
+        def dash(url, headers, body, timeout, cancel, provider):
+            model = body["model"]
+            attempts.append((provider, model, len(body["messages"][0]["content"]) - 1))
+            if model == "qwen3-vl-plus":
+                raise GatewayError("UPSTREAM_ERROR", provider, retryable=False)
+            return {"choices": [{"message": {"content": "{}"}}]}
+
+        gateway = ModelGateway(DashScopeAdapter("key", transport=dash),
+                               GeminiAdapter("key", transport=google))
+        with mock.patch.dict(os.environ, {}, clear=True):
+            resp = gateway.audit_multimodal("check", provider="gemini",
+                                           model="gemini-3.1-pro-preview", images=images)
+        self.assertEqual(attempts, [("gemini", "gemini", 6),
+                                    ("dashscope", "qwen3-vl-plus", 6),
+                                    ("dashscope", "qwen3.8-flash", 6)])
+        self.assertNotIn("qwen3.5-plus", [attempt[1] for attempt in attempts])
+        self.assertEqual(resp.requested_provider, "gemini")
+        self.assertEqual(resp.requested_model, "gemini-3.1-pro-preview")
+        self.assertEqual((resp.provider, resp.model), ("dashscope", "qwen3.8-flash"))
+        self.assertIs(resp.fallback_used, True)
+
+    def test_default_audit_model_same_cloud_fallback_is_recorded(self):
+        attempts = []
+        image = "data:image/png;base64,YQ=="
+
+        def dash(url, headers, body, timeout, cancel, provider):
+            attempts.append(body["model"])
+            if body["model"] == "qwen3-vl-plus":
+                raise GatewayError("UPSTREAM_ERROR", provider, retryable=False)
+            return {"choices": [{"message": {"content": "{}"}}]}
+
+        gateway = ModelGateway(DashScopeAdapter("key", transport=dash), GeminiAdapter("key"))
+        with mock.patch.dict(os.environ, {}, clear=True):
+            resp = gateway.audit_multimodal("check", provider="dashscope", model="",
+                                           images=(image,))
+        ledger = ExecutionLedger()
+        ledger.record(resp)
+        self.assertEqual(attempts, ["qwen3-vl-plus", "qwen3.8-flash"])
+        self.assertEqual(resp.requested_model, "qwen3-vl-plus")
+        self.assertIs(resp.fallback_used, True)
+        self.assertEqual(ledger.summary()["fallback_count"], 1)
+
+    def test_effective_images_rejects_false_non_sequences(self):
+        for images in ("", {}):
+            with self.subTest(images=images), self.assertRaises(GatewayError) as caught:
+                effective_images(ModelRequest("audit_multimodal", "check", images=images))
+            self.assertEqual(caught.exception.code, "UPSTREAM_ERROR")
+            self.assertEqual(caught.exception.detail, "invalid response")
+            self.assertIs(caught.exception.retryable, False)
+
+    def test_understand_image_records_fallback_telemetry(self):
+        def dash(url, headers, body, timeout, cancel, provider):
+            raise GatewayError("UPSTREAM_ERROR", provider, retryable=False)
+
+        def google(url, headers, body, timeout, cancel, provider):
+            return {"candidates": [{"content": {"parts": [{"text": "{}"}]}}]}
+
+        gateway = ModelGateway(DashScopeAdapter("key", transport=dash),
+                               GeminiAdapter("key", transport=google))
+        resp = gateway.understand_image("data:image/png;base64,YQ==", "extract",
+                                        model="qwen3-vl-plus")
+        self.assertEqual(resp.requested_provider, "dashscope")
+        self.assertEqual(resp.requested_model, "qwen3-vl-plus")
+        self.assertEqual(resp.provider, "gemini")
+        self.assertIs(resp.fallback_used, True)
+
+    def test_execution_ledger_summary_and_redaction(self):
+        ledger = ExecutionLedger()
+        response = ModelResponse("dashscope", "qwen3.8-flash", "audit_multimodal", 1.234,
+                                 TokenUsage(2, 3, 5), request_id="trace-sample-secret-123456",
+                                 requested_provider="gemini", requested_model="gemini-pro",
+                                 fallback_used=True)
+        stub = SimpleNamespace(provider="dashscope", model="qwen3.8-flash",
+                               capability="step-sample-secret-123456", latency_ms=2.345,
+                               usage=SimpleNamespace(prompt_tokens=4, completion_tokens=6,
+                                                     total_tokens=10),
+                               requested_provider="dashscope", requested_model="qwen3-vl-plus",
+                               fallback_used=False)
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "sample-secret-123456"}):
+            ledger.record(response)
+            ledger.record(stub)
+        summary = ledger.summary()
+        self.assertEqual(summary["total_calls"], 2)
+        self.assertEqual((summary["total_tokens"], summary["prompt_tokens"],
+                          summary["completion_tokens"]), (15, 6, 9))
+        self.assertEqual(summary["total_latency_ms"], 3.58)
+        self.assertEqual(summary["executed_models"], ["dashscope:qwen3.8-flash"])
+        self.assertEqual(summary["requested_models"], ["gemini:gemini-pro",
+                                                        "dashscope:qwen3-vl-plus"])
+        self.assertEqual(summary["fallback_count"], 1)
+        self.assertEqual(summary["records"][0]["step"], "audit_multimodal")
+        self.assertNotIn("sample-secret-123456", json.dumps(summary))
 
 
 if __name__ == "__main__":

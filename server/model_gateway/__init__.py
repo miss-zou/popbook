@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from .gateway import ModelGateway
-from .types import GatewayError, ModelRequest, ModelResponse, TokenUsage
+from .types import (ExecutionLedger, GatewayError, ModelRequest, ModelResponse,
+                    TokenUsage, effective_images)
 
-__all__ = ["ModelGateway", "GatewayError", "ModelRequest", "ModelResponse", "TokenUsage"]
+__all__ = ["ModelGateway", "GatewayError", "ModelRequest", "ModelResponse", "TokenUsage",
+           "ExecutionLedger", "effective_images"]

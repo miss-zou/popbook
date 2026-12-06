@@ -14,6 +14,7 @@ from server.agent_memory_store import (
     LessonNotCacheEligibleError,
     PrivacyViolationError,
     build_cache_key,
+    compute_policy_bundle_hash,
     normalize_problem_stem,
 )
 
@@ -480,6 +481,57 @@ class PromotionGateTests(StoreCase):
                 self.store.promote_agent_lesson(lesson, "reviewer", True, run)
         self.assertEqual(self.status(lesson), "candidate")
 
+    def test_partial_run_cannot_promote_via_api_or_sql(self):
+        lesson = self.lesson()
+        run = self.run_id("partial", 10, 8, 0)
+        with self.assertRaisesRegex(ValueError, "did not pass all cases"):
+            self.store.promote_agent_lesson(lesson, "reviewer", True, run)
+        with self.assertRaises(sqlite3.DatabaseError):
+            self.sql("""UPDATE agent_lessons SET status = 'promoted',
+                approved_by = 'reviewer', regression_passed = 1,
+                regression_run_id = ?, promoted_at = 1 WHERE lesson_id = ?""",
+                (run, lesson))
+        self.assertEqual(self.status(lesson), "candidate")
+
+    def test_old_regression_columns_and_gate_are_upgraded(self):
+        path = self.temp_dir.name + "/old-gate.sqlite"
+        with sqlite3.connect(path) as db:
+            db.executescript("""
+                CREATE TABLE regression_runs (
+                    run_id TEXT PRIMARY KEY, suite_version TEXT NOT NULL,
+                    total_cases INTEGER NOT NULL, passed_cases INTEGER NOT NULL,
+                    failed_cases INTEGER NOT NULL, created_at REAL NOT NULL,
+                    CHECK(passed_cases + failed_cases <= total_cases));
+                CREATE TABLE agent_lessons (
+                    lesson_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    error_code TEXT NOT NULL, domain TEXT NOT NULL,
+                    trigger_pattern TEXT NOT NULL, root_cause TEXT NOT NULL,
+                    fix_strategy TEXT NOT NULL, source_job_id INTEGER,
+                    status TEXT NOT NULL DEFAULT 'candidate', approved_by TEXT,
+                    regression_passed INTEGER NOT NULL DEFAULT 0,
+                    regression_run_id TEXT, proposed_by TEXT NOT NULL DEFAULT 'agent',
+                    created_at REAL NOT NULL, promoted_at REAL);
+                CREATE TRIGGER agent_lessons_promotion_gate BEFORE UPDATE ON agent_lessons
+                WHEN NEW.status = 'promoted' AND NOT EXISTS (
+                    SELECT 1 FROM regression_runs r WHERE r.run_id = NEW.regression_run_id
+                    AND r.passed_cases > 0 AND r.failed_cases = 0)
+                BEGIN SELECT RAISE(ABORT, 'old gate'); END;
+            """)
+        store = AgentMemoryStore(path)
+        AgentMemoryStore(path)
+        with sqlite3.connect(path) as db:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(regression_runs)")}
+            self.assertTrue({"candidate_hash", "metrics_json"} <= columns)
+        lesson = store.record_agent_lesson("a", "math", "b", "c", "d", 1)
+        run = store.record_regression_run("partial", "suite", 10, 8, 0)
+        with self.assertRaisesRegex(ValueError, "did not pass all cases"):
+            store.promote_agent_lesson(lesson, "reviewer", True, run)
+        with sqlite3.connect(path) as db, self.assertRaises(sqlite3.DatabaseError):
+            db.execute("""UPDATE agent_lessons SET status='promoted', approved_by='reviewer',
+                regression_passed=1, regression_run_id=?, promoted_at=1
+                WHERE lesson_id=?""", (run, lesson))
+
+
     def test_regression_run_validation_and_immutability(self):
         self.run_id("r")
         with self.assertRaises(ValueError):
@@ -603,6 +655,149 @@ class PromotionGateTests(StoreCase):
         run = store.record_regression_run("r", "s", 1, 1, 0)
         store.promote_agent_lesson(1, "bob", True, run)
 
+
+class PolicyBundleTests(StoreCase):
+    def lesson(self, domain="geometry", n=1):
+        return self.store.record_agent_lesson(
+            "overlap", domain, "dense", "layout", "space", n)
+
+    def promoted_lesson(self, domain="geometry", n=1):
+        lesson_id = self.lesson(domain, n)
+        run = self.store.record_regression_run("lesson-run-" + str(n), "suite", 2, 2, 0)
+        self.store.promote_agent_lesson(lesson_id, "reviewer", True, run)
+        return lesson_id
+
+    def bundle(self, version="bundle-1", lesson_ids=(), exemplar_ids=(), **kwargs):
+        return self.store.register_policy_bundle(
+            version, prompt_version="prompt-1", contract_version="btp.v3.1",
+            promoted_lesson_ids=lesson_ids, exemplar_ids=exemplar_ids,
+            routing_policy={"provider": "primary"}, created_by="author", **kwargs)
+
+    def release(self, bundle, run_id="release-run", approved_by="reviewer"):
+        self.store.record_regression_run(run_id, "suite", 3, 3, 0,
+                                         candidate_hash=bundle["bundle_hash"])
+        return self.store.activate_policy_bundle(
+            bundle["bundle_version"], approved_by=approved_by,
+            regression_run_id=run_id, expected_bundle_hash=bundle["bundle_hash"])
+
+    def test_hash_normalizes_ids_and_policy_is_immutable(self):
+        first = compute_policy_bundle_hash("p", "c", [2, 1, 2], ["b", "a", "b"],
+                                           {"z": 1, "a": 2})
+        second = compute_policy_bundle_hash("p", "c", [1, 2], ["a", "b"],
+                                            {"a": 2, "z": 1})
+        self.assertEqual(first, second)
+        self.assertEqual(len(first), 64)
+        bundle = self.bundle()
+        self.assertEqual(bundle["routing_policy"], {"provider": "primary"})
+        with sqlite3.connect(self.path) as db:
+            for statement in ("UPDATE policy_bundles SET created_by='x'",
+                              "DELETE FROM policy_bundles"):
+                with self.subTest(statement=statement), self.assertRaises(sqlite3.DatabaseError):
+                    db.execute(statement)
+
+    def test_registration_checks_promotions_exemplars_and_privacy(self):
+        candidate = self.lesson()
+        with self.assertRaises(ValueError):
+            self.bundle(lesson_ids=[candidate])
+        with self.assertRaises(ValueError):
+            self.bundle(exemplar_ids=["missing"])
+        with self.assertRaises(PrivacyViolationError):
+            self.store.register_policy_bundle("private", prompt_version="p",
+                contract_version="c", routing_policy={"rawImage": "student"})
+        with self.assertRaises(ValueError):
+            self.bundle(lesson_ids=[True])
+        self.store.upsert_golden_exemplar("example", "math", [], "3+2", {}, [], 3.5)
+        promoted = self.promoted_lesson(n=2)
+        bundle = self.bundle(lesson_ids=[promoted, promoted], exemplar_ids=["example"])
+        self.assertEqual(bundle["promoted_lesson_ids"], [promoted])
+        self.assertEqual(bundle["exemplar_ids"], ["example"])
+
+    def test_activation_rejects_mismatch_partial_wrong_candidate_and_approvers(self):
+        bundle = self.bundle()
+        self.assertIsNone(self.store.get_active_policy_bundle())
+        partial = self.store.record_regression_run("partial", "suite", 10, 8, 0,
+            candidate_hash=bundle["bundle_hash"], metrics={"score": 3.5})
+        wrong = self.store.record_regression_run("wrong", "suite", 2, 2, 0,
+                                                  candidate_hash="other")
+        for run, expected, approver in (
+            (partial, bundle["bundle_hash"], "reviewer"),
+            (wrong, bundle["bundle_hash"], "reviewer"),
+            (wrong, "bad-hash", "reviewer"),
+            (wrong, bundle["bundle_hash"], "AI"),
+            (wrong, bundle["bundle_hash"], "author"),
+        ):
+            with self.subTest(run=run, expected=expected, approver=approver), \
+                    self.assertRaises(ValueError):
+                self.store.activate_policy_bundle(bundle["bundle_version"],
+                    approved_by=approver, regression_run_id=run,
+                    expected_bundle_hash=expected)
+        self.assertIsNone(self.store.get_active_policy_bundle())
+        self.assertEqual(json.loads(self.row("regression_runs", "run_id='partial'")
+                                    ["metrics_json"]), {"score": 3.5})
+        with self.assertRaises(PrivacyViolationError):
+            self.store.record_regression_run("private", "suite", 1, 1, 0,
+                                             metrics={"photo": "student"})
+
+    def test_direct_sql_release_gate_and_immutable_history(self):
+        bundle = self.bundle()
+        partial = self.store.record_regression_run("partial", "suite", 5, 4, 0,
+            candidate_hash=bundle["bundle_hash"])
+        full = self.store.record_regression_run("full", "suite", 5, 5, 0,
+            candidate_hash=bundle["bundle_hash"])
+        with sqlite3.connect(self.path) as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            def insert(kind, run, approver, hash_value=None):
+                db.execute("""INSERT INTO policy_releases
+                    (bundle_version,bundle_hash,release_kind,regression_run_id,
+                     approved_by,reason,released_at) VALUES (?,?,?,?,?,'test',1)""",
+                    (bundle["bundle_version"], hash_value or bundle["bundle_hash"],
+                     kind, run, approver))
+            for kind, run, approver, hash_value in (
+                ("promote", partial, "reviewer", None),
+                ("promote", full, "AI", None),
+                ("promote", full, "author", None),
+                ("promote", full, "reviewer", "wrong"),
+                ("rollback", None, "reviewer", None),
+            ):
+                with self.subTest(kind=kind, run=run, approver=approver), \
+                        self.assertRaises(sqlite3.DatabaseError):
+                    insert(kind, run, approver, hash_value)
+            insert("promote", full, "reviewer")
+            db.commit()
+            for statement in ("UPDATE policy_releases SET reason='changed'",
+                              "DELETE FROM policy_releases"):
+                with self.assertRaises(sqlite3.DatabaseError):
+                    db.execute(statement)
+
+    def test_list_and_atomic_rollback_to_previously_approved_bundle(self):
+        old_id = self.promoted_lesson(n=1)
+        new_id = self.promoted_lesson(domain="通用", n=2)
+        old = self.bundle("old", [old_id, new_id])
+        self.release(old, "old-run")
+        new = self.bundle("new", [new_id])
+        self.release(new, "new-run")
+        current = self.store.get_active_policy_bundle()
+        self.assertEqual(current["bundle_version"], "new")
+        self.assertEqual([x["lesson_id"] for x in self.store.list_promoted_lessons(
+            "geometry", active_ids=current["promoted_lesson_ids"])], [new_id])
+        self.assertEqual(self.store.list_promoted_lessons(active_ids=[]), [])
+        self.assertEqual(self.store.list_promoted_lessons(limit=0), [])
+        with self.assertRaises(ValueError):
+            self.store.list_promoted_lessons(active_ids=[True])
+        with self.assertRaises(ValueError):
+            self.store.list_promoted_lessons(limit=-1)
+        never = self.bundle("never", [])
+        with self.assertRaises(ValueError):
+            self.store.rollback_policy_bundle(never["bundle_version"],
+                                              approved_by="reviewer", reason="revert")
+        rolled = self.store.rollback_policy_bundle("old", approved_by="reviewer",
+                                                   reason="revert")
+        self.assertEqual(rolled["release_kind"], "rollback")
+        active = self.store.get_active_policy_bundle()
+        self.assertEqual(active["bundle_version"], "old")
+        self.assertEqual(active["release_id"], rolled["release_id"])
+        self.assertEqual([x["lesson_id"] for x in self.store.list_promoted_lessons(
+            "geometry", active_ids=active["promoted_lesson_ids"])], [old_id, new_id])
 
 class RepairLeaseTests(StoreCase):
     def quarantined_job(self):

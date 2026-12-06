@@ -10,7 +10,7 @@ from typing import Any, Callable, Dict, Optional
 
 from server.multimodal_lesson_schema import is_forbidden_volcengine_endpoint
 from ._http import post_json
-from .types import GatewayError, ModelRequest, ModelResponse, TokenUsage
+from .types import GatewayError, ModelRequest, ModelResponse, TokenUsage, effective_images
 
 DEFAULT_ENDPOINT = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
 
@@ -23,15 +23,17 @@ class DashScopeAdapter:
         self.transport = transport or post_json
 
     def generate(self, request: ModelRequest) -> ModelResponse:
-        if is_forbidden_volcengine_endpoint(self.endpoint) or is_forbidden_volcengine_endpoint(request.image):
+        imgs = effective_images(request)
+        if (is_forbidden_volcengine_endpoint(self.endpoint)
+                or any(is_forbidden_volcengine_endpoint(image) for image in imgs)):
             raise GatewayError("FORBIDDEN_ENDPOINT", "dashscope")
         if not self.api_key:
             raise GatewayError("MISSING_API_KEY", "dashscope")
-        model = request.model or ("qwen3-vl-plus" if request.image else "qwen-plus")
+        model = request.model or ("qwen3-vl-plus" if imgs else "qwen-plus")
         content: Any = request.prompt
-        if request.image:
-            content = [{"type": "image_url", "image_url": {"url": request.image}},
-                       {"type": "text", "text": request.prompt}]
+        if imgs:
+            content = ([{"type": "image_url", "image_url": {"url": image}} for image in imgs]
+                       + [{"type": "text", "text": request.prompt}])
         payload: Dict[str, Any] = {
             "model": model, "messages": [{"role": "user", "content": content}],
             "max_tokens": request.max_tokens,

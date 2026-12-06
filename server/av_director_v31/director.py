@@ -42,12 +42,14 @@ def _json_response(response: Any) -> dict:
 
 
 class TeachingDirector:
-    def __init__(self, gateway: Any, provider: str = "dashscope", model: str = "") -> None:
+    def __init__(self, gateway: Any, provider: str = "dashscope", model: str = "",
+                 ledger: Any = None) -> None:
         if provider not in ("dashscope", "gemini"):
             raise ValueError("INVALID_PROVIDER")
         self.gateway = gateway
         self.provider = provider
         self.model = model or ("qwen3.5-plus" if provider == "dashscope" else "gemini-3.5-flash")
+        self.ledger = ledger
 
     def _call(self, capability: str, prompt: str) -> dict:
         method = getattr(self.gateway, capability)
@@ -55,6 +57,8 @@ class TeachingDirector:
         for attempt in range(3):
             resp = method(cur_prompt, provider=self.provider, model=self.model,
                           json_output=True, timeout_sec=60.0)
+            if self.ledger is not None:
+                self.ledger.record(resp, step=capability)
             try:
                 return _json_response(resp)
             except ValueError:
@@ -63,12 +67,15 @@ class TeachingDirector:
                 cur_prompt = prompt + "\n注意：必须只输出单个顶层 JSON 对象 {...}，禁止输出数组、Markdown 或多余文字。"
         raise ValueError("INVALID_DIRECTOR_JSON")
 
-    def plan_pedagogy(self, stem: str, solution: dict, exemplars: list) -> dict:
-        plan = self._call("plan_pedagogy", pedagogy_prompt(stem, solution, exemplars))
+    def plan_pedagogy(self, stem: str, solution: dict, exemplars: list,
+                      promoted_lessons: list | None = None, *, strategy_directive: str = "") -> dict:
+        plan = self._call("plan_pedagogy", pedagogy_prompt(
+            stem, solution, exemplars, promoted_lessons, strategy_directive=strategy_directive))
         if not isinstance(plan.get("acts"), list) or not plan["acts"]:
             plan = self._call(
                 "plan_pedagogy",
-                pedagogy_prompt(stem, solution, exemplars)
+                pedagogy_prompt(stem, solution, exemplars, promoted_lessons,
+                                strategy_directive=strategy_directive)
                 + "\n注意：必须包含 cognitiveDifficulty、非空 acts 数组（3-4 幕）与 stateContracts 数组。",
             )
         if not isinstance(plan.get("acts"), list) or not 1 <= len(plan["acts"]) <= 8:
@@ -90,8 +97,8 @@ class TeachingDirector:
         return plan
 
     def generate_av_script(self, stem: str, solution: dict, plan: dict,
-                           enforce_length: bool = True) -> dict:
-        prompt = script_prompt(stem, solution, plan)
+                           enforce_length: bool = True, *, strategy_directive: str = "") -> dict:
+        prompt = script_prompt(stem, solution, plan, strategy_directive=strategy_directive)
         for attempt in range(3):
             script = self._call("generate_av_script", prompt)
             if isinstance(script.get("avScript"), dict) and "segments" not in script:
@@ -114,13 +121,15 @@ class TeachingDirector:
                 return script
             if not enforce_length or MIN_SPOKEN_CHARS <= spoken_chars <= MAX_SPOKEN_CHARS:
                 return script
-            prompt = (script_prompt(stem, solution, plan)
+            prompt = (script_prompt(stem, solution, plan, strategy_directive=strategy_directive)
                       + f"\n当前口播可见汉字为 {spoken_chars} 字，必须调整为 {MIN_SPOKEN_CHARS}–{MAX_SPOKEN_CHARS} 字；"
                       + "只调整通用讲解篇幅，保留全部 cue、已知条件、推导与互动，不得改变权威解。")
         raise ValueError("INVALID_AV_SCRIPT_LENGTH")
 
-    def generate_scene(self, stem: str, solution: dict, plan: dict, script: dict) -> dict:
-        scene = self._call("generate_scene", scene_prompt(stem, solution, plan, script))
+    def generate_scene(self, stem: str, solution: dict, plan: dict, script: dict,
+                       promoted_lessons: list | None = None, *, strategy_directive: str = "") -> dict:
+        scene = self._call("generate_scene", scene_prompt(
+            stem, solution, plan, script, promoted_lessons, strategy_directive=strategy_directive))
         if isinstance(scene.get("sceneArtifact"), dict) and "sceneTree" not in scene:
             scene = scene["sceneArtifact"]
         return scene

@@ -1,0 +1,48 @@
+{
+  "stages": {
+    "partialRegressionBlocked": true,
+    "unsafeApprovalsBlocked": true,
+    "publishedV1V2": true,
+    "singleLessonDeactivated": true,
+    "atomicRollback": true
+  },
+  "events": [
+    {
+      "stage": 1,
+      "failedChecks": [
+        "per_grade_and_topic_floor",
+        "creative_diversity_preserved"
+      ],
+      "failedCases": 2,
+      "baselineMean": 3.6,
+      "candidateMean": 3.94,
+      "blockedPartialRegression": true
+    },
+    {
+      "stage": 2,
+      "blockedAttempts": 4
+    },
+    {
+      "stage": 3,
+      "activeVersion": "v1"
+    },
+    {
+      "stage": 3,
+      "activeVersion": "v2"
+    },
+    {
+      "stage": 4,
+      "activeVersion": "v3",
+      "activeLessonIds": [
+        1
+      ],
+      "auditLessonCount": 2
+    },
+    {
+      "stage": 5,
+      "activeVersion": "v1",
+      "draftRollbackBlocked": true
+    }
+  ],
+  "allPassed": true
+}

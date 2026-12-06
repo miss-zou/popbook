@@ -20,7 +20,7 @@ from server.btp_schema import _answer_leaks, btp_cache_key, validate_trusted_btp
 from server.cosyvoice_aligned_tts import AlignmentDegenerateError
 from server.cue_precompiler import precompile_dual_track, precompile_marked_spoken_text
 from server.g2_math_checker import check_math_consistency, polygon_expected_edges
-from server.model_gateway import ModelGateway
+from server.model_gateway import ExecutionLedger, ModelGateway
 from server.solution_engine.engine import solve_problem
 from server.solution_engine.formalizer import (
     PROMPT_A, PROMPT_B, build_ir_repair_prompt, is_repairable_ir_error, unwrap_ir
@@ -639,12 +639,14 @@ def _compile_timeline(script: dict, scene: dict, plan: dict, audio: dict) -> dic
 class LessonOrchestrator:
     def __init__(self, *, memory: AgentMemoryStore | None = None, db_path: str = "data/agent_memory.sqlite",
                  gateway: Any = None, tts: Any = None, solver: Callable | None = None,
-                 signing_key: bytes | None = None) -> None:
+                 signing_key: bytes | None = None,
+                 require_g5_deep_for_cache: bool = False) -> None:
         self.memory = memory or AgentMemoryStore(db_path)
         self.gateway = gateway or ModelGateway()
         self.tts = tts or TTSProviderAdapter()
         self.solver = solver
         self.key = signing_key or os.environ.get("BIVVIA_V31_SIGNING_KEY", "").encode()
+        self.require_g5_deep_for_cache = require_g5_deep_for_cache
         self._warm = {}
         self._warm_lock = threading.RLock()
         self._seed_exemplars()
@@ -830,24 +832,58 @@ class LessonOrchestrator:
                            expected=str(math.get("expected") or ""))]
         return []
 
-    def generate(self, stem: str, provider: str = "dashscope", model: str = "") -> dict:
+    def generate(self, stem: str, provider: str = "dashscope", model: str = "", *,
+                 require_g5_deep: bool | None = None) -> dict:
         start = time.perf_counter()
         if not self.key:
             return {"status": "service_unavailable", "errorCode": "SIGNING_KEY_MISSING"}
+        policy_method = getattr(self.memory, "get_active_policy_bundle", None)
+        active_policy = policy_method() if callable(policy_method) else None
+        if active_policy and not model:
+            routing = active_policy.get("routing_policy", {})
+            if isinstance(routing, dict):
+                routed = routing.get("defaultModelByProvider", {})
+                model = (routed.get(provider) if isinstance(routed, dict) else None) or routing.get(provider) or ""
+        effective_require_deep = (self.require_g5_deep_for_cache if require_g5_deep is None
+                                  else bool(require_g5_deep))
         hit = self.get(stem, provider, model)
-        if hit["status"] == "ok":
+        if hit["status"] == "ok" and (not effective_require_deep or any(
+                g.get("gateId") == "G5-Deep" and g.get("status") == "PASS"
+                for g in hit["bundle"].get("gateResults", []))):
+            deep_gate = next((g for g in hit["bundle"].get("gateResults", [])
+                              if g.get("gateId") == "G5-Deep" and g.get("status") == "PASS"), None)
+            try:
+                deep_score = float(deep_gate["actual"]) if deep_gate else 0.0
+            except (TypeError, ValueError, KeyError):
+                deep_score = 0.0
+            hit["cacheAdmitted"] = True
+            hit["qualificationTier"] = ("exemplar_eligible" if deep_score >= 3.75 else
+                                         "global_cache_eligible" if deep_gate else "fast_cached")
+            hit["executionLedger"] = ExecutionLedger().summary()
+            hit["policyBundleVersion"] = active_policy["bundle_version"] if active_policy else None
             return hit
         solution = self._solution(stem)
         warm = _safe_warmup(solution, stem)
         if solution.get("status") != "verified":
             return {"status": "uncertain_fallback", "verifiedSolution": solution, "stage0Warmup": warm}
-        exemplars = self.memory.retrieve_golden_exemplars(stem, top_k=2)
-        director = TeachingDirector(self.gateway, provider, model)
+        allowed_exemplars = active_policy.get("exemplar_ids") if active_policy else None
+        exemplars = self.memory.retrieve_golden_exemplars(stem, top_k=20 if allowed_exemplars else 2)
+        if allowed_exemplars:
+            allowed = set(allowed_exemplars)
+            exemplars = [item for item in exemplars if item.get("exemplar_id") in allowed][:2]
+        promoted_method = getattr(self.memory, "list_promoted_lessons", None)
+        if callable(promoted_method):
+            promoted = (promoted_method(active_ids=active_policy.get("promoted_lesson_ids", []), limit=8)
+                        if active_policy else promoted_method(limit=6))
+        else:
+            promoted = []
+        ledger = ExecutionLedger()
+        director = TeachingDirector(self.gateway, provider, model, ledger=ledger)
         gates = []
         try:
-            plan = director.plan_pedagogy(stem, solution, exemplars)
+            plan = director.plan_pedagogy(stem, solution, exemplars, promoted)
             script = director.generate_av_script(stem, solution, plan)
-            scene = director.generate_scene(stem, solution, plan, script)
+            scene = director.generate_scene(stem, solution, plan, script, promoted)
             bundle = None
             audio_url = ""
             for attempt in range(2):
@@ -885,6 +921,7 @@ class LessonOrchestrator:
                 response = self.gateway.repair_artifact(prompt, provider=provider,
                                                         model=director.model, json_output=True,
                                                         timeout_sec=60.0)
+                ledger.record(response, step="repair_artifact")
                 try:
                     repair = _json_response(response)
                 except ValueError:
@@ -898,16 +935,31 @@ class LessonOrchestrator:
                 scene = repair.get("sceneArtifact", scene)
             if bundle is None:
                 raise ValueError("ARTIFACT_BUILD_FAILED")
+            versions = self._versions(provider, model)
+            if effective_require_deep:
+                bundle["approvedArtifact"]["cacheEligible"] = False
+                bundle["approvedArtifact"]["signature"] = sign(bundle, self.key)
+                if not trusted(bundle, self.key)["valid"]:
+                    raise ValueError("UNTRUSTED_BUNDLE")
+                return {"status": "ok", "cacheHit": False, "cacheAdmitted": False,
+                        "qualificationTier": "playable_fast", "bundle": bundle,
+                        "audioUrl": audio_url, "cacheKey": None,
+                        "btpCacheKey": self._btp_key(stem, versions),
+                        "executionLedger": ledger.summary(),
+                        "policyBundleVersion": active_policy["bundle_version"] if active_policy else None,
+                        "latencyMs": round((time.perf_counter() - start) * 1000, 2)}
             # The memory store rejects original student image fields. Reconstruct a
             # text-only source stub on cache read; signature covers the restored bundle.
             stored = copy.deepcopy(bundle)
             del stored["problemSpec"]["sourceImage"]
-            versions = self._versions(provider, model)
             cache_key = self.memory.save_verified_lesson(stem, *versions,
                 {"bundle": stored, "audioUrl": audio_url}, True, True, 3.0)
             return {"status": "ok", "cacheHit": False, "bundle": bundle,
+                    "cacheAdmitted": True, "qualificationTier": "fast_cached",
                     "audioUrl": audio_url, "cacheKey": cache_key,
                     "btpCacheKey": self._btp_key(stem, versions),
+                    "executionLedger": ledger.summary(),
+                    "policyBundleVersion": active_policy["bundle_version"] if active_policy else None,
                     "latencyMs": round((time.perf_counter() - start) * 1000, 2)}
         except Exception as exc:
             # No failed artifact or upstream exception text crosses the API boundary.
@@ -916,6 +968,64 @@ class LessonOrchestrator:
             return {"status": "fallback_verified_steps", "verifiedSolution": solution,
                     "stage0Warmup": warm, "gateResults": gates,
                     "errorCode": safe_code}
+
+    def admit_to_global_cache(self, stem: str, provider: str, model: str,
+                              bundle: dict, audio_url: str, g5_deep_report: dict, *,
+                              executed_model: str = "") -> dict:
+        if not self.key or not isinstance(bundle, dict) or not trusted(bundle, self.key)["valid"]:
+            raise ValueError("UNTRUSTED_BUNDLE")
+        if normalize_problem_stem(stem) != normalize_problem_stem(
+                str(bundle.get("problemSpec", {}).get("statementText", ""))):
+            raise ValueError("UNTRUSTED_BUNDLE")
+        rejected = {"status": "rejected", "cacheAdmitted": False,
+                    "reason": "G5_DEEP_THRESHOLD_NOT_MET"}
+        if not isinstance(g5_deep_report, dict) or g5_deep_report.get("status") != "PASS":
+            return rejected
+        scores = g5_deep_report.get("scores", {})
+        if not isinstance(scores, dict):
+            return rejected
+        try:
+            overall = float(g5_deep_report.get("overallScore", 0.0))
+            dimensions = [float(scores.get(name, 0.0)) for name in
+                          ("visual_causality", "av_sync", "readability")]
+        except (TypeError, ValueError):
+            return rejected
+        if not all(math.isfinite(value) and value >= 3.0
+                   for value in (overall, *dimensions)):
+            return rejected
+        updated = copy.deepcopy(bundle)
+        updated["gateResults"] = [gate for gate in updated["gateResults"]
+                                  if gate.get("gateId") != "G5-Deep"]
+        evidence_refs = g5_deep_report.get("evidenceRefs")
+        if not isinstance(evidence_refs, (list, tuple)):
+            evidence_refs = []
+        updated["gateResults"].append({
+            "gateId": "G5-Deep", "track": "async_deep", "status": "PASS",
+            "severity": "info", "errorCode": "", "segmentId": "all",
+            "timeRangeMs": {"startMs": 0,
+                            "endMs": float(updated["compiledTimeline"]["durationMs"])},
+            "expected": ">=3.0", "actual": f"{overall:.2f}",
+            "evidenceRefs": list(evidence_refs),
+            "validatorVersion": str(g5_deep_report.get("validatorVersion") or VALIDATOR_VERSION),
+        })
+        approved = updated["approvedArtifact"]
+        approved["gateEvidenceHash"] = digest(updated["gateResults"])
+        approved["cacheEligible"] = True
+        approved["signature"] = sign(updated, self.key)
+        if not validate_trusted_btp_bundle(updated,
+                                           lambda b: trusted(b, self.key)["valid"])["valid"]:
+            raise ValueError("UNTRUSTED_BUNDLE")
+        stored = copy.deepcopy(updated)
+        stored["problemSpec"].pop("sourceImage", None)
+        actual_model = executed_model or self._versions(provider, model)[0]
+        _, prompt_ver, proto_ver, val_ver = self._versions(provider, model)
+        cache_key = self.memory.save_verified_lesson(
+            stem, actual_model, prompt_ver, proto_ver, val_ver,
+            {"bundle": stored, "audioUrl": audio_url}, True, True, overall)
+        return {"status": "admitted", "cacheAdmitted": True, "cacheKey": cache_key,
+                "overallScore": overall,
+                "qualificationTier": "exemplar_eligible" if overall >= 3.75 else "global_cache_eligible",
+                "bundle": updated}
 
     def feedback(self, cache_key: str, reason_code: str, user_note: str = "") -> dict:
         if reason_code in ("answer_wrong", "visual_overlap"):

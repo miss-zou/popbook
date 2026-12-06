@@ -1,0 +1,258 @@
+{
+  "method": "Real u01–u10 artifact stems, verified solutions, AV scripts and selected primitives; no exemplars or promoted lessons. Legacy prompt reconstructed by replacing the catalog block in the same wrapper. Approximate tokens = ceil(characters/4) per prompt; not provider usage.",
+  "count": 10,
+  "rows": [
+    {
+      "fixture": "u01_trees_both_ends.json",
+      "primitiveId": "interval_boundary_ruler",
+      "old": {
+        "pedagogy": {
+          "characters": 14844,
+          "approxTokens": 3711
+        },
+        "scene": {
+          "characters": 16877,
+          "approxTokens": 4220
+        }
+      },
+      "new": {
+        "pedagogy": {
+          "characters": 3730,
+          "approxTokens": 933
+        },
+        "scene": {
+          "characters": 8582,
+          "approxTokens": 2146
+        }
+      }
+    },
+    {
+      "fixture": "u02_sum_diff.json",
+      "primitiveId": "segment_bar",
+      "old": {
+        "pedagogy": {
+          "characters": 15063,
+          "approxTokens": 3766
+        },
+        "scene": {
+          "characters": 16798,
+          "approxTokens": 4200
+        }
+      },
+      "new": {
+        "pedagogy": {
+          "characters": 3949,
+          "approxTokens": 988
+        },
+        "scene": {
+          "characters": 8354,
+          "approxTokens": 2089
+        }
+      }
+    },
+    {
+      "fixture": "u03_meet_motion.json",
+      "primitiveId": "dual_motion_track",
+      "old": {
+        "pedagogy": {
+          "characters": 14993,
+          "approxTokens": 3749
+        },
+        "scene": {
+          "characters": 16994,
+          "approxTokens": 4249
+        }
+      },
+      "new": {
+        "pedagogy": {
+          "characters": 3879,
+          "approxTokens": 970
+        },
+        "scene": {
+          "characters": 8209,
+          "approxTokens": 2053
+        }
+      }
+    },
+    {
+      "fixture": "u04_age_diff.json",
+      "primitiveId": "segment_bar",
+      "old": {
+        "pedagogy": {
+          "characters": 14963,
+          "approxTokens": 3741
+        },
+        "scene": {
+          "characters": 17159,
+          "approxTokens": 4290
+        }
+      },
+      "new": {
+        "pedagogy": {
+          "characters": 3849,
+          "approxTokens": 963
+        },
+        "scene": {
+          "characters": 8715,
+          "approxTokens": 2179
+        }
+      }
+    },
+    {
+      "fixture": "u05_cake_fraction.json",
+      "primitiveId": "fraction_pie_grid",
+      "old": {
+        "pedagogy": {
+          "characters": 15026,
+          "approxTokens": 3757
+        },
+        "scene": {
+          "characters": 16985,
+          "approxTokens": 4247
+        }
+      },
+      "new": {
+        "pedagogy": {
+          "characters": 3912,
+          "approxTokens": 978
+        },
+        "scene": {
+          "characters": 8541,
+          "approxTokens": 2136
+        }
+      }
+    },
+    {
+      "fixture": "u06_rect_cut_perimeter.json",
+      "primitiveId": "number_line_shape_2d",
+      "old": {
+        "pedagogy": {
+          "characters": 14922,
+          "approxTokens": 3731
+        },
+        "scene": {
+          "characters": 16979,
+          "approxTokens": 4245
+        }
+      },
+      "new": {
+        "pedagogy": {
+          "characters": 3808,
+          "approxTokens": 952
+        },
+        "scene": {
+          "characters": 8420,
+          "approxTokens": 2105
+        }
+      }
+    },
+    {
+      "fixture": "u07_surplus_deficit.json",
+      "primitiveId": "segment_bar",
+      "old": {
+        "pedagogy": {
+          "characters": 15056,
+          "approxTokens": 3764
+        },
+        "scene": {
+          "characters": 16792,
+          "approxTokens": 4198
+        }
+      },
+      "new": {
+        "pedagogy": {
+          "characters": 3942,
+          "approxTokens": 986
+        },
+        "scene": {
+          "characters": 8348,
+          "approxTokens": 2087
+        }
+      }
+    },
+    {
+      "fixture": "u08_reverse_water.json",
+      "primitiveId": "number_bond_tree",
+      "old": {
+        "pedagogy": {
+          "characters": 14845,
+          "approxTokens": 3712
+        },
+        "scene": {
+          "characters": 16897,
+          "approxTokens": 4225
+        }
+      },
+      "new": {
+        "pedagogy": {
+          "characters": 3731,
+          "approxTokens": 933
+        },
+        "scene": {
+          "characters": 8453,
+          "approxTokens": 2114
+        }
+      }
+    },
+    {
+      "fixture": "u09_periodic_beads.json",
+      "primitiveId": "pattern_cycle_gnomon",
+      "old": {
+        "pedagogy": {
+          "characters": 14886,
+          "approxTokens": 3722
+        },
+        "scene": {
+          "characters": 16840,
+          "approxTokens": 4210
+        }
+      },
+      "new": {
+        "pedagogy": {
+          "characters": 3772,
+          "approxTokens": 943
+        },
+        "scene": {
+          "characters": 7944,
+          "approxTokens": 1986
+        }
+      }
+    },
+    {
+      "fixture": "u10_queue_overlap.json",
+      "primitiveId": "relation_graph_venn",
+      "old": {
+        "pedagogy": {
+          "characters": 14914,
+          "approxTokens": 3729
+        },
+        "scene": {
+          "characters": 16835,
+          "approxTokens": 4209
+        }
+      },
+      "new": {
+        "pedagogy": {
+          "characters": 3800,
+          "approxTokens": 950
+        },
+        "scene": {
+          "characters": 7722,
+          "approxTokens": 1931
+        }
+      }
+    }
+  ],
+  "totals": {
+    "old": {
+      "characters": 318668,
+      "approxTokens": 79675
+    },
+    "new": {
+      "characters": 121660,
+      "approxTokens": 30422
+    }
+  },
+  "characterSavingsRatio": 0.618223,
+  "approxTokenSavingsRatio": 0.618174
+}

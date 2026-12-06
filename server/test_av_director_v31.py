@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from server.agent_memory_store import AgentMemoryStore
-from server.av_director_v31.catalog_prompt import PRIMITIVES
+from server.av_director_v31.catalog_prompt import PRIMITIVES, catalog_prompt, focused_scene_catalog_prompt
 from server.av_director_v31.director import TeachingDirector
 from server.av_director_v31.gates import (
     _validate_primitive_config, answer_leaks_for_context, digest, evaluate_gates, sign, trusted,
@@ -180,9 +180,134 @@ class DirectorTests(unittest.TestCase):
         second = self.orch.generate(STEM)
         self.assertEqual(second["status"], "ok", second)
         self.assertTrue(second["cacheHit"])
+        self.assertEqual(second["executionLedger"]["total_calls"], 0)
+        self.assertIsNone(second["policyBundleVersion"])
         self.assertLess((time.perf_counter() - start) * 1000, 1500)
         self.assertEqual(len(self.gateway.calls), calls)
         self.assertEqual(self.tts.calls, audio_calls)
+
+    def test_focused_catalog_keeps_all_choices_and_scene_can_reselect(self):
+        prompt = focused_scene_catalog_prompt("segment_bar")
+        for primitive in PRIMITIVES:
+            self.assertIn(f"- {primitive}:", prompt)
+        self.assertIn("允许自主改选其他合法 primitiveId", prompt)
+        self.assertIn("object_cluster", prompt)
+        self.assertIn("bars 为 2–8 项", prompt)
+        self.assertEqual(focused_scene_catalog_prompt("unknown"), catalog_prompt())
+        original = self.gateway.plan_pedagogy
+        def choose_bar(prompt_text, **kw):
+            response = original(prompt_text, **kw)
+            response.parsed_json["primitiveId"] = "segment_bar"
+            return response
+        self.gateway.plan_pedagogy = choose_bar
+        result_value = self.orch.generate(STEM)
+        self.assertEqual(result_value["status"], "ok", result_value)
+        self.assertEqual(result_value["bundle"]["sceneArtifact"]["sceneTree"]["primitiveId"], "object_cluster")
+        self.assertEqual([g["status"] for g in result_value["bundle"]["gateResults"]], ["PASS"] * 5)
+
+    def test_deep_cache_admission_resigns_and_persists_real_score(self):
+        self.orch.require_g5_deep_for_cache = True
+        fast = self.orch.generate(STEM)
+        self.assertEqual(fast["status"], "ok", fast)
+        self.assertEqual(fast["qualificationTier"], "playable_fast")
+        self.assertFalse(fast["cacheAdmitted"])
+        self.assertFalse(fast["bundle"]["approvedArtifact"]["cacheEligible"])
+        self.assertTrue(trusted(fast["bundle"], KEY)["valid"])
+        self.assertEqual(self.orch.get(STEM)["status"], "miss")
+        report = {"status": "PASS", "overallScore": 3.85,
+                  "scores": {"visual_causality": 2.5, "av_sync": 4.0, "readability": 4.0}}
+        rejected = self.orch.admit_to_global_cache(STEM, "dashscope", "", fast["bundle"],
+                                                    fast["audioUrl"], report)
+        self.assertEqual(rejected["reason"], "G5_DEEP_THRESHOLD_NOT_MET")
+        self.assertEqual(self.orch.get(STEM)["status"], "miss")
+        report["scores"]["visual_causality"] = 3.5
+        admitted = self.orch.admit_to_global_cache(STEM, "dashscope", "", fast["bundle"],
+                                                    fast["audioUrl"], report)
+        self.assertEqual(admitted["qualificationTier"], "exemplar_eligible")
+        self.assertTrue(trusted(admitted["bundle"], KEY)["valid"])
+        self.assertTrue(validate_trusted_btp_bundle(admitted["bundle"],
+                        lambda b: trusted(b, KEY)["valid"])["valid"])
+        found = self.orch.memory.get_verified_lesson(STEM, *self.orch._versions("dashscope", ""))
+        self.assertEqual(found["overall_score"], 3.85)
+        self.assertEqual(self.orch.get(STEM)["status"], "ok")
+
+    def test_deep_cache_rejects_signed_bundle_for_another_problem(self):
+        other_stem = "前面有三人，后面有五人，连同自己共有几人？"
+        self.orch.require_g5_deep_for_cache = True
+        fast = self.orch.generate(STEM)
+        self.assertEqual(fast["status"], "ok", fast)
+        self.assertTrue(trusted(fast["bundle"], KEY)["valid"])
+        report = {"status": "PASS", "overallScore": 4.0,
+                  "scores": {"visual_causality": 4.0, "av_sync": 4.0,
+                             "readability": 4.0}}
+        with self.assertRaisesRegex(ValueError, "^UNTRUSTED_BUNDLE$"):
+            self.orch.admit_to_global_cache(other_stem, "dashscope", "",
+                                            fast["bundle"], fast["audioUrl"], report)
+        self.assertEqual(self.orch.get(other_stem)["status"], "miss")
+
+    def test_deep_cache_none_evidence_and_readmission_has_one_deep_gate(self):
+        self.orch.require_g5_deep_for_cache = True
+        fast = self.orch.generate(STEM)
+        self.assertEqual(fast["status"], "ok", fast)
+        report = {"status": "PASS", "overallScore": 4.0,
+                  "scores": {"visual_causality": 4.0, "av_sync": 4.0,
+                             "readability": 4.0}, "evidenceRefs": None}
+        first = self.orch.admit_to_global_cache(STEM, "dashscope", "", fast["bundle"],
+                                                fast["audioUrl"], report)
+        self.assertEqual(first["status"], "admitted")
+        second = self.orch.admit_to_global_cache(STEM, "dashscope", "", first["bundle"],
+                                                 fast["audioUrl"], report)
+        self.assertEqual(second["status"], "admitted")
+        deep_gates = [gate for gate in second["bundle"]["gateResults"]
+                      if gate["gateId"] == "G5-Deep"]
+        self.assertEqual(len(deep_gates), 1)
+        self.assertEqual(deep_gates[0]["evidenceRefs"], [])
+        self.assertTrue(trusted(second["bundle"], KEY)["valid"])
+
+    def test_active_policy_routes_filters_lessons_and_rolls_back(self):
+        memory = self.orch.memory
+        lesson_id = memory.record_agent_lesson("G3_REJECT", "通用", "关系画错", "图元不合适",
+                                               "先画交叠关系", 1)
+        memory.record_regression_run("lesson-proof", "m4", 1, 1, 0)
+        memory.promote_agent_lesson(lesson_id, "teacher-a", True, "lesson-proof")
+        memory.upsert_golden_exemplar("policy-example", "通用", ["关系"], STEM,
+                                      {"method": "先观察交叠"}, ["object_cluster"], 4.0)
+        memory.upsert_golden_exemplar("policy-other", "通用", ["关系"], STEM,
+                                      {"method": "先数总量"}, ["segment_bar"], 4.0)
+        def release(version, lessons, exemplars, routed):
+            item = memory.register_policy_bundle(version, prompt_version="m4", contract_version="m4",
+                                                 promoted_lesson_ids=lessons, exemplar_ids=exemplars,
+                                                 routing_policy={"defaultModelByProvider": {"dashscope": routed}})
+            run = "run-" + version
+            memory.record_regression_run(run, "m4", 1, 1, 0, candidate_hash=item["bundle_hash"])
+            memory.activate_policy_bundle(version, approved_by="teacher-b",
+                                          regression_run_id=run, expected_bundle_hash=item["bundle_hash"])
+        release("policy-a", [lesson_id], ["policy-example"], "qwen-policy-a")
+        captured = []
+        original = self.gateway.plan_pedagogy
+        def capture(prompt_text, **kw):
+            captured.append((prompt_text, kw["model"]))
+            return original(prompt_text, **kw)
+        self.gateway.plan_pedagogy = capture
+        self.orch.require_g5_deep_for_cache = True
+        first = self.orch.generate(STEM)
+        self.assertEqual(first["status"], "ok", first)
+        self.assertEqual(first["policyBundleVersion"], "policy-a")
+        self.assertIn("先画交叠关系", captured[-1][0])
+        self.assertIn("policy-example", captured[-1][0])
+        self.assertEqual(captured[-1][1], "qwen-policy-a")
+        self.assertGreaterEqual(first["executionLedger"]["total_calls"], 3)
+        release("policy-b", [], ["policy-other"], "qwen-policy-b")
+        second = self.orch.generate(STEM)
+        self.assertEqual(second["policyBundleVersion"], "policy-b")
+        self.assertNotIn("先画交叠关系", captured[-1][0])
+        self.assertIn("policy-other", captured[-1][0])
+        self.assertNotIn("policy-example", captured[-1][0])
+        self.assertEqual(captured[-1][1], "qwen-policy-b")
+        memory.rollback_policy_bundle("policy-a", approved_by="teacher-c", reason="恢复旧版")
+        third = self.orch.generate(STEM)
+        self.assertEqual(third["policyBundleVersion"], "policy-a")
+        self.assertIn("先画交叠关系", captured[-1][0])
 
     def test_provider_hot_switch(self):
         self.assertEqual(self.orch.generate(STEM, provider="dashscope")["status"], "ok")

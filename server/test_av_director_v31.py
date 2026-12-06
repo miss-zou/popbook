@@ -977,6 +977,90 @@ class DirectorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "INVALID_SCENE_TIER"):
             _scene_shape({"tier": "tier1_ir", "primitiveId": "unknown"}, plan())
 
+    def test_v317_fraction_final_derivation_allows_spaced_slash_and_ratio_conclusion(self):
+        sol = solution()
+        sol["finalAnswer"] = {"value": "3/10", "displayText": "3/10", "unit": "", "exactFraction": "3/10"}
+        sol["entities"] = {"total_slices": 10, "eaten_slices": 7, "remaining_slices": 3, "remaining_fraction": "3/10"}
+        sol["steps"] = [
+            {"explanation": "先求一共吃掉几块", "expression": "4 + 3", "result": 7},
+            {"explanation": "再求剩下几块", "expression": "10 - 7", "result": 3},
+            {"explanation": "求剩下占比", "expression": "3 / 10", "result": "3/10"},
+        ]
+        sc = copy.deepcopy(scene())
+        sc["dataBindings"] = {"total": "$sol.entities.total_slices"}
+        sc["sceneTree"].pop("clusterConfig", None)
+        sc["sceneTree"].update(
+            primitiveId="fraction_pie_grid",
+            primitiveConfig={
+                "totalParts": "$sol.entities.total_slices",
+                "removedParts": "$sol.entities.eaten_slices",
+                "remainParts": "$sol.entities.remaining_slices",
+                "cueId": "c1",
+            },
+            knownPills=[{"text": "平均切成 10 块", "color": "#2563EB"}],
+            formulas=[
+                {"cueId": "c1", "prefix": "吃掉：", "tokens": [{"text": "4 + 3 = 7", "color": "#1E293B"}]},
+                {"cueId": "c2", "prefix": "剩余：", "tokens": [{"text": "10 - 7 = 3", "color": "#1E293B"}]},
+                {"cueId": "c3", "prefix": "剩余占比：", "tokens": [
+                    {"text": "$sol.entities.remaining_slices", "color": "#10B981"},
+                    {"text": " / ", "color": "#374151"},
+                    {"text": "$sol.entities.total_slices", "color": "#2563EB"},
+                    {"text": " = ", "color": "#374151"},
+                    {"text": "$sol.entities.remaining_slices", "color": "#10B981"},
+                    {"text": " / ", "color": "#374151"},
+                    {"text": "$sol.entities.total_slices", "color": "#2563EB"},
+                ]},
+            ],
+        )
+        bundle, _ = self.orch._build(STEM, sol, plan(), script(), sc)
+        g3 = next(g for g in evaluate_gates(bundle, KEY) if g["gateId"] == "G3")
+        self.assertEqual(g3["status"], "PASS", g3)
+
+        ratio_bundle = copy.deepcopy(bundle)
+        ratio_bundle["sceneArtifact"]["sceneTree"]["formulas"][2]["tokens"] = [
+            {"text": "$sol.entities.remaining_slices", "color": "#10B981"},
+            {"text": " / ", "color": "#374151"},
+            {"text": "$sol.entities.total_slices", "color": "#2563EB"},
+        ]
+        g3_ratio = next(g for g in evaluate_gates(ratio_bundle, KEY) if g["gateId"] == "G3")
+        self.assertEqual(g3_ratio["status"], "PASS", g3_ratio)
+
+        missing_bundle = copy.deepcopy(bundle)
+        missing_bundle["sceneArtifact"]["sceneTree"]["formulas"] = missing_bundle["sceneArtifact"]["sceneTree"]["formulas"][:2]
+        g3_missing = next(g for g in evaluate_gates(missing_bundle, KEY) if g["gateId"] == "G3")
+        self.assertEqual(g3_missing["status"], "REJECT", g3_missing)
+        self.assertEqual(g3_missing["errorCode"], "MISSING_FINAL_DERIVATION")
+        self.assertIn("3/10", g3_missing["expected"])
+
+    def test_v317_malformed_repair_payload_does_not_raise_attribute_error(self):
+        orig_scene = self.gateway.generate_scene
+        def bad_first_scene(prompt_text, **kw):
+            resp = orig_scene(prompt_text, **kw)
+            # Trigger G3: MISSING_FINAL_DERIVATION on attempt 0
+            resp.parsed_json["sceneTree"]["formulas"] = resp.parsed_json["sceneTree"]["formulas"][:1]
+            return resp
+        self.gateway.generate_scene = bad_first_scene
+
+        orig_repair = self.gateway.repair_artifact
+        def quirky_repair(prompt_text, **kw):
+            resp = orig_repair(prompt_text, **kw)
+            repaired_scene = copy.deepcopy(scene())
+            repaired_scene["dataBindings"] = None
+            repaired_scene["sceneTree"]["annotations"] = ["纯文本标注"]
+            repaired_scene["sceneTree"]["formulas"][1]["tokens"] = [
+                "$sol.entities.frontCount", " + ", "$sol.entities.selfCount",
+                " + ", "$sol.entities.backCount", " = ", "$sol.entities.totalPeople"
+            ]
+            resp.parsed_json = {"avScript": None, "sceneArtifact": repaired_scene}
+            resp.text = json.dumps(resp.parsed_json, ensure_ascii=False)
+            return resp
+        self.gateway.repair_artifact = quirky_repair
+
+        out = self.orch.generate(STEM)
+        self.assertEqual(out["status"], "ok", out)
+        self.assertNotEqual(out.get("errorCode"), "AttributeError")
+        self.assertEqual([g["status"] for g in out["bundle"]["gateResults"]], ["PASS"] * 5)
+
 
 if __name__ == "__main__":
     unittest.main()

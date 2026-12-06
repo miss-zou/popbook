@@ -79,7 +79,9 @@ def scene_prompt(stem: str, solution: dict, plan: dict, script: dict,
             "选择能直接展示该题关键关系的通用图元，不按题名选模板。"
             "包含排除/排队重叠优先 relation_graph_venn（venn_overlap）或 object_cluster（queue_group）；"
             "队列分段人数之和必须等于已验证总人数；polygon_merge 外围边数乘单位边长必须等于已验证周长。"
-            "sceneTree.formulas 至少 2–3 行递进推导，包含关键推导式和最终等式，用真实 cueId 解锁。"
+            "sceneTree.formulas 必须有 2–4 行递进推导，第 2 行起至少有一行包含 ' = ' 且等号右侧明确写出最终答案 "
+            + str((solution.get("finalAnswer") or {}).get("value", "") if isinstance(solution, dict) else "")
+            + "（分数题优先直接引用对应分数实体键），每行用真实 cueId 解锁。"
             "植树两端/间隔才用 interval_boundary_ruler；多步倒推/逆向还原优先 number_bond_tree（nodes 链）或 segment_bar（多段条形）。"
             + focused_scene_catalog_prompt(primary) + "\n题干：" + stem + "\n解答："
             + json.dumps(solution, ensure_ascii=False) + "\n规划："

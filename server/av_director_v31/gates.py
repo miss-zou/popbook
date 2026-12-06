@@ -404,10 +404,13 @@ def evaluate_gates(bundle: dict, key: bytes) -> list:
                           actual=str(math.get("evidence") or math.get("actual") or ""),
                           expected=str(math.get("expected") or "")))
 
-    tree = scene.get("sceneTree", {})
+    raw_tree = scene.get("sceneTree") if isinstance(scene, dict) else None
+    tree = raw_tree if isinstance(raw_tree, dict) else {}
     cue_ids = {cue["cueId"] for cue in audio["cues"]}
     primitive = tree.get("primitiveId") if isinstance(tree, dict) else None
     g3 = ""
+    g3_expected = ""
+    g3_actual = ""
     pills = tree.get("knownPills", [])
     if not isinstance(pills, list) or any(
         not isinstance(pill, dict) or not isinstance(pill.get("text"), str) or not pill["text"].strip()
@@ -416,11 +419,12 @@ def evaluate_gates(bundle: dict, key: bytes) -> list:
     ):
         g3 = "INVALID_KNOWN_PILLS"
     allowed_tree = ALLOWED_SCENE_TREE_KEYS
-    if scene.get("tier") != "tier1_ir" or primitive not in PRIMITIVES:
+    if not isinstance(scene, dict) or scene.get("tier") != "tier1_ir" or primitive not in PRIMITIVES:
         g3 = "UNKNOWN_PRIMITIVE_ID"
     elif set(tree) - allowed_tree:
         g3 = "UNSUPPORTED_SCENE_PROPERTY"
-    elif tree.get("subMode") and tree["subMode"] not in PRIMITIVES[primitive][1].split(","):
+    elif tree.get("subMode") and (not isinstance(tree["subMode"], str)
+                                  or tree["subMode"] not in PRIMITIVES[primitive][1].split(",")):
         g3 = "INVALID_SUBMODE"
     elif isinstance(tree.get("primitiveConfig"), dict):
         g3 = _validate_primitive_config(tree["primitiveConfig"], sol["entities"], duration,
@@ -476,38 +480,72 @@ def evaluate_gates(bundle: dict, key: bytes) -> list:
             g3 = "INVALID_CLUSTER_PROPERTY"
         if not tree.get("knownPills") or not tree.get("formulas"):
             g3 = g3 or "MISSING_SCENE_CONTENT"
-    if any(not isinstance(ref, str) or not _REF.fullmatch(ref)
-           for ref in scene.get("dataBindings", {}).values()):
+    raw_bindings = scene.get("dataBindings") if isinstance(scene, dict) else None
+    if not isinstance(raw_bindings, dict):
         g3 = "INVALID_DATA_BINDING"
-    for name in _tree_refs(tree) | {m.group(1) for ref in scene.get("dataBindings", {}).values()
+        bindings_dict: dict[str, Any] = {}
+    else:
+        bindings_dict = raw_bindings
+    if any(not isinstance(ref, str) or not _REF.fullmatch(ref)
+           for ref in bindings_dict.values()):
+        g3 = "INVALID_DATA_BINDING"
+    for name in _tree_refs(tree) | {m.group(1) for ref in bindings_dict.values()
                                      for m in [_REF.fullmatch(ref)] if m}:
         if name not in sol["entities"]:
             g3 = "INVALID_DATA_BINDING"
     formulas = tree.get("formulas", [])
     if not isinstance(formulas, list) or len(formulas) < 2:
         g3 = g3 or "MISSING_FINAL_DERIVATION"
+        if g3 == "MISSING_FINAL_DERIVATION":
+            g3_expected = f"formulas 至少 2 行且含最终答案 {str(sol.get('finalAnswer', {}).get('value', '')).strip()}"
+            g3_actual = f"len={len(formulas) if isinstance(formulas, list) else type(formulas).__name__}"
     else:
         final_value = str(sol.get("finalAnswer", {}).get("value", "")).strip()
+        norm_slash = lambda s: re.sub(r"\s*/\s*", "/", s)
+        norm_final = norm_slash(final_value)
         def expanded_formula(row: dict) -> str:
             chunks = [str(row.get("prefix", ""))] + [str(token.get("text", ""))
-                for token in row.get("tokens", []) if isinstance(token, dict)]
+                for token in (row.get("tokens") or []) if isinstance(token, dict)]
             return _ALL_REF.sub(lambda m: str(sol["entities"].get(m.group(1), m.group(0))), "".join(chunks))
+        all_expanded = [expanded_formula(row) for row in formulas if isinstance(row, dict)]
         conclusions = [expanded_formula(row) for row in formulas[1:] if isinstance(row, dict)]
-        if re.search(r"\d", final_value):
-            has_conclusion = any(re.search(r"[=＝]", line) and re.search(
-                rf"(?<![\d.]){re.escape(final_value)}(?![\d.])", re.split(r"[=＝]", line)[-1])
-                for line in conclusions)
+        if re.search(r"\d", norm_final):
+            val_pat = (rf"(?<![\d./]){re.escape(norm_final)}(?![\d./])"
+                       if "/" in norm_final
+                       else rf"(?<![\d.]){re.escape(norm_final)}(?![\d.])")
+            has_conclusion = any(
+                re.search(r"[=＝]", line) and re.search(val_pat, norm_slash(re.split(r"[=＝]", line)[-1]))
+                for line in conclusions
+            )
+            if (not has_conclusion and re.fullmatch(r"-?\d+/\d+", norm_final)
+                    and any(re.search(r"[=＝]", line) for line in all_expanded)):
+                has_conclusion = any(
+                    re.search(r"[=＝:：→➜]|占|是|为", line)
+                    and re.search(val_pat, norm_slash(re.split(r"[=＝:：→➜]|占|是|为", line)[-1]))
+                    for line in conclusions
+                )
         else:
             has_conclusion = bool(final_value) and any(
                 re.search(r"[=＝:：→➜]|对应|是|为", line) and final_value in line
                 for line in conclusions)
         if not has_conclusion:
             g3 = g3 or "MISSING_FINAL_DERIVATION"
-    gates = tree.get("interactionGates", [])
+            if g3 == "MISSING_FINAL_DERIVATION":
+                g3_expected = f"formulas[1:] 含 = {final_value}"
+                g3_actual = " | ".join(conclusions)[:160]
+    raw_gates = tree.get("interactionGates")
+    if raw_gates is not None and not isinstance(raw_gates, list):
+        g3 = "INVALID_INTERACTION_GATE"
+        gates = []
+    else:
+        raw_gate_list = raw_gates or []
+        if any(not isinstance(g, dict) for g in raw_gate_list):
+            g3 = "INVALID_INTERACTION_GATE"
+        gates = [g for g in raw_gate_list if isinstance(g, dict)]
     for gate in gates:
-        options = gate.get("options") if isinstance(gate, dict) else None
-        correct = gate.get("correctOptionIndex") if isinstance(gate, dict) else None
-        prompt = str(gate.get("prompt") or "") if isinstance(gate, dict) else ""
+        options = gate.get("options")
+        correct = gate.get("correctOptionIndex")
+        prompt = str(gate.get("prompt") or "")
         option_texts = [str(item).strip() for item in options] if isinstance(options, list) else []
         if (not isinstance(options, list) or not 2 <= len(options) <= 3
                 or any(not isinstance(item, str) or not item.strip() for item in options)
@@ -516,14 +554,26 @@ def evaluate_gates(bundle: dict, key: bytes) -> list:
                 or gate.get("cueId") not in cue_ids or _META_GATE_PROMPT.search(prompt)
                 or any(item in _GENERIC_GATE_OPTIONS for item in option_texts)):
             g3 = "INVALID_INTERACTION_GATE"
-    results.append(result("G3", g3, segment=segment, duration=duration))
+    results.append(result("G3", g3, segment=segment, duration=duration,
+                          expected=g3_expected if g3 == "MISSING_FINAL_DERIVATION" else "",
+                          actual=g3_actual if g3 == "MISSING_FINAL_DERIVATION" else ""))
 
-    pills, formulas = tree.get("knownPills", []), tree.get("formulas", [])
+    pills = tree.get("knownPills") if isinstance(tree.get("knownPills"), list) else []
+    formulas = tree.get("formulas") if isinstance(tree.get("formulas"), list) else []
     g4 = ""
     if len(pills) > 3 or len(formulas) > 4:
         g4 = "ZONE_DENSITY_EXCEEDED"
     boxes = []
-    for ann in tree.get("annotations", []):
+    raw_anns = tree.get("annotations")
+    if raw_anns is not None and not isinstance(raw_anns, list):
+        g4 = "ANNOTATION_OUT_OF_BOUNDS"
+        ann_list: list[Any] = []
+    else:
+        ann_list = raw_anns or []
+    for ann in ann_list:
+        if not isinstance(ann, dict):
+            g4 = "ANNOTATION_OUT_OF_BOUNDS"
+            continue
         if ann.get("fontPx", 12) < 12:
             ann["fontPx"] = 12  # zero-token, bounded readability heal
         if ann.get("role") in ("label", "pill", "formula") and _BAD_TEXT.search(str(ann.get("text", ""))):
@@ -551,17 +601,20 @@ def evaluate_gates(bundle: dict, key: bytes) -> list:
     results.append(result("G4-Lite", g4, segment=segment, duration=duration))
 
     stem = str(bundle.get("problemSpec", {}).get("statementText", ""))
-    initial_subtitles = [item["text"] for item in timeline.get("subtitles", []) if item["startMs"] == 0]
+    initial_subtitles = [str(item.get("text", "")) for item in (timeline.get("subtitles") or [])
+                         if isinstance(item, dict) and item.get("startMs") == 0]
     initial_pills = [pill.get("text", "") for pill in pills if isinstance(pill, dict)]
-    initial_annotations = [ann.get("text", "") for ann in tree.get("annotations", [])
+    initial_annotations = [ann.get("text", "") for ann in ann_list
                            if isinstance(ann, dict) and float(ann.get("startMs", 0) or 0) <= 0]
-    initial_formulas = [row for row in formulas if row.get("unlockMs", 0) <= 0]
+    initial_formulas = [row for row in formulas
+                        if isinstance(row, dict) and float(row.get("unlockMs") or 0) <= 0]
     g5 = ""
     if answer_leaks_for_context(sol["finalAnswer"], initial_subtitles + initial_pills + initial_annotations, stem):
         g5 = "FIRST_FRAME_ANSWER_LEAK"
     if answer_leaks_for_context(sol["finalAnswer"], [json.dumps(row, ensure_ascii=False) for row in initial_formulas], stem) \
             or any(any(str(token.get("text", "")).strip() in ("=", "等于")
-                       for token in row.get("tokens", [])) for row in initial_formulas):
+                       for token in (row.get("tokens") or []) if isinstance(token, dict))
+                   for row in initial_formulas):
         g5 = "FIRST_FRAME_ANSWER_LEAK"
     progress = next((track for track in timeline["tracks"] if track["channel"] == "progress"), None)
     first_motion = min((frame["timeMs"] for frame in progress["keyframes"] if frame["value"] > 0), default=None) if progress else None

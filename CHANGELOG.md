@@ -2,6 +2,13 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.7] - 2026-12-07
+
+### 根治同类巩固题 `AttributeError` 异常回退与分数推导 `G3: MISSING_FINAL_DERIVATION` 误拒
+- **全链路空值/畸形 JSON 防御（`orchestrator.py` / `gates.py`）**：对 `repair_artifact` 与导演返回中的 `dataBindings: null/[]`、`avScript: null`、`sceneArtifact: null`、`annotations: ["..."]`、字符串 `formulas` 行或 token 以及顶层扁平 `SceneArtifact` 均做确定性归一与类型守卫；将 `AttributeError` 纳入 `_build` / `_audit` 局部捕获，杜绝异常穿透导致 `gateResults: []` 直接回退静态讲义卡。
+- **精确兼容分数等式推导与斜杠空格归一化（`gates.py` / `prompts.py`）**：在 `G3` 推导校验中对分数表达式斜杠两侧空白（如 `$sol.entities.remaining_slices / $sol.entities.total_slices` 展开为 `3 / 10`）执行归一，并在已存在前置算术等式步骤时支持末行分数占比结论（仍严格拦截缺失最终分数结论的产物），同时向 `repair_artifact` 透传 `expected`/`actual` 诊断信息并强化 `scene_prompt` 最终答案等式要求；补充 `tokens` 级防互动前剧透守卫。
+- **回归单测与本地实测**：新增分数推导与畸形修复负载防 `AttributeError` 回归单测，并通过全量 V3.1 后端测试、Vitest 与真机 `390×844` 同类巩固题动态课堂验收。
+
 ## [v3.1.6] - 2026-12-06
 
 ### 消除 Path B 双路分歧、收拢顶层 SceneTree、清洗字幕数组与修正章节胶囊高亮

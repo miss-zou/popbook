@@ -87,7 +87,16 @@ def _auto_heal_missing_parens_in_text(text: str) -> str:
 
 
 def _heal_scene_formulas(scene: dict) -> dict:
+    if not isinstance(scene, dict):
+        return {}
     normalized = copy.deepcopy(scene)
+    if ("sceneTree" not in normalized and "moduleCode" not in normalized
+            and normalized.get("primitiveId") in PRIMITIVES):
+        normalized["sceneTree"] = {
+            k: copy.deepcopy(v) for k, v in normalized.items() if k in ALLOWED_SCENE_TREE_KEYS
+        }
+    if normalized.get("dataBindings") is None or normalized.get("dataBindings") == []:
+        normalized["dataBindings"] = {}
     tree = normalized.get("sceneTree")
     if isinstance(tree, dict) and isinstance(tree.get("formulas"), list):
         for row in tree["formulas"]:
@@ -95,6 +104,10 @@ def _heal_scene_formulas(scene: dict) -> dict:
                 for key in ("expr", "lhs", "text", "rhs"):
                     if isinstance(row.get(key), str):
                         row[key] = _auto_heal_missing_parens_in_text(row[key])
+                if isinstance(row.get("tokens"), list):
+                    for tok in row["tokens"]:
+                        if isinstance(tok, dict) and isinstance(tok.get("text"), str):
+                            tok["text"] = _auto_heal_missing_parens_in_text(tok["text"])
     return normalized
 
 
@@ -158,6 +171,10 @@ def _align_gate_cue_to_question_end(marked: str, gate_cue_ids: set[str]) -> str:
 
 
 def _script_shape(script: dict, plan: dict) -> dict:
+    if not isinstance(script, dict):
+        script = {}
+    if not isinstance(plan, dict):
+        plan = {}
     raw_obj = script.get("learningObjectives")
     if isinstance(raw_obj, str):
         objectives = [raw_obj.strip()] if raw_obj.strip() else []
@@ -170,21 +187,24 @@ def _script_shape(script: dict, plan: dict) -> dict:
         objectives = ["理解数量关系并正确列式解答"]
 
     raw_states = plan.get("stateContracts") or script.get("stateContracts") or []
+    if not isinstance(raw_states, list):
+        raw_states = []
     states = [{"stateId": str(s.get("stateId") or "").strip() or ("state_" + str(i)),
                "invariant": str(s.get("invariant") or "").strip() or "教学对象状态保持一致"}
               for i, s in enumerate(raw_states) if isinstance(s, dict)]
     if not states:
         states = [{"stateId": "state_0", "invariant": "教学对象状态保持一致"}]
 
-    raw_gates = plan.get("interactionGates") if isinstance(plan, dict) else []
+    raw_gates = plan.get("interactionGates") if isinstance(plan.get("interactionGates"), list) else []
     gate_cue_ids = {
         str(g.get("cueId") or "").strip()
-        for g in (raw_gates or [])
+        for g in raw_gates
         if isinstance(g, dict) and str(g.get("cueId") or "").strip()
     }
 
+    raw_segs = script.get("segments") if isinstance(script.get("segments"), list) else []
     segments = []
-    for idx, seg in enumerate(script.get("segments", [])):
+    for idx, seg in enumerate(raw_segs):
         if not isinstance(seg, dict):
             continue
         marked = _align_gate_cue_to_question_end(str(seg.get("markedSpokenText") or ""), gate_cue_ids)
@@ -500,6 +520,10 @@ def _auto_bind_entities(value: Any, entities: dict, key_hint: str = "") -> Any:
 
 def _scene_shape(scene: dict, plan: dict, entities: dict | None = None, stem: str = "",
                  solution: dict | None = None) -> dict:
+    if not isinstance(scene, dict):
+        raise ValueError("INVALID_SCENE_TIER")
+    if not isinstance(plan, dict):
+        plan = {}
     raw_tree = scene.get("sceneTree")
     tier = scene.get("tier")
     if (raw_tree is None and "moduleCode" not in scene
@@ -532,10 +556,61 @@ def _scene_shape(scene: dict, plan: dict, entities: dict | None = None, stem: st
             else:
                 raise ValueError("INVALID_KNOWN_PILLS")
         tree["knownPills"] = pills
+    if "formulas" in tree:
+        raw_formulas = tree["formulas"]
+        if not isinstance(raw_formulas, list):
+            raise ValueError("FORMULA_CUE_BINDING_MISSING")
+        norm_formulas = []
+        for row in raw_formulas:
+            if isinstance(row, str) and row.strip():
+                norm_formulas.append({
+                    "prefix": "",
+                    "tokens": [{"text": row.strip(), "color": "#1E293B"}],
+                })
+            elif isinstance(row, dict):
+                prefix = str(row.get("prefix") or "")
+                raw_tokens = row.get("tokens")
+                tokens = []
+                if isinstance(raw_tokens, list) and raw_tokens:
+                    for tk in raw_tokens:
+                        if isinstance(tk, str) and tk:
+                            tokens.append({"text": tk, "color": "#1E293B"})
+                        elif isinstance(tk, (int, float)) and not isinstance(tk, bool):
+                            tokens.append({"text": str(tk), "color": "#1E293B"})
+                        elif isinstance(tk, dict) and tk.get("text") is not None:
+                            item_tk: dict[str, Any] = {
+                                "text": str(tk["text"]),
+                                "color": str(tk.get("color") or "#1E293B") if isinstance(tk.get("color"), str) and tk.get("color").strip() else "#1E293B",
+                            }
+                            if isinstance(tk.get("group"), str) and tk["group"].strip():
+                                item_tk["group"] = tk["group"].strip()
+                            if isinstance(tk.get("pill"), bool):
+                                item_tk["pill"] = tk["pill"]
+                            tokens.append(item_tk)
+                else:
+                    fallback_text = row.get("text") if isinstance(row.get("text"), str) else row.get("expr")
+                    if isinstance(fallback_text, str) and fallback_text.strip():
+                        tokens.append({"text": fallback_text.strip(), "color": "#1E293B"})
+                if not tokens:
+                    raise ValueError("FORMULA_CUE_BINDING_MISSING")
+                norm_row: dict[str, Any] = {"prefix": prefix, "tokens": tokens}
+                if "cueId" in row:
+                    norm_row["cueId"] = row["cueId"]
+                if "unlockMs" in row:
+                    norm_row["unlockMs"] = row["unlockMs"]
+                norm_formulas.append(norm_row)
+            else:
+                raise ValueError("FORMULA_CUE_BINDING_MISSING")
+        tree["formulas"] = norm_formulas
+    if "annotations" in tree:
+        if tree["annotations"] is None:
+            tree.pop("annotations")
+        elif isinstance(tree["annotations"], list):
+            tree["annotations"] = [ann for ann in tree["annotations"] if isinstance(ann, dict)]
     primitive_id = tree.get("primitiveId")
     if primitive_id in PRIMITIVES:
         allowed_modes = PRIMITIVES[primitive_id][1].split(",") if PRIMITIVES[primitive_id][1] else []
-        if tree.get("subMode") and tree["subMode"] not in allowed_modes:
+        if tree.get("subMode") and (not isinstance(tree["subMode"], str) or tree["subMode"] not in allowed_modes):
             tree.pop("subMode")
     if entities is not None:
         if isinstance(tree.get("primitiveConfig"), dict):
@@ -557,15 +632,30 @@ def _scene_shape(scene: dict, plan: dict, entities: dict | None = None, stem: st
             tree["primitiveConfig"] = config
         if isinstance(tree.get("clusterConfig"), dict):
             tree["clusterConfig"] = _auto_bind_entities(tree["clusterConfig"], entities)
-    gates = scene.get("interactionGates", plan.get("interactionGates", []))
-    if gates and isinstance(gates[0], dict):
-        tree["interactionGates"] = copy.deepcopy(gates)
-        gate_ids = [str(g.get("gateId") or "gate_" + str(i)) for i, g in enumerate(gates)]
+    def _dict_gate_list(val: Any) -> list[dict] | None:
+        if isinstance(val, list) and val and all(isinstance(item, dict) for item in val):
+            return val
+        return None
+
+    full_gates = (
+        _dict_gate_list(tree.get("interactionGates"))
+        or _dict_gate_list(scene.get("interactionGates"))
+        or _dict_gate_list(plan.get("interactionGates"))
+    )
+    if full_gates:
+        tree["interactionGates"] = copy.deepcopy(full_gates)
+        gate_ids = [str(g.get("gateId") or "gate_" + str(i)) for i, g in enumerate(full_gates)]
     else:
-        gate_ids = gates
+        raw_gates = scene.get("interactionGates", plan.get("interactionGates", []))
+        gate_ids = [str(x) for x in raw_gates if isinstance(x, (str, int))] if isinstance(raw_gates, list) else []
+    raw_bindings = scene.get("dataBindings")
+    if raw_bindings is None or raw_bindings == []:
+        raw_bindings = {}
+    elif not isinstance(raw_bindings, dict):
+        raise ValueError("INVALID_DATA_BINDING")
     out = {"sceneId": str(scene.get("sceneId") or "scene1"), "tier": "tier1_ir",
            "requiredRuntimes": ["ir-core", "creative-sdk"],
-           "dataBindings": copy.deepcopy(scene.get("dataBindings", {})),
+           "dataBindings": copy.deepcopy(raw_bindings),
            "sceneTree": tree, "interactionGates": copy.deepcopy(gate_ids)}
     out["contentHash"] = digest(out)
     return out
@@ -682,7 +772,10 @@ def _bind_scene_to_audio(artifact: dict, audio: dict, observation_ms: float,
         if gates and isinstance(gates[0], dict):
             gate_cue = cue_map.get(gates[0].get("cueId"))
             if gate_cue and float(gate_cue["endMs"]) < duration_ms - 500:
-                fields = [str(row.get(key, "")) for key in ("expr", "lhs", "text", "rhs")]
+                fields = (
+                    [str(row.get(key, "")) for key in ("prefix", "expr", "lhs", "text", "rhs")]
+                    + [str(t.get("text", "")) for t in (row.get("tokens") or []) if isinstance(t, dict)]
+                )
                 value = str(answer.get("value", "")).strip()
                 if (answer_leaks_for_context(answer, fields) or
                         (value and any(re.search(rf"(?<![\d.]){re.escape(value)}(?![\d.])", field) for field in fields))):
@@ -1038,8 +1131,8 @@ class LessonOrchestrator:
                 seen.add(cue.cue_id)
         checked_solution = copy.deepcopy(solution)
         checked_scene = copy.deepcopy(scene)
-        tree = checked_scene.get("sceneTree", {})
-        if tree.get("primitiveId") == "number_line_shape_2d" and tree.get("subMode") == "polygon_merge":
+        tree = checked_scene.get("sceneTree")
+        if isinstance(tree, dict) and tree.get("primitiveId") == "number_line_shape_2d" and tree.get("subMode") == "polygon_merge":
             config = tree.get("primitiveConfig")
             if isinstance(config, dict):
                 tree["primitiveConfig"] = _repair_polygon_config(config, checked_solution.get("entities", {}),
@@ -1133,7 +1226,7 @@ class LessonOrchestrator:
                         bundle, audio_url = self._build(stem, solution, plan, script, scene,
                                                         synth=pre_synth)
                         gates = self._audit(bundle)
-                    except (ValueError, KeyError, TypeError) as exc:
+                    except (ValueError, KeyError, TypeError, AttributeError) as exc:
                         code = str(exc) if str(exc) in (
                             "ALIGNMENT_DEGENERATE", "AUDIO_HASH_MISMATCH", "FORMULA_TIME_OUT_OF_RANGE",
                             "SEGMENT_CUE_MISSING", "INVALID_AV_SCRIPT", "SCENE_CUE_BINDING_MISSING",
@@ -1161,7 +1254,9 @@ class LessonOrchestrator:
                                              "不得仅调整 intervalCount；若 INCONSISTENT_PRIMITIVE_QUANTITY 来自 polygon_merge，"
                                              "outerEdgeCount 必须绑定 3..12 的外围边条数，不能绑定周长厘米数。"
                                              "若报 MATH_EQUATION_INVALID，检查算式是否漏写括号，例如应写 12 ÷ (2 + 4) = 2，"
-                                             "不要写成 12 ÷ 2 + 4 = 2。"}, ensure_ascii=False)
+                                             "不要写成 12 ÷ 2 + 4 = 2。"
+                                             "若报 MISSING_FINAL_DERIVATION，sceneTree.formulas 须有 2–4 行 {cueId, prefix, tokens:[{text, color}]}，"
+                                             "且第 2 行起至少一行含 ' = ' 并在等号右侧写出权威解最终答案（如分数直接绑定 $sol.entities.<fraction_key> 或写 3/10）。"}, ensure_ascii=False)
                 response = self.gateway.repair_artifact(prompt, provider=provider,
                                                         model=os.environ.get("BIVVIA_REPAIR_MODEL", "").strip() or director.model, json_output=True,
                                                         timeout_sec=60.0)
@@ -1170,17 +1265,19 @@ class LessonOrchestrator:
                     repair = _json_response(response)
                 except ValueError:
                     raise ValueError("INVALID_REPAIR_JSON") from None
-                if "avScript" in repair:
+                if isinstance(repair.get("avScript"), dict):
                     previous_marked = [seg["markedSpokenText"] for seg in script["segments"]]
-                    script = repair["avScript"]
+                    repaired_script = repair["avScript"]
                     # Re-run the same normalization and cue precheck before TTS.
-                    for seg in script.get("segments", []):
-                        from server.cue_precompiler import normalize_marked_spoken_math
-                        seg["markedSpokenText"] = normalize_marked_spoken_math(seg["markedSpokenText"])
-                    script = _script_shape(script, plan)
+                    from server.cue_precompiler import normalize_marked_spoken_math
+                    for seg in (repaired_script.get("segments") or []):
+                        if isinstance(seg, dict) and isinstance(seg.get("markedSpokenText"), str):
+                            seg["markedSpokenText"] = normalize_marked_spoken_math(seg["markedSpokenText"])
+                    script = _script_shape(repaired_script, plan)
                     if [seg["markedSpokenText"] for seg in script["segments"]] != previous_marked:
                         pre_synth = None
-                scene = _heal_scene_formulas(repair.get("sceneArtifact", scene))
+                if isinstance(repair.get("sceneArtifact"), dict):
+                    scene = _heal_scene_formulas(repair["sceneArtifact"])
             if bundle is None:
                 raise ValueError("ARTIFACT_BUILD_FAILED")
             versions = self._versions(provider, model)

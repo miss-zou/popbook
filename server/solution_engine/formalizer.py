@@ -18,7 +18,7 @@ _JSON_CONTRACT = """严格输出 JSON MathFormalIR（禁止题型模板、禁止
 - entity_bindings：{"snake_case_name": "变量或表达式"}；knownConditions：非空字符串数组；coreQuestion：非空字符串；条件缺失或歧义时填写 "ambiguity": "原因"。
 - answer.unit 必须写标准单位名（如 米/厘米/m/cm、克/千克、秒/分钟、元/角、个/人），系统按标准换算表把两路答案折算到基准单位后比较；unit_scale 不能用来声称两个不同量级的单位相等。
 - 问“几分之几/几倍”时 answer.unit 统一填空字符串 ""；问“再过几年/多少年”时 answer.unit 统一填 "年"。
-- 问“各有多少”且有双未知数时，两个待求量都必须放入 entity_bindings，answer.expression 统一取问句第一个待求量；answer_entities 必须列出全部待求实体键，answer_labels 为每个键提供题干中的中文名称；已知常量与可求值的 let_bindings 数值也应写入 entity_bindings，供下游 $sol.entities.<key> 绑定。
+- 问“各有多少”且有双未知数时，两个待求量都必须放入 entity_bindings，answer.expression 统一取问句第一个待求量；answer_entities 必须列出全部待求实体键，answer_labels 必须为对象 {"实体键": "中文名"}（单问句可省略 answer_entities 与 answer_labels）；已知常量与可求值的 let_bindings 数值也应写入 entity_bindings，供下游 $sol.entities.<key> 绑定。
 - 若题目并列询问两个算式得数（如同时问 A-B 和 C-D 分别表示什么并算出得数），请将两个算式结果均写入 let_bindings 与 entity_bindings，answer.expression 取第一个算式结果，answer_entities 依次列出两个结果键名，不要仅因并列双算式填写 ambiguity。
 - 周期/序列直接作为 seq_at 的第一个参数，或先绑定为 JSON 数组字符串；禁止使用 len()，entity_bindings 的值禁止列表/元组。
 - 中文文本、颜色等字符串字面量必须加双引号，禁止把中文裸写为表达式标识符；entity_bindings 不得与同名变量/绑定的已求值结果冲突。"""

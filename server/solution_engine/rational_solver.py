@@ -519,6 +519,11 @@ def solve_ir(ir: Any) -> Dict[str, Any]:
     ):
         raise ValueError("invalid answer_entities")
     answer_labels = ir.get("answer_labels", {})
+    if answer_labels is None:
+        answer_labels = {}
+    elif (isinstance(answer_labels, list) and len(answer_labels) == len(answer_entities)
+          and all(isinstance(value, str) and value.strip() for value in answer_labels)):
+        answer_labels = dict(zip(answer_entities, (value.strip() for value in answer_labels)))
     if not isinstance(answer_labels, dict) or any(
         not isinstance(key, str) or not isinstance(value, str) or not value.strip()
         for key, value in answer_labels.items()

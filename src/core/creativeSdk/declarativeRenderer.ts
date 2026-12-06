@@ -383,6 +383,23 @@ function adaptPrimitiveConfig(value: Record<string, unknown>, mode: string | und
     cfg.convergeEndMs ??= durationMs;
     cfg.totalGroupKey ??= 'total';
   }
+  if (cfg.mode === 'queue_group' && Array.isArray(cfg.segments)) {
+    const validPlacements = new Set(['topLeft', 'topRight', 'bottomCenter']);
+    const cycle = ['topLeft', 'topRight', 'bottomCenter'] as const;
+    cfg.segments.forEach((seg, idx) => {
+      if (seg && typeof seg === 'object' && !Array.isArray(seg)) {
+        const s = seg as Record<string, unknown>;
+        if (typeof s.labelPlacement !== 'string' || !validPlacements.has(s.labelPlacement)) {
+          s.labelPlacement = cycle[idx % cycle.length];
+        }
+      }
+    });
+  }
+  if ('totalParts' in cfg && 'removedParts' in cfg) {
+    cfg.removedLegendText ??= '已取走部分';
+    cfg.remainLegendText ??= '剩余部分';
+    cfg.groupKeys ??= { whole: 'whole', removed: 'removed', remain: 'remain' };
+  }
   const fallbackText = String(cfg.summaryText ?? cfg.statusText ?? '');
   for (const key of ['topStatusAt', 'bottomSummaryAt', 'bottomConclusionAt', 'bottomCaptionAt',
     'rightCaptionAt', 'groupTagFormatter', 'pairBadgeFormatter', 'nodeLabelFormatter',

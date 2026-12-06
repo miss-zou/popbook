@@ -89,9 +89,23 @@ function renderQueueCluster(env: RenderEnv, cfg: QueueClusterConfig): BBoxItem[]
 
   const padX = 10;
   const usableW = Math.max(180, zb.w - padX * 2);
-  const stepX = usableW / totalItems;
-  const baseR = clamp(stepX * 0.33, 8.5, 12.5);
+  const singleRowStep = usableW / totalItems;
+  const multiRow = totalItems > 14 || singleRowStep < 21;
+  const maxCols = multiRow ? Math.max(6, Math.min(totalItems, Math.floor(usableW / 22))) : totalItems;
+  const rowCount = Math.ceil(totalItems / maxCols);
+  const colStepX = usableW / maxCols;
+  const availGridH = Math.max(64, zb.h - 108);
+  const maxRowStep = rowCount > 1 ? availGridH / rowCount : 30;
+  const baseR = multiRow
+    ? clamp(Math.min(colStepX * 0.34, maxRowStep * 0.38, 11.5), 4.5, 11.5)
+    : clamp(colStepX * 0.33, 8.5, 12.5);
+  const rowStepY = multiRow
+    ? Math.max(Math.ceil(baseR * 2 + 5), Math.min(Math.round(baseR * 2 + 8), Math.floor(maxRowStep)))
+    : 0;
+  const gridSpanY = (rowCount - 1) * rowStepY;
   const centerY = Math.round(zb.y + zb.h * 0.52);
+  const gridTopEdge = Math.round(centerY - gridSpanY / 2 - baseR);
+  const gridBotEdge = Math.round(centerY + gridSpanY / 2 + baseR);
 
   // 收敛虚线总框（纯背景装饰描边）
   const convP = easeInOutCubic(prog(timeMs, cfg.convergeStartMs, cfg.convergeEndMs));
@@ -99,7 +113,7 @@ function renderQueueCluster(env: RenderEnv, cfg: QueueClusterConfig): BBoxItem[]
     ctx.save();
     ctx.globalAlpha = convP;
     ctx.fillStyle = 'rgba(124, 58, 237, 0.06)';
-    roundRectPath(ctx, zb.x + 4, centerY - baseR - 14, zb.w - 8, baseR * 2 + 28, 12);
+    roundRectPath(ctx, zb.x + 4, gridTopEdge - 10, zb.w - 8, gridBotEdge - gridTopEdge + 20, 12);
     ctx.fill();
     ctx.setLineDash([6, 4]);
     ctx.strokeStyle = '#7C3AED';
@@ -109,6 +123,11 @@ function renderQueueCluster(env: RenderEnv, cfg: QueueClusterConfig): BBoxItem[]
   }
 
   let globalIdx = 0;
+  const topMaxY = Math.max(zb.y + 38, gridTopEdge - 14);
+  let topLeftCursorY = zb.y + 6;
+  let topRightCursorY = zb.y + 6;
+  let bottomCursorY = Math.round(gridBotEdge + 16);
+
   for (const seg of cfg.segments) {
     const segSpan = Math.max(120, seg.endMs - seg.startMs);
     const staggerStep = seg.count > 1 ? (segSpan * 0.62) / (seg.count - 1) : 0;
@@ -120,17 +139,22 @@ function renderQueueCluster(env: RenderEnv, cfg: QueueClusterConfig): BBoxItem[]
       const popScale = easeOutBack(prog(timeMs, enterStart, enterStart + itemAnimDur));
       if (popScale <= 0.02) continue;
 
-      const cx = zb.x + padX + stepX * (idx + 0.5);
+      const rowIdx = Math.floor(idx / maxCols);
+      const colIdx = idx % maxCols;
+      const cx = zb.x + padX + colStepX * (colIdx + 0.5);
+      const cy = Math.round(centerY - gridSpanY / 2 + rowIdx * rowStepY);
       const pivotScale = seg.isFocusPivot ? 1 + 0.16 * easeOutBack(prog(timeMs, enterStart, enterStart + 420)) : 1;
       const hi = groupPulseBoost(highlightGroup, [seg.key, cfg.totalGroupKey]);
-      const maxSafeR = Math.max(8, stepX * 0.45 - 1.2);
+      const maxSafeR = multiRow
+        ? Math.max(4, Math.min(colStepX * 0.43 - 1.2, (rowStepY - 3) / 2))
+        : Math.max(8, colStepX * 0.45 - 1.2);
       const r = Math.min(maxSafeR, baseR * clamp(popScale, 0.05, 1.08) * pivotScale * (1 + 0.08 * hi));
 
       if (seg.isFocusPivot || hi > 0) {
         ctx.save();
         ctx.fillStyle = seg.isFocusPivot ? 'rgba(234, 88, 12, 0.16)' : 'rgba(37, 99, 235, 0.18)';
         ctx.beginPath();
-        ctx.arc(cx, centerY, r + 4, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -138,19 +162,19 @@ function renderQueueCluster(env: RenderEnv, cfg: QueueClusterConfig): BBoxItem[]
       ctx.save();
       ctx.fillStyle = seg.color;
       ctx.beginPath();
-      ctx.arc(cx, centerY, r, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = multiRow ? 1.3 : 1.8;
       ctx.stroke();
 
-      if (popScale > 0.72) {
+      if (popScale > 0.72 && r >= 8.5) {
         ctx.fillStyle = '#FFFFFF';
         ctx.font = `700 12px ${FONT_SANS}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const innerText = seg.isFocusPivot && seg.pivotBadge ? seg.pivotBadge : String(idx + 1);
-        ctx.fillText(innerText, cx, centerY + 0.5);
+        ctx.fillText(innerText, cx, cy + 0.5);
       }
       ctx.restore();
 
@@ -158,75 +182,77 @@ function renderQueueCluster(env: RenderEnv, cfg: QueueClusterConfig): BBoxItem[]
         id: `cluster-node-${idx}`,
         role: 'graphic',
         x: Math.round(cx - r),
-        y: Math.round(centerY - r),
+        y: Math.round(cy - r),
         w: Math.round(r * 2),
         h: Math.round(r * 2),
       });
     }
 
-    if (timeMs >= seg.startMs + 180) {
-      if (seg.labelPlacement === 'topLeft') {
+    if (timeMs >= seg.startMs + 180 && seg.labelText) {
+      if (seg.labelPlacement === 'topLeft' && topLeftCursorY + 24 <= topMaxY) {
         const leftBounds: ZoneRect = {
           x: zb.x + 2,
-          y: zb.y + 2,
+          y: Math.max(zb.y + 2, topLeftCursorY - 2),
           w: Math.floor(zb.w * 0.48) - 2,
-          h: Math.max(48, centerY - baseR - 20 - zb.y),
+          h: Math.max(28, topMaxY - topLeftCursorY + 2),
         };
-        drawSmartLabel(
+        const drawn = drawSmartLabel(
           ctx,
           {
             id: `cluster-lbl-${seg.key}`,
             text: seg.labelText,
             anchorX: leftBounds.x + leftBounds.w / 2,
-            topY: zb.y + 6,
+            topY: topLeftCursorY,
             maxW: leftBounds.w,
             accentColor: seg.color,
             bounds: leftBounds,
           },
           bboxes
         );
-      } else if (seg.labelPlacement === 'topRight') {
+        topLeftCursorY = drawn.y + drawn.h + 4;
+      } else if (seg.labelPlacement === 'topRight' && topRightCursorY + 24 <= topMaxY) {
         const rightX = zb.x + Math.ceil(zb.w * 0.52);
         const rightBounds: ZoneRect = {
           x: rightX,
-          y: zb.y + 2,
+          y: Math.max(zb.y + 2, topRightCursorY - 2),
           w: zb.x + zb.w - rightX - 2,
-          h: Math.max(48, centerY - baseR - 20 - zb.y),
+          h: Math.max(28, topMaxY - topRightCursorY + 2),
         };
-        drawSmartLabel(
+        const drawn = drawSmartLabel(
           ctx,
           {
             id: `cluster-lbl-${seg.key}`,
             text: seg.labelText,
             anchorX: rightBounds.x + rightBounds.w / 2,
-            topY: zb.y + 6,
+            topY: topRightCursorY,
             maxW: rightBounds.w,
             accentColor: seg.color,
             bounds: rightBounds,
           },
           bboxes
         );
+        topRightCursorY = drawn.y + drawn.h + 4;
       } else {
-        const botTop = Math.round(centerY + baseR + 20);
         const botBounds: ZoneRect = {
           x: zb.x + 4,
-          y: botTop,
+          y: bottomCursorY,
           w: zb.w - 8,
-          h: Math.max(40, zb.y + zb.h - botTop - 2),
+          h: Math.max(30, zb.y + zb.h - bottomCursorY - 2),
         };
-        drawSmartLabel(
+        const drawn = drawSmartLabel(
           ctx,
           {
             id: `cluster-lbl-${seg.key}`,
             text: seg.labelText,
             anchorX: zb.x + zb.w / 2,
-            topY: botTop + 2,
+            topY: bottomCursorY + 2,
             maxW: botBounds.w,
             accentColor: seg.color,
             bounds: botBounds,
           },
           bboxes
         );
+        bottomCursorY = drawn.y + drawn.h + 4;
       }
     }
   }
@@ -454,9 +480,9 @@ export function renderSegmentBarZoneB(env: RenderEnv, cfg: SegmentBarAnyConfig):
   const row2Y = row1Y + 46;
   const barH = 24;
 
-  const hiBase = groupPulseBoost(highlightGroup, [cfg.groupKeys.base]);
-  const hiDiff = groupPulseBoost(highlightGroup, [cfg.groupKeys.diff]);
-  const hiTotal = groupPulseBoost(highlightGroup, [cfg.groupKeys.total]);
+  const hiBase = groupPulseBoost(highlightGroup, [cfg.groupKeys?.base ?? 'base']);
+  const hiDiff = groupPulseBoost(highlightGroup, [cfg.groupKeys?.diff ?? 'diff']);
+  const hiTotal = groupPulseBoost(highlightGroup, [cfg.groupKeys?.total ?? 'total']);
 
   // 左侧双行标题
   ctx.save();
@@ -464,8 +490,8 @@ export function renderSegmentBarZoneB(env: RenderEnv, cfg: SegmentBarAnyConfig):
   ctx.fillStyle = '#1E293B';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(cfg.labelA, zb.x + 6, row1Y + barH / 2);
-  ctx.fillText(cfg.labelB, zb.x + 6, row2Y + barH / 2);
+  ctx.fillText(cfg.labelA ?? '甲', zb.x + 6, row1Y + barH / 2);
+  ctx.fillText(cfg.labelB ?? '乙', zb.x + 6, row2Y + barH / 2);
   ctx.restore();
 
   bboxes.push({ id: 'seg-title-A', role: 'label', x: zb.x + 4, y: row1Y + 2, w: leftTitleW - 2, h: barH - 4 });
@@ -661,9 +687,9 @@ function renderSurplusDeficitBars(env: RenderEnv, cfg: SurplusDeficitBarConfig):
   const braceGapP = easeInOutCubic(prog(timeMs, 3000, 4250));
   const solveP = easeOutBack(prog(timeMs, 4400, 5500));
 
-  const hiSurplus = groupPulseBoost(highlightGroup, [cfg.groupKeys.surplus, cfg.groupKeys.totalGap]);
-  const hiDeficit = groupPulseBoost(highlightGroup, [cfg.groupKeys.deficit, cfg.groupKeys.totalGap]);
-  const hiRecip = groupPulseBoost(highlightGroup, [cfg.groupKeys.recipients]);
+  const hiSurplus = groupPulseBoost(highlightGroup, [cfg.groupKeys?.surplus ?? 'surplus', cfg.groupKeys?.totalGap ?? 'totalGap']);
+  const hiDeficit = groupPulseBoost(highlightGroup, [cfg.groupKeys?.deficit ?? 'deficit', cfg.groupKeys?.totalGap ?? 'totalGap']);
+  const hiRecip = groupPulseBoost(highlightGroup, [cfg.groupKeys?.recipients ?? 'recipients']);
 
   // 顶部阶段状态提示卡
   const topBounds: ZoneRect = {
@@ -888,9 +914,9 @@ export function renderFractionPieGridZoneB(env: RenderEnv, cfg: FractionPieGridC
   const { ctx, zoneB: zb, timeMs, highlightGroup } = env;
   const bboxes: BBoxItem[] = [];
 
-  const cutP = easeOutCubic(prog(timeMs, 80, 1550));
-  const removeP = easeInOutCubic(prog(timeMs, 1750, 3600));
-  const remainP = easeOutCubic(prog(timeMs, 3750, 5200));
+  const cutP = easeOutCubic(prog(timeMs, 0, 1550));
+  const removeP = easeInOutCubic(prog(timeMs, 1650, 3600));
+  const remainP = easeOutCubic(prog(timeMs, 3700, 5200));
 
   const pieAreaW = Math.floor(zb.w * 0.48);
   const pieCx = zb.x + Math.round(pieAreaW * 0.52);
@@ -898,13 +924,30 @@ export function renderFractionPieGridZoneB(env: RenderEnv, cfg: FractionPieGridC
   const maxR = Math.min(Math.floor(pieAreaW * 0.39), Math.floor(zb.h * 0.32));
   const radius = clamp(maxR, 42, 64);
 
-  const hiRemoved = groupPulseBoost(highlightGroup, [cfg.groupKeys.removed]);
-  const hiRemain = groupPulseBoost(highlightGroup, [cfg.groupKeys.remain, cfg.groupKeys.whole]);
+  const gk = cfg.groupKeys ?? { whole: 'whole', removed: 'removed', remain: 'remain' };
+  const removedLegendText = cfg.removedLegendText || '已取走部分';
+  const remainLegendText = cfg.remainLegendText || '剩余部分';
+
+  const hiRemoved = groupPulseBoost(highlightGroup, [gk.removed ?? 'removed']);
+  const hiRemain = groupPulseBoost(highlightGroup, [gk.remain ?? 'remain', gk.whole ?? 'whole']);
 
   const parts = Math.max(2, cfg.totalParts);
   const stepAng = (Math.PI * 2) / parts;
   const remainMidIdx = cfg.removedParts + (parts - cfg.removedParts - 1) / 2;
   const remainMidAngle = -Math.PI / 2 + stepAng * (remainMidIdx + 0.5);
+
+  // 第 1 阶段初始完整圆盘底色（确保首帧呈现“一整张圆饼”，随后逐刀等分切开）
+  if (cutP < 0.98) {
+    ctx.save();
+    ctx.fillStyle = '#D1FAE5';
+    ctx.strokeStyle = '#059669';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(pieCx, pieCy, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
 
   for (let i = 0; i < parts; i++) {
     const a0 = -Math.PI / 2 + i * stepAng;
@@ -912,10 +955,14 @@ export function renderFractionPieGridZoneB(env: RenderEnv, cfg: FractionPieGridC
     const mid = (a0 + a1) / 2;
     const isRemoved = i < cfg.removedParts;
 
+    const sliceStartMs = (i / parts) * 950;
+    const sliceCutP = easeOutCubic(prog(timeMs, sliceStartMs, sliceStartMs + 520));
+    if (sliceCutP <= 0.02) continue;
+
     const sliceStaggerP = isRemoved
-      ? easeOutCubic(prog(timeMs, 1750 + i * 210, 2400 + i * 210))
+      ? easeOutCubic(prog(timeMs, 1650 + i * 210, 2300 + i * 210))
       : 0;
-    const offsetDist = isRemoved ? sliceStaggerP * 7 : remainP * 2.5;
+    const offsetDist = isRemoved ? sliceStaggerP * 11 : remainP * 2.5;
     const scale = isRemoved
       ? lerp(1, 0.86, sliceStaggerP) * (1 + 0.08 * hiRemoved)
       : 1 + 0.04 * remainP + 0.08 * hiRemain;
@@ -923,12 +970,14 @@ export function renderFractionPieGridZoneB(env: RenderEnv, cfg: FractionPieGridC
     const sx = pieCx + Math.cos(mid) * offsetDist;
     const sy = pieCy + Math.sin(mid) * offsetDist;
     const sr = radius * scale;
+    const curEnd = a0 + (a1 - a0) * sliceCutP;
+    const gapAng = 0.016 * cutP * sliceCutP;
 
     ctx.save();
-    ctx.globalAlpha = isRemoved ? lerp(1, 0.27, sliceStaggerP) : 1;
+    ctx.globalAlpha = isRemoved ? lerp(1, 0.32, sliceStaggerP) : 1;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
-    ctx.arc(sx, sy, sr, a0 + 0.014 * cutP, a1 - 0.014 * cutP);
+    ctx.arc(sx, sy, sr, a0 + gapAng, Math.max(a0 + gapAng + 0.01, curEnd - gapAng));
     ctx.closePath();
 
     if (!isRemoved && remainP > 0.1) {
@@ -943,7 +992,7 @@ export function renderFractionPieGridZoneB(env: RenderEnv, cfg: FractionPieGridC
     if (isRemoved && sliceStaggerP > 0.4) ctx.setLineDash([3, 3]);
     ctx.stroke();
 
-    if (cutP > 0.65) {
+    if (sliceCutP > 0.7) {
       ctx.setLineDash([]);
       ctx.globalAlpha = isRemoved ? lerp(0.95, 0.55, sliceStaggerP) : 1;
       ctx.fillStyle = '#0F172A';
@@ -955,7 +1004,7 @@ export function renderFractionPieGridZoneB(env: RenderEnv, cfg: FractionPieGridC
     ctx.restore();
   }
 
-  const piePad = 8;
+  const piePad = 10;
   bboxes.push({
     id: 'fraction-pie-disk',
     role: 'graphic',
@@ -979,7 +1028,7 @@ export function renderFractionPieGridZoneB(env: RenderEnv, cfg: FractionPieGridC
       ctx,
       {
         id: 'fraction-legend-removed',
-        text: cfg.removedLegendText,
+        text: removedLegendText,
         anchorX: legendX,
         topY: zb.y + 22,
         maxW: legendW,
@@ -1003,7 +1052,7 @@ export function renderFractionPieGridZoneB(env: RenderEnv, cfg: FractionPieGridC
       ctx,
       {
         id: 'fraction-legend-remain',
-        text: cfg.remainLegendText,
+        text: remainLegendText,
         anchorX: legendX,
         topY: botLegendTop + 6,
         maxW: legendW,
@@ -1014,12 +1063,22 @@ export function renderFractionPieGridZoneB(env: RenderEnv, cfg: FractionPieGridC
       bboxes
     );
 
-    // 翡翠绿折线引导线：从剩余扇形外缘绕圆饼上方安全净空连接右侧图例
+    // 翡翠绿折线引导线：按 remainP 从剩余扇形外缘动态延伸至右侧图例
     const anchorX = pieCx + Math.cos(remainMidAngle) * (radius + 4);
     const anchorY = pieCy + Math.sin(remainMidAngle) * (radius + 4);
     const kneeY = Math.max(zb.y + 6, Math.min(anchorY - 12, pieCy - radius - 10));
     const targetX = remBox.x;
     const targetY = remBox.y + remBox.h / 2;
+
+    const pts: Array<[number, number]> = [
+      [anchorX, anchorY],
+      [anchorX, kneeY],
+      [targetX - 6, kneeY],
+      [targetX - 2, targetY],
+    ];
+    const segLens = pts.slice(1).map((p, idx) => Math.hypot(p[0] - pts[idx][0], p[1] - pts[idx][1]));
+    const totalLen = segLens.reduce((a, b) => a + b, 0) || 1;
+    let drawRem = totalLen * clamp01(remainP * 1.15);
 
     ctx.save();
     ctx.globalAlpha = remainP;
@@ -1027,17 +1086,24 @@ export function renderFractionPieGridZoneB(env: RenderEnv, cfg: FractionPieGridC
     ctx.lineWidth = 1.8;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
-    ctx.moveTo(anchorX, anchorY);
-    ctx.lineTo(anchorX, kneeY);
-    ctx.lineTo(targetX - 6, kneeY);
-    ctx.lineTo(targetX - 2, targetY);
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let s = 0; s < segLens.length && drawRem > 0; s++) {
+      const len = segLens[s] || 1;
+      const frac = Math.min(1, drawRem / len);
+      const nx = lerp(pts[s][0], pts[s + 1][0], frac);
+      const ny = lerp(pts[s][1], pts[s + 1][1], frac);
+      ctx.lineTo(nx, ny);
+      drawRem -= len;
+    }
     ctx.stroke();
 
     ctx.setLineDash([]);
     ctx.fillStyle = '#059669';
     ctx.beginPath();
     ctx.arc(anchorX, anchorY, 3.2, 0, Math.PI * 2);
-    ctx.arc(targetX - 2, targetY, 3.2, 0, Math.PI * 2);
+    if (remainP > 0.78) {
+      ctx.arc(targetX - 2, targetY, 3.2, 0, Math.PI * 2);
+    }
     ctx.fill();
     ctx.restore();
   }
@@ -1114,11 +1180,11 @@ export function renderFormulaStackZoneB(env: RenderEnv, cfg: FormulaStackVisualC
   const unitCy = zb.y + Math.round(zb.h * 0.48);
   const baselineY = unitCy + Math.round(unitR + 28);
 
-  const hiUnits = groupPulseBoost(highlightGroup, [cfg.groupKeys.units]);
-  const hiTotalSub = groupPulseBoost(highlightGroup, [cfg.groupKeys.totalSub]);
-  const hiDetached = groupPulseBoost(highlightGroup, [cfg.groupKeys.detachedSub]);
-  const hiTypeB = groupPulseBoost(highlightGroup, [cfg.groupKeys.typeB]);
-  const hiTypeA = groupPulseBoost(highlightGroup, [cfg.groupKeys.typeA]);
+  const hiUnits = groupPulseBoost(highlightGroup, [cfg.groupKeys?.units ?? 'units']);
+  const hiTotalSub = groupPulseBoost(highlightGroup, [cfg.groupKeys?.totalSub ?? 'totalSub']);
+  const hiDetached = groupPulseBoost(highlightGroup, [cfg.groupKeys?.detachedSub ?? 'detachedSub']);
+  const hiTypeB = groupPulseBoost(highlightGroup, [cfg.groupKeys?.typeB ?? 'typeB']);
+  const hiTypeA = groupPulseBoost(highlightGroup, [cfg.groupKeys?.typeA ?? 'typeA']);
 
   // 基准横线
   ctx.save();

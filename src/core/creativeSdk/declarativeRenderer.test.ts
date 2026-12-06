@@ -527,4 +527,79 @@ describe('M2-003 DeclarativeSceneRenderer + inspectSceneGraph + G4-Lite (< 80ms)
 
     host.dispose();
   });
+
+  it('v3.1.8: object_cluster 28 元素自动多行零碰撞，且 4 段标签不叠压，通过 G4-Lite', () => {
+    const renderer = new DeclarativeSceneRenderer({
+      sceneTree: {
+        primitiveId: 'object_cluster',
+        subMode: 'queue_group',
+        durationMs: 6000,
+        knownPills: [{ text: '左图 7 双鞋 × 2 只' }, { text: '右图 2 行诗 × 7 字' }],
+        primitiveConfig: {
+          mode: 'queue_group',
+          convergeStartMs: 4800,
+          convergeEndMs: 5600,
+          totalGroupKey: 'all',
+          segments: [
+            { key: 'a', count: '$sol.entities.a', color: '#2563EB', startMs: 0, endMs: 1200, labelText: '鞋子 14 只', labelPlacement: 'topLeft' },
+            { key: 'b', count: '$sol.entities.b', color: '#16A34A', startMs: 1500, endMs: 2800, labelText: '古诗 14 字', labelPlacement: 'topRight' },
+          ],
+        },
+        formulas: [
+          { unlockMs: 2000, prefix: '鞋：', tokens: [{ text: '7 × 2 = 14', color: '#2563EB' }] },
+          { unlockMs: 3600, prefix: '诗：', tokens: [{ text: '2 × 7 = 14', color: '#16A34A' }] },
+        ],
+      },
+      solBag: { entities: { a: 14, b: 14 } },
+      canvasWidth: 356,
+      minCanvasH: 480,
+    });
+    const res = runG4LiteWithAutoHeal(renderer, {
+      durationMs: 6000,
+      cueAndGateTimesMs: [0, 1200, 1500, 2800, 4800, 6000],
+    });
+    expect(res.finalReport.status).toBe('PASS');
+    const finalSnap = renderer.inspectSceneGraph(5900);
+    const nodes = finalSnap.elements.filter((e) => e.id.startsWith('cluster-node-'));
+    expect(nodes.length).toBe(28);
+    // 确认已自动分成至少 2 行而非单行硬挤
+    const distinctRows = new Set(nodes.map((n) => n.y));
+    expect(distinctRows.size).toBeGreaterThanOrEqual(2);
+    renderer.dispose();
+  });
+
+  it('v3.1.8: fraction_pie_grid 省略 groupKeys/legendText 时不崩溃且多时间点存在真实动态演进', () => {
+    const renderer = new DeclarativeSceneRenderer({
+      sceneTree: {
+        primitiveId: 'fraction_pie_grid',
+        durationMs: 6000,
+        knownPills: [{ text: '平均切成 10 块' }],
+        primitiveConfig: {
+          totalParts: '$sol.entities.total',
+          removedParts: '$sol.entities.eaten',
+          remainParts: '$sol.entities.remain',
+        },
+        formulas: [
+          { unlockMs: 2400, prefix: '剩余：', tokens: [{ text: '10 - 7 = 3', color: '#059669' }] },
+          { unlockMs: 4200, prefix: '占比：', tokens: [{ text: '3 ÷ 10 = 3/10', color: '#059669' }] },
+        ],
+      },
+      solBag: { entities: { total: 10, eaten: 7, remain: 3 } },
+      canvasWidth: 356,
+      minCanvasH: 480,
+    });
+    const res = runG4LiteWithAutoHeal(renderer, {
+      durationMs: 6000,
+      cueAndGateTimesMs: [0, 800, 2500, 4500, 6000],
+    });
+    expect(res.finalReport.status).toBe('PASS');
+    const snapEarly = renderer.inspectSceneGraph(100);
+    const snapMid = renderer.inspectSceneGraph(2600);
+    const snapLate = renderer.inspectSceneGraph(5000);
+    expect(snapEarly.elements.some((e) => e.id === 'fraction-pie-disk')).toBe(true);
+    expect(snapEarly.elements.some((e) => e.id === 'fraction-legend-removed')).toBe(false);
+    expect(snapMid.elements.some((e) => e.id === 'fraction-legend-removed')).toBe(true);
+    expect(snapLate.elements.some((e) => e.id === 'fraction-legend-remain')).toBe(true);
+    renderer.dispose();
+  });
 });

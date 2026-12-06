@@ -410,6 +410,29 @@ class MathEngineHardeningTests(unittest.TestCase):
         self.assertEqual(result["status"], "uncertain")
         self.assertIsNone(_check_shape(result, DEFINITIONS["VerifiedSolution"], "$.verifiedSolution"))
 
+    def test_v318_parallel_answer_labels_list_and_none_are_verified(self):
+        ir_a = fixture(variables=[], equations=[], lets={"total_rabbits": "2"}, answer="total_rabbits",
+                       entities={"total_rabbits": "total_rabbits"}, invariants=["total_rabbits == 2"], unit="只")
+        ir_a["answer_entities"] = ["total_rabbits"]
+        ir_a["answer_labels"] = None
+        ir_b = copy.deepcopy(ir_a)
+        ir_b["answer_labels"] = ["小兔只数"]
+        res_single = solve_problem("草地上一共有2只小兔，数一数，有几只小兔？", caller(ir_a, ir_b))
+        self.assertEqual(res_single["status"], "verified")
+        self.assertEqual(res_single["finalAnswer"]["value"], 2)
+
+        dual_a = fixture(variables=[], equations=[], lets={"shoes": "2 * 7", "poem": "2 * 7"}, answer="shoes",
+                         entities={"shoes": "shoes", "poem": "poem"}, invariants=["shoes == poem"], unit="")
+        dual_a["answer_entities"] = ["shoes", "poem"]
+        dual_a["answer_labels"] = ["左图鞋数", "右图字数"]
+        res_dual = solve_problem("2×7表示什么", caller(dual_a, copy.deepcopy(dual_a)))
+        self.assertEqual(res_dual["status"], "verified")
+        self.assertEqual(res_dual["finalAnswer"]["displayText"], "左图鞋数14，右图字数14")
+
+        bad_len = copy.deepcopy(dual_a)
+        bad_len["answer_labels"] = ["只有一个"]
+        self.assertEqual(solve_problem("题", caller(bad_len))["status"], "uncertain")
+
 
 def run_live_model_probe():
     """Explicit opt-in entry point; never part of offline unittest discovery."""

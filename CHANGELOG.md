@@ -2,6 +2,13 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.8] - 2026-12-07
+
+### 修复教材题双路标签误杀、消除多元素图元 G4-Lite 碰撞熔断并增强图元动态切分动画
+- **双路求解器兼容平行 `answer_labels` 列表与空值（`rational_solver.py` / `formalizer.py`）**：根治 `qwen-plus` 在教材数数题与乘法意义题中将 `answer_labels` 输出为平行数组（如 `["小兔只数"]`）导致整题误报 `uncertain_fallback` 无法进入图元动画的问题。
+- **前端 `object_cluster` 自动多行防碰撞与标签防叠（`primitivesA.ts` / `declarativeRenderer.ts` / `orchestrator.py`）**：超过 14 个离散元素（如 `2×7` 对比图共 28 项）时自动换行排布并保持安全间距，彻底消除 `G4_LITE_REJECTED` 熔断降级为静态讲义卡；补齐 `object_cluster` 在 `primitiveConfig` 下的 `convergeStartMs` 收敛时间回填与分段弹出窗口舒展。
+- **圆饼图元动态逐刀切分与缺省字段保护（`primitivesA.ts` / `declarativeRenderer.ts`）**：`fraction_pie_grid` 由静态整圆升级为“整圆底盘 → 逐刀顺时针等分标号 → 逐块外移退淡变色 → 剩余高亮折线延伸”四阶段清晰动画；为 `segment_bar`、`fraction_pie_grid`、`formula_stack` 补齐 `groupKeys` 与图例文字缺省兜底，杜绝部分缺省配置触发 `SCENE_RUNTIME_ERROR`。
+
 ## [v3.1.7] - 2026-12-07
 
 ### 根治同类巩固题 `AttributeError` 异常回退与分数推导 `G3: MISSING_FINAL_DERIVATION` 误拒

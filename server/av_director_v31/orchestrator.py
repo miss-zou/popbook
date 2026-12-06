@@ -735,13 +735,31 @@ def _bind_scene_to_audio(artifact: dict, audio: dict, observation_ms: float,
 
     cluster = tree.get("clusterConfig")
     primitive = tree.get("primitiveConfig")
+    duration_ms = float(audio["durationMs"])
+    def stretch_cluster_rows(rows: list[Any]) -> None:
+        dict_rows = [row for row in rows if isinstance(row, dict)
+                     and isinstance(row.get("startMs"), (int, float))
+                     and isinstance(row.get("endMs"), (int, float))]
+        for idx, row in enumerate(dict_rows):
+            start_ms = float(row["startMs"])
+            end_ms = float(row["endMs"])
+            if end_ms - start_ms < 900.0:
+                next_start = float(dict_rows[idx + 1]["startMs"]) if idx + 1 < len(dict_rows) else duration_ms
+                ceiling = min(duration_ms, max(end_ms, next_start - 120.0))
+                row["endMs"] = min(ceiling, start_ms + 1800.0)
+
     if isinstance(cluster, dict):
         rows = cluster.get("segments") if cluster.get("mode") == "queue_group" else cluster.get("rows")
         if not isinstance(rows, list) or not rows:
             raise ValueError("SCENE_CUE_BINDING_MISSING")
         bind(rows)
+        stretch_cluster_rows(rows)
     elif isinstance(primitive, dict) and primitive:
         bind(primitive, True)
+        if tree.get("primitiveId") == "object_cluster":
+            p_rows = primitive.get("segments") if primitive.get("mode") == "queue_group" else primitive.get("rows")
+            if isinstance(p_rows, list) and p_rows:
+                stretch_cluster_rows(p_rows)
         if bound_count == 0 and cues:
             primitive["startMs"] = 0
             primitive["endMs"] = cues[-1]["endMs"]
@@ -751,7 +769,6 @@ def _bind_scene_to_audio(artifact: dict, audio: dict, observation_ms: float,
     if bound_count == 0:
         raise ValueError("SCENE_CUE_BINDING_MISSING")
     first_action = max(0.0, float(min(cue["startMs"] for cue in cue_map.values())))
-    duration_ms = float(audio["durationMs"])
     for idx, row in enumerate(tree.get("formulas", [])):
         if not isinstance(row, dict):
             raise ValueError("FORMULA_CUE_BINDING_MISSING")
@@ -781,11 +798,14 @@ def _bind_scene_to_audio(artifact: dict, audio: dict, observation_ms: float,
                         (value and any(re.search(rf"(?<![\d.]){re.escape(value)}(?![\d.])", field) for field in fields))):
                     unlock = max(unlock, min(duration_ms - 1.0, float(gate_cue["endMs"]) + 120.0))
         row["unlockMs"] = unlock
-    if isinstance(cluster, dict):
+    cluster_target = cluster if isinstance(cluster, dict) else (
+        primitive if tree.get("primitiveId") == "object_cluster" and isinstance(primitive, dict) else None
+    )
+    if isinstance(cluster_target, dict):
         last_end = max(cue["endMs"] for cue in audio["cues"])
-        cluster["convergeStartMs"] = last_end
-        if cluster.get("mode") == "queue_group":
-            cluster["convergeEndMs"] = min(audio["durationMs"], last_end + observation_ms)
+        cluster_target["convergeStartMs"] = last_end
+        if cluster_target.get("mode") == "queue_group":
+            cluster_target["convergeEndMs"] = min(audio["durationMs"], last_end + observation_ms)
 
 
 def _track(channel: str, frames: list) -> dict:

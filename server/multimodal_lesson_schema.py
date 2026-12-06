@@ -206,7 +206,7 @@ _CJK_RE = re.compile(r"[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]")
 
 def estimate_token_count(text_or_obj: Any) -> int:
     """
-    Deterministic mixed-language JSON token estimator calibrated to Qwen/Doubao/GPT BPE:
+    Deterministic mixed-language JSON token estimator calibrated to Qwen/GPT BPE:
     - CJK characters & full-width punctuation: ~0.72 tokens/char
     - ASCII letters/digits/JSON syntax: ~0.28 tokens/char
     """

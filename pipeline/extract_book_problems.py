@@ -7,8 +7,8 @@ Popbook 全册教材逐页逐题提取与本地确定性数学核验算入库流
 核心特性：
 1. macOS 原生 PDFKit 高速页转图：自动按需编译 `pipeline/render_pdf_page.swift` -> `pipeline/.bin/render_pdf_page`，
    将指定 PDF 页渲染为 1024px 白底 JPEG（quality=0.82，耗时 < 150ms）。
-2. 启动前 1 秒自动探活选模：从 `.env` 加载 `ARK_API_KEY` / `ARK_VLM_MODEL`，按优先级探测首个已开通多模态模型；
-   默认注入 `"thinking": {"type": "disabled"}` 彻底关闭隐藏推理 Token 损耗（不支持该字段的模型自动降级剥离重试）；
+2. 启动前 1 秒自动探活选模：从环境变量读取 `DASHSCOPE_API_KEY`，探测百炼视觉模型；
+   默认在请求顶层注入 `"enable_thinking": false`，关闭隐藏推理 Token 损耗；
    若全部返回 `ModelNotOpen`，清晰输出开通指引并以退出码 2 安全退出（0 Token 损耗）。
 3. 一页一请求高性价比提取 + 本地 0-Token 确定性数学核双保险验算：
    - VLM 严禁计算答案，仅输出 `questionNo`、`title`、`stemText`、`engineType`、`params`；
@@ -55,6 +55,8 @@ from server.solvers_py import (  # noqa: E402
     verify_scene_invariants,
 )
 from server.text_parser import parse_chinese_math_problem  # noqa: E402
+from server.error_logger import redact_secrets  # noqa: E402
+from server.multimodal_lesson_schema import is_forbidden_volcengine_endpoint  # noqa: E402
 
 SWIFT_RENDERER_SRC = PIPELINE_DIR / "render_pdf_page.swift"
 RENDERER_BIN_DIR = PIPELINE_DIR / ".bin"
@@ -64,7 +66,7 @@ CACHE_ROOT_DIR = PIPELINE_DIR / "cache"
 REPORTS_DIR = PIPELINE_DIR / "reports"
 CATALOGS_DIR = PROJECT_ROOT / "public" / "book_catalogs"
 
-ARK_CHAT_COMPLETIONS_URL = "https://ark.cn-beijing.volces.com/api/v3/chat/completions"
+DASHSCOPE_CHAT_COMPLETIONS_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
 
 DEFAULT_SINGLE_BOOK_MAX_TOKENS = 500_000
 DEFAULT_ALL_BOOKS_MAX_TOKENS = 5_500_000
@@ -123,14 +125,11 @@ FORBIDDEN_ANSWER_KEYS = frozenset(
     }
 )
 
-# RMB per 1,000,000 tokens pricing reference for Volcengine Ark models: (input_rmb_per_m, cached_input_rmb_per_m, output_rmb_per_m)
-ARK_MODEL_PRICING_PER_M_RMB: List[Tuple[str, Tuple[float, float, float]]] = [
+# RMB per 1,000,000 tokens pricing reference for Bailian models: (input_rmb_per_m, cached_input_rmb_per_m, output_rmb_per_m)
+DASHSCOPE_MODEL_PRICING_PER_M_RMB: List[Tuple[str, Tuple[float, float, float]]] = [
     ("mini", (0.20, 0.04, 2.00)),
-    ("doubao-seed-2-1-lite", (0.60, 0.12, 1.80)),
-    ("doubao-seed-2-0-lite", (0.60, 0.12, 1.80)),
     ("lite", (0.60, 0.12, 1.80)),
     ("flash", (0.50, 0.10, 1.50)),
-    ("doubao-seed-2-1-pro", (3.00, 0.60, 9.00)),
     ("kimi-k3", (3.00, 0.60, 9.00)),
     ("pro", (3.00, 0.60, 9.00)),
 ]
@@ -186,41 +185,6 @@ PAGE_EXTRACTION_SYSTEM_PROMPT = """你是 Popbook 小学数学教材全册结构
 def now_cn_iso() -> str:
     tz_cn = timezone(timedelta(hours=8))
     return datetime.now(tz_cn).isoformat(timespec="seconds")
-
-
-def load_project_dotenv(dotenv_path: Optional[Path] = None) -> Dict[str, str]:
-    """Loads KEY=VALUE pairs from `<project_root>/.env` into `os.environ` without printing secrets."""
-    target = dotenv_path or (PROJECT_ROOT / ".env")
-    loaded: Dict[str, str] = {}
-    if not target.is_file():
-        return loaded
-    try:
-        raw = target.read_text(encoding="utf-8")
-    except OSError:
-        return loaded
-
-    for raw_line in raw.splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if line.startswith("export "):
-            line = line[len("export ") :].strip()
-        if "=" not in line:
-            continue
-        k, v = line.split("=", 1)
-        k = k.strip()
-        v = v.strip()
-        if not k:
-            continue
-        m_q = re.fullmatch(r"(['\"])(.*?)\1(?:\s+#.*)?", v)
-        if m_q:
-            v = m_q.group(2)
-        elif " #" in v:
-            v = v.split(" #", 1)[0].strip()
-        loaded[k] = v
-        if not os.environ.get(k):
-            os.environ[k] = v
-    return loaded
 
 
 def atomic_write_text(target_path: Path, content: str) -> None:
@@ -308,28 +272,12 @@ def render_pdf_page_to_jpg(
 
 
 # ============================================================================
-# Pre-flight 1-Second Ark Multimodal Model Probe (with `thinking: disabled`)
+# Pre-flight Bailian Multimodal Model Probe (with `enable_thinking: false`)
 # ============================================================================
 
 
-def build_ark_probe_candidates() -> List[str]:
-    raw_list = [
-        os.environ.get("ARK_VLM_MODEL"),
-        "doubao-seed-2-1-lite-260915",
-        "doubao-seed-2-1-pro-260915",
-        "doubao-seed-2-0-lite-260428",
-        "doubao-seed-2-0-mini-260428",
-        "kimi-k3-1-pro-261024",
-        "deepseek-v4-1-flash-261017",
-        "glm-5-3-flash-260828",
-    ]
-    dedup: List[str] = []
-    for item in raw_list:
-        if item:
-            s = item.strip()
-            if s and s not in dedup:
-                dedup.append(s)
-    return dedup
+def build_dashscope_probe_candidates() -> List[str]:
+    return list(dict.fromkeys(filter(None, ["qwen3-vl-plus", os.environ.get("DASHSCOPE_VLM_MODEL", "").strip(), "qwen3.8-flash"])))
 
 
 def _parse_http_error_detail(exc: urllib.error.HTTPError) -> Tuple[str, str]:
@@ -362,105 +310,35 @@ def _parse_http_error_detail(exc: urllib.error.HTTPError) -> Tuple[str, str]:
     return pair
 
 
-def _is_thinking_param_unsupported(exc: urllib.error.HTTPError) -> bool:
-    if exc.code != 400:
-        return False
-    code, msg = _parse_http_error_detail(exc)
-    combined = f"{code} {msg}".lower()
-    return "thinking" in combined and ("modelnotopen" not in combined) and ("notfound" not in combined)
-
-
-def probe_ark_vlm_model(api_key: str, timeout_sec: float = 8.0) -> Tuple[str, bool, Dict[str, Any], float]:
-    """
-    Sequentially probes candidate Ark multimodal models before batch startup.
-    Returns `(selected_model, supports_thinking_disabled, usage_dict, probe_ms)` on the first HTTP 200 model.
-    If `api_key` is missing or all candidates return `ModelNotOpen` / unavailable,
-    prints actionable activation guidance and exits with code 2 (0 Token loss).
-    """
-    if not api_key or not api_key.strip():
-        print("\n[FATAL] 未检测到 `ARK_API_KEY`（0 Token 损耗，安全退出）。", file=sys.stderr)
-        print("操作指引：", file=sys.stderr)
-        print("  1. 在项目根目录 `.env` 中配置 `ARK_API_KEY=<您的火山方舟API_KEY>`；", file=sys.stderr)
-        print("  2. 重新执行 `python3 pipeline/extract_book_problems.py --book 1A`。", file=sys.stderr)
+def probe_dashscope_vlm_model(api_key: str, timeout_sec: float = 8.0) -> Tuple[str, bool, Dict[str, Any], float]:
+    """Probe non-solving vision availability without exposing credentials."""
+    if not api_key:
+        print("[FATAL] DASHSCOPE_API_KEY 未配置。", file=sys.stderr)
         sys.exit(2)
-
-    candidates = build_ark_probe_candidates()
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {api_key.strip()}",
-    }
-    diagnostics: List[Tuple[str, str, str, float]] = []
-
-    for model_id in candidates:
-        for use_thinking_disabled in (True, False):
-            t0 = time.perf_counter()
-            payload: Dict[str, Any] = {
-                "model": model_id,
-                "temperature": 0.0,
-                "max_tokens": 8,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "image_url",
-                                "image_url": {"url": f"data:image/jpeg;base64,{PROBE_32X32_JPEG_B64}"},
-                            },
-                            {"type": "text", "text": "1"},
-                        ],
-                    }
-                ],
-            }
-            if use_thinking_disabled:
-                payload["thinking"] = {"type": "disabled"}
-
-            req = urllib.request.Request(
-                ARK_CHAT_COMPLETIONS_URL,
-                data=json.dumps(payload).encode("utf-8"),
-                headers=headers,
-                method="POST",
-            )
-            try:
-                with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-                    elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                    body = json.loads(resp.read().decode("utf-8"))
-                    usage = body.get("usage") or {}
-                    think_tag = "thinking=disabled" if use_thinking_disabled else "thinking=not_applicable"
-                    print(f"[ModelProbe] 已选定可用视觉模型: {model_id} ({think_tag}, {elapsed_ms:.0f}ms)")
-                    return model_id, use_thinking_disabled, usage, elapsed_ms
-            except urllib.error.HTTPError as exc:
-                elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                err_code, err_msg = _parse_http_error_detail(exc)
-                if exc.code in (401, 403):
-                    print(
-                        f"\n[FATAL] 火山方舟 API 鉴权失败 ({err_code}): {err_msg}\n"
-                        "请检查项目根目录 `.env` 中的 `ARK_API_KEY` 是否有效（0 Token 损耗）。",
-                        file=sys.stderr,
-                    )
-                    sys.exit(2)
-                if use_thinking_disabled and _is_thinking_param_unsupported(exc):
-                    # Automatically strip `thinking` field and retry same model immediately
-                    continue
-                diagnostics.append((model_id, err_code, err_msg, elapsed_ms))
-                break
-            except Exception as exc:
-                elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                diagnostics.append((model_id, type(exc).__name__, str(exc)[:140], elapsed_ms))
-                break
-
-    print("\n" + "=" * 74, file=sys.stderr)
-    print("[SAFE EXIT 2] 火山方舟候选多模态视觉模型均未开通或不可用（本次损耗 0 Tokens）", file=sys.stderr)
-    print("=" * 74, file=sys.stderr)
-    for m_id, code, msg, ms in diagnostics:
-        short_msg = msg.splitlines()[0][:95] if msg else ""
-        print(f"  - {m_id:<30} -> {code} ({ms:.0f}ms) {short_msg}", file=sys.stderr)
-    print("\n【1 分钟开通操作指引】", file=sys.stderr)
-    print("  1. 登录火山方舟控制台【开通管理】：", file=sys.stderr)
-    print("     https://console.volcengine.com/ark/region:ark+cn-beijing/openManagement", file=sys.stderr)
-    print("  2. 勾选开通任一视觉多模态模型（高性价比推荐：`doubao-seed-2-1-lite-260915` 或 `doubao-seed-2-0-lite-260428`），", file=sys.stderr)
-    print("     或在【在线推理】创建推理接入点（`ep-xxxxxxxx`）并在 `.env` 设置 `ARK_VLM_MODEL=ep-xxxxxxxx`。", file=sys.stderr)
-    print("  3. 开通后直接重跑同一命令，脚本支持逐页原子断点续跑，绝不重复计费！", file=sys.stderr)
-    print("=" * 74 + "\n", file=sys.stderr)
+    if is_forbidden_volcengine_endpoint(DASHSCOPE_CHAT_COMPLETIONS_URL):
+        raise ValueError("forbidden_volcengine_api")
+    diagnostics: List[Tuple[str, str]] = []
+    for model_id in build_dashscope_probe_candidates():
+        payload = {
+            "model": model_id, "temperature": 0.0, "max_tokens": 8,
+            "enable_thinking": False,
+            "messages": [{"role": "user", "content": [
+                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{PROBE_32X32_JPEG_B64}"}},
+                {"type": "text", "text": "请只转录图片文字"}]}],
+        }
+        started = time.perf_counter()
+        req = urllib.request.Request(
+            DASHSCOPE_CHAT_COMPLETIONS_URL, data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+                return model_id, True, body.get("usage") or {}, (time.perf_counter() - started) * 1000
+        except urllib.error.HTTPError as exc:
+            diagnostics.append((model_id, f"HTTP_{exc.code}"))
+        except Exception:
+            diagnostics.append((model_id, "UPSTREAM_ERROR"))
+    print(f"[FATAL] 百炼视觉模型不可用: {diagnostics}", file=sys.stderr)
     sys.exit(2)
 
 
@@ -916,7 +794,7 @@ def extract_usage_metrics(usage: Optional[Dict[str, Any]]) -> Tuple[int, int, in
 
 def lookup_model_pricing_per_m_rmb(model_id: str) -> Tuple[float, float, float]:
     low = (model_id or "").lower()
-    for substr, rates in ARK_MODEL_PRICING_PER_M_RMB:
+    for substr, rates in DASHSCOPE_MODEL_PRICING_PER_M_RMB:
         if substr in low:
             return rates
     return DEFAULT_PRICING_PER_M_RMB
@@ -985,7 +863,7 @@ class BudgetFuseTracker:
 
 
 # ============================================================================
-# VLM Page Extraction Client (with `thinking: disabled` + fallback & JSON recovery)
+# VLM Page Extraction Client (with `enable_thinking: false` + fallback & JSON recovery)
 # ============================================================================
 
 
@@ -1061,7 +939,7 @@ def _salvage_truncated_items_json(raw_text: str) -> Dict[str, Any]:
     return {"lessonTitle": lesson_title, "items": salvaged_items}
 
 
-def call_ark_page_vlm(
+def call_dashscope_page_vlm(
     *,
     api_key: str,
     model_id: str,
@@ -1075,9 +953,11 @@ def call_ark_page_vlm(
     max_retries: int = 2,
 ) -> Tuple[Dict[str, Any], Dict[str, Any], float]:
     """
-    Calls Volcengine Ark Chat Completions with 1024px JPEG + compact textbook page metadata.
-    Injects `"thinking": {"type": "disabled"}` when supported (auto-falls back if rejected).
+    Calls Bailian Qwen-VL with 1024px JPEG + compact textbook page metadata.
+    Sends top-level `"enable_thinking": false`.
     """
+    if is_forbidden_volcengine_endpoint(DASHSCOPE_CHAT_COMPLETIONS_URL):
+        raise ValueError("forbidden_volcengine_api")
     b64_img = base64.b64encode(jpg_bytes).decode("ascii")
     user_prompt = (
         f"教材：北师大版小学数学 {book_meta['grade']}{book_meta['semester']}（bookId={book_meta['bookId']}，"
@@ -1092,7 +972,6 @@ def call_ark_page_vlm(
         "Authorization": f"Bearer {api_key.strip()}",
     }
 
-    use_thinking = supports_thinking_disabled
     last_err: Optional[Exception] = None
 
     for attempt in range(max_retries + 1):
@@ -1111,13 +990,12 @@ def call_ark_page_vlm(
                 },
             ],
         }
-        if use_thinking:
-            payload["thinking"] = {"type": "disabled"}
+        payload["enable_thinking"] = False
 
         t0 = time.perf_counter()
         try:
             req = urllib.request.Request(
-                ARK_CHAT_COMPLETIONS_URL,
+                DASHSCOPE_CHAT_COMPLETIONS_URL,
                 data=json.dumps(payload).encode("utf-8"),
                 headers=headers,
                 method="POST",
@@ -1132,14 +1010,11 @@ def call_ark_page_vlm(
                 return parsed_obj, usage, elapsed_ms
         except urllib.error.HTTPError as exc:
             last_err = exc
-            if use_thinking and _is_thinking_param_unsupported(exc):
-                use_thinking = False
-                continue
             if exc.code in (429, 500, 502, 503, 504) and attempt < max_retries:
                 time.sleep(1.5 * (attempt + 1))
                 continue
             err_code, err_msg = _parse_http_error_detail(exc)
-            raise RuntimeError(f"Ark HTTP {exc.code} ({err_code}): {err_msg}") from exc
+            raise RuntimeError(f"Bailian HTTP {exc.code} ({redact_secrets(err_code)}): {redact_secrets(err_msg)}") from None
         except Exception as exc:
             last_err = exc
             if attempt < max_retries:
@@ -1342,7 +1217,7 @@ def compile_book_catalog_and_ledger(
         f"# Popbook 全册题库入库实时账本 · 北师大版《{book['grade']}{book['semester']}》（`{book_id}`）",
         "",
         f"- **更新时间**：`{catalog['generatedAt']}`",
-        f"- **运行模式**：`{mode_label}` | **选用多模态模型**：`{model_id}`（`thinking: disabled`）",
+        f"- **运行模式**：`{mode_label}` | **选用多模态模型**：`{model_id}`（`enable_thinking: false`）",
         f"- **教材版本**：{book.get('curriculumStandard', '')} · {book.get('editionLabel', '')}",
         f"- **页码范围**：全册共 **{book['pdfPages']}** 页 PDF，正文扫描范围 **P{start_pdf_page}～P{end_pdf_page}**（共 **{total_body_pages}** 页，`printPage = pdfPage - {book.get('pdfPageOffsetFromPrint', 0)}`）",
     ]
@@ -1362,7 +1237,7 @@ def compile_book_catalog_and_ledger(
             f"| 通过确定性数学核验算题数 (`verifiedProblemsCount`) | **{len(verified_items)}** | `solve_by_family` + `verify_scene_invariants` 过检（通过率 **{pass_rate}%**） |",
             f"| 本地解析器二次补全救回题数 | **{fallback_healed_count}** | `parse_chinese_math_problem(stemText)` 0-Token 二次补全 |",
             f"| `input_tokens`（含缓存命中） | **{in_tokens:,}** | 其中前缀缓存命中 `{cached_tokens:,}` Tokens |",
-            f"| `output_tokens`（含 `reasoning_tokens`） | **{out_tokens:,}** | 其中隐藏思考 `{reasoning_tokens:,}` Tokens（已强制 `thinking=disabled`） |",
+            f"| `output_tokens`（含 `reasoning_tokens`） | **{out_tokens:,}** | 其中隐藏思考 `{reasoning_tokens:,}` Tokens（已强制 `enable_thinking=false`） |",
             f"| 累计总 Tokens / 预算硬上限 | **{total_tokens:,}** / `{max_tokens_limit:,}` | 使用率 `{(total_tokens / max(1, max_tokens_limit)) * 100:.2f}%` |",
             f"| **折算人民币总花费 (`estimatedCostRmb`)** | **¥{cost_rmb:.4f}** | 参考单价：输入 ¥{in_rate}/M（缓存 ¥{cache_rate}/M），输出 ¥{out_rate}/M |",
             "",
@@ -1628,7 +1503,7 @@ def process_single_page_worker(
     if not fuse.can_continue():
         return None
 
-    vlm_obj, usage, vlm_ms = call_ark_page_vlm(
+    vlm_obj, usage, vlm_ms = call_dashscope_page_vlm(
         api_key=api_key,
         model_id=model_id,
         supports_thinking_disabled=supports_thinking_disabled,
@@ -1870,7 +1745,6 @@ def parse_cli_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    load_project_dotenv()
     args = parse_cli_args(argv)
 
     manifest_path = Path(args.manifest).resolve()
@@ -1895,8 +1769,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
 
     if args.probe_only:
-        ark_key = os.environ.get("ARK_API_KEY", "")
-        probe_ark_vlm_model(ark_key)
+        dashscope_key = os.environ.get("DASHSCOPE_API_KEY", "")
+        probe_dashscope_vlm_model(dashscope_key)
         return 0
 
     if args.dry_run:
@@ -1910,8 +1784,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
 
     ensure_renderer_binary()
-    ark_key = os.environ.get("ARK_API_KEY", "")
-    selected_model, supports_thinking_disabled, probe_usage, _ = probe_ark_vlm_model(ark_key)
+    dashscope_key = os.environ.get("DASHSCOPE_API_KEY", "")
+    selected_model, supports_thinking_disabled, probe_usage, _ = probe_dashscope_vlm_model(dashscope_key)
 
     fuse = BudgetFuseTracker(max_tokens=max_tokens_limit)
     fuse.record_usage(probe_usage, source_label="model_probe")
@@ -1922,7 +1796,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         run_production_for_book(
             manifest=manifest,
             book=b,
-            api_key=ark_key,
+            api_key=dashscope_key,
             model_id=selected_model,
             supports_thinking_disabled=supports_thinking_disabled,
             probe_usage=probe_usage if idx == 0 else {},

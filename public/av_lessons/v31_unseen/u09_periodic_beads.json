@@ -1,0 +1,585 @@
+{
+  "bundle": {
+    "schemaVersion": "btp.v3.1",
+    "runtimeClock": "v31",
+    "problemSpec": {
+      "problemId": "8beb713d77f9d370",
+      "sourceImage": {
+        "ref": "text-only",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "evidenceBoxes": []
+      },
+      "statementText": "一串彩珠按“红、黄、蓝、绿”4 颗一组循环排列，第 19 颗彩珠是什么颜色？",
+      "formulas": [],
+      "knownQuantities": [],
+      "goal": "第 19 颗彩珠是什么颜色？",
+      "geometryRelations": [],
+      "unit": "",
+      "gradeBand": "小学",
+      "ambiguities": []
+    },
+    "verifiedSolution": {
+      "status": "verified",
+      "finalAnswer": {
+        "value": "蓝",
+        "displayText": "蓝",
+        "unit": ""
+      },
+      "steps": [
+        {
+          "explanation": "条件核验",
+          "expression": "独立双路结果",
+          "result": "verified"
+        }
+      ],
+      "entities": {
+        "bead_color_19": "蓝",
+        "cycle_length": 4,
+        "position_in_cycle": 3,
+        "pattern_list_desc": "红、黄、蓝、绿",
+        "cycle_len_val": 4,
+        "target_pos": 19,
+        "calc_remainder": 3,
+        "final_color": "蓝",
+        "target_index": 19,
+        "remainder": 3,
+        "adjusted_index": 3
+      },
+      "invariants": [
+        "remainder == 3",
+        "adjusted_index == 3",
+        "color_result == \"蓝\""
+      ],
+      "stage0Warmup": {
+        "knownConditions": [
+          "需要确定第 19 颗彩珠的颜色"
+        ],
+        "coreQuestion": "第 19 颗彩珠是什么颜色？",
+        "unitReminder": ""
+      },
+      "tolerance": 0,
+      "solverMeta": {
+        "solverId": "dual-rational",
+        "version": "1.0.0"
+      },
+      "solutionHash": "5619faba6db1a3c91cd94d4db93b97f6ce983278bae7ec7f09e923775bed504d"
+    },
+    "avScript": {
+      "learningObjectives": [
+        "理解周期性重复排列的规律并确定周期长度",
+        "学会运用带余数除法解决周期位置对应问题"
+      ],
+      "stateContracts": [
+        {
+          "stateId": "state1",
+          "invariant": "cycle_len_val == 4"
+        },
+        {
+          "stateId": "state2",
+          "invariant": "target_index == 19"
+        },
+        {
+          "stateId": "state3",
+          "invariant": "remainder == 3"
+        },
+        {
+          "stateId": "state4",
+          "invariant": "final_color == \"蓝\""
+        }
+      ],
+      "segments": [
+        {
+          "segmentId": "seg_1",
+          "markedSpokenText": "题目已知彩珠按照红、黄、蓝、绿的顺序排列，要求确定第 十九 颗彩珠的颜色。我们先来<cue id=\"cue_vis_main\">观察规律</cue>。",
+          "displaySubtitles": "已知彩珠按红、黄、蓝、绿排列，求第 19 颗彩珠的颜色。",
+          "spans": [
+            {
+              "cueId": "cue_vis_main",
+              "intent": "高亮周期分组图示"
+            }
+          ],
+          "interactions": [
+            {
+              "gateId": "gate1",
+              "intent": "确认周期长度"
+            }
+          ],
+          "expectedRelations": [
+            "Identifies cycle length of 4 beads per group"
+          ]
+        },
+        {
+          "segmentId": "seg_2",
+          "markedSpokenText": "对，每 四 颗为一组。用总数 十九 除以 四，<cue id=\"cue_formula1\">列出算式</cue>：十九除以四等于四 组余 三 颗。",
+          "displaySubtitles": "列式计算：19 ÷ 4 = 4 组……3 颗",
+          "spans": [
+            {
+              "cueId": "cue_formula1",
+              "intent": "展示除法算式及余数"
+            }
+          ],
+          "interactions": [
+            {
+              "gateId": "gate2",
+              "intent": "理解余数表示的位置含义"
+            }
+          ],
+          "expectedRelations": [
+            "Calculates quotient and remainder to locate target group"
+          ]
+        },
+        {
+          "segmentId": "seg_3",
+          "markedSpokenText": "商是 四 表示排满 四 整组，余数 三 意味着进入第 五 组并数到第 三 颗。<cue id=\"cue_formula2\">对应周期</cue>的第 三 颗，正好就是蓝色。",
+          "displaySubtitles": "余数 3 表示第 5 组第 3 颗 ➔ 蓝色",
+          "spans": [
+            {
+              "cueId": "cue_formula2",
+              "intent": "高亮余数 3 与周期中第 3 颗蓝色的映射关系"
+            }
+          ],
+          "interactions": [
+            {
+              "gateId": "gate3",
+              "intent": "检验余数与颜色的对应结果"
+            }
+          ],
+          "expectedRelations": [
+            "Maps remainder 3 directly to blue bead"
+          ]
+        },
+        {
+          "segmentId": "seg_4",
+          "markedSpokenText": "最后进行逆向验算：四 组共有 十六 颗彩珠，再往后数第 十七 颗红、十八 颗黄、十九 颗蓝，<cue id=\"cue_verify\">核对无误</cue>！解答完毕。",
+          "displaySubtitles": "验算：16 + 3 = 19 颗（第 17 红、18 黄、19 蓝），结果正确！",
+          "spans": [
+            {
+              "cueId": "cue_verify",
+              "intent": "动态演示逆向推导过程，强化验算成果"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": [
+            "Verifies answer correctness using addition and direct counting"
+          ]
+        }
+      ]
+    },
+    "sceneArtifact": {
+      "sceneId": "scene1",
+      "tier": "tier1_ir",
+      "requiredRuntimes": [
+        "ir-core",
+        "creative-sdk"
+      ],
+      "dataBindings": {
+        "targetIndex": "$sol.entities.target_index",
+        "cycleLen": "$sol.entities.cycle_len_val",
+        "remainder": "$sol.entities.remainder",
+        "finalColor": "$sol.entities.final_color"
+      },
+      "sceneTree": {
+        "primitiveId": "pattern_cycle_gnomon",
+        "subMode": "periodic_group",
+        "primitiveConfig": {
+          "mode": "periodic_group",
+          "totalCount": "$sol.entities.target_index",
+          "cycleStates": "[\"红\",\"黄\",\"蓝\",\"绿\"]",
+          "legendPrefix": "周期",
+          "groupTagFormatter": "第{0}组",
+          "remainderGroupTag": "余数组",
+          "targetCalloutText": "第19颗彩珠",
+          "topStatusAt": "按每4颗一组进行循环分组",
+          "bottomSummaryAt": "19 ÷ 4 = 4组……3颗，看余数定位颜色",
+          "startMs": 0,
+          "endMs": 7875.0
+        },
+        "knownPills": [
+          {
+            "text": "每组彩珠数：4颗",
+            "color": "#2563EB"
+          },
+          {
+            "text": "目标位置：第 19 颗",
+            "color": "#059669"
+          }
+        ],
+        "formulas": [
+          {
+            "prefix": "周期总数：",
+            "tokens": [
+              {
+                "text": "$sol.entities.target_index",
+                "color": "#2563EB",
+                "group": "target",
+                "pill": true
+              },
+              {
+                "text": " ÷ ",
+                "color": "#1E293B"
+              },
+              {
+                "text": "$sol.entities.cycle_len_val",
+                "color": "#059669",
+                "group": "cycle",
+                "pill": true
+              },
+              {
+                "text": " = 4 组 …… ",
+                "color": "#1E293B"
+              },
+              {
+                "text": "$sol.entities.remainder",
+                "color": "#D97706",
+                "group": "remainder",
+                "pill": true
+              }
+            ],
+            "unlockMs": 14690.0
+          },
+          {
+            "prefix": "定位颜色：",
+            "tokens": [
+              {
+                "text": "第 5 组第 ",
+                "color": "#1E293B"
+              },
+              {
+                "text": "$sol.entities.adjusted_index",
+                "color": "#D97706",
+                "group": "remainder",
+                "pill": true
+              },
+              {
+                "text": " 颗 ➔ ",
+                "color": "#1E293B"
+              },
+              {
+                "text": "$sol.entities.final_color",
+                "color": "#2563EB",
+                "group": "result",
+                "pill": true
+              }
+            ],
+            "unlockMs": 26965.0
+          }
+        ],
+        "interactionGates": [
+          {
+            "gateId": "gate1",
+            "cueId": "cue_formula2",
+            "prompt": "观察彩珠的排列规律，几个彩珠组成一个重复的周期？",
+            "options": [
+              "3个（红、黄、蓝）",
+              "4个（红、黄、蓝、绿）",
+              "5个（红、黄、蓝、绿、红）"
+            ],
+            "correctOptionIndex": 1,
+            "gentleHint": "按“红、黄、蓝、绿”依次重复，数一数一组有几颗彩珠。"
+          },
+          {
+            "gateId": "gate2",
+            "cueId": "cue_formula2",
+            "prompt": "计算 19 ÷ 4 = 4 组……3 颗，余数 3 表示什么？",
+            "options": [
+              "第 4 组的第 3 颗彩珠",
+              "完整排满了 3 组",
+              "第 5 组的第 3 颗彩珠"
+            ],
+            "correctOptionIndex": 2,
+            "gentleHint": "商是 4 表示排满了 4 整组，余数 3 表示进入了第 5 组并数到第 3 颗。"
+          },
+          {
+            "gateId": "gate3",
+            "cueId": "cue_formula2",
+            "prompt": "如果我们要检验结果，第 5 组的第 3 颗彩珠对应周期“红、黄、蓝、绿”中的哪种颜色？",
+            "options": [
+              "红色（第 1 颗）",
+              "黄色（第 2 颗）",
+              "蓝色（第 3 颗）"
+            ],
+            "correctOptionIndex": 2,
+            "gentleHint": "周期内的顺序是：1-红，2-黄，3-蓝，4-绿。第 3 颗正好是蓝色。"
+          }
+        ],
+        "durationMs": 39325.0
+      },
+      "interactionGates": [
+        "gate1",
+        "gate2",
+        "gate3"
+      ],
+      "contentHash": "7d690ce589f05dba399d9dc0c906c27f72799e9c1d7a2e6fca00d48104c05b5b"
+    },
+    "alignedAudio": {
+      "audioHash": "9df7784f90389d586c8ad1e24d699f0e595180f0397cc73dc3f122b9d0649331",
+      "durationMs": 39325.0,
+      "sampleRate": 24000,
+      "cleanText": "题目已知彩珠按照红、黄、蓝、绿的顺序排列，要求确定第 十九 颗彩珠的颜色。我们先来观察规律。对，每 四 颗为一组。用总数 十九 除以 四，列出算式：十九除以四等于四 组余 三 颗。商是 四 表示排满 四 整组，余数 三 意味着进入第 五 组并数到第 三 颗。对应周期的第 三 颗，正好就是蓝色。最后进行逆向验算：四 组共有 十六 颗彩珠，再往后数第 十七 颗红、十八 颗黄、十九 颗蓝，核对无误！解答完毕。",
+      "cues": [
+        {
+          "cueId": "cue_vis_main",
+          "startMs": 7195.0,
+          "endMs": 7875.0,
+          "startCodepoint": 41,
+          "endCodepoint": 45
+        },
+        {
+          "cueId": "cue_formula1",
+          "startMs": 13270.0,
+          "endMs": 13990.0,
+          "startCodepoint": 69,
+          "endCodepoint": 73
+        },
+        {
+          "cueId": "cue_formula2",
+          "startMs": 25630.0,
+          "endMs": 26265.0,
+          "startCodepoint": 129,
+          "endCodepoint": 133
+        },
+        {
+          "cueId": "cue_verify",
+          "startMs": 37145.0,
+          "endMs": 37745.0,
+          "startCodepoint": 193,
+          "endCodepoint": 197
+        }
+      ],
+      "transforms": [
+        {
+          "sourceStartMs": 285.0,
+          "outputStartMs": 0.0,
+          "durationMs": 10555.0
+        },
+        {
+          "sourceStartMs": 11745.0,
+          "outputStartMs": 10555.0,
+          "durationMs": 15075.0
+        },
+        {
+          "sourceStartMs": 27525.0,
+          "outputStartMs": 25630.0,
+          "durationMs": 12995.0
+        }
+      ],
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word"
+    },
+    "compiledTimeline": {
+      "segmentId": "seg_1",
+      "durationMs": 39325.0,
+      "tracks": [
+        {
+          "channel": "progress",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 7195.0,
+              "value": 0.01,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 37745.0,
+              "value": 1,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "stepIndex",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 7195.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 13270.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 25630.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 37145.0,
+              "value": 4,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "visibleFormulaCount",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 14690.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 26965.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 39325.0,
+              "value": 2,
+              "easing": "linear"
+            }
+          ]
+        }
+      ],
+      "entrySnapshot": {
+        "stage": "init_problem"
+      },
+      "exitSnapshot": {
+        "stage": "verified_complete"
+      },
+      "transitionMode": "continuous",
+      "subtitles": [
+        {
+          "text": "已知彩珠按红、黄、蓝、绿排列，求第 19 颗彩珠的颜色。",
+          "startMs": 0,
+          "endMs": 13270.0
+        },
+        {
+          "text": "列式计算：19 ÷ 4 = 4 组……3 颗",
+          "startMs": 13270.0,
+          "endMs": 25630.0
+        },
+        {
+          "text": "余数 3 表示第 5 组第 3 颗 ➔ 蓝色",
+          "startMs": 25630.0,
+          "endMs": 37145.0
+        },
+        {
+          "text": "验算：16 + 3 = 19 颗（第 17 红、18 黄、19 蓝），结果正确！",
+          "startMs": 37145.0,
+          "endMs": 39325.0
+        }
+      ],
+      "pausePointsMs": [
+        26265.0
+      ],
+      "compilerVersion": "v31-server-1",
+      "timelineHash": "3779d6434c25da5fc7678c0209150fcb696f389ed6d3d80dad451693cbdd0da6"
+    },
+    "gateResults": [
+      {
+        "gateId": "G1",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 39325.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G2",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 39325.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G3",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 39325.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G4-Lite",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 39325.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G5-Fast",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 39325.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      }
+    ],
+    "approvedArtifact": {
+      "sceneHash": "7d690ce589f05dba399d9dc0c906c27f72799e9c1d7a2e6fca00d48104c05b5b",
+      "audioHash": "9df7784f90389d586c8ad1e24d699f0e595180f0397cc73dc3f122b9d0649331",
+      "timelineHash": "3779d6434c25da5fc7678c0209150fcb696f389ed6d3d80dad451693cbdd0da6",
+      "solutionHash": "5619faba6db1a3c91cd94d4db93b97f6ce983278bae7ec7f09e923775bed504d",
+      "gateEvidenceHash": "384393beb974e9cac33048124dd5760f44c0186053d71df5410e72ef6286007c",
+      "signature": "99fa5de3647a47b92260e694fe7d0f306a5c3196ddfc0c6d58f11b30dcaa3d42",
+      "expiresAtMs": 1798873549487.081,
+      "cacheEligible": true
+    }
+  },
+  "audioUrl": "/av_lessons/v31_unseen/audio/u09_periodic_beads.wav",
+  "cacheKey": "a06d0e0cbecf06e6860cec10bbfb5f20e1ededebc36000dfd17d3e873ca81d8a"
+}

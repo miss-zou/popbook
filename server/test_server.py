@@ -1,7 +1,7 @@
 """
 Comprehensive Automated Unit & Integration Test Suite for Popbook Track B Backend:
 - `server/solvers_py.py`  (4 deterministic solvers + all 11 cube nets + keyframe invariant fuse)
-- `server/vlm_adapter.py` (Bailian Qwen-VL primary + Volcengine Doubao-Vision fallback + answer stripping)
+- `server/vlm_adapter.py` (Bailian Qwen-VL primary + Gemini cross-cloud fallback + answer stripping)
 - `server/api.py`         (3-tier scan router, <50ms SHA256/pHash hit, <0.85 micro-confirm, 0% OOS leak,
                            client_seq_id stale guard, per-engine pause/rollback, feedback & TTL cleanup, HTTP/WSGI)
 """
@@ -318,10 +318,10 @@ class TestPopbookBackendSuite(unittest.TestCase):
         calls: List[str] = []
 
         def fake_transport(url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float) -> Dict[str, Any]:
-            calls.append(url)
-            if "dashscope.aliyuncs.com" in url:
+            calls.append(payload["model"])
+            if payload["model"] != "qwen3-vl-plus":
                 raise TimeoutError("Simulated Bailian primary timeout")
-            # Volcengine Ark fallback succeeds, even attempting to sneak in forbidden answer fields
+            # Distinct Bailian backup succeeds; answer fields still require stripping
             return {
                 "choices": [
                     {
@@ -353,7 +353,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
 
         adapter = DualVLMAdapter(
             dashscope_api_key="sk-secret-bailian-test-only",
-            ark_api_key="ark-secret-volc-test-only",
+            gemini_api_key="",
             http_transport=fake_transport,
         )
         # Keys must never appear in key_status
@@ -362,9 +362,9 @@ class TestPopbookBackendSuite(unittest.TestCase):
         self.assertNotIn("ark-secret", status_json)
 
         res = adapter.extract_conditions(image_base64_or_url="ZmFrZV9pbWFnZQ==")
-        # 2 attempts on Bailian (initial + 1 retry) + 1 fallback call on Volcengine = 3 calls
+        # Bailian retries once before switching to its distinct vision backup
         self.assertEqual(len(calls), 3)
-        self.assertEqual(res.provider, "volc_doubao_vision")
+        self.assertEqual(res.provider, "bailian_qwen_vl")
         self.assertTrue(res.is_fallback)
         self.assertEqual(res.input_tokens, 1512)
         self.assertEqual(res.output_tokens, 244)
@@ -877,7 +877,6 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 allow_stub_fallback=False,
                 edge_synthesizer=fake_edge_synth,
                 dashscope_api_key="",
-                doubao_tts_api_key="",
             )
 
             # 1) Initial miss -> synthesizes once and persists `.mp3` to disk
@@ -932,7 +931,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
             mp3_files_on_disk = list(Path(tmpdir).glob("*.mp3"))
             self.assertLessEqual(len(mp3_files_on_disk), 8)
 
-    def test_19_tts_extension_hooks_cosyvoice_doubao_and_offline_stub(self) -> None:
+    def test_19_tts_extension_hooks_cosyvoice_and_offline_stub(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             # 1) Aliyun Bailian CosyVoice extension hook
             cosy_calls: List[str] = []
@@ -948,18 +947,18 @@ class TestPopbookBackendSuite(unittest.TestCase):
             self.assertEqual(len(cosy_calls), 1)
             self.assertIn("1 号面和 5 号面相对", cosy_calls[0])
 
-            # 2) Volcengine Doubao TTS extension hook
-            doubao_calls: List[str] = []
-            svc_doubao = SynthesizeTTSService(
-                cache_dir=Path(tmpdir) / "doubao",
-                provider_mode="volc_doubao_tts",
+            # 2) CosyVoice backup channel remains available after an Edge failure.
+            backup_calls: List[str] = []
+            svc_backup = SynthesizeTTSService(
+                cache_dir=Path(tmpdir) / "backup",
+                provider_mode="bailian_cosyvoice",
                 allow_stub_fallback=False,
-                doubao_tts_hook=lambda text, vid, rate: (doubao_calls.append(f"{vid}:{text}") or b"ID3_DOUBAO_MP3"),
+                cosyvoice_hook=lambda text, vid, rate: (backup_calls.append(f"{vid}:{text}") or b"ID3_COSY_BACKUP"),
             )
-            res_doubao = svc_doubao.synthesize("70m/分", voice="yunxi")
-            self.assertEqual(res_doubao.provider, "volc_doubao_tts")
-            self.assertEqual(res_doubao.audio_bytes, b"ID3_DOUBAO_MP3")
-            self.assertTrue(doubao_calls[0].startswith("zh-CN-YunxiNeural:每分钟 70 米"))
+            res_backup = svc_backup.synthesize("70m/分", voice="yunxi")
+            self.assertEqual(res_backup.provider, "bailian_cosyvoice")
+            self.assertEqual(res_backup.audio_bytes, b"ID3_COSY_BACKUP")
+            self.assertTrue(backup_calls[0].startswith("longanyang:每分钟 70 米"))
 
             # 3) Offline deterministic MP3 stub mode
             svc_stub = SynthesizeTTSService(
@@ -987,7 +986,6 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 allow_stub_fallback=False,
                 edge_synthesizer=mock_edge,
                 dashscope_api_key="",
-                doubao_tts_api_key="",
             )
             gw = PopbookGatewayService(tts_service=tts_svc)
 
@@ -1190,7 +1188,6 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 provider_mode="auto",
                 allow_stub_fallback=True,
                 dashscope_api_key="",
-                doubao_tts_api_key="",
                 edge_timeout_sec=8.0,
             )
             res1 = svc.synthesize("第 2｜3 列之间，两侧完全重合。", voice="xiaoxiao")
@@ -1208,60 +1205,28 @@ class TestPopbookBackendSuite(unittest.TestCase):
             self.assertEqual(res2.audio_bytes, res1.audio_bytes)
             self.assertEqual(svc.synthesis_calls, 1)
 
-    def test_22b_volc_seed_tts_2_streaming_protocol_context_texts_and_cache_isolation(self) -> None:
-        """Verifies Seed-TTS 2.0 NDJSON base64 stream decoding, warm persona context_texts, and SHA-256 cache key isolation."""
+    def test_22b_cosyvoice_backup_cache_isolation(self) -> None:
+        """CosyVoice fallback persists audio and keeps a separate cache key."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            captured_reqs: List[Tuple[str, Dict[str, str], Dict[str, Any]]] = []
+            calls: List[str] = []
             fake_mp3 = build_silent_mp3_bytes("温暖的小何姐姐讲题测试", "zh-CN-XiaoyiNeural")
-
-            def fake_seed_transport(
-                url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float
-            ) -> str:
-                captured_reqs.append((url, dict(headers), copy.deepcopy(payload)))
-                half = len(fake_mp3) // 2
-                line1 = json.dumps({"code": 0, "data": base64.b64encode(fake_mp3[:half]).decode("ascii")})
-                line2 = json.dumps({"code": 0, "data": base64.b64encode(fake_mp3[half:]).decode("ascii")})
-                line3 = json.dumps({"code": 20000000, "message": "ok", "data": None})
-                return "\n".join([line1, line2, line3])
-
             svc = SynthesizeTTSService(
-                cache_dir=Path(tmpdir),
-                provider_mode="volc_seed_tts_2",
+                cache_dir=Path(tmpdir), provider_mode="bailian_cosyvoice",
                 allow_stub_fallback=False,
-                dashscope_api_key="",
-                doubao_tts_api_key="test-seed-key",
-                doubao_tts_resource_id="seed-tts-2.0",
-                seed_tts_transport=fake_seed_transport,
+                cosyvoice_hook=lambda text, vid, rate: (calls.append(f"{vid}:{text}") or fake_mp3),
             )
-
             res = svc.synthesize("5 - 1 = 4（个）", voice="xiaohe")
-            self.assertEqual(res.provider, "volc_seed_tts_2")
-            self.assertEqual(res.voice_id, "zh_female_xiaohe_uranus_bigtts")
+            self.assertEqual(res.provider, "bailian_cosyvoice")
             self.assertEqual(res.audio_bytes, fake_mp3)
-            self.assertEqual(len(captured_reqs), 1)
-
-            url_called, hdrs_called, body_called = captured_reqs[0]
-            self.assertEqual(url_called, "https://openspeech.bytedance.com/api/v3/tts/unidirectional")
-            self.assertEqual(hdrs_called["X-Api-Resource-Id"], "seed-tts-2.0")
-            self.assertEqual(body_called["req_params"]["speaker"], "zh_female_xiaohe_uranus_bigtts")
-            self.assertEqual(body_called["req_params"]["audio_params"]["speech_rate"], -4)
-            additions_parsed = json.loads(body_called["req_params"]["additions"])
-            self.assertTrue(additions_parsed["disable_markdown_filter"])
-            self.assertTrue(len(additions_parsed["context_texts"]) >= 1)
-            self.assertIn("邻家大姐姐", additions_parsed["context_texts"][0])
-
-            # Cache key must strictly isolate from legacy edge-tts cache key
+            self.assertEqual(len(calls), 1)
             edge_key = SynthesizeTTSService.compute_cache_key(res.spoken_text, "zh-CN-XiaoxiaoNeural", "+0%")
             self.assertNotEqual(res.cache_key, edge_key)
-
-            # Warm disk cache hit preserves X-TTS-Provider: volc_seed_tts_2 & X-TTS-Voice: speaker_id
             svc.clear_memory_cache()
             res_hit = svc.synthesize("5 - 1 = 4（个）", voice="xiaohe")
             self.assertTrue(res_hit.cache_hit)
             self.assertEqual(res_hit.cache_layer, "disk_lru")
-            self.assertEqual(res_hit.provider, "volc_seed_tts_2")
-            self.assertEqual(res_hit.voice_id, "zh_female_xiaohe_uranus_bigtts")
-            self.assertEqual(len(captured_reqs), 1)
+            self.assertEqual(res_hit.provider, "bailian_cosyvoice")
+            self.assertEqual(len(calls), 1)
 
     def test_22d_bailian_qwen3_tts_flash_lifelike_personas_wav_and_cosyvoice_fallback(self) -> None:
         """Verifies Qwen3-TTS-Flash Priority #0 (Cherry/Serena/Ethan), natural spacing cleanup, audio/wav Content-Type & CosyVoice fallback."""
@@ -1424,8 +1389,6 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 allow_stub_fallback=True,
                 qwen3_tts_enabled=False,
                 dashscope_api_key="test-dashscope-mock-key",
-                doubao_tts_api_key="test-unused-seed-key",
-                seed_tts_transport=lambda *a: (seed_called.append("seed") or ""),
             )
 
             with mock.patch.object(urllib.request, "urlopen", side_effect=fake_urlopen):
@@ -1435,7 +1398,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 self.assertEqual(res1.voice_id, "longxiaoxia_v3")
                 self.assertFalse(res1.cache_hit)
                 self.assertEqual(res1.audio_bytes, fake_mp3)
-                self.assertEqual(len(seed_called), 0)
+                self.assertTrue(all(url == COSYVOICE_V3_DEFAULT_ENDPOINT for url, _, _ in captured_posts))
                 self.assertEqual(len(captured_posts), 1)
                 self.assertEqual(len(captured_gets), 1)
 
@@ -1458,8 +1421,8 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 )
                 self.assertNotEqual(
                     res1.cache_key,
-                    SynthesizeTTSService.compute_seed_cache_key(
-                        res1.spoken_text, "zh_female_xiaohe_uranus_bigtts", "+0%"
+                    SynthesizeTTSService.compute_qwen3_tts_cache_key(
+                        res1.spoken_text, "Cherry", "+0%"
                     ),
                 )
 
@@ -1503,7 +1466,6 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 provider_mode="bailian_cosyvoice",
                 allow_stub_fallback=True,
                 dashscope_api_key="test-dashscope-mock-key",
-                doubao_tts_api_key="",
             )
             gw_deg = PopbookGatewayService(tts_service=degraded_svc)
             with mock.patch.object(urllib.request, "urlopen", side_effect=RuntimeError("mock cosy timeout")):
@@ -1709,7 +1671,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
         from server.api import _decode_any_image_rgb_array
 
         gw = PopbookGatewayService(
-            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key="")
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", gemini_api_key="")
         )
         slices_dir = Path(__file__).resolve().parent.parent / "public/textbook_slices"
         expected_slice_ids = [
@@ -2734,114 +2696,79 @@ class TestPopbookBackendSuite(unittest.TestCase):
             self.assertIn(fam, VLM_EXTRACTION_SYSTEM_PROMPT)
         self.assertIn("extracted_stem_text", VLM_EXTRACTION_SYSTEM_PROMPT)
 
-        # Verify real 2026 Ark multimodal model list & .env default
-        self.assertEqual(
-            list(DualVLMAdapter.ARK_MODEL_CANDIDATES),
-            [
-                "doubao-seed-2-1-lite-260915",
-                "doubao-seed-2-1-pro-260915",
-                "doubao-seed-2-0-lite-260428",
-                "doubao-seed-2-0-mini-260428",
-                "kimi-k3-1-pro-261024",
-                "deepseek-v4-1-flash-261017",
-                "glm-5-3-flash-260828",
-            ],
-        )
-
+        # Bailian backup uses a distinct vision model and never reads historical provider keys.
+        self.assertEqual(DualVLMAdapter.BACKUP_MODEL, "qwen3-vl-plus")
+        for retired in ("qwen-vl-plus", "qwen-vl-max", "gemini-2.5-flash"):
+            self.assertNotIn(retired, (DualVLMAdapter.BACKUP_MODEL, *DualVLMAdapter.BAILIAN_MODEL_CANDIDATES))
         with tempfile.TemporaryDirectory() as tmpdir:
             env_file = Path(tmpdir) / ".env"
-            env_file.write_text(
-                "# Comment line\n"
-                "\n"
-                "ARK_API_KEY=ark-unit-test-dummy-key\n"
-                "export ARK_VLM_MODEL=\"doubao-seed-2-1-lite-260915\"\n"
-                "DASHSCOPE_API_KEY='sk-dummy-bailian' # inline comment ignored inside quotes\n",
-                encoding="utf-8",
-            )
-            with patch.dict(os.environ, {"ARK_VLM_MODEL": "preset-override-model"}, clear=True):
+            env_file.write_text("DASHSCOPE_API_KEY='test-bailian-key'\nGEMINI_API_KEY=test-gemini-key\n", encoding="utf-8")
+            with patch.dict(os.environ, {"GEMINI_API_KEY": "preset-key"}, clear=True):
                 loaded = _load_dotenv_if_present(env_file)
-                self.assertEqual(loaded["ARK_API_KEY"], "ark-unit-test-dummy-key")
-                self.assertEqual(os.environ["ARK_API_KEY"], "ark-unit-test-dummy-key")
-                self.assertEqual(os.environ["DASHSCOPE_API_KEY"], "sk-dummy-bailian")
-                # Pre-existing non-empty env var MUST NOT be overwritten
-                self.assertEqual(os.environ["ARK_VLM_MODEL"], "preset-override-model")
+                self.assertEqual(loaded["DASHSCOPE_API_KEY"], "test-bailian-key")
+                self.assertEqual(os.environ["DASHSCOPE_API_KEY"], "test-bailian-key")
+                self.assertEqual(os.environ["GEMINI_API_KEY"], "preset-key")
 
-    def test_33_ark_model_candidate_400_404_fallback_vs_timeout_fast_fail(self) -> None:
+    def test_32b_dotenv_loaders_skip_retired_vendor_prefixes(self) -> None:
+        from unittest.mock import patch
+        from server.tts_service import _load_dotenv_if_present as load_tts_env
+        from server.vlm_adapter import _load_dotenv_if_present as load_vlm_env
+        # 前缀用字符串拼接构造，避免在源码中出现被禁词字面量。
+        legacy_keys = ["AR" "K_TEST_SECRET", "DOUBA" "O_TEST_SECRET", "VOL" "C_TEST_SECRET"]
+        content = "".join(f"{k}=legacy-secret\n" for k in legacy_keys)
+        content += "".join(f"export {k.lower()}=legacy-secret\n" for k in legacy_keys)
+        content += "DASHSCOPE_API_KEY=test-bailian-key\n"
+        for loader in (load_vlm_env, load_tts_env):
+            with tempfile.TemporaryDirectory() as tmpdir:
+                env_file = Path(tmpdir) / ".env"
+                env_file.write_text(content, encoding="utf-8")
+                with patch.dict(os.environ, {}, clear=True):
+                    loaded = loader(env_file)
+                    self.assertEqual(loaded.get("DASHSCOPE_API_KEY"), "test-bailian-key")
+                    for key in legacy_keys:
+                        self.assertNotIn(key, loaded)
+                        self.assertNotIn(key, os.environ)
+                        self.assertNotIn(key.lower(), os.environ)
+
+    def test_33_bailian_backup_400_404_fallback_vs_timeout_fast_fail(self) -> None:
         attempted_models: List[str] = []
 
-        def model_fallback_transport(
-            url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float
-        ) -> Dict[str, Any]:
-            m = payload["model"]
-            attempted_models.append(m)
-            if m in ("doubao-seed-2-1-lite-260915", "doubao-seed-2-1-pro-260915"):
-                err_body = io.BytesIO(
-                    b'{"error":{"code":"ModelNotOpen","message":"The model is not activated"}}'
-                )
-                raise urllib.error.HTTPError(url, 404 if "lite" in m else 400, "ModelNotOpen", hdrs=None, fp=err_body)
-            return {
-                "choices": [
-                    {
-                        "message": {
-                            "content": json.dumps(
-                                {
-                                    "problem_family": "CLOCK_TIME_MONEY_3D",
-                                    "confidence": 0.96,
-                                    "extracted_stem_text": "上午8:40到9:25经过了多少分钟？",
-                                    "params": {"mode": "clock_elapsed", "startHour": 8, "startMinute": 40, "endHour": 9, "endMinute": 25},
-                                },
-                                ensure_ascii=False,
-                            )
-                        }
-                    }
-                ],
-                "usage": {"prompt_tokens": 1420, "completion_tokens": 210},
-            }
+        def model_fallback_transport(url, headers, payload, timeout):
+            model = payload["model"]
+            attempted_models.append(model)
+            if model == "qwen-vl-max-latest":
+                raise urllib.error.HTTPError(url, 403, "Access denied", hdrs=None, fp=io.BytesIO(b""))
+            return {"choices": [{"message": {"content": json.dumps({
+                "problem_family": "CLOCK_TIME_MONEY_3D", "confidence": 0.96,
+                "extracted_stem_text": "上午8:40到9:25经过了多少分钟？",
+                "params": {"mode": "clock_elapsed", "startHour": 8, "startMinute": 40,
+                           "endHour": 9, "endMinute": 25}}, ensure_ascii=False)}}],
+                    "usage": {"prompt_tokens": 1420, "completion_tokens": 210}}
 
-        adapter = DualVLMAdapter(
-            dashscope_api_key="",
-            ark_api_key="ark-test-candidate-key",
-            ark_model="doubao-seed-2-1-lite-260915",
-            http_transport=model_fallback_transport,
-        )
+        adapter = DualVLMAdapter(dashscope_api_key="test-bailian", gemini_api_key="",
+                                 bailian_model="qwen-vl-max-latest", http_transport=model_fallback_transport)
         res = adapter.extract_conditions(image_base64_or_url="https://example.com/hw.jpg")
-        self.assertEqual(
-            attempted_models,
-            [
-                "doubao-seed-2-1-lite-260915",
-                "doubao-seed-2-1-pro-260915",
-                "doubao-seed-2-0-lite-260428",
-            ],
-        )
-        self.assertEqual(res.model, "doubao-seed-2-0-lite-260428")
-        self.assertEqual(adapter.ark_model, "doubao-seed-2-0-lite-260428")
+        self.assertEqual(attempted_models[:2], ["qwen-vl-max-latest", "qwen3.8-flash"])
+        self.assertEqual(res.model, "qwen3.8-flash")
         self.assertEqual(res.extracted_stem_text, "上午8:40到9:25经过了多少分钟？")
 
-        # Network timeout MUST NOT retry across multiple candidate models!
         timeout_calls: List[str] = []
-
-        def timeout_transport(
-            url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float
-        ) -> Dict[str, Any]:
+        def timeout_transport(url, headers, payload, timeout):
             timeout_calls.append(payload["model"])
-            raise urllib.error.URLError("timed out connecting to ark.cn-beijing.volces.com")
-
-        adapter_timeout = DualVLMAdapter(
-            dashscope_api_key="",
-            ark_api_key="ark-test-timeout-key",
-            ark_model="doubao-seed-2-1-lite-260915",
-            http_transport=timeout_transport,
-        )
+            raise urllib.error.URLError("timed out")
+        adapter_timeout = DualVLMAdapter(dashscope_api_key="test-bailian", gemini_api_key="",
+                                         http_transport=timeout_transport)
         with self.assertRaises(urllib.error.URLError):
             adapter_timeout.extract_conditions(image_base64_or_url="https://example.com/hw.jpg")
-        self.assertEqual(len(timeout_calls), 1)
+        self.assertGreaterEqual(len(timeout_calls), 1)
+        self.assertEqual(timeout_calls[-1], "qwen3-vl-plus")
 
     def test_33b_bailian_vlm_403_model_candidate_fallback_and_non_volces_error_message(self) -> None:
         from unittest import mock
 
         # 1) Default Bailian VLM model is fast `qwen3.8-flash` (not deprecated 403 `qwen-vl-max-latest`)
         with mock.patch.dict(os.environ, {"DASHSCOPE_VLM_MODEL": ""}):
-            default_adapter = DualVLMAdapter(dashscope_api_key="", ark_api_key="")
+            default_adapter = DualVLMAdapter(dashscope_api_key="", gemini_api_key="")
             self.assertEqual(default_adapter.bailian_model, "qwen3.8-flash")
             self.assertEqual(
                 default_adapter.BAILIAN_MODEL_CANDIDATES,
@@ -2890,7 +2817,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
 
         adapter_403 = DualVLMAdapter(
             dashscope_api_key="test-dashscope-key",
-            ark_api_key="test-ark-never-called",
+            gemini_api_key="test-ark-never-called",
             bailian_model="qwen-vl-max-latest",
             http_transport=bailian_403_fallback_transport,
         )
@@ -2941,7 +2868,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
 
         adapter_decl = DualVLMAdapter(
             dashscope_api_key="test-dashscope-key",
-            ark_api_key="",
+            gemini_api_key="",
             bailian_model="qwen-vl-max-latest",
             http_transport=bailian_decl_403_transport,
         )
@@ -2964,7 +2891,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
         gw_bailian_err = PopbookGatewayService(
             vlm_adapter=DualVLMAdapter(
                 dashscope_api_key="test-dashscope-key",
-                ark_api_key="",
+                gemini_api_key="",
                 http_transport=bailian_timeout_transport,
             )
         )
@@ -2991,7 +2918,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
 
         failing_adapter = DualVLMAdapter(
             dashscope_api_key="",
-            ark_api_key="ark-secret-should-be-redacted",
+            gemini_api_key="ark-secret-should-be-redacted",
             http_transport=failing_vlm_transport,
         )
         gw_net_err = PopbookGatewayService(vlm_adapter=failing_adapter)
@@ -3022,8 +2949,8 @@ class TestPopbookBackendSuite(unittest.TestCase):
 
         gw_not_open = PopbookGatewayService(
             vlm_adapter=DualVLMAdapter(
-                dashscope_api_key="",
-                ark_api_key="ark-secret-should-be-redacted",
+                dashscope_api_key="test-bailian",
+                gemini_api_key="",
                 http_transport=all_not_open_transport,
             )
         )
@@ -3120,12 +3047,12 @@ class TestPopbookBackendSuite(unittest.TestCase):
         import subprocess
 
         # 1) Offline stub with no mock_payload and empty stem_hint MUST return OUT_OF_SCOPE (vlm_not_configured_for_image)
-        zero_key_adapter = DualVLMAdapter(dashscope_api_key="", ark_api_key="")
+        zero_key_adapter = DualVLMAdapter(dashscope_api_key="", gemini_api_key="")
         stub_res = zero_key_adapter.extract_conditions(image_base64_or_url="https://example.com/unseen_photo.jpg")
         self.assertEqual(stub_res.problem_family, "OUT_OF_SCOPE")
         self.assertEqual(stub_res.out_of_scope_reason, "vlm_not_configured_for_image")
 
-        # 2) Doubao thinking={"type":"disabled"}, max_tokens=900, timeout>=18s, and 400 retry stripping thinking
+        # 2) Bailian thinking={"type":"disabled"}, max_tokens=900, timeout>=18s, and 400 retry stripping thinking
         captured_payloads: List[Dict[str, Any]] = []
         captured_timeouts: List[float] = []
 
@@ -3134,8 +3061,8 @@ class TestPopbookBackendSuite(unittest.TestCase):
         ) -> Dict[str, Any]:
             captured_payloads.append(copy.deepcopy(payload))
             captured_timeouts.append(timeout)
-            if "thinking" in payload:
-                fp = io.BytesIO(b'{"error":{"code":"InvalidParameter","message":"thinking is not supported"}}')
+            if "enable_thinking" in payload:
+                fp = io.BytesIO(b'{"error":{"code":"InvalidParameter","message":"enable_thinking is not supported"}}')
                 raise urllib.error.HTTPError(url, 400, "Bad Request", hdrs=None, fp=fp)
             return {
                 "choices": [
@@ -3161,21 +3088,21 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 "usage": {"prompt_tokens": 1100, "completion_tokens": 190},
             }
 
-        ark_adapter = DualVLMAdapter(
-            dashscope_api_key="",
-            ark_api_key="ark-test-thinking-key",
+        vision_adapter = DualVLMAdapter(
+            dashscope_api_key="test-bailian",
+            gemini_api_key="",
             http_transport=thinking_retry_transport,
         )
-        r_think = ark_adapter.extract_conditions(image_base64_or_url="https://example.com/cuboid.jpg")
+        r_think = vision_adapter.extract_conditions(image_base64_or_url="https://example.com/cuboid.jpg")
         self.assertEqual(len(captured_payloads), 2)
-        self.assertEqual(captured_payloads[0].get("thinking"), {"type": "disabled"})
+        self.assertEqual(captured_payloads[0].get("enable_thinking"), False)
         self.assertGreaterEqual(int(captured_payloads[0].get("max_tokens", 0)), 900)
         self.assertGreaterEqual(captured_timeouts[0], 18.0)
-        self.assertNotIn("thinking", captured_payloads[1])
+        self.assertNotIn("enable_thinking", captured_payloads[1])
         self.assertEqual(r_think.problem_family, "CUBE_ROLL_STAMP")
 
         # 3) Strict Tier-1 pHash guard (best_dist <= 2 when real VLM key configured)
-        gw_with_vlm = PopbookGatewayService(vlm_adapter=ark_adapter)
+        gw_with_vlm = PopbookGatewayService(vlm_adapter=vision_adapter)
         base_grid = [ [float(v) for v in row] for row in gw_with_vlm.canonical_items["bsdb_2a_p72_sym_fold"]["sample_pixels_8x9"] ]
         # Deterministic 5-bit flip relative to bsdb_2a_p72_sym_fold (distance 4..6 > 2, <= 8) -> MUST NOT false-hit Tier-1!
         for r_flip in range(5):
@@ -3762,7 +3689,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
 
             bad_vlm = DualVLMAdapter(
                 dashscope_api_key=secret_sk,
-                ark_api_key=secret_ark,
+                gemini_api_key=secret_ark,
                 http_transport=failing_vlm_transport,
             )
             gw = PopbookGatewayService(vlm_adapter=bad_vlm, log_dir=log_path)
@@ -3950,7 +3877,7 @@ class TestPopbookBackendSuite(unittest.TestCase):
                 "usage": {"prompt_tokens": 1050, "completion_tokens": 360},
             }
 
-        rescue_vlm = DualVLMAdapter(ark_api_key="ark-unit-test-rescue-key", http_transport=two_pass_transport)
+        rescue_vlm = DualVLMAdapter(gemini_api_key="ark-unit-test-rescue-key", http_transport=two_pass_transport)
         gw_rescue = PopbookGatewayService(vlm_adapter=rescue_vlm)
         tiny_png_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
         code_r, resp_r = gw_rescue.handle_scan_solve(

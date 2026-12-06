@@ -6,3 +6,4 @@ pydantic==2.10.6
 jsonschema==4.23.0
 sympy==1.13.3
 playwright==1.49.1
+aiohttp==3.12.15

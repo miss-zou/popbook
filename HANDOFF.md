@@ -120,6 +120,10 @@ python3 -m unittest discover -s server -p 'test_*.py'
 
 ## 三、历史阶段优先级记录（V1 遗留，仅作背景参考）
 
+### M1-004 / M2-002 网关底座交接（2026-12-02，实验分支）
+
+火山 Ark、豆包识图/TTS 与离线抽题的真实调用已从本轮指定路径清除；识图由百炼主备与 Gemini 跨云兜底承担，Live 3D 改用 Gemini，TTS 备用改用百炼 CosyVoice。全仓源码扫描由 `server/test_no_volcengine_calls.py` 守护；原有火山端点拦截逻辑仍保留。项目负责人可自行清理本地 `.env` 中遗留的 `ARK_API_KEY`、`DOUBAO_TTS_*` 变量；代码未触碰该文件。当前为 `TESTING`，真实云接口、音频试听和宿主机可绑定端口的后端全量测试尚待补证，不可据离线单测部署生产。
+
 1. **P0（上线门禁 · AI 自主生成可靠性升级）**：已演进为 V3.1 拼图 ①–③（见 [docs/AGENT_DEVELOPMENT_PLAN.md](docs/AGENT_DEVELOPMENT_PLAN.md)）。
 2. **P1（标杆扩展）**：已纳入 V3.1 路线图，旧 4 个固定实验室暂不迁移。
 3. **P2（合并与发布）**：仅在项目负责人明确批准后，再将 `exp/av-compiler-v1` 合并回 `main` 并部署到 `https://bivvia.com`。

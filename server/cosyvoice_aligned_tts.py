@@ -40,6 +40,39 @@ from server.tts_service import _load_dotenv_if_present, polish_natural_chinese_t
 COSYVOICE_WS_URL = "wss://dashscope.aliyuncs.com/api-ws/v1/inference"
 COSYVOICE_ALIGNED_DEFAULT_MODEL = "cosyvoice-v3-flash"
 COSYVOICE_ALIGNED_SAMPLE_RATE = 24000
+COLLAPSE_TOKEN_THRESHOLD_MS = 20.0
+ALIGNMENT_DEGENERATE = "ALIGNMENT_DEGENERATE"
+
+
+class AlignmentDegenerateError(RuntimeError):
+    """Structured error raised on CTC timestamp collapse, missing word alignment, or TTS timeout."""
+
+    def __init__(self, reason: str, message: str, details: Optional[Dict[str, Any]] = None) -> None:
+        super().__init__(f"{ALIGNMENT_DEGENERATE} ({reason}): {message}")
+        self.code = ALIGNMENT_DEGENERATE
+        self.reason = reason
+        self.details: Dict[str, Any] = dict(details or {})
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "errorCode": self.code,
+            "reason": self.reason,
+            "message": str(self),
+            "details": dict(self.details),
+        }
+
+
+@dataclass(frozen=True)
+class AlignmentChunkPolicy:
+    """Configurable per-voice safe chunking & collapse threshold policy (M1-003 / L-002)."""
+
+    default_max_chars: int = 85
+    voice_max_chars: Dict[str, int] = field(default_factory=lambda: {"longanyang": 64})
+    collapse_threshold_ms: float = COLLAPSE_TOKEN_THRESHOLD_MS
+
+    def max_chars_for_voice(self, voice: Optional[str] = None) -> int:
+        v = (voice or "").strip().lower()
+        return max(16, int(self.voice_max_chars.get(v, self.default_max_chars)))
 
 # Expressive warm CosyVoice v3 voices empirically verified for clean word-level timestamps.
 # Note: `longanyang` exhibited a 10ms multi-char collapse glitch in empirical testing and is guarded.
@@ -87,8 +120,21 @@ class AlignedTTSResult:
     audio_path: Optional[str] = None
     warnings: List[str] = field(default_factory=list)
     latency_ms: float = 0.0
+    transforms: List[Dict[str, float]] = field(default_factory=list)
+    shards: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_metadata_dict(self, audio_url: Optional[str] = None) -> Dict[str, Any]:
+        default_transforms = (
+            list(self.transforms)
+            if self.transforms
+            else [
+                {
+                    "sourceStartMs": round(self.trim_start_ms, 2),
+                    "outputStartMs": 0.0,
+                    "durationMs": round(max(0.0, self.trim_end_ms - self.trim_start_ms), 2),
+                }
+            ]
+        )
         return {
             "cacheKey": self.cache_key,
             "cacheHit": self.cache_hit,
@@ -112,6 +158,8 @@ class AlignedTTSResult:
                 }
                 for t in self.tokens
             ],
+            "transforms": default_transforms,
+            "shards": list(self.shards),
             "rawWords": self.raw_words,
             "warnings": list(self.warnings),
             "latencyMs": round(self.latency_ms, 2),
@@ -193,6 +241,8 @@ def normalize_provider_words_to_tokens(
     duration_ms: float,
     first_acoustic_ms: float,
     last_acoustic_ms: float,
+    collapse_threshold_ms: float = COLLAPSE_TOKEN_THRESHOLD_MS,
+    strict_degenerate: bool = False,
 ) -> Tuple[str, List[AlignedToken], float, float, List[str]]:
     """
     Converts DashScope CosyVoice `sentence.words` into strict compiler-compatible UTF-16 `AlignedToken`s
@@ -202,7 +252,8 @@ def normalize_provider_words_to_tokens(
     - Exact monotonic non-overlapping `[startChar, endChar)` into `spoken_text`.
     - Exact monotonic non-overlapping `[startMs, endMs]` within `[trim_start_ms, trim_end_ms] <= duration_ms`.
     - Trims dead leading silence absorbed into token 0 ONLY when verified silent by PCM RMS.
-    - Flags any degenerate `<= 15ms` consecutive multi-character collapse as a warning.
+    - Unified `< 20ms` (`collapse_threshold_ms`) degenerate detection: warns on V1 path, raises
+      structured `AlignmentDegenerateError` when `strict_degenerate=True` (NEVER fakes timestamps by char ratio).
     """
     warnings: List[str] = []
     spoken_parts: List[str] = []
@@ -210,6 +261,7 @@ def normalize_provider_words_to_tokens(
     char_cursor = 0
     last_end_ms = 0.0
     short_burst_run = 0
+    collapsed_items: List[Dict[str, Any]] = []
 
     for w in raw_words:
         txt = str(w.get("text") or "")
@@ -222,18 +274,29 @@ def normalize_provider_words_to_tokens(
         b_ms = max(last_end_ms, min(duration_ms, b_ms))
         e_ms = max(b_ms, min(duration_ms, e_ms))
 
-        # Check for degenerate collapse (like longanyang 10ms synthetic glitch)
-        if not re.fullmatch(r"[\s\W_]+", txt, flags=re.UNICODE) and (e_ms - b_ms) <= 15.0:
+        # Unified < 20ms degenerate collapse detector (L-002 / M1-003)
+        is_spoken_content = not re.fullmatch(r"[\s\W_]+", txt, flags=re.UNICODE)
+        if is_spoken_content and (e_ms - b_ms) < collapse_threshold_ms:
             short_burst_run += 1
+            collapsed_items.append({"text": txt, "beginMs": round(b_ms, 2), "endMs": round(e_ms, 2)})
+            warnings.append(
+                f"{ALIGNMENT_DEGENERATE}: single-char <{collapse_threshold_ms:.0f}ms collapse on '{txt}' ({b_ms:.0f}-{e_ms:.0f}ms)"
+            )
             if short_burst_run >= 3:
                 warnings.append(
-                    f"Provider returned degenerate <=15ms timestamp burst around '{txt}' ({b_ms:.0f}-{e_ms:.0f}ms)"
+                    f"{ALIGNMENT_DEGENERATE}: Provider returned degenerate <{collapse_threshold_ms:.0f}ms timestamp burst around '{txt}' ({b_ms:.0f}-{e_ms:.0f}ms)"
                 )
         else:
             short_burst_run = 0
 
         # Ensure strictly positive duration for compiler invariant `endMs > startMs`
         if e_ms <= b_ms:
+            if strict_degenerate and is_spoken_content:
+                raise AlignmentDegenerateError(
+                    "zero_width_token",
+                    f"Zero-width spoken token '{txt}' at {b_ms:.1f}ms; refusing to guess",
+                    {"token": txt, "timeMs": b_ms, "durationMs": duration_ms},
+                )
             if b_ms + 1.0 <= duration_ms:
                 e_ms = b_ms + 1.0
             else:
@@ -256,6 +319,19 @@ def normalize_provider_words_to_tokens(
         last_end_ms = e_ms
 
     spoken_text = "".join(spoken_parts)
+    if strict_degenerate:
+        if not tokens:
+            raise AlignmentDegenerateError(
+                "empty_tokens",
+                "Provider returned zero word timestamps; refusing to guess",
+                {"durationMs": duration_ms},
+            )
+        if collapsed_items:
+            raise AlignmentDegenerateError(
+                "token_collapse",
+                f"Detected {len(collapsed_items)} collapsed token(s) <{collapse_threshold_ms:.0f}ms; refusing to guess",
+                {"collapsedTokens": collapsed_items, "thresholdMs": collapse_threshold_ms},
+            )
     if not tokens:
         return spoken_text, [], 0.0, duration_ms, warnings
 
@@ -443,6 +519,7 @@ class CosyVoiceAlignedTTSService:
         cache_dir: Optional[Path] = None,
         dashscope_api_key: Optional[str] = None,
         ws_timeout_sec: float = 20.0,
+        chunk_policy: Optional[AlignmentChunkPolicy] = None,
     ) -> None:
         _load_dotenv_if_present()
         root = Path(__file__).resolve().parent.parent
@@ -450,6 +527,7 @@ class CosyVoiceAlignedTTSService:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self._api_key = (dashscope_api_key if dashscope_api_key is not None else os.environ.get("DASHSCOPE_API_KEY", "")).strip()
         self.ws_timeout_sec = float(ws_timeout_sec)
+        self.chunk_policy = chunk_policy or AlignmentChunkPolicy()
         self._lock = threading.RLock()
         self._key_locks: Dict[str, threading.Lock] = {}
         self._sem = threading.Semaphore(2)
@@ -514,6 +592,8 @@ class CosyVoiceAlignedTTSService:
                 audio_path=str(wav_path),
                 warnings=list(meta.get("warnings", [])),
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
+                transforms=list(meta.get("transforms", [])),
+                shards=list(meta.get("shards", [])),
             )
         except Exception:
             return None
@@ -550,79 +630,172 @@ class CosyVoiceAlignedTTSService:
         sentences: Dict[int, List[Dict[str, Any]]] = {}
         timeout = aiohttp.ClientTimeout(total=self.ws_timeout_sec)
 
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            async with session.ws_connect(COSYVOICE_WS_URL, headers=headers) as ws:
-                await ws.send_json(
-                    {
-                        "header": {"action": "run-task", "task_id": task_id, "streaming": "duplex"},
-                        "payload": {
-                            "task_group": "audio",
-                            "task": "tts",
-                            "function": "SpeechSynthesizer",
-                            "model": model,
-                            "parameters": {
-                                "text_type": "PlainText",
-                                "voice": voice,
-                                "format": "pcm",
-                                "sample_rate": COSYVOICE_ALIGNED_SAMPLE_RATE,
-                                "word_timestamp_enabled": True,
+        try:
+            async with aiohttp.ClientSession(timeout=timeout) as session:
+                async with session.ws_connect(COSYVOICE_WS_URL, headers=headers) as ws:
+                    await ws.send_json(
+                        {
+                            "header": {"action": "run-task", "task_id": task_id, "streaming": "duplex"},
+                            "payload": {
+                                "task_group": "audio",
+                                "task": "tts",
+                                "function": "SpeechSynthesizer",
+                                "model": model,
+                                "parameters": {
+                                    "text_type": "PlainText",
+                                    "voice": voice,
+                                    "format": "pcm",
+                                    "sample_rate": COSYVOICE_ALIGNED_SAMPLE_RATE,
+                                    "word_timestamp_enabled": True,
+                                },
+                                "input": {},
                             },
-                            "input": {},
-                        },
-                    }
-                )
-                sent_text = False
-                async for msg in ws:
-                    if msg.type == aiohttp.WSMsgType.BINARY:
-                        pcm_buf.extend(msg.data)
-                    elif msg.type == aiohttp.WSMsgType.TEXT:
-                        data = json.loads(msg.data)
-                        ev = data.get("header", {}).get("event")
-                        if ev == "task-started" and not sent_text:
-                            sent_text = True
-                            await ws.send_json(
-                                {
-                                    "header": {"action": "continue-task", "task_id": task_id, "streaming": "duplex"},
-                                    "payload": {"input": {"text": cleaned_text}},
-                                }
-                            )
-                            await ws.send_json(
-                                {
-                                    "header": {"action": "finish-task", "task_id": task_id, "streaming": "duplex"},
-                                    "payload": {"input": {}},
-                                }
-                            )
-                        elif ev == "result-generated":
-                            sent = data.get("payload", {}).get("output", {}).get("sentence")
-                            if isinstance(sent, dict) and isinstance(sent.get("words"), list):
-                                s_idx = int(sent.get("index", 0))
-                                sentences[s_idx] = list(sent["words"])
-                        elif ev == "task-finished":
+                        }
+                    )
+                    sent_text = False
+                    async for msg in ws:
+                        if msg.type == aiohttp.WSMsgType.BINARY:
+                            pcm_buf.extend(msg.data)
+                        elif msg.type == aiohttp.WSMsgType.TEXT:
+                            data = json.loads(msg.data)
+                            ev = data.get("header", {}).get("event")
+                            if ev == "task-started" and not sent_text:
+                                sent_text = True
+                                await ws.send_json(
+                                    {
+                                        "header": {"action": "continue-task", "task_id": task_id, "streaming": "duplex"},
+                                        "payload": {"input": {"text": cleaned_text}},
+                                    }
+                                )
+                                await ws.send_json(
+                                    {
+                                        "header": {"action": "finish-task", "task_id": task_id, "streaming": "duplex"},
+                                        "payload": {"input": {}},
+                                    }
+                                )
+                            elif ev == "result-generated":
+                                sent = data.get("payload", {}).get("output", {}).get("sentence")
+                                if isinstance(sent, dict) and isinstance(sent.get("words"), list):
+                                    s_idx = int(sent.get("index", 0))
+                                    sentences[s_idx] = list(sent["words"])
+                            elif ev == "task-finished":
+                                break
+                            elif ev == "task-failed":
+                                hdr = data.get("header", {})
+                                raise RuntimeError(
+                                    f"DashScope CosyVoice WS failed: {hdr.get('error_code')} - {hdr.get('error_message')}"
+                                )
+                        elif msg.type in (aiohttp.WSMsgType.ERROR, aiohttp.WSMsgType.CLOSED):
                             break
-                        elif ev == "task-failed":
-                            hdr = data.get("header", {})
-                            raise RuntimeError(
-                                f"DashScope CosyVoice WS failed: {hdr.get('error_code')} - {hdr.get('error_message')}"
-                            )
-                    elif msg.type in (aiohttp.WSMsgType.ERROR, aiohttp.WSMsgType.CLOSED):
-                        break
+        except (asyncio.TimeoutError, TimeoutError) as exc:
+            raise AlignmentDegenerateError(
+                "tts_timeout",
+                f"CosyVoice WS timed out after {self.ws_timeout_sec:.1f}s; refusing to guess timestamps",
+                {"timeoutSec": self.ws_timeout_sec, "model": model, "voice": voice},
+            ) from exc
 
         if len(pcm_buf) < 400:
-            raise RuntimeError(f"CosyVoice WS returned insufficient PCM audio ({len(pcm_buf)} bytes)")
+            raise AlignmentDegenerateError(
+                "insufficient_audio",
+                f"CosyVoice WS returned insufficient PCM audio ({len(pcm_buf)} bytes)",
+                {"pcmBytes": len(pcm_buf)},
+            )
 
         ordered_words: List[Dict[str, Any]] = []
         for s_idx in sorted(sentences.keys()):
             ordered_words.extend(sentences[s_idx])
         return bytes(pcm_buf), ordered_words
 
-    def _split_for_safe_alignment(self, text: str, max_chars: int = 88) -> List[str]:
+    @staticmethod
+    def _visible_char_count(text: str) -> int:
+        return len(re.sub(r"[\s\W_]+", "", text, flags=re.UNICODE))
+
+    @classmethod
+    def _merge_short_alignment_chunks(cls, chunks: List[str], limit: int) -> List[str]:
+        """Merge sub-four-visible-character shards so CTC never aligns a tiny island."""
+        merged = [chunk for chunk in chunks if chunk]
+        index = 0
+        while index < len(merged):
+            if cls._visible_char_count(merged[index]) >= 4:
+                index += 1
+                continue
+            if len(merged) == 1:
+                break
+            target = index - 1 if index > 0 else index + 1
+            combined = merged[target] + merged[index] if target < index else merged[index] + merged[target]
+            replace_at = min(target, index)
+            remove_at = max(target, index)
+            merged[replace_at] = combined
+            merged.pop(remove_at)
+            index = max(0, replace_at - 1)
+        # A merge can cross the soft limit by a few characters. Re-split only at
+        # punctuation where both sides still carry enough visible content.
+        result: List[str] = []
+        for chunk in merged:
+            if len(chunk) <= limit:
+                result.append(chunk)
+                continue
+            boundaries = [match.end() for match in re.finditer(r"[。！？；，、：,:]", chunk)
+                          if match.end() <= limit]
+            safe = [pos for pos in boundaries
+                    if cls._visible_char_count(chunk[:pos]) >= 4
+                    and cls._visible_char_count(chunk[pos:]) >= 4]
+            if safe:
+                pos = safe[-1]
+                result.extend((chunk[:pos], chunk[pos:]))
+            else:
+                fallback = next((pos for pos in range(len(chunk) - 1, max(0, len(chunk) - 13), -1)
+                                 if len(chunk) - pos <= limit
+                                 and cls._visible_char_count(chunk[:pos]) >= 4
+                                 and cls._visible_char_count(chunk[pos:]) >= 4), None)
+                if fallback is not None:
+                    result.extend((chunk[:fallback], chunk[fallback:]))
+                else:
+                    result.append(chunk)
+        return result or [chunk for chunk in chunks if chunk]
+
+    def _split_for_safe_alignment(
+        self,
+        text: str,
+        max_chars: Optional[int] = None,
+        voice: Optional[str] = None,
+    ) -> List[str]:
         """
         CosyVoice 3.0's internal CTC aligner degrades after ~100 chars (~22s) in a single clip
-        (6ms token bursts + trailing char drop). Splitting cleanly at Chinese sentence boundaries
-        <= 88 chars preserves natural prosody AND 100% crisp word-level timestamp precision.
+        (6ms token bursts + trailing char drop). Splitting cleanly at Chinese sentence/clause boundaries
+        <= `limit` (configurable per voice, default 88) preserves natural prosody AND 100% crisp
+        word-level timestamp precision.
         """
-        if len(text) <= max_chars:
+        limit = (
+            max(16, int(max_chars))
+            if max_chars is not None
+            else self.chunk_policy.max_chars_for_voice(voice)
+        )
+        if len(text) <= limit:
             return [text]
+
+        def _split_overlong_clause(clause: str) -> List[str]:
+            if len(clause) <= limit:
+                return [clause]
+            sub_parts = [p for p in re.split(r"(?<=[，、：。！？；,:])", clause) if p]
+            sub_chunks: List[str] = []
+            buf = ""
+            for sp in sub_parts:
+                if len(sp) > limit:
+                    if buf:
+                        sub_chunks.append(buf)
+                        buf = ""
+                    for idx in range(0, len(sp), limit):
+                        sub_chunks.append(sp[idx : idx + limit])
+                elif buf and len(buf) + len(sp) > limit:
+                    sub_chunks.append(buf)
+                    buf = sp
+                else:
+                    buf += sp
+            if buf:
+                sub_chunks.append(buf)
+            return sub_chunks or [clause]
+
         parts = re.split(r"(?<=[。！？；])", text)
         chunks: List[str] = []
         cur = ""
@@ -630,28 +803,83 @@ class CosyVoiceAlignedTTSService:
             part = part.strip()
             if not part:
                 continue
-            if cur and len(cur) + len(part) > max_chars:
-                chunks.append(cur)
-                cur = part
-            else:
-                cur += part
+            for piece in _split_overlong_clause(part):
+                if cur and len(cur) + len(piece) > limit:
+                    chunks.append(cur)
+                    cur = piece
+                else:
+                    cur += piece
         if cur:
             chunks.append(cur)
-        return chunks or [text]
+        return self._merge_short_alignment_chunks(chunks or [text], limit)
+
+    async def _call_cosyvoice_ws_shards(
+        self,
+        model: str,
+        voice: str,
+        cleaned_text: str,
+        max_chars: Optional[int] = None,
+    ) -> List[Tuple[str, bytes, List[Dict[str, Any]]]]:
+        chunks = self._split_for_safe_alignment(cleaned_text, max_chars=max_chars, voice=voice)
+        results: List[Tuple[str, bytes, List[Dict[str, Any]]]] = []
+        for chunk in chunks:
+            for attempt in range(3):
+                try:
+                    sub_pcm, sub_words = await self._call_cosyvoice_ws(model, voice, chunk)
+                    break
+                except AlignmentDegenerateError:
+                    if attempt == 2:
+                        raise
+                    await asyncio.sleep(1.5)
+                except (asyncio.TimeoutError, TimeoutError) as exc:
+                    if attempt == 2:
+                        raise AlignmentDegenerateError(
+                            "tts_timeout",
+                            f"CosyVoice WS shard timed out after {self.ws_timeout_sec:.1f}s; refusing to guess",
+                            {"timeoutSec": self.ws_timeout_sec, "model": model, "voice": voice},
+                        ) from exc
+                    await asyncio.sleep(1.5)
+            results.append((chunk, sub_pcm, sub_words))
+        return results
 
     async def _call_cosyvoice_ws_chunked(
-        self, model: str, voice: str, cleaned_text: str
-    ) -> Tuple[bytes, List[Dict[str, Any]]]:
-        chunks = self._split_for_safe_alignment(cleaned_text, max_chars=88)
-        if len(chunks) == 1:
-            return await self._call_cosyvoice_ws(model, voice, chunks[0])
+        self,
+        model: str,
+        voice: str,
+        cleaned_text: str,
+        max_chars: Optional[int] = None,
+    ) -> Tuple[bytes, List[Dict[str, Any]], List[Dict[str, Any]]]:
+        shard_outputs = await self._call_cosyvoice_ws_shards(model, voice, cleaned_text, max_chars=max_chars)
+        if len(shard_outputs) == 1:
+            chunk0, pcm0, words0 = shard_outputs[0]
+            dur0 = (len(pcm0) // 2) / float(COSYVOICE_ALIGNED_SAMPLE_RATE) * 1000.0
+            return (
+                pcm0,
+                words0,
+                [
+                    {
+                        "shardId": "shard_0",
+                        "text": chunk0,
+                        "rawOffsetMs": 0.0,
+                        "rawDurationMs": round(dur0, 2),
+                    }
+                ],
+            )
 
         merged_pcm = bytearray()
         merged_words: List[Dict[str, Any]] = []
+        shard_meta: List[Dict[str, Any]] = []
         time_offset_ms = 0.0
-        for chunk in chunks:
-            sub_pcm, sub_words = await self._call_cosyvoice_ws(model, voice, chunk)
+        for idx, (chunk, sub_pcm, sub_words) in enumerate(shard_outputs):
             sub_dur_ms = (len(sub_pcm) // 2) / float(COSYVOICE_ALIGNED_SAMPLE_RATE) * 1000.0
+            shard_meta.append(
+                {
+                    "shardId": f"shard_{idx}",
+                    "text": chunk,
+                    "rawOffsetMs": round(time_offset_ms, 2),
+                    "rawDurationMs": round(sub_dur_ms, 2),
+                }
+            )
             merged_pcm.extend(sub_pcm)
             for w in sub_words:
                 merged_words.append(
@@ -662,9 +890,15 @@ class CosyVoiceAlignedTTSService:
                     }
                 )
             time_offset_ms += sub_dur_ms
-        return bytes(merged_pcm), merged_words
+        return bytes(merged_pcm), merged_words, shard_meta
 
-    def synthesize_aligned(self, text: str, voice: Optional[str] = "xiaohe") -> AlignedTTSResult:
+    def synthesize_aligned(
+        self,
+        text: str,
+        voice: Optional[str] = "xiaohe",
+        max_chunk_chars: Optional[int] = None,
+        strict_degenerate: bool = False,
+    ) -> AlignedTTSResult:
         t0 = time.perf_counter()
         if not isinstance(text, str) or not text.strip():
             raise ValueError("Parameter 'text' must be a non-empty string")
@@ -672,28 +906,53 @@ class CosyVoiceAlignedTTSService:
         model, resolved_voice = resolve_aligned_voice(voice)
         cache_key = self.compute_cache_key(model, resolved_voice, cleaned)
 
-        cached = self._load_disk_cache(cache_key, text, t0)
-        if cached is not None:
-            return cached
+        if not strict_degenerate and max_chunk_chars is None:
+            cached = self._load_disk_cache(cache_key, text, t0)
+            if cached is not None:
+                return cached
 
         key_lock = self._get_key_lock(cache_key)
         with key_lock:
-            cached_again = self._load_disk_cache(cache_key, text, t0)
-            if cached_again is not None:
-                return cached_again
+            if not strict_degenerate and max_chunk_chars is None:
+                cached_again = self._load_disk_cache(cache_key, text, t0)
+                if cached_again is not None:
+                    return cached_again
 
             with self._sem:
-                pcm_bytes, raw_words = asyncio.run(self._call_cosyvoice_ws_chunked(model, resolved_voice, cleaned))
+                chunked_out = asyncio.run(
+                    self._call_cosyvoice_ws_chunked(model, resolved_voice, cleaned, max_chars=max_chunk_chars)
+                )
+                if len(chunked_out) == 3:
+                    pcm_bytes, raw_words, shard_meta = chunked_out
+                else:  # pragma: no cover - backward compatibility if mocked
+                    pcm_bytes, raw_words = chunked_out  # type: ignore[misc]
+                    shard_meta = []
 
             duration_ms, first_ac_ms, last_ac_ms = compute_pcm16_acoustic_bounds_ms(
                 pcm_bytes, COSYVOICE_ALIGNED_SAMPLE_RATE
             )
             spoken_text, tokens, trim_start_ms, trim_end_ms, warnings = normalize_provider_words_to_tokens(
-                raw_words, duration_ms, first_ac_ms, last_ac_ms
+                raw_words,
+                duration_ms,
+                first_ac_ms,
+                last_ac_ms,
+                collapse_threshold_ms=self.chunk_policy.collapse_threshold_ms,
+                strict_degenerate=strict_degenerate,
             )
             if not tokens:
-                raise RuntimeError("CosyVoice WS returned zero word timestamps; refusing to guess")
+                raise AlignmentDegenerateError(
+                    "empty_tokens",
+                    "CosyVoice WS returned zero word timestamps; refusing to guess",
+                    {"durationMs": round(duration_ms, 2)},
+                )
 
+            transforms = [
+                {
+                    "sourceStartMs": round(trim_start_ms, 2),
+                    "outputStartMs": 0.0,
+                    "durationMs": round(max(0.0, trim_end_ms - trim_start_ms), 2),
+                }
+            ]
             wav_bytes = wrap_pcm16_mono_to_wav(pcm_bytes, COSYVOICE_ALIGNED_SAMPLE_RATE)
             res = AlignedTTSResult(
                 cache_key=cache_key,
@@ -713,6 +972,8 @@ class CosyVoiceAlignedTTSService:
                 wav_bytes=wav_bytes,
                 warnings=warnings,
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
+                transforms=transforms,
+                shards=shard_meta,
             )
             self._save_disk_cache(res)
             return res

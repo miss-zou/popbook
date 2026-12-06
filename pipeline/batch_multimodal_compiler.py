@@ -1503,12 +1503,12 @@ def run_batch_compilation(
     est_out_tokens_avg = longtail_count_total * 320
     est_out_tokens_max = longtail_count_total * 450
     est_total_tokens_avg = longtail_input_tokens_total + est_out_tokens_avg
-    # Mainstream Chinese LLM pricing reference (Doubao-1.5-pro / Qwen-Plus batch: ¥0.0008/1K in, ¥0.002/1K out)
+    # Mainstream Chinese LLM pricing reference (Qwen-Plus batch: ¥0.0008/1K in, ¥0.002/1K out)
     est_cost_rmb_standard = round(
         (longtail_input_tokens_total / 1000.0) * 0.0008 + (est_out_tokens_avg / 1000.0) * 0.0020,
         2,
     )
-    # Flash / Lite tier pricing reference (Doubao-1.5-lite / Qwen-Turbo: ¥0.0003/1K in, ¥0.0006/1K out)
+    # Flash / Lite tier pricing reference (Qwen-Turbo: ¥0.0003/1K in, ¥0.0006/1K out)
     est_cost_rmb_lite = round(
         (longtail_input_tokens_total / 1000.0) * 0.0003 + (est_out_tokens_avg / 1000.0) * 0.0006,
         2,

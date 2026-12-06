@@ -1,0 +1,650 @@
+{
+  "bundle": {
+    "schemaVersion": "btp.v3.1",
+    "runtimeClock": "v31",
+    "problemSpec": {
+      "problemId": "aa686e2c3f860cbf",
+      "sourceImage": {
+        "ref": "text-only",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "evidenceBoxes": []
+      },
+      "statementText": "把两个边长都是 4 厘米的正方形拼成一个大长方形，大长方形的周长是多少厘米？",
+      "formulas": [],
+      "knownQuantities": [],
+      "goal": "大长方形的周长是多少厘米？",
+      "geometryRelations": [],
+      "unit": "厘米",
+      "gradeBand": "小学",
+      "ambiguities": []
+    },
+    "verifiedSolution": {
+      "status": "verified",
+      "finalAnswer": {
+        "value": 24,
+        "displayText": "24 厘米",
+        "unit": "厘米",
+        "exactFraction": "24"
+      },
+      "steps": [
+        {
+          "explanation": "条件核验",
+          "expression": "独立双路结果",
+          "result": "verified"
+        }
+      ],
+      "entities": {
+        "square_side": 4,
+        "square_count": 2,
+        "rect_length": 8,
+        "rect_width": 4,
+        "rect_perimeter": 24,
+        "result_perimeter": 24,
+        "side_length": 4,
+        "rectangle_length": 8,
+        "rectangle_width": 4,
+        "perimeter": 24,
+        "derived_outer_edges": 6
+      },
+      "invariants": [
+        "perimeter == (side_length * 2 + side_length) * 2",
+        "perimeter == 24"
+      ],
+      "stage0Warmup": {
+        "knownConditions": [
+          "两个正方形边长均为 4 厘米",
+          "拼成一个大长方形"
+        ],
+        "coreQuestion": "大长方形的周长是多少厘米？",
+        "unitReminder": "厘米"
+      },
+      "tolerance": 0,
+      "solverMeta": {
+        "solverId": "dual-rational",
+        "version": "1.0.0"
+      },
+      "solutionHash": "3bed114698053781147fa33d5ae8a4f4fd71a2d16de5b452ff704b58c8646018"
+    },
+    "avScript": {
+      "learningObjectives": [
+        "理解图形拼合中重合边不计入周长的概念",
+        "掌握组合图形周长的两种计算方法及逆向验算"
+      ],
+      "stateContracts": [
+        {
+          "stateId": "state_act1",
+          "invariant": "正方形独立存在且边长为 4 厘米"
+        },
+        {
+          "stateId": "state_act2",
+          "invariant": "拼合大长方形的重合边不计入周长"
+        },
+        {
+          "stateId": "state_act3",
+          "invariant": "大长方形周长公式与 6 条边长之和等价"
+        },
+        {
+          "stateId": "state_act4",
+          "invariant": "总周长减重合边长等于拼合周长"
+        }
+      ],
+      "segments": [
+        {
+          "segmentId": "seg_act1",
+          "markedSpokenText": "<cue id=\"c1\">观察</cue>这两个边长都是 四 厘米的正方形。已知每个正方形都有 四 条边，<cue id=\"c2\">统计</cue>两个独立正方形共有 八 条边。",
+          "displaySubtitles": "观察这两个边长都是 4 厘米的正方形。已知每个正方形都有 4 条边，统计两个独立正方形共有 8 条边。",
+          "spans": [
+            {
+              "cueId": "c1",
+              "intent": "展示两个独立正方形与已知边长"
+            },
+            {
+              "cueId": "c2",
+              "intent": "高亮显示独立正方形的 8 条边"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "seg_act2",
+          "markedSpokenText": "把它们<cue id=\"c3\">拼合</cue>成一个大长方形，重合的接缝不再属于外围周长。<cue id=\"c4\">描出</cue>外围边，发现大长方形周长只由 六 条边组成。",
+          "displaySubtitles": "把它们拼合成一个大长方形，重合的接缝不再属于外围周长。描出外围边，发现大长方形周长只由 6 条边组成。",
+          "spans": [
+            {
+              "cueId": "c3",
+              "intent": "演示正方形拼合及接缝隐藏"
+            },
+            {
+              "cueId": "c4",
+              "intent": "顺时针描出大长方形的 6 条外围边"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "seg_act3",
+          "markedSpokenText": "第一种方法，<cue id=\"c5\">计算</cue> 四乘六等于二十四 厘米。第二种方法，长为 八 厘米，宽为 四 厘米，<cue id=\"c6\">推导</cue> (八加四)乘二等于二十四 厘米。",
+          "displaySubtitles": "第一种方法，计算 4 × 6 = 24 厘米。第二种方法，长为 8 厘米，宽为 4 厘米，推导 (8 + 4) × 2 = 24 厘米。",
+          "spans": [
+            {
+              "cueId": "c5",
+              "intent": "展示边长乘以外围边数的乘法算式"
+            },
+            {
+              "cueId": "c6",
+              "intent": "展示长方形周长公式的标准算式"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "seg_act4",
+          "markedSpokenText": "我们来做个思考：<cue id=\"c7\">提问</cue>如果从两图形总周长中扣除拼合重合部分，重合部分是多少厘米？<cue id=\"c8\">验算</cue>总周长 三十二 厘米减去隐藏的 二 条边 八 厘米，结果同样是 二十四 厘米！",
+          "displaySubtitles": "我们来做个思考：如果从两图形总周长中扣除拼合重合部分，重合部分是多少厘米？验算总周长 32 厘米减去隐藏的 2 条边 8 厘米，结果同样是 24 厘米！",
+          "spans": [
+            {
+              "cueId": "c7",
+              "intent": "弹出互动提问引导逆向思考"
+            },
+            {
+              "cueId": "c8",
+              "intent": "展示逆向扣减法的验算过程"
+            }
+          ],
+          "interactions": [
+            {
+              "gateId": "gate_act4",
+              "intent": "引导学生识别拼合时被隐藏的重合边总长度"
+            }
+          ],
+          "expectedRelations": []
+        }
+      ]
+    },
+    "sceneArtifact": {
+      "sceneId": "scene1",
+      "tier": "tier1_ir",
+      "requiredRuntimes": [
+        "ir-core",
+        "creative-sdk"
+      ],
+      "dataBindings": {
+        "square_side": "$sol.entities.square_side",
+        "square_count": "$sol.entities.square_count",
+        "rect_length": "$sol.entities.rect_length",
+        "rect_width": "$sol.entities.rect_width",
+        "rect_perimeter": "$sol.entities.rect_perimeter"
+      },
+      "sceneTree": {
+        "primitiveId": "number_line_shape_2d",
+        "subMode": "polygon_merge",
+        "primitiveConfig": {
+          "mode": "polygon_merge",
+          "sideLengthLabel": "$sol.entities.square_side",
+          "outerEdgeCount": "$sol.entities.derived_outer_edges",
+          "initialPromptText": "两个边长 4 厘米的正方形",
+          "seamHiddenText": "中间重合边不计入周长",
+          "tracingProgressTemplate": "描出外围第{0}/{1}条边",
+          "tracedCompleteText": "拼成的大长方形外围共 6 条边",
+          "startMs": 0,
+          "endMs": 365.0
+        },
+        "knownPills": [
+          {
+            "text": "正方形边长：4 厘米",
+            "color": "#2563EB"
+          },
+          {
+            "text": "正方形数量：2 个",
+            "color": "#2563EB"
+          }
+        ],
+        "formulas": [
+          {
+            "prefix": "独立边数：",
+            "tokens": [
+              {
+                "text": "4 × 2 = ",
+                "color": "#1E293B",
+                "group": "label"
+              },
+              {
+                "text": "8",
+                "color": "#2563EB",
+                "group": "count",
+                "pill": true
+              },
+              {
+                "text": " 条边",
+                "color": "#1E293B",
+                "group": "unit"
+              }
+            ],
+            "unlockMs": 7545.0
+          },
+          {
+            "prefix": "方法一（边数法）：",
+            "tokens": [
+              {
+                "text": "4 × 6 = ",
+                "color": "#1E293B",
+                "group": "label"
+              },
+              {
+                "text": "$sol.entities.rect_perimeter",
+                "color": "#2563EB",
+                "group": "result",
+                "pill": true
+              },
+              {
+                "text": " 厘米",
+                "color": "#1E293B",
+                "group": "unit"
+              }
+            ],
+            "unlockMs": 21670.0
+          },
+          {
+            "prefix": "方法二（公式法）：",
+            "tokens": [
+              {
+                "text": "(8 + 4) × 2 = ",
+                "color": "#1E293B",
+                "group": "label"
+              },
+              {
+                "text": "$sol.entities.rect_perimeter",
+                "color": "#2563EB",
+                "group": "result",
+                "pill": true
+              },
+              {
+                "text": " 厘米",
+                "color": "#1E293B",
+                "group": "unit"
+              }
+            ],
+            "unlockMs": 27985.0
+          },
+          {
+            "prefix": "逆向验算：",
+            "tokens": [
+              {
+                "text": "32 - 8 = ",
+                "color": "#1E293B",
+                "group": "label"
+              },
+              {
+                "text": "$sol.entities.rect_perimeter",
+                "color": "#16A34A",
+                "group": "final",
+                "pill": true
+              },
+              {
+                "text": " 厘米",
+                "color": "#1E293B",
+                "group": "unit"
+              }
+            ],
+            "unlockMs": 38590.0
+          }
+        ],
+        "interactionGates": [
+          {
+            "gateId": "gate_act4",
+            "cueId": "c7",
+            "prompt": "如果从两个正方形的总周长中扣除拼合重合的部分，重合的部分一共是多少厘米？",
+            "options": [
+              "4 厘米（1 条边长）",
+              "8 厘米（2 条边长）",
+              "16 厘米（4 条边长）"
+            ],
+            "correctOptionIndex": 1,
+            "gentleHint": "两个正方形贴合在一起时，有两条边重叠在内部，因此隐藏了 2 个 4 厘米。"
+          }
+        ],
+        "durationMs": 45820.0
+      },
+      "interactionGates": [
+        "gate_act4"
+      ],
+      "contentHash": "afddaadeb372d50e0e5ebacecd43c2e58b4953a1581162d3cc2fdf9566397cd4"
+    },
+    "alignedAudio": {
+      "audioHash": "8d525bf04a9584d432d1e720524c149407b6dd51359b342fdaf383b53bfa141e",
+      "durationMs": 45820.0,
+      "sampleRate": 24000,
+      "cleanText": "观察这两个边长都是 四 厘米的正方形。已知每个正方形都有 四 条边，统计两个独立正方形共有 八 条边。把它们拼合成一个大长方形，重合的接缝不再属于外围周长。描出外围边，发现大长方形周长只由 六 条边组成。第一种方法，计算 四乘六等于二十四 厘米。第二种方法，长为 八 厘米，宽为 四 厘米，推导 (八加四)乘二等于二十四 厘米。我们来做个思考：提问如果从两图形总周长中扣除拼合重合部分，重合部分是多少厘米？验算总周长 三十二 厘米减去隐藏的 二 条边 八 厘米，结果同样是 二十四 厘米！",
+      "cues": [
+        {
+          "cueId": "c1",
+          "startMs": 0.0,
+          "endMs": 365.0,
+          "startCodepoint": 0,
+          "endCodepoint": 2
+        },
+        {
+          "cueId": "c2",
+          "startMs": 6445.0,
+          "endMs": 6845.0,
+          "startCodepoint": 34,
+          "endCodepoint": 36
+        },
+        {
+          "cueId": "c3",
+          "startMs": 10165.0,
+          "endMs": 10525.0,
+          "startCodepoint": 54,
+          "endCodepoint": 56
+        },
+        {
+          "cueId": "c4",
+          "startMs": 14690.0,
+          "endMs": 15090.0,
+          "startCodepoint": 78,
+          "endCodepoint": 80
+        },
+        {
+          "cueId": "c5",
+          "startMs": 20490.0,
+          "endMs": 20970.0,
+          "startCodepoint": 108,
+          "endCodepoint": 110
+        },
+        {
+          "cueId": "c6",
+          "startMs": 26885.0,
+          "endMs": 27285.0,
+          "startCodepoint": 145,
+          "endCodepoint": 147
+        },
+        {
+          "cueId": "c7",
+          "startMs": 31325.0,
+          "endMs": 31725.0,
+          "startCodepoint": 172,
+          "endCodepoint": 174
+        },
+        {
+          "cueId": "c8",
+          "startMs": 37505.0,
+          "endMs": 37890.0,
+          "startCodepoint": 203,
+          "endCodepoint": 205
+        }
+      ],
+      "transforms": [
+        {
+          "sourceStartMs": 275.0,
+          "outputStartMs": 0.0,
+          "durationMs": 14685.0
+        },
+        {
+          "sourceStartMs": 15615.0,
+          "outputStartMs": 14685.0,
+          "durationMs": 8305.0
+        },
+        {
+          "sourceStartMs": 24785.0,
+          "outputStartMs": 22990.0,
+          "durationMs": 14515.0
+        },
+        {
+          "sourceStartMs": 40195.0,
+          "outputStartMs": 37505.0,
+          "durationMs": 7615.0
+        }
+      ],
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word"
+    },
+    "compiledTimeline": {
+      "segmentId": "seg_act1",
+      "durationMs": 45820.0,
+      "tracks": [
+        {
+          "channel": "progress",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0.01,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 37890.0,
+              "value": 1,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "stepIndex",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 6445.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 10165.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 14690.0,
+              "value": 4,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 20490.0,
+              "value": 5,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 26885.0,
+              "value": 6,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 31325.0,
+              "value": 7,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 37505.0,
+              "value": 8,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "visibleFormulaCount",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 7545.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 21670.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 27985.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 38590.0,
+              "value": 4,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 45820.0,
+              "value": 4,
+              "easing": "linear"
+            }
+          ]
+        }
+      ],
+      "entrySnapshot": {
+        "stage": "init_squares"
+      },
+      "exitSnapshot": {
+        "stage": "verified"
+      },
+      "transitionMode": "continuous",
+      "subtitles": [
+        {
+          "text": "观察这两个边长都是 4 厘米的正方形。已知每个正方形都有 4 条边，统计两个独立正方形共有 8 条边。",
+          "startMs": 0,
+          "endMs": 10165.0
+        },
+        {
+          "text": "把它们拼合成一个大长方形，重合的接缝不再属于外围周长。描出外围边，发现大长方形周长只由 6 条边组成。",
+          "startMs": 10165.0,
+          "endMs": 20490.0
+        },
+        {
+          "text": "第一种方法，计算 4 × 6 = 24 厘米。第二种方法，长为 8 厘米，宽为 4 厘米，推导 (8 + 4) × 2 = 24 厘米。",
+          "startMs": 20490.0,
+          "endMs": 31325.0
+        },
+        {
+          "text": "我们来做个思考：如果从两图形总周长中扣除拼合重合部分，重合部分是多少厘米？验算总周长 32 厘米减去隐藏的 2 条边 8 厘米，结果同样是 24 厘米！",
+          "startMs": 31325.0,
+          "endMs": 45820.0
+        }
+      ],
+      "pausePointsMs": [
+        31725.0
+      ],
+      "compilerVersion": "v31-server-1",
+      "timelineHash": "4c2c7cf353c9551ab47f271439b6b5ed2066657a7505dcd22e0d07e78afc85e9"
+    },
+    "gateResults": [
+      {
+        "gateId": "G1",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 45820.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G2",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 45820.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G3",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 45820.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G4-Lite",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 45820.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G5-Fast",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 45820.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      }
+    ],
+    "approvedArtifact": {
+      "sceneHash": "afddaadeb372d50e0e5ebacecd43c2e58b4953a1581162d3cc2fdf9566397cd4",
+      "audioHash": "8d525bf04a9584d432d1e720524c149407b6dd51359b342fdaf383b53bfa141e",
+      "timelineHash": "4c2c7cf353c9551ab47f271439b6b5ed2066657a7505dcd22e0d07e78afc85e9",
+      "solutionHash": "3bed114698053781147fa33d5ae8a4f4fd71a2d16de5b452ff704b58c8646018",
+      "gateEvidenceHash": "058a1cda5d8c13826213fdddccb388938a207f64eadea6b16489ac8c4dcb9de7",
+      "signature": "4e118306dd8ddb8def1339c8c731e2fc0fda4eed06cc9d5d0d986c4b58bba3d9",
+      "expiresAtMs": 1798872392105.083,
+      "cacheEligible": true
+    }
+  },
+  "audioUrl": "/av_lessons/v31_unseen/audio/u06_rect_cut_perimeter.wav",
+  "cacheKey": "29e6b560054ede80414d0850c53a5f2516e69a6544998fb4f710421dd05134fd"
+}

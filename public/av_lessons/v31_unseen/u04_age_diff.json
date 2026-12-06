@@ -1,0 +1,700 @@
+{
+  "bundle": {
+    "schemaVersion": "btp.v3.1",
+    "runtimeClock": "v31",
+    "problemSpec": {
+      "problemId": "e7e7b8b11b51b81f",
+      "sourceImage": {
+        "ref": "text-only",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "evidenceBoxes": []
+      },
+      "statementText": "今年爸爸 34 岁，儿子 8 岁，再过几年爸爸的年龄正好是儿子的 3 倍？",
+      "formulas": [],
+      "knownQuantities": [],
+      "goal": "再过几年爸爸的年龄正好是儿子的 3 倍？",
+      "geometryRelations": [],
+      "unit": "年",
+      "gradeBand": "小学",
+      "ambiguities": []
+    },
+    "verifiedSolution": {
+      "status": "verified",
+      "finalAnswer": {
+        "value": 5,
+        "displayText": "5 年",
+        "unit": "年",
+        "exactFraction": "5"
+      },
+      "steps": [
+        {
+          "explanation": "独立形式化与逆向代入核验",
+          "expression": "dad_future = ratio_target * son_future",
+          "result": "成立"
+        }
+      ],
+      "entities": {
+        "father_current_age": 34,
+        "son_current_age": 8,
+        "years_passed": 5,
+        "dad_current_age": 34,
+        "target_ratio": 3,
+        "dad_now": 34,
+        "son_now": 8,
+        "ratio_target": 3,
+        "x": 5,
+        "dad_future": 39,
+        "son_future": 13
+      },
+      "invariants": [
+        "dad_future - ratio_target * son_future == 0",
+        "(dad_now + x) == 3 * (son_now + x)"
+      ],
+      "stage0Warmup": {
+        "knownConditions": [
+          "今年爸爸 34 岁",
+          "今年儿子 8 岁",
+          "未来某时刻爸爸年龄是儿子的 3 倍"
+        ],
+        "coreQuestion": "再过几年爸爸的年龄正好是儿子的 3 倍？",
+        "unitReminder": "年"
+      },
+      "tolerance": 0,
+      "solverMeta": {
+        "solverId": "dual-rational",
+        "version": "1.0.0"
+      },
+      "solutionHash": "674a57e8809508c2b0543d4e8e58e19e3033a075cb2fa3c185fb30a7deb0766c"
+    },
+    "avScript": {
+      "learningObjectives": [
+        "掌握利用“年龄差不变”解决年龄问题的方法",
+        "学会通过差倍关系求出未知量并进行逆向验算"
+      ],
+      "stateContracts": [
+        {
+          "stateId": "act1_modeling",
+          "invariant": "dad_now - son_now == 26"
+        },
+        {
+          "stateId": "act2_visual_diff",
+          "invariant": "target_ratio - 1 == 2"
+        },
+        {
+          "stateId": "act3_derivation",
+          "invariant": "son_future == (dad_now - son_now) / (target_ratio - 1)"
+        },
+        {
+          "stateId": "act4_verification",
+          "invariant": "years_passed == son_future - son_now"
+        }
+      ],
+      "segments": [
+        {
+          "segmentId": "act1",
+          "markedSpokenText": "题目已知今年爸爸 三十四 岁，儿子 八 岁。<cue id=\"c1\">对齐画出</cue>两人的线段图。随着时间流逝，两人的<cue id=\"c2\">年龄差</cue>会改变吗？",
+          "displaySubtitles": "题目已知今年爸爸34岁，儿子8岁。对齐画出两人的线段图。随着时间流逝，两人的年龄差会改变吗？",
+          "spans": [
+            {
+              "cueId": "c1",
+              "intent": "呈现已知数据线段图"
+            },
+            {
+              "cueId": "c2",
+              "intent": "高亮年龄差区间并提示思考"
+            }
+          ],
+          "interactions": [
+            {
+              "gateId": "gate_act1",
+              "intent": "互动确认年龄差是否改变"
+            }
+          ],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "act2",
+          "markedSpokenText": "无论过多少年，两人的年龄差始终不变。<cue id=\"c3\">计算差值</cue>为 三十四减八等于二十六 岁。当爸爸年龄是儿子 三 倍时，爸爸比儿子多 三减一等于二 份，<cue id=\"c4\">标注份数</cue>这 二 份就对应 二十六 岁。",
+          "displaySubtitles": "无论过多少年，两人的年龄差始终不变。计算差值为 34 - 8 = 26 岁。当爸爸年龄是儿子 3 倍时，爸爸比儿子多 3 - 1 = 2 份，标注份数这 2 份就对应 26 岁。",
+          "spans": [
+            {
+              "cueId": "c3",
+              "intent": "显示年龄差计算公式"
+            },
+            {
+              "cueId": "c4",
+              "intent": "在未来倍数线段图上对应年龄差与份数差"
+            }
+          ],
+          "interactions": [
+            {
+              "gateId": "gate_act2",
+              "intent": "确认年龄差对应的份数"
+            }
+          ],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "act3",
+          "markedSpokenText": "用 二十六 岁除以 二 份，<cue id=\"c5\">列出算式</cue>算出未来儿子是 十三 岁。儿子从 八 岁长到 十三 岁，<cue id=\"c6\">相减求差</cue>得出过了 十三减八等于五 年。",
+          "displaySubtitles": "用 26 岁除以 2 份，列出算式算出未来儿子是 13 岁。儿子从 8 岁长到 13 岁，相减求差得出过了 13 - 8 = 5 年。",
+          "spans": [
+            {
+              "cueId": "c5",
+              "intent": "展示未来儿子年龄计算式"
+            },
+            {
+              "cueId": "c6",
+              "intent": "展示经过年份计算式"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "act4",
+          "markedSpokenText": "我们来逆向验算。五 年后爸爸 三十四加五等于三十九 岁，<cue id=\"c7\">代入计算</cue>爸爸年龄。用 三十九 除以 十三 <cue id=\"c8\">比值核验</cue>正好是 三 倍，推导完全正确。",
+          "displaySubtitles": "我们来逆向验算。5 年后爸爸 34 + 5 = 39 岁，代入计算爸爸年龄。用 39 除以 13 比值核验正好是 3 倍，推导完全正确。",
+          "spans": [
+            {
+              "cueId": "c7",
+              "intent": "展示未来爸爸年龄验算式"
+            },
+            {
+              "cueId": "c8",
+              "intent": "展示倍数核验式并给出最终结论"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        }
+      ]
+    },
+    "sceneArtifact": {
+      "sceneId": "scene1",
+      "tier": "tier1_ir",
+      "requiredRuntimes": [
+        "ir-core",
+        "creative-sdk"
+      ],
+      "dataBindings": {
+        "fatherCurrentAge": "$sol.entities.father_current_age",
+        "sonCurrentAge": "$sol.entities.son_current_age",
+        "targetRatio": "$sol.entities.target_ratio",
+        "sonFutureAge": "$sol.entities.son_future",
+        "dadFutureAge": "$sol.entities.dad_future",
+        "yearsPassed": "$sol.entities.years_passed"
+      },
+      "sceneTree": {
+        "primitiveId": "segment_bar",
+        "subMode": "sum_diff",
+        "primitiveConfig": {
+          "mode": "sum_diff",
+          "bars": [
+            {
+              "label": "爸爸今年",
+              "value": "$sol.entities.father_current_age",
+              "startMs": 0,
+              "endMs": 5025.0
+            },
+            {
+              "label": "儿子今年",
+              "value": "$sol.entities.son_current_age",
+              "startMs": 4225.0,
+              "endMs": 5025.0
+            }
+          ],
+          "diffMarkLabel": "年龄差 (26岁)",
+          "startMs": 0,
+          "endMs": 5025.0
+        },
+        "knownPills": [
+          {
+            "text": "爸爸今年：34岁",
+            "color": "#2563EB"
+          },
+          {
+            "text": "儿子今年：8岁",
+            "color": "#059669"
+          },
+          {
+            "text": "目标倍数：3倍",
+            "color": "#D97706"
+          }
+        ],
+        "formulas": [
+          {
+            "prefix": "年龄差：",
+            "tokens": [
+              {
+                "text": "$sol.entities.father_current_age",
+                "color": "#2563EB",
+                "pill": true
+              },
+              {
+                "text": " - ",
+                "color": "#1E293B"
+              },
+              {
+                "text": "$sol.entities.son_current_age",
+                "color": "#059669",
+                "pill": true
+              },
+              {
+                "text": " = 26 (岁)",
+                "color": "#DC2626"
+              }
+            ],
+            "unlockMs": 15175.0
+          },
+          {
+            "prefix": "未来儿子年龄：",
+            "tokens": [
+              {
+                "text": "26 ÷ (",
+                "color": "#1E293B"
+              },
+              {
+                "text": "$sol.entities.target_ratio",
+                "color": "#D97706",
+                "pill": true
+              },
+              {
+                "text": " - 1) = ",
+                "color": "#1E293B"
+              },
+              {
+                "text": "$sol.entities.son_future",
+                "color": "#059669",
+                "pill": true
+              },
+              {
+                "text": " (岁)",
+                "color": "#1E293B"
+              }
+            ],
+            "unlockMs": 29730.0
+          },
+          {
+            "prefix": "经过年份：",
+            "tokens": [
+              {
+                "text": "$sol.entities.son_future",
+                "color": "#059669",
+                "pill": true
+              },
+              {
+                "text": " - ",
+                "color": "#1E293B"
+              },
+              {
+                "text": "$sol.entities.son_current_age",
+                "color": "#2563EB",
+                "pill": true
+              },
+              {
+                "text": " = ",
+                "color": "#1E293B"
+              },
+              {
+                "text": "$sol.entities.years_passed",
+                "color": "#DC2626",
+                "pill": true
+              },
+              {
+                "text": " (年)",
+                "color": "#1E293B"
+              }
+            ],
+            "unlockMs": 35465.0
+          }
+        ],
+        "interactionGates": [
+          {
+            "gateId": "gate_act1",
+            "cueId": "c5",
+            "prompt": "随着年份增加，爸爸和儿子的年龄差会发生什么变化？",
+            "options": [
+              "变大",
+              "保持不变",
+              "变小"
+            ],
+            "correctOptionIndex": 1,
+            "gentleHint": "每个人每年都长 1 岁，所以两人的年龄差永远保持不变哦！"
+          },
+          {
+            "gateId": "gate_act2",
+            "cueId": "c5",
+            "prompt": "当爸爸年龄是儿子的 3 倍时，年龄差（26岁）相当于儿子年龄的几倍？",
+            "options": [
+              "1倍",
+              "2倍",
+              "3倍"
+            ],
+            "correctOptionIndex": 1,
+            "gentleHint": "爸爸是 3 份，儿子是 1 份，爸爸比儿子多 3 - 1 = 2 份。"
+          }
+        ],
+        "durationMs": 51585.0
+      },
+      "interactionGates": [
+        "gate_act1",
+        "gate_act2"
+      ],
+      "contentHash": "f7e24e7ec6b467ede4282a092c2caa18de8c5c24d2359ecc86e8ffb32ee4b9d2"
+    },
+    "alignedAudio": {
+      "audioHash": "60297cbdd8d2515cedc2dc509d3560fcb403b8ac43eb991f14ff5ad24752a95c",
+      "durationMs": 51585.0,
+      "sampleRate": 24000,
+      "cleanText": "题目已知今年爸爸 三十四 岁，儿子 八 岁。对齐画出两人的线段图。随着时间流逝，两人的年龄差会改变吗？无论过多少年，两人的年龄差始终不变。计算差值为 三十四减八等于二十六 岁。当爸爸年龄是儿子 三 倍时，爸爸比儿子多 三减一等于二 份，标注份数这 二 份就对应 二十六 岁。用 二十六 岁除以 二 份，列出算式算出未来儿子是 十三 岁。儿子从 八 岁长到 十三 岁，相减求差得出过了 十三减八等于五 年。我们来逆向验算。五 年后爸爸 三十四加五等于三十九 岁，代入计算爸爸年龄。用 三十九 除以 十三 比值核验正好是 三 倍，推导完全正确。",
+      "cues": [
+        {
+          "cueId": "c1",
+          "startMs": 4225.0,
+          "endMs": 5025.0,
+          "startCodepoint": 22,
+          "endCodepoint": 26
+        },
+        {
+          "cueId": "c2",
+          "startMs": 8320.0,
+          "endMs": 8960.0,
+          "startCodepoint": 43,
+          "endCodepoint": 46
+        },
+        {
+          "cueId": "c3",
+          "startMs": 13680.0,
+          "endMs": 14475.0,
+          "startCodepoint": 69,
+          "endCodepoint": 73
+        },
+        {
+          "cueId": "c4",
+          "startMs": 22830.0,
+          "endMs": 23555.0,
+          "startCodepoint": 118,
+          "endCodepoint": 122
+        },
+        {
+          "cueId": "c5",
+          "startMs": 28190.0,
+          "endMs": 29030.0,
+          "startCodepoint": 151,
+          "endCodepoint": 155
+        },
+        {
+          "cueId": "c6",
+          "startMs": 33885.0,
+          "endMs": 34765.0,
+          "startCodepoint": 183,
+          "endCodepoint": 187
+        },
+        {
+          "cueId": "c7",
+          "startMs": 43450.0,
+          "endMs": 44130.0,
+          "startCodepoint": 230,
+          "endCodepoint": 234
+        },
+        {
+          "cueId": "c8",
+          "startMs": 47125.0,
+          "endMs": 47965.0,
+          "startCodepoint": 251,
+          "endCodepoint": 255
+        }
+      ],
+      "transforms": [
+        {
+          "sourceStartMs": 295.0,
+          "outputStartMs": 0.0,
+          "durationMs": 6425.0
+        },
+        {
+          "sourceStartMs": 7325.0,
+          "outputStartMs": 6425.0,
+          "durationMs": 7255.0
+        },
+        {
+          "sourceStartMs": 15165.0,
+          "outputStartMs": 13680.0,
+          "durationMs": 3615.0
+        },
+        {
+          "sourceStartMs": 19665.0,
+          "outputStartMs": 17295.0,
+          "durationMs": 5535.0
+        },
+        {
+          "sourceStartMs": 25785.0,
+          "outputStartMs": 22830.0,
+          "durationMs": 2845.0
+        },
+        {
+          "sourceStartMs": 29535.0,
+          "outputStartMs": 25675.0,
+          "durationMs": 5815.0
+        },
+        {
+          "sourceStartMs": 36235.0,
+          "outputStartMs": 31490.0,
+          "durationMs": 7835.0
+        },
+        {
+          "sourceStartMs": 44685.0,
+          "outputStartMs": 39325.0,
+          "durationMs": 5525.0
+        },
+        {
+          "sourceStartMs": 51035.0,
+          "outputStartMs": 44850.0,
+          "durationMs": 6035.0
+        }
+      ],
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word"
+    },
+    "compiledTimeline": {
+      "segmentId": "act1",
+      "durationMs": 51585.0,
+      "tracks": [
+        {
+          "channel": "progress",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 4225.0,
+              "value": 0.01,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 47965.0,
+              "value": 1,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "stepIndex",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 4225.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 8320.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 13680.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 22830.0,
+              "value": 4,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 28190.0,
+              "value": 5,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 33885.0,
+              "value": 6,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 43450.0,
+              "value": 7,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 47125.0,
+              "value": 8,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "visibleFormulaCount",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 15175.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 29730.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 35465.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 51585.0,
+              "value": 3,
+              "easing": "linear"
+            }
+          ]
+        }
+      ],
+      "entrySnapshot": {
+        "stage": "scene_setup"
+      },
+      "exitSnapshot": {
+        "stage": "verified_complete"
+      },
+      "transitionMode": "continuous",
+      "subtitles": [
+        {
+          "text": "题目已知今年爸爸34岁，儿子8岁。对齐画出两人的线段图。随着时间流逝，两人的年龄差会改变吗？",
+          "startMs": 0,
+          "endMs": 13680.0
+        },
+        {
+          "text": "无论过多少年，两人的年龄差始终不变。计算差值为 34 - 8 = 26 岁。当爸爸年龄是儿子 3 倍时，爸爸比儿子多 3 - 1 = 2 份，标注份数这 2 份就对应 26 岁。",
+          "startMs": 13680.0,
+          "endMs": 28190.0
+        },
+        {
+          "text": "用 26 岁除以 2 份，列出算式算出未来儿子是 13 岁。儿子从 8 岁长到 13 岁，相减求差得出过了 13 - 8 = 5 年。",
+          "startMs": 28190.0,
+          "endMs": 43450.0
+        },
+        {
+          "text": "我们来逆向验算。5 年后爸爸 34 + 5 = 39 岁，代入计算爸爸年龄。用 39 除以 13 比值核验正好是 3 倍，推导完全正确。",
+          "startMs": 43450.0,
+          "endMs": 51585.0
+        }
+      ],
+      "pausePointsMs": [
+        29030.0
+      ],
+      "compilerVersion": "v31-server-1",
+      "timelineHash": "c36cb14279fd50633fb558ac7185ea3e28fd1ddf771cc39bb006ae6163ebdad8"
+    },
+    "gateResults": [
+      {
+        "gateId": "G1",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51585.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G2",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51585.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G3",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51585.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G4-Lite",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51585.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G5-Fast",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51585.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      }
+    ],
+    "approvedArtifact": {
+      "sceneHash": "f7e24e7ec6b467ede4282a092c2caa18de8c5c24d2359ecc86e8ffb32ee4b9d2",
+      "audioHash": "60297cbdd8d2515cedc2dc509d3560fcb403b8ac43eb991f14ff5ad24752a95c",
+      "timelineHash": "c36cb14279fd50633fb558ac7185ea3e28fd1ddf771cc39bb006ae6163ebdad8",
+      "solutionHash": "674a57e8809508c2b0543d4e8e58e19e3033a075cb2fa3c185fb30a7deb0766c",
+      "gateEvidenceHash": "00b179805beca7cbd1dd4566ba057d199da6063a7ad2cd868d03a7dc6ec34317",
+      "signature": "7337e5f1c4d0e6cb79d94ab404b64b3cdac673106ab53b1dd4ac08b4f2a7cd11",
+      "expiresAtMs": 1798874368194.524,
+      "cacheEligible": true
+    }
+  },
+  "audioUrl": "/av_lessons/v31_unseen/audio/u04_age_diff.wav",
+  "cacheKey": "49d11a3c0f9f004e8dde952613315d2f146ee1d79ad7d75d34a6bb08687b2ee4"
+}

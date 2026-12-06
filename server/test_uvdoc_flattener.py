@@ -223,7 +223,7 @@ class TestUVDocFlattenerAndDetectQuad(unittest.TestCase):
         )
         fake_uvdoc = UVDocFlattener(onnx_session=_make_mock_uvdoc_session(_make_curved_grid()))
         gw = PopbookGatewayService(
-            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(gemini_api_key=""),
             local_ocr_detector=LocalOCRPageDetector(ocr_engine=lambda _img: ([], [])),
             doc_rectifier=DocumentRectifier(
                 model_path="/tmp/fastvit_sa24_h_e_bifpn_256_fp32.onnx",
@@ -310,7 +310,7 @@ class TestUVDocFlattenerAndDetectQuad(unittest.TestCase):
 
         gw = PopbookGatewayService(
             live_3d_generator=Live3DSceneGenerator(
-                ark_api_key="dummy-key", chunk_stream_transport=fake_stream
+                gemini_api_key="dummy-key", chunk_stream_transport=fake_stream
             ),
             local_ocr_detector=LocalOCRPageDetector(ocr_engine=lambda _img: ([], [])),
             doc_rectifier=DocumentRectifier(model_path="/nonexistent/doc.onnx", uvdoc_flattener=uvdoc),
@@ -402,7 +402,7 @@ class TestUVDocFlattenerAndDetectQuad(unittest.TestCase):
 
         gw = PopbookGatewayService(
             live_3d_generator=Live3DSceneGenerator(
-                ark_api_key="dummy-key", chunk_stream_transport=fake_stream
+                gemini_api_key="dummy-key", chunk_stream_transport=fake_stream
             ),
             local_ocr_detector=LocalOCRPageDetector(ocr_engine=fake_tilted_ocr),
             doc_rectifier=_SpyRectifier(model_path="/nonexistent/doc.onnx", uvdoc_flattener=uvdoc),

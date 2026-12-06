@@ -1,0 +1,624 @@
+{
+  "bundle": {
+    "schemaVersion": "btp.v3.1",
+    "runtimeClock": "v31",
+    "problemSpec": {
+      "problemId": "eb96cfa95c31bca7",
+      "sourceImage": {
+        "ref": "text-only",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "evidenceBoxes": []
+      },
+      "statementText": "哥哥和妹妹一共有 24 颗糖，哥哥比妹妹多 6 颗，哥哥和妹妹各有多少颗糖？",
+      "formulas": [],
+      "knownQuantities": [],
+      "goal": "哥哥和妹妹各有多少颗糖？",
+      "geometryRelations": [],
+      "unit": "颗",
+      "gradeBand": "小学",
+      "ambiguities": []
+    },
+    "verifiedSolution": {
+      "status": "verified",
+      "finalAnswer": {
+        "value": 15,
+        "displayText": "哥哥的糖数15 颗，妹妹的糖数9 颗",
+        "unit": "颗",
+        "exactFraction": "15"
+      },
+      "steps": [
+        {
+          "explanation": "独立形式化与逆向代入核验",
+          "expression": "brother + sister = 24",
+          "result": "成立"
+        },
+        {
+          "explanation": "独立形式化与逆向代入核验",
+          "expression": "brother - sister = 6",
+          "result": "成立"
+        }
+      ],
+      "entities": {
+        "older_brother_candies": 15,
+        "younger_sister_candies": 9,
+        "total_candies": 24,
+        "difference_candies": 6,
+        "difference": 6,
+        "brother_count": 15,
+        "sister_count": 9,
+        "brother": 15,
+        "sister": 9,
+        "derived_equal_sum": 18
+      },
+      "invariants": [
+        "(brother + sister) + (brother - sister) == 24 + 6",
+        "brother == (24 + 6) / 2",
+        "sister == (24 - 6) / 2"
+      ],
+      "stage0Warmup": {
+        "knownConditions": [
+          "哥哥和妹妹一共有 24 颗糖",
+          "哥哥比妹妹多 6 颗"
+        ],
+        "coreQuestion": "哥哥和妹妹各有多少颗糖？",
+        "unitReminder": "颗"
+      },
+      "tolerance": 0,
+      "solverMeta": {
+        "solverId": "dual-rational",
+        "version": "1.0.0"
+      },
+      "solutionHash": "5c1a92c06bc93043628a9d5f7f6fd6e02f05ee50178178ba0eacb65a59bccbf2"
+    },
+    "avScript": {
+      "learningObjectives": [
+        "理解和差问题的基本结构与线段图表示方法",
+        "掌握利用‘去多补少’转化为等量关系的解题策略"
+      ],
+      "stateContracts": [
+        {
+          "stateId": "state1",
+          "invariant": "哥哥糖数 - 妹妹糖数 = 6"
+        },
+        {
+          "stateId": "state2",
+          "invariant": "(哥哥糖数 - 6) + 妹妹糖数 = 24 - 6"
+        },
+        {
+          "stateId": "state3",
+          "invariant": "妹妹糖数 = (24 - 6) / 2"
+        },
+        {
+          "stateId": "state4",
+          "invariant": "15 + 9 == 24 且 15 - 9 == 6"
+        }
+      ],
+      "segments": [
+        {
+          "segmentId": "seg_1",
+          "markedSpokenText": "题目告诉我们，哥哥和妹妹一共有二十四颗糖，哥哥比妹妹多六颗。<cue id=\"c1\">画出线段</cue>直观比较两人的数量。",
+          "displaySubtitles": "题目告诉我们，哥哥和妹妹一共有24颗糖，哥哥比妹妹多6颗。画出线段直观比较两人的数量。",
+          "spans": [
+            {
+              "cueId": "c1",
+              "intent": "呈现和差问题的基础线段图模型"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "seg_2",
+          "markedSpokenText": "如果从哥哥那里<cue id=\"c2\">去掉多出的</cue>六颗糖，此时两人的糖果数就变得同样多了，总数也随之变成十八颗。",
+          "displaySubtitles": "如果从哥哥那里去掉多出的6颗糖，此时两人的糖果数就变得同样多了，总数也随之变成18颗。",
+          "spans": [
+            {
+              "cueId": "c2",
+              "intent": "演示移走差额并使两量相等的动态过程"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "seg_3",
+          "markedSpokenText": "剩下的十八颗平均分成两份，<cue id=\"c3\">算出妹妹</cue>有九颗。再用九加上六，<cue id=\"c4\">求出哥哥</cue>有十五颗糖。",
+          "displaySubtitles": "剩下的18颗平均分成两份，(24 - 6) ÷ 2 = 9 颗（妹妹）。9 + 6 = 15 颗（哥哥）。",
+          "spans": [
+            {
+              "cueId": "c3",
+              "intent": "计算小数（妹妹的糖果数）"
+            },
+            {
+              "cueId": "c4",
+              "intent": "计算大数（哥哥的糖果数）"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "seg_4",
+          "markedSpokenText": "最后反向验证，十五加九等于二十四，十五减九等于六。<cue id=\"c5\">思考一下</cue>，如果给妹妹补上六颗糖，总数会怎么变呢？",
+          "displaySubtitles": "验算：15 + 9 = 24，15 - 9 = 6。思考：如果给妹妹补上6颗糖，总数会发生什么变化？",
+          "spans": [
+            {
+              "cueId": "c5",
+              "intent": "展示代入验算公式并触发互动思考"
+            }
+          ],
+          "interactions": [
+            {
+              "gateId": "gate_check_understanding",
+              "intent": "考察学生对补齐差额另一解题思路的理解"
+            }
+          ],
+          "expectedRelations": []
+        }
+      ]
+    },
+    "sceneArtifact": {
+      "sceneId": "scene1",
+      "tier": "tier1_ir",
+      "requiredRuntimes": [
+        "ir-core",
+        "creative-sdk"
+      ],
+      "dataBindings": {
+        "total_candies": "$sol.entities.total_candies",
+        "difference": "$sol.entities.difference",
+        "sister": "$sol.entities.sister",
+        "brother": "$sol.entities.brother",
+        "younger_sister_candies": "$sol.entities.younger_sister_candies",
+        "older_brother_candies": "$sol.entities.older_brother_candies"
+      },
+      "sceneTree": {
+        "primitiveId": "segment_bar",
+        "subMode": "sum_diff",
+        "primitiveConfig": {
+          "mode": "sum_diff",
+          "baseValue": "$sol.entities.sister",
+          "diffValue": "$sol.entities.difference",
+          "totalValue": "$sol.entities.total_candies",
+          "remainEqualSum": "$sol.entities.derived_equal_sum",
+          "labelA": "哥哥",
+          "labelB": "妹妹",
+          "unitSuffix": "颗",
+          "diffMarkLabel": "多6颗",
+          "diffDetachedLabel": "移走差额",
+          "equalResolvedLabel": "同样多",
+          "groupKeys": {
+            "base": "base",
+            "diff": "diff",
+            "total": "total"
+          },
+          "startMs": 0,
+          "endMs": 6465.0
+        },
+        "knownPills": [
+          {
+            "text": "总量：24颗",
+            "color": "#2563EB"
+          },
+          {
+            "text": "差额：6颗",
+            "color": "#DC2626"
+          }
+        ],
+        "formulas": [
+          {
+            "prefix": "观察已知：",
+            "tokens": [
+              {
+                "text": "哥哥 + 妹妹 = ",
+                "color": "#1E293B",
+                "group": "total"
+              },
+              {
+                "text": "$sol.entities.total_candies",
+                "color": "#2563EB",
+                "group": "total",
+                "pill": true
+              },
+              {
+                "text": " 颗",
+                "color": "#1E293B",
+                "group": "total"
+              }
+            ],
+            "unlockMs": 7165.0
+          },
+          {
+            "prefix": "去差转换：",
+            "tokens": [
+              {
+                "text": "( ",
+                "color": "#1E293B",
+                "group": "op"
+              },
+              {
+                "text": "$sol.entities.total_candies",
+                "color": "#2563EB",
+                "group": "total",
+                "pill": true
+              },
+              {
+                "text": " - ",
+                "color": "#1E293B",
+                "group": "op"
+              },
+              {
+                "text": "$sol.entities.difference",
+                "color": "#DC2626",
+                "group": "diff",
+                "pill": true
+              },
+              {
+                "text": " ) ÷ 2 = ",
+                "color": "#1E293B",
+                "group": "op"
+              },
+              {
+                "text": "$sol.entities.younger_sister_candies",
+                "color": "#059669",
+                "group": "sister",
+                "pill": true
+              },
+              {
+                "text": " 颗",
+                "color": "#1E293B",
+                "group": "unit"
+              }
+            ],
+            "unlockMs": 10940.0
+          },
+          {
+            "prefix": "求解大数：",
+            "tokens": [
+              {
+                "text": "$sol.entities.younger_sister_candies",
+                "color": "#059669",
+                "group": "sister",
+                "pill": true
+              },
+              {
+                "text": " + ",
+                "color": "#1E293B",
+                "group": "op"
+              },
+              {
+                "text": "$sol.entities.difference",
+                "color": "#DC2626",
+                "group": "diff",
+                "pill": true
+              },
+              {
+                "text": " = ",
+                "color": "#1E293B",
+                "group": "op"
+              },
+              {
+                "text": "$sol.entities.older_brother_candies",
+                "color": "#2563EB",
+                "group": "brother",
+                "pill": true
+              },
+              {
+                "text": " 颗",
+                "color": "#1E293B",
+                "group": "unit"
+              }
+            ],
+            "unlockMs": 23060.0
+          }
+        ],
+        "interactionGates": [
+          {
+            "gateId": "gate_check_understanding",
+            "cueId": "c5",
+            "prompt": "如果采用‘给妹妹补上6颗糖’的思路，两人的总糖果数会发生什么变化？",
+            "options": [
+              "总数减少6颗，变成18颗",
+              "总数增加6颗，变成30颗，相当于2个哥哥的糖数",
+              "总数保持24颗不变"
+            ],
+            "correctOptionIndex": 1,
+            "gentleHint": "给妹妹补上6颗后，妹妹的糖就和哥哥一样多了，此时两人总数也相应增加了6颗哦！"
+          }
+        ],
+        "durationMs": 33075.0
+      },
+      "interactionGates": [
+        "gate_check_understanding"
+      ],
+      "contentHash": "83ef0fae16f98b320a3a4d338fe3c3992490b26943c7148e2b152bf47fd00690"
+    },
+    "alignedAudio": {
+      "audioHash": "fbc9fc173e534a8666136ad658037b0bb8eccbde1447ab213594517db2fe5ddc",
+      "durationMs": 33075.0,
+      "sampleRate": 24000,
+      "cleanText": "题目告诉我们，哥哥和妹妹一共有二十四颗糖，哥哥比妹妹多六颗。画出线段直观比较两人的数量。如果从哥哥那里去掉多出的六颗糖，此时两人的糖果数就变得同样多了，总数也随之变成十八颗。剩下的十八颗平均分成两份，算出妹妹有九颗。再用九加上六，求出哥哥有十五颗糖。最后反向验证，十五加九等于二十四，十五减九等于六。思考一下，如果给妹妹补上六颗糖，总数会怎么变呢？",
+      "cues": [
+        {
+          "cueId": "c1",
+          "startMs": 5705.0,
+          "endMs": 6465.0,
+          "startCodepoint": 30,
+          "endCodepoint": 34
+        },
+        {
+          "cueId": "c2",
+          "startMs": 9400.0,
+          "endMs": 10240.0,
+          "startCodepoint": 51,
+          "endCodepoint": 56
+        },
+        {
+          "cueId": "c3",
+          "startMs": 18920.0,
+          "endMs": 19520.0,
+          "startCodepoint": 100,
+          "endCodepoint": 104
+        },
+        {
+          "cueId": "c4",
+          "startMs": 21680.0,
+          "endMs": 22360.0,
+          "startCodepoint": 115,
+          "endCodepoint": 119
+        },
+        {
+          "cueId": "c5",
+          "startMs": 28335.0,
+          "endMs": 28975.0,
+          "startCodepoint": 150,
+          "endCodepoint": 154
+        }
+      ],
+      "transforms": [
+        {
+          "sourceStartMs": 295.0,
+          "outputStartMs": 0.0,
+          "durationMs": 8215.0
+        },
+        {
+          "sourceStartMs": 9435.0,
+          "outputStartMs": 8215.0,
+          "durationMs": 15135.0
+        },
+        {
+          "sourceStartMs": 25415.0,
+          "outputStartMs": 23350.0,
+          "durationMs": 9025.0
+        }
+      ],
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word"
+    },
+    "compiledTimeline": {
+      "segmentId": "seg_1",
+      "durationMs": 33075.0,
+      "tracks": [
+        {
+          "channel": "progress",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 5705.0,
+              "value": 0.01,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 28975.0,
+              "value": 1,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "stepIndex",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 5705.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 9400.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 18920.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 21680.0,
+              "value": 4,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 28335.0,
+              "value": 5,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "visibleFormulaCount",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 7165.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 10940.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 23060.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 33075.0,
+              "value": 3,
+              "easing": "linear"
+            }
+          ]
+        }
+      ],
+      "entrySnapshot": {
+        "stage": "init_problem"
+      },
+      "exitSnapshot": {
+        "stage": "verified"
+      },
+      "transitionMode": "continuous",
+      "subtitles": [
+        {
+          "text": "题目告诉我们，哥哥和妹妹一共有24颗糖，哥哥比妹妹多6颗。画出线段直观比较两人的数量。",
+          "startMs": 0,
+          "endMs": 9400.0
+        },
+        {
+          "text": "如果从哥哥那里去掉多出的6颗糖，此时两人的糖果数就变得同样多了，总数也随之变成18颗。",
+          "startMs": 9400.0,
+          "endMs": 18920.0
+        },
+        {
+          "text": "剩下的18颗平均分成两份，(24 - 6) ÷ 2 = 9 颗（妹妹）。9 + 6 = 15 颗（哥哥）。",
+          "startMs": 18920.0,
+          "endMs": 28335.0
+        },
+        {
+          "text": "验算：15 + 9 = 24，15 - 9 = 6。思考：如果给妹妹补上6颗糖，总数会发生什么变化？",
+          "startMs": 28335.0,
+          "endMs": 33075.0
+        }
+      ],
+      "pausePointsMs": [
+        28975.0
+      ],
+      "compilerVersion": "v31-server-1",
+      "timelineHash": "ab942d84ee3b8993a5cc9b604c0b2c2ed2ff76b2990e15ef3d1e6247dcb6edaa"
+    },
+    "gateResults": [
+      {
+        "gateId": "G1",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 33075.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G2",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 33075.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G3",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 33075.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G4-Lite",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 33075.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G5-Fast",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg_1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 33075.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      }
+    ],
+    "approvedArtifact": {
+      "sceneHash": "83ef0fae16f98b320a3a4d338fe3c3992490b26943c7148e2b152bf47fd00690",
+      "audioHash": "fbc9fc173e534a8666136ad658037b0bb8eccbde1447ab213594517db2fe5ddc",
+      "timelineHash": "ab942d84ee3b8993a5cc9b604c0b2c2ed2ff76b2990e15ef3d1e6247dcb6edaa",
+      "solutionHash": "5c1a92c06bc93043628a9d5f7f6fd6e02f05ee50178178ba0eacb65a59bccbf2",
+      "gateEvidenceHash": "f66eeb411048884d43461a3590a78579a3b46ab86afdbecfba4a66efa5276699",
+      "signature": "9d19f5b6de054f22afbe42a76af5a022738e40c5b45409d7faa32d7ef8b143cf",
+      "expiresAtMs": 1798871960779.3223,
+      "cacheEligible": true
+    }
+  },
+  "audioUrl": "/av_lessons/v31_unseen/audio/u02_sum_diff.wav",
+  "cacheKey": "7072789f14a656d4c092245e375a9e05b1631ec98e5c33b4b30493f2507689a0"
+}

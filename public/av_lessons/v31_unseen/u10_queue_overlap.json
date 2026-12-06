@@ -1,0 +1,658 @@
+{
+  "bundle": {
+    "schemaVersion": "btp.v3.1",
+    "runtimeClock": "v31",
+    "problemSpec": {
+      "problemId": "20c825430731260c",
+      "sourceImage": {
+        "ref": "text-only",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "evidenceBoxes": []
+      },
+      "statementText": "小朋友们排成一队，从前往后数乐乐排第 6 个，从后往前数乐乐排第 5 个，这一队一共有多少个小朋友？",
+      "formulas": [],
+      "knownQuantities": [],
+      "goal": "这一队一共有多少个小朋友？",
+      "geometryRelations": [],
+      "unit": "个",
+      "gradeBand": "小学",
+      "ambiguities": []
+    },
+    "verifiedSolution": {
+      "status": "verified",
+      "finalAnswer": {
+        "value": 10,
+        "displayText": "10 个",
+        "unit": "个",
+        "exactFraction": "10"
+      },
+      "steps": [
+        {
+          "explanation": "条件核验",
+          "expression": "独立双路结果",
+          "result": "verified"
+        }
+      ],
+      "entities": {
+        "lele_position_front": 6,
+        "lele_position_back": 5,
+        "total_children": 10,
+        "le_le_front_pos": 6,
+        "le_le_back_pos": 5,
+        "pos_front": 6,
+        "pos_back": 5,
+        "overlap_count": 1
+      },
+      "invariants": [
+        "total_children == pos_front + pos_back - 1",
+        "total_children >= pos_front",
+        "total_children >= pos_back"
+      ],
+      "stage0Warmup": {
+        "knownConditions": [
+          "从前往后数乐乐排第 6 个",
+          "从后往前数乐乐排第 5 个"
+        ],
+        "coreQuestion": "这一队一共有多少个小朋友？",
+        "unitReminder": "个"
+      },
+      "tolerance": 0,
+      "solverMeta": {
+        "solverId": "dual-rational",
+        "version": "1.0.0"
+      },
+      "solutionHash": "e1eee97b764f0ad2673f1427b51ad897029305c259d9f70a29dbddc848811f0b"
+    },
+    "avScript": {
+      "learningObjectives": [
+        "理解排队问题中重复计数的原因",
+        "掌握利用重叠减去重复项计算总人数的方法",
+        "学会通过逆向逻辑检验算式的合理性"
+      ],
+      "stateContracts": [
+        {
+          "stateId": "act1",
+          "invariant": "队列初始位置符合题意"
+        },
+        {
+          "stateId": "act2",
+          "invariant": "双向队列重叠点固定在乐乐身上"
+        },
+        {
+          "stateId": "act3",
+          "invariant": "算式推导遵循重叠减一原则"
+        },
+        {
+          "stateId": "act4",
+          "invariant": "理解去重概念并通过选择验证"
+        }
+      ],
+      "segments": [
+        {
+          "segmentId": "act1",
+          "markedSpokenText": "小朋友们排成一队。从前往后数，乐乐排在第 六 个。从后往前数，<cue id=\"c1\">标记</cue>乐乐排在第 五 个。我们需要求出这一队一共有多少个小朋友。",
+          "displaySubtitles": "小朋友们排成一队。从前往后数，乐乐排在第6个。从后往前数，乐乐排在第5个。我们需要求出这一队一共有多少个小朋友。",
+          "spans": [
+            {
+              "cueId": "c1",
+              "intent": "高亮乐乐在两个方向上的具体位置"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "act2",
+          "markedSpokenText": "我们把两边的队列合并观察。注意看，乐乐在两边都被选中了！乐乐被数了两次，<cue id=\"c2\">圈出</cue>重复计算的人数。",
+          "displaySubtitles": "我们把两边的队列合并观察。注意看，乐乐在两边都被选中了！乐乐被数了两次，出现了重复算入的情况。",
+          "spans": [
+            {
+              "cueId": "c2",
+              "intent": "圈出乐乐重复计算的重叠状态"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "act3",
+          "markedSpokenText": "把两部分人数相加：六 加上 五 等于 十一。<cue id=\"c3\">移动</cue>数字 六 和 五 相加。因为乐乐被数了 二 次，所以要减去多算的那 一 次，<cue id=\"c4\">列出</cue>完整算式 六加五减一等于十，最后队伍一共有 十 个小朋友。",
+          "displaySubtitles": "把两部分人数相加：6 + 5 = 11。因为乐乐被数了2次，所以要减去多算的那1次：6 + 5 - 1 = 10，最后队伍一共有10个小朋友。",
+          "spans": [
+            {
+              "cueId": "c3",
+              "intent": "动画呈现 6 与 5 的初步相加"
+            },
+            {
+              "cueId": "c4",
+              "intent": "演示减去重复 1 人并得出答案 10"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "act4",
+          "markedSpokenText": "现在我们来思考一下，为什么要减去 一 呢？<cue id=\"c5\">提问</cue>减去 一 的意义。回答正确！因为乐乐在两边都被数了一次，重复算了，所以<cue id=\"c6\">检验</cue>算式 十加一减五等于六，逆向验算完全正确！",
+          "displaySubtitles": "现在我们来思考一下，为什么要减去 1 呢？回答正确！因为乐乐重复计算了，所以必须减去1。逆向验算：10 + 1 - 5 = 6，完全正确！",
+          "spans": [
+            {
+              "cueId": "c5",
+              "intent": "弹出互动问题考察减去1的真正原因"
+            },
+            {
+              "cueId": "c6",
+              "intent": "展示逆向验算算式验证结果正确"
+            }
+          ],
+          "interactions": [
+            {
+              "gateId": "g1",
+              "intent": "检验学生是否真正理解减去重复计数的概念"
+            }
+          ],
+          "expectedRelations": []
+        }
+      ]
+    },
+    "sceneArtifact": {
+      "sceneId": "scene1",
+      "tier": "tier1_ir",
+      "requiredRuntimes": [
+        "ir-core",
+        "creative-sdk"
+      ],
+      "dataBindings": {
+        "pos_front": "$sol.entities.pos_front",
+        "pos_back": "$sol.entities.pos_back",
+        "overlap_count": "$sol.entities.overlap_count",
+        "total_children": "$sol.entities.total_children"
+      },
+      "sceneTree": {
+        "primitiveId": "relation_graph_venn",
+        "subMode": "venn_overlap",
+        "primitiveConfig": {
+          "mode": "venn_overlap",
+          "leftSetTitle": "从前往后数",
+          "rightSetTitle": "从后往前数",
+          "intersectionTitle": "重复计数的乐乐",
+          "leftTotal": "$sol.entities.pos_front",
+          "rightTotal": "$sol.entities.pos_back",
+          "overlapCount": "$sol.entities.overlap_count",
+          "unitSuffix": "人",
+          "topStatusAt": "观察队列两头计数的重叠部分",
+          "bottomSummaryText": "去重后即可求得一共有多少个小朋友",
+          "startMs": 0,
+          "endMs": 6535.0
+        },
+        "knownPills": [
+          {
+            "text": "从前数乐乐第6",
+            "color": "#2563EB"
+          },
+          {
+            "text": "从后数乐乐第5",
+            "color": "#2563EB"
+          },
+          {
+            "text": "重复计数1人",
+            "color": "#2563EB"
+          }
+        ],
+        "formulas": [
+          {
+            "prefix": "两路相加：",
+            "tokens": [
+              {
+                "text": "$sol.entities.pos_front",
+                "color": "#2563EB",
+                "group": "front",
+                "pill": true
+              },
+              {
+                "text": " + ",
+                "color": "#374151",
+                "group": "op",
+                "pill": false
+              },
+              {
+                "text": "$sol.entities.pos_back",
+                "color": "#059669",
+                "group": "back",
+                "pill": true
+              },
+              {
+                "text": " = 11（人）",
+                "color": "#374151",
+                "group": "sum",
+                "pill": false
+              }
+            ],
+            "unlockMs": 7235.0
+          },
+          {
+            "prefix": "关键推导：",
+            "tokens": [
+              {
+                "text": "乐乐被重复计算了 ",
+                "color": "#374151",
+                "group": "text",
+                "pill": false
+              },
+              {
+                "text": "$sol.entities.overlap_count",
+                "color": "#DC2626",
+                "group": "overlap",
+                "pill": true
+              },
+              {
+                "text": " 次",
+                "color": "#374151",
+                "group": "text",
+                "pill": false
+              }
+            ],
+            "unlockMs": 18805.0
+          },
+          {
+            "prefix": "去重求解：",
+            "tokens": [
+              {
+                "text": "$sol.entities.pos_front",
+                "color": "#2563EB",
+                "group": "front",
+                "pill": true
+              },
+              {
+                "text": " + ",
+                "color": "#374151",
+                "group": "op",
+                "pill": false
+              },
+              {
+                "text": "$sol.entities.pos_back",
+                "color": "#059669",
+                "group": "back",
+                "pill": true
+              },
+              {
+                "text": " - ",
+                "color": "#374151",
+                "group": "op",
+                "pill": false
+              },
+              {
+                "text": "$sol.entities.overlap_count",
+                "color": "#DC2626",
+                "group": "overlap",
+                "pill": true
+              },
+              {
+                "text": " = ",
+                "color": "#374151",
+                "group": "op",
+                "pill": false
+              },
+              {
+                "text": "$sol.entities.total_children",
+                "color": "#D97706",
+                "group": "total",
+                "pill": true
+              },
+              {
+                "text": "（个）",
+                "color": "#374151",
+                "group": "unit",
+                "pill": false
+              }
+            ],
+            "unlockMs": 31835.0
+          }
+        ],
+        "interactionGates": [
+          {
+            "gateId": "g1",
+            "cueId": "c4",
+            "prompt": "在计算 6 + 5 - 1 时，算式中的“- 1”代表什么意义？",
+            "options": [
+              "减去乐乐前面的小朋友",
+              "减去重复计算的乐乐本人",
+              "减去队伍最后一个小朋友"
+            ],
+            "correctOptionIndex": 1,
+            "gentleHint": "想想乐乐在从前往后数和从后往前数时，被数了几个地方？"
+          }
+        ],
+        "durationMs": 51800.0
+      },
+      "interactionGates": [
+        "g1"
+      ],
+      "contentHash": "aa712c6e29eee165ad3f55193f2c65130e660de33701bbfa75cb19ec29d1c9c8"
+    },
+    "alignedAudio": {
+      "audioHash": "2eaeb8a23734c006ee388063f464c54c8e1dd1f8015012d4114de6bf0b755011",
+      "durationMs": 51800.0,
+      "sampleRate": 24000,
+      "cleanText": "小朋友们排成一队。从前往后数，乐乐排在第 六 个。从后往前数，标记乐乐排在第 五 个。我们需要求出这一队一共有多少个小朋友。我们把两边的队列合并观察。注意看，乐乐在两边都被选中了！乐乐被数了两次，圈出重复计算的人数。把两部分人数相加：六 加上 五 等于 十一。移动数字 六 和 五 相加。因为乐乐被数了 二 次，所以要减去多算的那 一 次，列出完整算式 六加五减一等于十，最后队伍一共有 十 个小朋友。现在我们来思考一下，为什么要减去 一 呢？提问减去 一 的意义。回答正确！因为乐乐在两边都被数了一次，重复算了，所以检验算式 十加一减五等于六，逆向验算完全正确！",
+      "cues": [
+        {
+          "cueId": "c1",
+          "startMs": 6095.0,
+          "endMs": 6535.0,
+          "startCodepoint": 31,
+          "endCodepoint": 33
+        },
+        {
+          "cueId": "c2",
+          "startMs": 17705.0,
+          "endMs": 18105.0,
+          "startCodepoint": 98,
+          "endCodepoint": 100
+        },
+        {
+          "cueId": "c3",
+          "startMs": 23620.0,
+          "endMs": 23980.0,
+          "startCodepoint": 130,
+          "endCodepoint": 132
+        },
+        {
+          "cueId": "c4",
+          "startMs": 30815.0,
+          "endMs": 31135.0,
+          "startCodepoint": 170,
+          "endCodepoint": 172
+        },
+        {
+          "cueId": "c5",
+          "startMs": 39310.0,
+          "endMs": 39745.0,
+          "startCodepoint": 222,
+          "endCodepoint": 224
+        },
+        {
+          "cueId": "c6",
+          "startMs": 46380.0,
+          "endMs": 46700.0,
+          "startCodepoint": 259,
+          "endCodepoint": 261
+        }
+      ],
+      "transforms": [
+        {
+          "sourceStartMs": 305.0,
+          "outputStartMs": 0.0,
+          "durationMs": 7965.0
+        },
+        {
+          "sourceStartMs": 9145.0,
+          "outputStartMs": 7965.0,
+          "durationMs": 5355.0
+        },
+        {
+          "sourceStartMs": 15415.0,
+          "outputStartMs": 13320.0,
+          "durationMs": 6265.0
+        },
+        {
+          "sourceStartMs": 22265.0,
+          "outputStartMs": 19585.0,
+          "durationMs": 6355.0
+        },
+        {
+          "sourceStartMs": 29255.0,
+          "outputStartMs": 25940.0,
+          "durationMs": 7895.0
+        },
+        {
+          "sourceStartMs": 37785.0,
+          "outputStartMs": 33835.0,
+          "durationMs": 5475.0
+        },
+        {
+          "sourceStartMs": 44155.0,
+          "outputStartMs": 39310.0,
+          "durationMs": 3355.0
+        },
+        {
+          "sourceStartMs": 48215.0,
+          "outputStartMs": 42665.0,
+          "durationMs": 8435.0
+        }
+      ],
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word"
+    },
+    "compiledTimeline": {
+      "segmentId": "act1",
+      "durationMs": 51800.0,
+      "tracks": [
+        {
+          "channel": "progress",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 6095.0,
+              "value": 0.01,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 46700.0,
+              "value": 1,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "stepIndex",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 6095.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 17705.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 23620.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 30815.0,
+              "value": 4,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 39310.0,
+              "value": 5,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 46380.0,
+              "value": 6,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "visibleFormulaCount",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 7235.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 18805.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 31835.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 51800.0,
+              "value": 3,
+              "easing": "linear"
+            }
+          ]
+        }
+      ],
+      "entrySnapshot": {
+        "stage": "act1_start"
+      },
+      "exitSnapshot": {
+        "stage": "act4_end"
+      },
+      "transitionMode": "continuous",
+      "subtitles": [
+        {
+          "text": "小朋友们排成一队。从前往后数，乐乐排在第6个。从后往前数，乐乐排在第5个。我们需要求出这一队一共有多少个小朋友。",
+          "startMs": 0,
+          "endMs": 17705.0
+        },
+        {
+          "text": "我们把两边的队列合并观察。注意看，乐乐在两边都被选中了！乐乐被数了两次，出现了重复算入的情况。",
+          "startMs": 17705.0,
+          "endMs": 23620.0
+        },
+        {
+          "text": "把两部分人数相加：6 + 5 = 11。因为乐乐被数了2次，所以要减去多算的那1次：6 + 5 - 1 = 10，最后队伍一共有10个小朋友。",
+          "startMs": 23620.0,
+          "endMs": 39310.0
+        },
+        {
+          "text": "现在我们来思考一下，为什么要减去 1 呢？回答正确！因为乐乐重复计算了，所以必须减去1。逆向验算：10 + 1 - 5 = 6，完全正确！",
+          "startMs": 39310.0,
+          "endMs": 51800.0
+        }
+      ],
+      "pausePointsMs": [
+        31135.0
+      ],
+      "compilerVersion": "v31-server-1",
+      "timelineHash": "eef800a0e6f879c3c94574bc443f6c61bb232eb45243815613d551ea1aaac5e7"
+    },
+    "gateResults": [
+      {
+        "gateId": "G1",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51800.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G2",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51800.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G3",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51800.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G4-Lite",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51800.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G5-Fast",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51800.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      }
+    ],
+    "approvedArtifact": {
+      "sceneHash": "aa712c6e29eee165ad3f55193f2c65130e660de33701bbfa75cb19ec29d1c9c8",
+      "audioHash": "2eaeb8a23734c006ee388063f464c54c8e1dd1f8015012d4114de6bf0b755011",
+      "timelineHash": "eef800a0e6f879c3c94574bc443f6c61bb232eb45243815613d551ea1aaac5e7",
+      "solutionHash": "e1eee97b764f0ad2673f1427b51ad897029305c259d9f70a29dbddc848811f0b",
+      "gateEvidenceHash": "e98cd09479d9c6f7e910940212ac7eb18bd8d38ea246a119f97203c710d5042c",
+      "signature": "7a6c6880fbf79b2a284c3be998a7b7e5382502df7c4577af5588c6ec0288d242",
+      "expiresAtMs": 1798874602028.097,
+      "cacheEligible": true
+    }
+  },
+  "audioUrl": "/av_lessons/v31_unseen/audio/u10_queue_overlap.wav",
+  "cacheKey": "f172ea3abed2d2395f1ef86ae9b94b7e1646318037c1e00aed602882106951ed"
+}

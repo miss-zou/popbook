@@ -160,6 +160,7 @@ export {
   type SolidRevolutionProfile,
 } from './primitivesG';
 export * from './tier2Canvas3D';
+export * from './declarativeRenderer';
 
 export { SAMPLE_SOL_BAGS_A, SAMPLES_A, SAMPLES_A_BY_ID } from './samplesA';
 export { SAMPLES_B } from './samplesB';

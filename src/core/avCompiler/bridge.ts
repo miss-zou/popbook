@@ -181,3 +181,82 @@ export class SandboxBridge {
     this.close();
   }
 }
+
+// ============================================================================
+// V3.1 宿主沙箱协议常量与辅助（仅追加；上方 V1 `SandboxBridge` / `STRICT_SANDBOX_CSP` 行为不变）
+// ============================================================================
+
+/** V3.1 宿主沙箱 iframe 权限：只允许脚本；绝不添加 allow-same-origin / allow-top-navigation / allow-popups。 */
+export const V31_SANDBOX_IFRAME_POLICY = 'allow-scripts' as const;
+
+/** V3.1 宿主-沙箱消息信封协议版本（信封：`{ protocolVersion, sessionId, seq, type, payload }`）。 */
+export const V31_PROTOCOL_VERSION = 2 as const;
+
+/** 初始化超时（BOOTING→READY），说明书 4.1 第 4 步默认值。 */
+export const V31_INIT_TIMEOUT_MS = 2000;
+/** 单帧渲染看门狗，说明书 4.1 第 4 步默认值。 */
+export const V31_FRAME_WATCHDOG_MS = 250;
+/** 沙箱入站单条消息 JSON 体积上限（字节近似）。 */
+export const V31_MAX_MESSAGE_BYTES = 64 * 1024;
+/** `INSPECT_RESULT` 场景树快照单独放宽的体积上限。 */
+export const V31_MAX_INSPECT_BYTES = 256 * 1024;
+/** 沙箱入站消息速率上限（条/秒），超出即判定泛洪并熔断。 */
+export const V31_MAX_MESSAGES_PER_SEC = 240;
+
+/**
+ * V3.1 沙箱 CSP：说明书 4.1 第 5 步与 V1 `STRICT_SANDBOX_CSP` 逐指令取更严者的并集。
+ * - `script-src 'unsafe-inline'`（不含 blob:，更严）；无 `unsafe-eval` ⇒ `eval` / `new Function` 被浏览器直接拒绝；
+ * - `img-src data:`（不含 blob:）；`font-src 'none'`（V1 `default-src 'none'` 隐含，严于说明书的 `data:`）；
+ * - 断网：`connect-src` / `media-src` / `frame-src` / `object-src` / `worker-src` / `manifest-src` 全部 `'none'`。
+ */
+export const V31_SANDBOX_CSP = [
+  "default-src 'none'",
+  "script-src 'unsafe-inline'",
+  "style-src 'unsafe-inline'",
+  'img-src data:',
+  "font-src 'none'",
+  "connect-src 'none'",
+  "media-src 'none'",
+  "frame-src 'none'",
+  "child-src 'none'",
+  "object-src 'none'",
+  "worker-src 'none'",
+  "manifest-src 'none'",
+  "form-action 'none'",
+  "base-uri 'none'",
+].join('; ');
+
+/** 把 CSP 字符串解析为 `指令 -> 源列表`（指令名小写）。 */
+export function parseCspDirectives(csp: string): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const raw of csp.split(';')) {
+    const parts = raw.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) continue;
+    const [name, ...sources] = parts;
+    out[name.toLowerCase()] = sources;
+  }
+  return out;
+}
+
+/** 某指令的生效源列表：显式声明优先，否则回落 `default-src`。 */
+export function effectiveCspSources(directives: Record<string, string[]>, name: string): string[] {
+  return directives[name] ?? directives['default-src'] ?? [];
+}
+
+/**
+ * `candidate` 是否在 `baseline` 声明的每个指令上都不更宽松（源集合是子集，或为 `'none'`）。
+ * 用于测试「V3.1 CSP 不比说明书 / V1 任一方宽松」。
+ */
+export function isCspAtLeastAsStrict(candidate: string, baseline: string): boolean {
+  const cand = parseCspDirectives(candidate);
+  const base = parseCspDirectives(baseline);
+  for (const name of Object.keys(base)) {
+    const c = effectiveCspSources(cand, name);
+    const b = effectiveCspSources(base, name);
+    if (c.length === 1 && c[0] === "'none'") continue;
+    if (c.length === 0) return false;
+    if (b.length === 1 && b[0] === "'none'") return false;
+    if (!c.every((s) => b.includes(s))) return false;
+  }
+  return true;
+}

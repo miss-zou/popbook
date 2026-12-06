@@ -1,5 +1,9 @@
 import { evaluate, type State, type Timeline } from './compiler';
-import { audioBufferToWavBlob } from './audio';
+import {
+  audioBufferToWavBlob,
+  type AudioTimeTransformTable,
+  type OutputToSourceResult,
+} from './audio';
 
 export type Status = 'paused' | 'playing' | 'buffering' | 'gate' | 'exploring' | 'ended';
 
@@ -20,6 +24,10 @@ export interface PlayerOptions {
   enableProceduralSfx?: boolean;
   /** Enable pitch-preserving WAV HTMLAudioElement backend when rate !== 1.0 (default true in browsers) */
   preservePitchOnRateChange?: boolean;
+  /** Explicit clock path tag ('v1' default; 'v31' consumes AudioTimeTransformTable provenance) */
+  runtimeClock?: 'v1' | 'v31';
+  /** Optional immutable AudioTimeTransformTable for v31 source-time provenance (latency compensation stays single-stage in Player) */
+  transformTable?: AudioTimeTransformTable;
 }
 
 const MAX_CLAMPED_LATENCY_MS = 250;
@@ -121,6 +129,8 @@ export class Player {
   private readonly outputLatencyMs: number;
   private readonly enableProceduralSfx: boolean;
   private readonly preservePitchOnRateChange: boolean;
+  private readonly runtimeClock: 'v1' | 'v31';
+  private readonly transformTable?: AudioTimeTransformTable;
 
   constructor(
     private ctx: AudioContext,
@@ -132,10 +142,15 @@ export class Player {
     if (Math.abs(audio.duration * 1000 - timeline.durationMs) > 4) {
       throw new Error('audio and timeline duration differ');
     }
+    if (options.transformTable && Math.abs(options.transformTable.totalDurationMs - timeline.durationMs) > 1) {
+      throw new Error('transformTable and timeline duration differ');
+    }
     this.bufferedHorizonMs = timeline.durationMs;
     this.outputLatencyMs = measureAudioOutputLatencyMs(ctx, options.outputLatencyMs);
     this.enableProceduralSfx = options.enableProceduralSfx ?? true;
     this.preservePitchOnRateChange = options.preservePitchOnRateChange ?? true;
+    this.runtimeClock = options.runtimeClock ?? 'v1';
+    this.transformTable = options.transformTable;
     this.emit(false);
   }
 
@@ -143,7 +158,9 @@ export class Player {
     if (this.status !== 'playing') return this.base;
     if (this.usingPitchAudio && this.pitchEl) {
       const rawMs = (this.pitchEl.currentTime || 0) * 1000;
-      return Math.max(this.base, Math.min(this.limit, rawMs));
+      // Single-stage hardware output latency compensation (matches WebAudio clock path; 0 shift when outputLatencyMs === 0)
+      const compensatedMs = rawMs - this.outputLatencyMs * this.rate;
+      return Math.max(this.base, Math.min(this.limit, compensatedMs));
     }
     const elapsedWallSec = Math.max(0, this.ctx.currentTime - this.anchor);
     const compensatedWallSec = Math.max(0, elapsedWallSec - this.outputLatencyMs / 1000);
@@ -160,6 +177,20 @@ export class Player {
 
   get latencyCompensationMs(): number {
     return this.outputLatencyMs;
+  }
+
+  get clockMode(): 'v1' | 'v31' {
+    return this.runtimeClock;
+  }
+
+  /** Hardware output latency is compensated at most once (1 when outputLatencyMs > 0, 0 otherwise). */
+  get latencyCompensationStages(): 0 | 1 {
+    return this.outputLatencyMs > 0 ? 1 : 0;
+  }
+
+  /** Maps output timeline `atTimeMs` back to shard-local source coordinates via `transformTable` without re-applying outputLatencyMs. */
+  resolveSourcePosition(atTimeMs = this.timeMs): OutputToSourceResult | null {
+    return this.transformTable ? this.transformTable.outputToLocal(atTimeMs) : null;
   }
 
   setBufferedHorizonMs(horizonMs: number): void {
@@ -182,6 +213,8 @@ export class Player {
         status: frame.status,
         rate: frame.rate,
         outputLatencyMs: frame.outputLatencyMs,
+        latencyCompensationStages: this.latencyCompensationStages,
+        runtimeClock: this.runtimeClock,
         backend: this.usingPitchAudio ? 'html_pitch_preserved' : 'webaudio_clock',
         ctxCurrentTimeSec: Number((this.ctx.currentTime || 0).toFixed(4)),
         gateId: frame.gateId ?? null,

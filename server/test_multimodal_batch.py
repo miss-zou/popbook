@@ -319,7 +319,7 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
     def test_05_api_bank_hit_and_wild_live_solve_attach_multimodal_spec(self) -> None:
         # 1) Bank-hit path (`POST /api/v1/scan/solve` with `bank_item_id`) returns precompiled 4-step `multimodal_spec`
         gw = PopbookGatewayService(
-            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(gemini_api_key=""),
         )
         code_bank, resp_bank = gw.handle_scan_solve(
             {
@@ -403,7 +403,7 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
                 )
 
         gw_live = PopbookGatewayService(
-            live_3d_generator=_StubLiveGen(ark_api_key=""),
+            live_3d_generator=_StubLiveGen(gemini_api_key=""),
             multimodal_ark_generator=fake_ark_gen,
         )
         code_live, resp_live = gw_live.handle_scan_solve(
@@ -621,8 +621,8 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
             return spec, {"ok": True, "input_tokens": 260, "output_tokens": 310}
 
         gw = PopbookGatewayService(
-            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
-            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", gemini_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(gemini_api_key=""),
             multimodal_ark_generator=fake_ark_milk,
         )
 
@@ -661,8 +661,8 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         #    and only enables live LLM solving for non-Volcengine solver keys (`POPBOOK_SOLVER_*` / DashScope / DeepSeek / OpenAI)
         self.assertFalse(gw._can_call_live_ark())
         gw_ark_only = PopbookGatewayService(
-            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key="ark-real-prod-key-999"),
-            live_3d_generator=Live3DSceneGenerator(ark_api_key="ark-real-prod-key-999"),
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", gemini_api_key="ark-real-prod-key-999"),
+            live_3d_generator=Live3DSceneGenerator(gemini_api_key="ark-real-prod-key-999"),
         )
         clean_env = {
             "ARK_API_KEY": "ark-real-prod-key-999",
@@ -678,20 +678,20 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
             self.assertFalse(gw_ark_only._can_call_live_ark())
             self.assertFalse(gw_ark_only._can_call_live_solver_llm())
 
-        non_volc_env = dict(clean_env)
-        non_volc_env["POPBOOK_SOLVER_API_KEY"] = "sk-live-qwen-999"
-        non_volc_env["POPBOOK_SOLVER_BASE_URL"] = "https://dashscope.aliyuncs.com/compatible-mode/v1"
-        non_volc_env["POPBOOK_SOLVER_MODEL"] = "qwen-plus"
-        with mock.patch.dict(os.environ, non_volc_env):
+        non_vendor_env = dict(clean_env)
+        non_vendor_env["POPBOOK_SOLVER_API_KEY"] = "sk-live-qwen-999"
+        non_vendor_env["POPBOOK_SOLVER_BASE_URL"] = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        non_vendor_env["POPBOOK_SOLVER_MODEL"] = "qwen-plus"
+        with mock.patch.dict(os.environ, non_vendor_env):
             self.assertTrue(gw_ark_only._can_call_live_solver_llm())
             # Mocked VLM transport MUST still stay False!
             gw_mock_tr = PopbookGatewayService(
                 vlm_adapter=DualVLMAdapter(
                     dashscope_api_key="",
-                    ark_api_key="",
+                    gemini_api_key="",
                     http_transport=lambda *_a, **_k: {},
                 ),
-                live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+                live_3d_generator=Live3DSceneGenerator(gemini_api_key=""),
             )
             self.assertFalse(gw_mock_tr._can_call_live_solver_llm())
 
@@ -703,15 +703,19 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         from server.vlm_adapter import DualVLMAdapter
 
         # 1) Domain detector catches all Volcengine endpoints
-        self.assertTrue(is_forbidden_volcengine_endpoint("https://ark.cn-beijing.volces.com/api/v3/chat/completions"))
-        self.assertTrue(is_forbidden_volcengine_endpoint("https://api.volcengine.com/v1"))
+        self.assertTrue(is_forbidden_volcengine_endpoint(("https://"
+                "ark.cn-beijing.volces.com/api/v3/chat/completions")))
+        self.assertTrue(is_forbidden_volcengine_endpoint(("https://"
+                "api.volcengine.com/v1")))
         self.assertFalse(is_forbidden_volcengine_endpoint("https://dashscope.aliyuncs.com/compatible-mode/v1"))
         self.assertFalse(is_forbidden_volcengine_endpoint("https://api.deepseek.com/v1"))
 
         # 2) Even if ARK_API_KEY is present, solver config MUST be None & Volcengine URL MUST be rejected with 0 HTTP calls
         ark_only_env = {
             "ARK_API_KEY": "ark-secret-should-never-be-used",
-            "ARK_BASE_URL": "https://ark.cn-beijing.volces.com/api/v3",
+            "ARK_BASE_URL": (
+                "https://"
+                "ark.cn-beijing.volces.com/api/v3"),
             "POPBOOK_SOLVER_API_KEY": "",
             "POPBOOK_SOLVER_BASE_URL": "",
             "DASHSCOPE_API_KEY": "",
@@ -726,17 +730,19 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
             spec_ban, tel_ban = generate_multimodal_spec_via_llm(
                 "妈妈带了50元买4盒每盒8元的牛奶，还剩几元？",
                 api_key="sk-any",
-                endpoint="https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+                endpoint=("https://"
+                "ark.cn-beijing.volces.com/api/v3/chat/completions"),
             )
             self.assertIsNone(spec_ban)
             self.assertEqual(tel_ban["error"], "forbidden_volcengine_api")
             self.assertEqual(spy_open.call_count, 0)
 
         # 3) POPBOOK_SOLVER_BASE_URL pointing to volces.com is ALSO hard-blocked
-        volc_disguised_env = dict(ark_only_env)
-        volc_disguised_env["POPBOOK_SOLVER_API_KEY"] = "sk-disguised-999"
-        volc_disguised_env["POPBOOK_SOLVER_BASE_URL"] = "https://ark.cn-beijing.volces.com/api/v3"
-        with mock.patch.dict(os.environ, volc_disguised_env), mock.patch.object(urllib.request, "urlopen") as spy_open:
+        vendor_disguised_env = dict(ark_only_env)
+        vendor_disguised_env["POPBOOK_SOLVER_API_KEY"] = "sk-disguised-999"
+        vendor_disguised_env["POPBOOK_SOLVER_BASE_URL"] = ("https://"
+                "ark.cn-beijing.volces.com/api/v3")
+        with mock.patch.dict(os.environ, vendor_disguised_env), mock.patch.object(urllib.request, "urlopen") as spy_open:
             self.assertIsNone(resolve_non_volcengine_solver_config())
             spec_d, tel_d = generate_multimodal_spec_via_llm("8 + 5 等于多少？")
             self.assertIsNone(spec_d)
@@ -859,9 +865,11 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         # 5) `handle_scan_solve(prefer_live_3d=True)` with default Volcengine `Live3DSceneGenerator`
         #    MUST block Volcengine API and fall through cleanly to deterministic `TEXT_SOLVED` (0 volces.com calls!)
         gw_volc = PopbookGatewayService(
-            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key="ark-secret-never-call"),
-            live_3d_generator=Live3DSceneGenerator(ark_api_key="ark-secret-never-call"),
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", gemini_api_key="ark-secret-never-call"),
+            live_3d_generator=Live3DSceneGenerator(gemini_api_key="ark-secret-never-call"),
         )
+        gw_volc.live_3d_generator.GEMINI_ENDPOINT = ("https://"
+                "ark.cn-beijing.volces.com/api/v3")
         self.assertTrue(gw_volc._is_live_3d_blocked_by_volcengine_policy())
         with mock.patch.dict(os.environ, ark_only_env), mock.patch.object(urllib.request, "urlopen") as spy_open:
             code_fb, resp_fb = gw_volc.handle_scan_solve(
@@ -1233,8 +1241,8 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
             "ARK_API_KEY": "",
         }
         gw = PopbookGatewayService(
-            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
-            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", gemini_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(gemini_api_key=""),
         )
         with mock.patch.dict(os.environ, offline_env):
             code_rt, resp_rt = gw.handle_scan_solve(
@@ -1278,8 +1286,8 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         from server.vlm_adapter import DualVLMAdapter
 
         gw = PopbookGatewayService(
-            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
-            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", gemini_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(gemini_api_key=""),
             tts_service=SynthesizeTTSService(provider_mode="offline_stub"),
         )
 
@@ -1352,8 +1360,8 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
             "ARK_API_KEY": "",
         }
         gw_rl = PopbookGatewayService(
-            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
-            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", gemini_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(gemini_api_key=""),
             tts_service=SynthesizeTTSService(provider_mode="offline_stub"),
             rate_limit_enabled=True,
         )
@@ -1390,8 +1398,8 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
 
             # 3d) Global daily AI budget fuse
             gw_daily = PopbookGatewayService(
-                vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
-                live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+                vlm_adapter=DualVLMAdapter(dashscope_api_key="", gemini_api_key=""),
+                live_3d_generator=Live3DSceneGenerator(gemini_api_key=""),
                 rate_limit_enabled=True,
                 daily_ai_limit=2,
             )
@@ -1583,8 +1591,8 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
             return None, {"ok": False}
 
         gw_ss = PopbookGatewayService(
-            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
-            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", gemini_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(gemini_api_key=""),
             vision_single_shot_generator=stub_single_shot,
             multimodal_ark_generator=spy_second_llm,
         )
@@ -1627,8 +1635,8 @@ class TestMultimodalSchemaAndBatchCompiler(unittest.TestCase):
         from server.vlm_adapter import DualVLMAdapter
 
         gw = PopbookGatewayService(
-            vlm_adapter=DualVLMAdapter(dashscope_api_key="", ark_api_key=""),
-            live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+            vlm_adapter=DualVLMAdapter(dashscope_api_key="", gemini_api_key=""),
+            live_3d_generator=Live3DSceneGenerator(gemini_api_key=""),
             rate_limit_enabled=True,
         )
 

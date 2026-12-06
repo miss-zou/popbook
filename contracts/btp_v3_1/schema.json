@@ -1,0 +1,935 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bivvia.com/contracts/btp_v3_1/schema.json",
+  "title": "BTP V3.1 Bundle",
+  "x-maxBytes": 32768,
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "runtimeClock",
+    "problemSpec",
+    "verifiedSolution",
+    "avScript",
+    "sceneArtifact",
+    "alignedAudio",
+    "compiledTimeline",
+    "gateResults",
+    "approvedArtifact"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "btp.v3.1"
+    },
+    "runtimeClock": {
+      "const": "v31"
+    },
+    "problemSpec": {
+      "$ref": "#/$defs/ProblemSpec"
+    },
+    "verifiedSolution": {
+      "$ref": "#/$defs/VerifiedSolution"
+    },
+    "avScript": {
+      "$ref": "#/$defs/AVScript"
+    },
+    "sceneArtifact": {
+      "$ref": "#/$defs/SceneArtifact"
+    },
+    "alignedAudio": {
+      "$ref": "#/$defs/AlignedAudio"
+    },
+    "compiledTimeline": {
+      "$ref": "#/$defs/CompiledTimeline"
+    },
+    "gateResults": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/GateResult"
+      }
+    },
+    "approvedArtifact": {
+      "$ref": "#/$defs/ApprovedArtifact"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "ProblemSpec": {
+      "type": "object",
+      "required": [
+        "problemId",
+        "sourceImage",
+        "statementText",
+        "formulas",
+        "knownQuantities",
+        "goal",
+        "geometryRelations",
+        "unit",
+        "gradeBand",
+        "ambiguities"
+      ],
+      "properties": {
+        "problemId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceImage": {
+          "type": "object",
+          "required": [
+            "ref",
+            "crop",
+            "evidenceBoxes"
+          ],
+          "properties": {
+            "ref": {
+              "type": "string",
+              "minLength": 1
+            },
+            "crop": {
+              "type": "object",
+              "required": [
+                "x",
+                "y",
+                "width",
+                "height"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "evidenceBoxes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "x",
+                  "y",
+                  "width",
+                  "height"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "width": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "height": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "statementText": {
+          "type": "string",
+          "minLength": 1
+        },
+        "formulas": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 0
+          }
+        },
+        "knownQuantities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value",
+              "unit"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 0
+                  }
+                ]
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "goal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "geometryRelations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 0
+          }
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 0
+        },
+        "gradeBand": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ambiguities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 0
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "VerifiedSolution": {
+      "type": "object",
+      "required": [
+        "status",
+        "finalAnswer",
+        "steps",
+        "entities",
+        "invariants",
+        "stage0Warmup",
+        "tolerance",
+        "solverMeta",
+        "solutionHash"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "verified",
+            "uncertain",
+            "rejected"
+          ]
+        },
+        "finalAnswer": {
+          "type": "object",
+          "required": [
+            "value",
+            "displayText",
+            "unit"
+          ],
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "minLength": 0
+                }
+              ]
+            },
+            "exactFraction": {
+              "type": "string",
+              "minLength": 1
+            },
+            "displayText": {
+              "type": "string",
+              "minLength": 1
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "explanation",
+              "expression",
+              "result"
+            ],
+            "properties": {
+              "explanation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expression": {
+                "type": "string",
+                "minLength": 1
+              },
+              "result": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 0
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "entities": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "minLength": 0
+              }
+            ]
+          }
+        },
+        "invariants": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 0
+          }
+        },
+        "stage0Warmup": {
+          "type": "object",
+          "required": [
+            "knownConditions",
+            "coreQuestion",
+            "unitReminder"
+          ],
+          "properties": {
+            "knownConditions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 0
+              }
+            },
+            "coreQuestion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "unitReminder": {
+              "type": "string",
+              "minLength": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "solverMeta": {
+          "type": "object",
+          "required": [
+            "solverId",
+            "version"
+          ],
+          "properties": {
+            "solverId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "solutionHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AVScript": {
+      "type": "object",
+      "required": [
+        "learningObjectives",
+        "stateContracts",
+        "segments"
+      ],
+      "properties": {
+        "learningObjectives": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 0
+          }
+        },
+        "stateContracts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "stateId",
+              "invariant"
+            ],
+            "properties": {
+              "stateId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "invariant": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "segmentId",
+              "markedSpokenText",
+              "displaySubtitles",
+              "spans",
+              "interactions",
+              "expectedRelations"
+            ],
+            "properties": {
+              "segmentId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "markedSpokenText": {
+                "type": "string",
+                "minLength": 1
+              },
+              "displaySubtitles": {
+                "type": "string",
+                "minLength": 1
+              },
+              "spans": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "cueId",
+                    "intent"
+                  ],
+                  "properties": {
+                    "cueId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "intent": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "interactions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "gateId",
+                    "intent"
+                  ],
+                  "properties": {
+                    "gateId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "intent": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "expectedRelations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 0
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SceneArtifact": {
+      "type": "object",
+      "required": [
+        "sceneId",
+        "tier",
+        "requiredRuntimes",
+        "contentHash",
+        "dataBindings",
+        "interactionGates"
+      ],
+      "properties": {
+        "sceneId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tier": {
+          "enum": [
+            "tier1_ir",
+            "tier2_code"
+          ]
+        },
+        "requiredRuntimes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ir-core",
+              "creative-sdk",
+              "katex-lite",
+              "svg-helper",
+              "three-lite"
+            ]
+          }
+        },
+        "contentHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "dataBindings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sceneTree": {
+          "type": "object"
+        },
+        "moduleCode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "interactionGates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 0
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "AlignedAudio": {
+      "type": "object",
+      "required": [
+        "audioHash",
+        "durationMs",
+        "sampleRate",
+        "cleanText",
+        "cues",
+        "transforms",
+        "provider",
+        "model",
+        "precision"
+      ],
+      "properties": {
+        "audioHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "durationMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sampleRate": {
+          "type": "number",
+          "minimum": 1
+        },
+        "cleanText": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "cueId",
+              "startMs",
+              "endMs",
+              "startCodepoint",
+              "endCodepoint"
+            ],
+            "properties": {
+              "cueId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "startMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "endMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "startCodepoint": {
+                "type": "number",
+                "minimum": 0
+              },
+              "endCodepoint": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "transforms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "sourceStartMs",
+              "outputStartMs",
+              "durationMs"
+            ],
+            "properties": {
+              "sourceStartMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "outputStartMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "durationMs": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "precision": {
+          "enum": [
+            "word",
+            "character"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "CompiledTimeline": {
+      "type": "object",
+      "required": [
+        "segmentId",
+        "durationMs",
+        "tracks",
+        "entrySnapshot",
+        "exitSnapshot",
+        "transitionMode",
+        "subtitles",
+        "pausePointsMs",
+        "compilerVersion",
+        "timelineHash"
+      ],
+      "properties": {
+        "segmentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "durationMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "channel",
+              "keyframes"
+            ],
+            "properties": {
+              "channel": {
+                "type": "string",
+                "minLength": 1
+              },
+              "keyframes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "timeMs",
+                    "value",
+                    "easing"
+                  ],
+                  "properties": {
+                    "timeMs": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "minLength": 0
+                        }
+                      ]
+                    },
+                    "easing": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "entrySnapshot": {
+          "type": "object"
+        },
+        "exitSnapshot": {
+          "type": "object"
+        },
+        "transitionMode": {
+          "enum": [
+            "continuous",
+            "clean_stage"
+          ]
+        },
+        "subtitles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "text",
+              "startMs",
+              "endMs"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "startMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "endMs": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "pausePointsMs": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "compilerVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timelineHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "GateResult": {
+      "type": "object",
+      "required": [
+        "gateId",
+        "track",
+        "status",
+        "severity",
+        "errorCode",
+        "segmentId",
+        "timeRangeMs",
+        "expected",
+        "actual",
+        "evidenceRefs",
+        "validatorVersion"
+      ],
+      "properties": {
+        "gateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "track": {
+          "enum": [
+            "online_fast",
+            "async_deep"
+          ]
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "REPAIR",
+            "REJECT"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "errorCode": {
+          "type": "string",
+          "minLength": 0
+        },
+        "segmentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timeRangeMs": {
+          "type": "object",
+          "required": [
+            "startMs",
+            "endMs"
+          ],
+          "properties": {
+            "startMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "endMs": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "expected": {
+          "type": "string",
+          "minLength": 0
+        },
+        "actual": {
+          "type": "string",
+          "minLength": 0
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 0
+          }
+        },
+        "validatorVersion": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "ApprovedArtifact": {
+      "type": "object",
+      "required": [
+        "sceneHash",
+        "audioHash",
+        "timelineHash",
+        "solutionHash",
+        "gateEvidenceHash",
+        "signature",
+        "expiresAtMs",
+        "cacheEligible"
+      ],
+      "properties": {
+        "sceneHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "audioHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "timelineHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "solutionHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "gateEvidenceHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "expiresAtMs": {
+          "type": "number",
+          "minimum": 1
+        },
+        "cacheEligible": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -28,3 +28,8 @@ export interface AvCompiledLessonSpec {
     precision: 'word' | 'sentence';
   };
 }
+
+/** Discriminated loading boundary; each branch keeps its own clock. */
+export type VersionedLessonSpec =
+  | { kind: 'v1_legacy'; runtimeClock: 'v1'; v1Spec: AvCompiledLessonSpec }
+  | { kind: 'btp_v3_1'; runtimeClock: 'v31'; bundle: import('../btp/btpTypes').BtpV31Bundle };

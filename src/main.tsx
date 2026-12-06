@@ -13,7 +13,7 @@ const CreativeToolkitWorkbench = lazy(() =>
 
 const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
 const toolkitMode = searchParams?.get('toolkit') === '1';
-const avLessonParam = searchParams?.get('av_lesson') ?? null;
+const avLessonParam = searchParams?.get('av_preview') ?? searchParams?.get('av_lesson') ?? null;
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

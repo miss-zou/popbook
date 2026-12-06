@@ -1,0 +1,1094 @@
+{
+  "mode": "unseen10",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash",
+  "cacheClass": "resume",
+  "dbPath": "/Users/josen/.gemini/antigravity/scratch/popbook/data/agent_memory_v31_eval_20261203_143726.sqlite",
+  "resume": true,
+  "rows": [
+    {
+      "id": "u01_trees_both_ends",
+      "stem": "一条笔直的小路长 20 米，在路的一侧每隔 5 米种一棵树，两端都种，一共要种多少棵树？",
+      "status": "ok",
+      "cache": "resume",
+      "gateResults": [
+        {
+          "gateId": "G1",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 40825.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G2",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 40825.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G3",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 40825.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G4-Lite",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 40825.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G5-Fast",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 40825.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        }
+      ],
+      "g6Repair": false,
+      "latencyMs": 50332.25,
+      "tokens": 23252,
+      "solutionStatus": "verified",
+      "answer": "5 棵",
+      "cacheKey": "1b3e4750075ae427100360bb2752f4910e9221dfab54c7834388487af9990a3a",
+      "primitiveId": "interval_boundary_ruler",
+      "subMode": "both_ends",
+      "artifactHashes": {
+        "sceneHash": "088d524a5e48af9e0f7d1a365d2e4420f7a5f7c12d32f332b2bb27bc61386207",
+        "audioHash": "5c0506a84a7275fec663546ee6ad8fecd9b377601489f555d753d0a310193591",
+        "timelineHash": "2a6fb4fd848d892262efab12800757e8f6a5c7ab6a198ae1c49c230f6f24886d",
+        "solutionHash": "609cccef61d0b4554501ffc4be9c95c1da468342795db8d9ef295a0219e5fec6"
+      },
+      "audioSha256": "5c0506a84a7275fec663546ee6ad8fecd9b377601489f555d753d0a310193591",
+      "lessonSha256": "fb29334d87f1b396ba5c68bebd5c179f66fafbda281073b37f94ebe00e3e1191",
+      "previewUrl": "/?av_preview=/av_lessons/v31_unseen/u01_trees_both_ends.json",
+      "reuseValidated": true,
+      "resumeVerifyMs": 5.35
+    },
+    {
+      "id": "u02_sum_diff",
+      "stem": "哥哥和妹妹一共有 24 颗糖，哥哥比妹妹多 6 颗，哥哥和妹妹各有多少颗糖？",
+      "status": "ok",
+      "cache": "resume",
+      "gateResults": [
+        {
+          "gateId": "G1",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 33075.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G2",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 33075.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G3",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 33075.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G4-Lite",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 33075.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G5-Fast",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 33075.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        }
+      ],
+      "g6Repair": false,
+      "latencyMs": 63723.36,
+      "tokens": 28602,
+      "solutionStatus": "verified",
+      "answer": "哥哥的糖数15 颗，妹妹的糖数9 颗",
+      "cacheKey": "7072789f14a656d4c092245e375a9e05b1631ec98e5c33b4b30493f2507689a0",
+      "primitiveId": "segment_bar",
+      "subMode": "sum_diff",
+      "artifactHashes": {
+        "sceneHash": "83ef0fae16f98b320a3a4d338fe3c3992490b26943c7148e2b152bf47fd00690",
+        "audioHash": "fbc9fc173e534a8666136ad658037b0bb8eccbde1447ab213594517db2fe5ddc",
+        "timelineHash": "ab942d84ee3b8993a5cc9b604c0b2c2ed2ff76b2990e15ef3d1e6247dcb6edaa",
+        "solutionHash": "5c1a92c06bc93043628a9d5f7f6fd6e02f05ee50178178ba0eacb65a59bccbf2"
+      },
+      "audioSha256": "fbc9fc173e534a8666136ad658037b0bb8eccbde1447ab213594517db2fe5ddc",
+      "lessonSha256": "d99979e21c5f72c2fe8993f9bef4c8d20e3a8ec210dfdc591005e2b1fcded1ca",
+      "previewUrl": "/?av_preview=/av_lessons/v31_unseen/u02_sum_diff.json",
+      "reuseValidated": true,
+      "resumeVerifyMs": 4.81
+    },
+    {
+      "id": "u03_meet_motion",
+      "stem": "小明和小红从相距 300 米的甲乙两地同时相向出发，小明每分钟走 60 米，小红每分钟走 40 米，几分钟后两人相遇？",
+      "status": "ok",
+      "cache": "cold",
+      "gateResults": [
+        {
+          "gateId": "G1",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 55310.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G2",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 55310.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G3",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 55310.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G4-Lite",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 55310.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G5-Fast",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 55310.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        }
+      ],
+      "g6Repair": true,
+      "latencyMs": 66679.76,
+      "tokens": 31189,
+      "solutionStatus": "verified",
+      "answer": "相遇时间3 分钟",
+      "cacheKey": "0598434c5acbf558656bd335560576ea576da467aa5d40d47bc1a74dcabd8eb4",
+      "primitiveId": "dual_motion_track",
+      "subMode": "meet_opposite",
+      "artifactHashes": {
+        "sceneHash": "bb4af2c3c7eb822eeed82e586d78adf9229eacfadb81c94a85aeab4e4cd311c6",
+        "audioHash": "75fef39f3fd138abf9d886013758da3b45e2f5bd5bbf5c28f48a1729fb9c162d",
+        "timelineHash": "57cd234d25f8c6f907236df957ad10784cf9e88b3c909b6c552f468d2141cf4c",
+        "solutionHash": "1746c809905bd073c523bffd7877e06d8924cf5484c9585e21eb08703ce0c972"
+      },
+      "audioSha256": "75fef39f3fd138abf9d886013758da3b45e2f5bd5bbf5c28f48a1729fb9c162d",
+      "lessonSha256": "9e4f3c2f105341e3d75f02c4e7bb287b0b9a9013077d47420c6ece1c6336112a",
+      "previewUrl": "/?av_preview=/av_lessons/v31_unseen/u03_meet_motion.json"
+    },
+    {
+      "id": "u04_age_diff",
+      "stem": "今年爸爸 34 岁，儿子 8 岁，再过几年爸爸的年龄正好是儿子的 3 倍？",
+      "status": "ok",
+      "cache": "resume",
+      "gateResults": [
+        {
+          "gateId": "G1",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51585.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G2",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51585.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G3",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51585.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G4-Lite",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51585.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G5-Fast",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51585.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        }
+      ],
+      "g6Repair": false,
+      "latencyMs": 71469.96,
+      "tokens": 27613,
+      "solutionStatus": "verified",
+      "answer": "5 年",
+      "cacheKey": "49d11a3c0f9f004e8dde952613315d2f146ee1d79ad7d75d34a6bb08687b2ee4",
+      "primitiveId": "segment_bar",
+      "subMode": "sum_diff",
+      "artifactHashes": {
+        "sceneHash": "f7e24e7ec6b467ede4282a092c2caa18de8c5c24d2359ecc86e8ffb32ee4b9d2",
+        "audioHash": "60297cbdd8d2515cedc2dc509d3560fcb403b8ac43eb991f14ff5ad24752a95c",
+        "timelineHash": "c36cb14279fd50633fb558ac7185ea3e28fd1ddf771cc39bb006ae6163ebdad8",
+        "solutionHash": "674a57e8809508c2b0543d4e8e58e19e3033a075cb2fa3c185fb30a7deb0766c"
+      },
+      "audioSha256": "60297cbdd8d2515cedc2dc509d3560fcb403b8ac43eb991f14ff5ad24752a95c",
+      "lessonSha256": "05d761e4150fa9111870bd56e6fa6e173c6467e69256d10be4e3edf029902a05",
+      "previewUrl": "/?av_preview=/av_lessons/v31_unseen/u04_age_diff.json",
+      "reuseValidated": true,
+      "resumeVerifyMs": 16.01
+    },
+    {
+      "id": "u05_cake_fraction",
+      "stem": "一个大西瓜平均切成 8 块，妹妹吃了 3 块，哥哥吃了 2 块，还剩下这个西瓜的几分之几？",
+      "status": "ok",
+      "cache": "resume",
+      "gateResults": [
+        {
+          "gateId": "G1",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51300.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G2",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51300.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G3",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51300.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G4-Lite",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51300.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G5-Fast",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51300.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        }
+      ],
+      "g6Repair": true,
+      "latencyMs": 81851.43,
+      "tokens": 35286,
+      "solutionStatus": "verified",
+      "answer": "3/8",
+      "cacheKey": "3b0bbeb2c380eb08129d8ecda96b029b01a7417d233032b666570fef041dac2a",
+      "primitiveId": "fraction_pie_grid",
+      "subMode": null,
+      "artifactHashes": {
+        "sceneHash": "5eb29715bf95a899ed95fdfc8964aad385994f5d0d4c9330a051d7293699b4cc",
+        "audioHash": "14f8518f3bbac21321e735914fef763bad0e376a3b6d6789f3e993cadcef3a85",
+        "timelineHash": "9e4e3837f133bbfc0509229e989d877cf95729c85d4fb7b585382dcb4501454d",
+        "solutionHash": "33a024677a754808809657bc7757fc184f66b0d33689367a8161c8d45e7462ba"
+      },
+      "audioSha256": "14f8518f3bbac21321e735914fef763bad0e376a3b6d6789f3e993cadcef3a85",
+      "lessonSha256": "c284ac3c5f0dc57ba2a6aadfde375a5c8425ea4fa65dd4ea51742b2152d9988c",
+      "previewUrl": "/?av_preview=/av_lessons/v31_unseen/u05_cake_fraction.json",
+      "reuseValidated": true,
+      "resumeVerifyMs": 11.37
+    },
+    {
+      "id": "u06_rect_cut_perimeter",
+      "stem": "把两个边长都是 4 厘米的正方形拼成一个大长方形，大长方形的周长是多少厘米？",
+      "status": "ok",
+      "cache": "resume",
+      "gateResults": [
+        {
+          "gateId": "G1",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 45820.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G2",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 45820.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G3",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 45820.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G4-Lite",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 45820.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G5-Fast",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 45820.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        }
+      ],
+      "g6Repair": true,
+      "latencyMs": 115545.92,
+      "tokens": 37109,
+      "solutionStatus": "verified",
+      "answer": "24 厘米",
+      "cacheKey": "29e6b560054ede80414d0850c53a5f2516e69a6544998fb4f710421dd05134fd",
+      "primitiveId": "number_line_shape_2d",
+      "subMode": "polygon_merge",
+      "artifactHashes": {
+        "sceneHash": "afddaadeb372d50e0e5ebacecd43c2e58b4953a1581162d3cc2fdf9566397cd4",
+        "audioHash": "8d525bf04a9584d432d1e720524c149407b6dd51359b342fdaf383b53bfa141e",
+        "timelineHash": "4c2c7cf353c9551ab47f271439b6b5ed2066657a7505dcd22e0d07e78afc85e9",
+        "solutionHash": "3bed114698053781147fa33d5ae8a4f4fd71a2d16de5b452ff704b58c8646018"
+      },
+      "audioSha256": "8d525bf04a9584d432d1e720524c149407b6dd51359b342fdaf383b53bfa141e",
+      "lessonSha256": "a28281b763a7cce7d799cf9b29d1071eab3ad1af0b12eeded19d935886d69fa4",
+      "previewUrl": "/?av_preview=/av_lessons/v31_unseen/u06_rect_cut_perimeter.json",
+      "reuseValidated": true,
+      "resumeVerifyMs": 12.93
+    },
+    {
+      "id": "u07_surplus_deficit",
+      "stem": "老师给小朋友分苹果，每人分 3 个还多 4 个，每人分 4 个还少 2 个，一共有几个小朋友、多少个苹果？",
+      "status": "ok",
+      "cache": "resume",
+      "gateResults": [
+        {
+          "gateId": "G1",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 39830.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G2",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 39830.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G3",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 39830.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G4-Lite",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 39830.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G5-Fast",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 39830.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        }
+      ],
+      "g6Repair": true,
+      "latencyMs": 86808.88,
+      "tokens": 36280,
+      "solutionStatus": "verified",
+      "answer": "小朋友人数6 个，苹果总数22 个",
+      "cacheKey": "fb9e958a461510ddf973b02a5603a08735d249cccbecb5f0e76a3114f2fa3608",
+      "primitiveId": "segment_bar",
+      "subMode": "surplus_deficit",
+      "artifactHashes": {
+        "sceneHash": "ba711f1d83dcd75d50354480aa26b62abba95c0804bc703d6d23ad4486170849",
+        "audioHash": "b545d5d05d4c4c3a3ed4a3658ef4fd50a06ab67ac7bc7bb494308a457e2500aa",
+        "timelineHash": "9cb8720237d6c119db614cff5155bcf9ebe5c002ed4688aed3e0668ac4898c32",
+        "solutionHash": "37b4d49b77f0b2238b082727be3a3a5da16033e0e3738fcec9cb5871258d4316"
+      },
+      "audioSha256": "b545d5d05d4c4c3a3ed4a3658ef4fd50a06ab67ac7bc7bb494308a457e2500aa",
+      "lessonSha256": "26709015e79f9e5d3f3bfac75069d866290c385d9d2c1bced41787fd29c86dfd",
+      "previewUrl": "/?av_preview=/av_lessons/v31_unseen/u07_surplus_deficit.json",
+      "reuseValidated": true,
+      "resumeVerifyMs": 12.26
+    },
+    {
+      "id": "u08_reverse_water",
+      "stem": "一桶牛奶先倒出一半，再倒出剩下的一半，最后桶里还剩 5 升，原来这桶牛奶有多少升？",
+      "status": "ok",
+      "cache": "resume",
+      "gateResults": [
+        {
+          "gateId": "G1",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 45865.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G2",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 45865.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G3",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 45865.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G4-Lite",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 45865.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G5-Fast",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 45865.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        }
+      ],
+      "g6Repair": true,
+      "latencyMs": 79413.91,
+      "tokens": 33837,
+      "solutionStatus": "verified",
+      "answer": "20 升",
+      "cacheKey": "9fe82b5bda3dfd298bb7544372db917d4765233f664408383a5180cc30a523d1",
+      "primitiveId": "number_bond_tree",
+      "subMode": null,
+      "artifactHashes": {
+        "sceneHash": "b8fc811374b51703364625b28cc0a1db86831ea87023c13d88a334650899affe",
+        "audioHash": "342ca18cd8bdea378ce6ed37199b71e05dfea39212fcb9e6ff453a2632ff2892",
+        "timelineHash": "88aa330bf960b13be61d1dd79dff2213c276ec05ff98f80dc96974e315293704",
+        "solutionHash": "c512a81cbce4fb8ea95602febaa377bc8ea834ea05821215d1d585b9a50e652a"
+      },
+      "audioSha256": "342ca18cd8bdea378ce6ed37199b71e05dfea39212fcb9e6ff453a2632ff2892",
+      "lessonSha256": "55bbc22e43538c0f474d31b8ef3720c4d68c774e411150b6594699b89a95dea4",
+      "previewUrl": "/?av_preview=/av_lessons/v31_unseen/u08_reverse_water.json",
+      "reuseValidated": true,
+      "resumeVerifyMs": 12.89
+    },
+    {
+      "id": "u09_periodic_beads",
+      "stem": "一串彩珠按“红、黄、蓝、绿”4 颗一组循环排列，第 19 颗彩珠是什么颜色？",
+      "status": "ok",
+      "cache": "resume",
+      "gateResults": [
+        {
+          "gateId": "G1",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 39325.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G2",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 39325.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G3",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 39325.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G4-Lite",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 39325.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G5-Fast",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "seg_1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 39325.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        }
+      ],
+      "g6Repair": false,
+      "latencyMs": 77731.38,
+      "tokens": 27858,
+      "solutionStatus": "verified",
+      "answer": "蓝",
+      "cacheKey": "a06d0e0cbecf06e6860cec10bbfb5f20e1ededebc36000dfd17d3e873ca81d8a",
+      "primitiveId": "pattern_cycle_gnomon",
+      "subMode": "periodic_group",
+      "artifactHashes": {
+        "sceneHash": "7d690ce589f05dba399d9dc0c906c27f72799e9c1d7a2e6fca00d48104c05b5b",
+        "audioHash": "9df7784f90389d586c8ad1e24d699f0e595180f0397cc73dc3f122b9d0649331",
+        "timelineHash": "3779d6434c25da5fc7678c0209150fcb696f389ed6d3d80dad451693cbdd0da6",
+        "solutionHash": "5619faba6db1a3c91cd94d4db93b97f6ce983278bae7ec7f09e923775bed504d"
+      },
+      "audioSha256": "9df7784f90389d586c8ad1e24d699f0e595180f0397cc73dc3f122b9d0649331",
+      "lessonSha256": "2cfe361c2521cea0f022e443c92a449d5cf59156a485442ead265671ff3a5439",
+      "previewUrl": "/?av_preview=/av_lessons/v31_unseen/u09_periodic_beads.json",
+      "reuseValidated": true,
+      "resumeVerifyMs": 10.06
+    },
+    {
+      "id": "u10_queue_overlap",
+      "stem": "小朋友们排成一队，从前往后数乐乐排第 6 个，从后往前数乐乐排第 5 个，这一队一共有多少个小朋友？",
+      "status": "ok",
+      "cache": "resume",
+      "gateResults": [
+        {
+          "gateId": "G1",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51800.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G2",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51800.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G3",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51800.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G4-Lite",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51800.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        },
+        {
+          "gateId": "G5-Fast",
+          "track": "online_fast",
+          "status": "PASS",
+          "severity": "info",
+          "errorCode": "",
+          "segmentId": "act1",
+          "timeRangeMs": {
+            "startMs": 0,
+            "endMs": 51800.0
+          },
+          "expected": "",
+          "actual": "",
+          "evidenceRefs": [],
+          "validatorVersion": "v31-fast-2"
+        }
+      ],
+      "g6Repair": false,
+      "latencyMs": 63054.85,
+      "tokens": 25089,
+      "solutionStatus": "verified",
+      "answer": "10 个",
+      "cacheKey": "f172ea3abed2d2395f1ef86ae9b94b7e1646318037c1e00aed602882106951ed",
+      "primitiveId": "relation_graph_venn",
+      "subMode": "venn_overlap",
+      "artifactHashes": {
+        "sceneHash": "aa712c6e29eee165ad3f55193f2c65130e660de33701bbfa75cb19ec29d1c9c8",
+        "audioHash": "2eaeb8a23734c006ee388063f464c54c8e1dd1f8015012d4114de6bf0b755011",
+        "timelineHash": "eef800a0e6f879c3c94574bc443f6c61bb232eb45243815613d551ea1aaac5e7",
+        "solutionHash": "e1eee97b764f0ad2673f1427b51ad897029305c259d9f70a29dbddc848811f0b"
+      },
+      "audioSha256": "2eaeb8a23734c006ee388063f464c54c8e1dd1f8015012d4114de6bf0b755011",
+      "lessonSha256": "ee091421a14a2b64678c7e5151d6bb085d2ce2bb43d75e4f0f9724afba5a36d9",
+      "previewUrl": "/?av_preview=/av_lessons/v31_unseen/u10_queue_overlap.json",
+      "reuseValidated": true,
+      "resumeVerifyMs": 13.97
+    }
+  ],
+  "secondHit": {
+    "id": "u01_trees_both_ends",
+    "cacheHit": true,
+    "secondHitLatencyMs": 6.55,
+    "secondHitTokens": 0
+  },
+  "feedbackCopy": {
+    "feedbackId": 1,
+    "quarantined": true,
+    "copyCacheMissAfterFeedback": true,
+    "latencyMs": 4.44,
+    "formalCacheUnchanged": true
+  },
+  "passed": 10,
+  "failed": 0,
+  "targetMet": true
+}

@@ -3,15 +3,15 @@ Popbook Real-Time Three.js 3D Interactive Scene Generator (`server/live_3d_gener
 
 Implements the Dual-Engine `LIVE_GEN_3D` pipeline:
 1. When input includes a real image (`has_real_img == True`):
-   - Stage 1 (`extract_spatial_blueprint`): Calls `doubao-seed-2-1-pro-260915` (`max_tokens=450`,
-     `thinking={"type": "disabled"}`, `stream=True`, 18s budget) to extract a high-density spatial
+   - Stage 1 (`extract_spatial_blueprint`): Calls Gemini Pro (`max_tokens=450`,
+     Gemini REST with an 18s budget) to extract a high-density spatial
      blueprint (exact stem, equations, physical objects, fold creases, open vs crease edges, normalized
-     hole/vertex coordinates). Seamlessly falls back to `doubao-seed-2-1-lite-260915` if Pro exceeds 18s.
+     hole/vertex coordinates). Seamlessly falls back to Gemini Flash if Pro exceeds 18s.
    - Stage 2 (`_call_coder_stream`): Feeds pure-text spatial blueprint (without heavy base64 image)
-     into high-speed `doubao-seed-2-1-lite-260915` (`max_tokens=2600`, `thinking={"type": "disabled"}`,
+     into Gemini (`max_tokens=2600`,
      `stream=True`, independent 28s budget per attempt) to stream complete `LIVE_GEN_3D` JSON + `sceneCode`.
 2. When input is pure text (`has_real_img == False`):
-   - Directly streams `LIVE_GEN_3D` JSON + `sceneCode` via `doubao-seed-2-1-lite-260915` (28s per attempt).
+   - Directly streams `LIVE_GEN_3D` JSON + `sceneCode` via Gemini Flash (28s per attempt).
 3. Enforces Zero-Hallucination boundaries (`NON_MATH`, `MULTI_PROBLEM`, `MISSING_CONDITION`).
 4. Combines deterministic rational arithmetic verification (`verify_and_fix_arithmetic_str`)
    on all `steps[*].formula`, `steps[*].narration`, `equationLines`, and `summaryText`.
@@ -137,7 +137,7 @@ def _parse_bbox_four_floats(raw_bbox: Any) -> Optional[List[float]]:
     """
     Parses a 4-number bounding box from either:
     - a 4-element list/tuple (e.g. `[80, 100, 865, 240]` or `[0.08, 0.1, 0.865, 0.24]`)
-    - a comma/space/semicolon-delimited 4-number string returned by Doubao Lite
+    - a comma/space/semicolon-delimited 4-number string returned by the vision model
       (e.g. `"80,100,865,240"`, `"[80, 100, 865, 240]"`, `"80 100 865 240"`).
     Returns `None` if malformed or any coordinate is non-finite.
     """
@@ -1152,17 +1152,17 @@ class Live3DSceneGenerator:
         "qwen3-vl-plus",
         "qwen3.5-plus",
     )
-    ARK_ENDPOINT = "https://ark.cn-beijing.volces.com/api/v3/chat/completions"
-    VISION_PRO_MODEL = "doubao-seed-2-1-pro-260915"
-    FAST_LITE_MODEL = "doubao-seed-2-1-lite-260915"
+    GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models"
+    VISION_PRO_MODEL = "gemini-3.1-pro-preview"
+    FAST_LITE_MODEL = "gemini-3.5-flash"
     MODEL_CANDIDATES: Tuple[str, ...] = (
-        VISION_PRO_MODEL,
         FAST_LITE_MODEL,
+        VISION_PRO_MODEL,
     )
 
     def __init__(
         self,
-        ark_api_key: Optional[str] = None,
+        gemini_api_key: Optional[str] = None,
         preferred_model: Optional[str] = None,
         coder_model: Optional[str] = None,
         chunk_timeout_sec: float = 20.0,
@@ -1174,20 +1174,20 @@ class Live3DSceneGenerator:
         dashscope_api_key: Optional[str] = None,
     ) -> None:
         _load_dotenv_if_present()
-        self._ark_key = (
-            ark_api_key if ark_api_key is not None else os.environ.get("ARK_API_KEY", "")
+        self._gemini_key = (
+            gemini_api_key if gemini_api_key is not None else os.environ.get("GEMINI_API_KEY", "")
         )
         self._dashscope_key = (
             dashscope_api_key if dashscope_api_key is not None else os.environ.get("DASHSCOPE_API_KEY", "")
         ).strip()
         self.preferred_model = (
             preferred_model
-            or os.environ.get("ARK_3D_GEN_MODEL")
-            or self.VISION_PRO_MODEL
+            or os.environ.get("GEMINI_LIVE_3D_MODEL")
+            or self.FAST_LITE_MODEL
         )
         self.coder_model = (
             coder_model
-            or os.environ.get("ARK_3D_CODER_MODEL")
+            or os.environ.get("GEMINI_LIVE_3D_MODEL")
             or self.FAST_LITE_MODEL
         )
         self.chunk_timeout_sec = chunk_timeout_sec
@@ -1198,12 +1198,12 @@ class Live3DSceneGenerator:
         self._chunk_stream_transport: Optional[ChunkStreamTransportFn] = chunk_stream_transport
 
     def is_configured(self) -> bool:
-        return bool(self._ark_key and self._ark_key.strip())
+        return bool(self._gemini_key and self._gemini_key.strip())
 
     def is_page_detect_configured(self) -> bool:
         return bool(
             (self._dashscope_key and self._dashscope_key.strip())
-            or (self._ark_key and self._ark_key.strip())
+            or (self._gemini_key and self._gemini_key.strip())
         )
 
     def _uses_mock_page_detect_transport(self) -> bool:
@@ -1214,18 +1214,18 @@ class Live3DSceneGenerator:
 
     def _should_use_bailian_for_page_detect(self) -> bool:
         has_dashscope = bool(self._dashscope_key and self._dashscope_key.strip())
-        has_ark = bool(self._ark_key and self._ark_key.strip())
+        has_gemini = bool(self._gemini_key and self._gemini_key.strip())
         if not has_dashscope:
             return False
         if not self._uses_mock_page_detect_transport():
             return True
-        return not has_ark
+        return not has_gemini
 
     def default_page_detect_provider(self) -> str:
         return (
             "bailian_qwen_page_detect"
             if self._should_use_bailian_for_page_detect()
-            else "volc_doubao_page_detect"
+            else "gemini_page_detect"
         )
 
     def _bailian_page_detect_candidate_models(self) -> List[str]:
@@ -1235,6 +1235,33 @@ class Live3DSceneGenerator:
             if m and m not in out:
                 out.append(m)
         return out
+
+    def _scene_transport(self, endpoint, headers, payload, chunk_timeout_sec, total_timeout_sec):
+        from server.model_gateway.gemini_adapter import GeminiAdapter
+        from server.model_gateway.types import ModelRequest
+        from server.multimodal_lesson_schema import is_forbidden_volcengine_endpoint
+        if is_forbidden_volcengine_endpoint(endpoint):
+            raise ValueError("forbidden_volcengine_api")
+        if self._stream_transport != self._default_sse_post:
+            return self._stream_transport(endpoint, headers, payload, chunk_timeout_sec, total_timeout_sec)
+        prompts = []
+        image = None
+        for message in payload.get("messages", []):
+            content = message.get("content", "")
+            if isinstance(content, str):
+                prompts.append(content)
+            elif isinstance(content, list):
+                for part in content:
+                    if part.get("type") == "text":
+                        prompts.append(part.get("text", ""))
+                    elif part.get("type") == "image_url":
+                        image = part.get("image_url", {}).get("url")
+        adapter = GeminiAdapter(api_key=self._gemini_key, base_url=endpoint)
+        response = adapter.generate(ModelRequest(
+            capability="generate_scene", prompt="\n".join(prompts), model=payload["model"],
+            image=image, json_output=bool(payload.get("response_format")),
+            timeout_sec=total_timeout_sec, max_tokens=payload.get("max_tokens", 2048)))
+        return response.text, response.usage.prompt_tokens, response.usage.completion_tokens
 
     def _candidate_models(self) -> List[str]:
         out: List[str] = []
@@ -1248,7 +1275,7 @@ class Live3DSceneGenerator:
         Whole-page detection prioritizes `FAST_LITE_MODEL` (~1.1s TTFT, ~2.5-3.5s full page @ 640px)
         and falls back to `VISION_PRO_MODEL` (18s budget @ 960px) only on Lite failure or 0-box non-NON_MATH output.
         """
-        override = os.environ.get("ARK_PAGE_DETECT_MODEL", "").strip()
+        override = os.environ.get("GEMINI_FAST_MODEL", "").strip()
         out: List[str] = []
         for m in (override, self.FAST_LITE_MODEL, self.VISION_PRO_MODEL):
             if m and m not in out:
@@ -1352,6 +1379,11 @@ class Live3DSceneGenerator:
             )
             return
         if self._stream_transport == self._default_sse_post:
+            if url == self.GEMINI_ENDPOINT:
+                text, in_tok, out_tok = self._scene_transport(
+                    url, headers, payload, chunk_timeout_sec, total_timeout_sec)
+                yield text, in_tok, out_tok
+                return
             yield from self._default_sse_iter(
                 url, headers, payload, chunk_timeout_sec, total_timeout_sec
             )
@@ -1399,14 +1431,12 @@ class Live3DSceneGenerator:
     ) -> Tuple[str, str, int, int]:
         """
         Stage 1 (Vision Pro Spatial Audit, ~5s):
-        Uses `doubao-seed-2-1-pro-260915` (`max_tokens=450`, `thinking=disabled`, `stream=True`, 18s budget)
+        Uses Gemini Pro (`max_tokens=450`, `responseMimeType=application/json`, `stream=True`, 18s budget)
         to extract high-precision stem, equations, objects, fold creases, and normalized coordinates.
-        Automatically degrades to `doubao-seed-2-1-lite-260915` (~2.5s) if Pro times out or errors.
+        Automatically degrades to Gemini Flash (~2.5s) if Pro times out or errors.
         """
         headers = {
             "Content-Type": "application/json",
-            "Accept": "text/event-stream",
-            "Authorization": f"Bearer {self._ark_key}",
         }
         user_parts: List[Dict[str, Any]] = [
             {"type": "image_url", "image_url": {"url": image_url}},
@@ -1439,12 +1469,12 @@ class Live3DSceneGenerator:
                 "stream_options": {"include_usage": True},
                 "temperature": 0.05,
                 "max_tokens": 450,
-                "thinking": {"type": "disabled"},
+                "enable_thinking": False,
                 "messages": vision_messages,
             }
             try:
-                text, in_tok, out_tok = self._stream_transport(
-                    self.ARK_ENDPOINT,
+                text, in_tok, out_tok = self._scene_transport(
+                    self.GEMINI_ENDPOINT,
                     headers,
                     payload,
                     chunk_sec,
@@ -1489,35 +1519,35 @@ class Live3DSceneGenerator:
         Incremental Streaming Whole-Page Multi-Problem Bounding-Box Detection:
         1. In live production (when `DASHSCOPE_API_KEY` is configured), prioritizes Alibaba Bailian
            `BAILIAN_ENDPOINT` + `BAILIAN_PAGE_DETECT_CANDIDATES` (`qwen3.8-flash` -> `qwen3-vl-plus` -> `qwen3.5-plus`)
-           with `"enable_thinking": False` and NEVER calls Volcengine `volces.com` over live network.
+           with `"enable_thinking": False` on its Bailian path and Gemini as backup.
         2. Incrementally parses each closed `{ ... }` problem object inside `"problems": [...]`
            while reading the SSE stream, immediately yielding `("box", normalized_box)`.
         3. Preserves full backward compatibility with unit tests injecting mock `stream_transport` /
-           `chunk_stream_transport` alongside `ark_api_key`.
+           `chunk_stream_transport` alongside `gemini_api_key`.
         4. After stream completion, runs `normalize_and_sort_detected_boxes` and yields
            `("final", result_dict)`.
         """
         if not self.is_page_detect_configured():
-            raise RuntimeError("Neither DASHSCOPE_API_KEY nor ARK_API_KEY is configured for page detection")
+            raise RuntimeError("Neither DASHSCOPE_API_KEY nor GEMINI_API_KEY is configured for page detection")
+        from server.multimodal_lesson_schema import is_forbidden_volcengine_endpoint
+        if is_forbidden_volcengine_endpoint(image_base64_or_url):
+            raise ValueError("forbidden_volcengine_api")
         if not image_base64_or_url or not _has_real_image_payload(image_base64_or_url):
             raise ValueError("Valid image payload is required for page problem detection")
 
         uses_mock_transport = self._uses_mock_page_detect_transport()
         use_bailian = self._should_use_bailian_for_page_detect()
-        if not use_bailian and not uses_mock_transport:
-            raise RuntimeError(
-                "DASHSCOPE_API_KEY is required for live whole-page detection (Volcengine volces.com is disabled by policy)"
-            )
-
-        endpoint = self.BAILIAN_ENDPOINT if use_bailian else self.ARK_ENDPOINT
-        api_key = self._dashscope_key if use_bailian else self._ark_key
-        provider_name = "bailian_qwen_page_detect" if use_bailian else "volc_doubao_page_detect"
+        endpoint = self.BAILIAN_ENDPOINT if use_bailian else self.GEMINI_ENDPOINT
+        if is_forbidden_volcengine_endpoint(endpoint):
+            raise ValueError("forbidden_volcengine_api")
+        api_key = self._dashscope_key if use_bailian else self._gemini_key
+        provider_name = "bailian_qwen_page_detect" if use_bailian else "gemini_page_detect"
 
         t0 = time.perf_counter()
         headers = {
             "Content-Type": "application/json",
             "Accept": "text/event-stream",
-            "Authorization": f"Bearer {api_key}",
+            "Authorization": f"Bearer {api_key}" if use_bailian else "",
         }
         opt_cache: Dict[int, str] = {}
 
@@ -1575,7 +1605,7 @@ class Live3DSceneGenerator:
             if use_bailian:
                 payload["enable_thinking"] = False
             else:
-                payload["thinking"] = {"type": "disabled"}
+                payload["enable_thinking"] = False
 
             try:
                 buf_parts: List[str] = []
@@ -1759,13 +1789,13 @@ class Live3DSceneGenerator:
     ) -> Tuple[str, str, int, int]:
         """
         Stage 2 (Fast Pure-Text Three.js Scene Coding, ~8-11s):
-        Streams complete `LIVE_GEN_3D` JSON + `sceneCode` via `doubao-seed-2-1-lite-260915`
+        Streams complete `LIVE_GEN_3D` JSON + `sceneCode` via Gemini Flash
         with an independent per-attempt timeout budget (`28.0s` default).
         """
         headers = {
             "Content-Type": "application/json",
             "Accept": "text/event-stream",
-            "Authorization": f"Bearer {self._ark_key}",
+            "Content-Type": "application/json",
         }
         candidates = self._coder_candidate_models()
         budget_sec = attempt_timeout_sec if attempt_timeout_sec is not None else self.coder_attempt_timeout_sec
@@ -1779,13 +1809,13 @@ class Live3DSceneGenerator:
                 "stream_options": {"include_usage": True},
                 "temperature": temperature,
                 "max_tokens": max_tokens,
-                "thinking": {"type": "disabled"},
+                "enable_thinking": False,
                 "response_format": {"type": "json_object"},
                 "messages": messages,
             }
             try:
-                text, in_tok, out_tok = self._stream_transport(
-                    self.ARK_ENDPOINT,
+                text, in_tok, out_tok = self._scene_transport(
+                    self.GEMINI_ENDPOINT,
                     headers,
                     payload,
                     chunk_sec,
@@ -1802,8 +1832,8 @@ class Live3DSceneGenerator:
                     if "response_format" in err_body.lower():
                         payload_plain = dict(payload)
                         payload_plain.pop("response_format", None)
-                        text, in_tok, out_tok = self._stream_transport(
-                            self.ARK_ENDPOINT,
+                        text, in_tok, out_tok = self._scene_transport(
+                            self.GEMINI_ENDPOINT,
                             headers,
                             payload_plain,
                             chunk_sec,
@@ -1811,7 +1841,7 @@ class Live3DSceneGenerator:
                         )
                         return text, model_name, in_tok, out_tok
                 last_exc = http_exc
-                if idx < len(candidates) - 1 and DualVLMAdapter._is_ark_model_mismatch_error(http_exc):
+                if idx < len(candidates) - 1 and DualVLMAdapter._is_bailian_model_mismatch_error(http_exc):
                     continue
                 raise
             except Exception as exc:
@@ -1864,7 +1894,7 @@ class Live3DSceneGenerator:
         preextracted_blueprint: Optional[Tuple[str, str, int, int]] = None,
     ) -> Live3DGenerationOutcome:
         if not self.is_configured():
-            raise RuntimeError("ARK_API_KEY is not configured for Live3DSceneGenerator")
+            raise RuntimeError("GEMINI_API_KEY is not configured for Live3DSceneGenerator")
 
         t0 = time.perf_counter()
         has_real_img = bool(image_base64_or_url and _has_real_image_payload(image_base64_or_url))
@@ -1900,7 +1930,7 @@ class Live3DSceneGenerator:
                 oos_code, bp_stem, bp_reason = bp_oos
                 return Live3DGenerationOutcome(
                     status="OUT_OF_SCOPE",
-                    provider="volc_doubao_live_3d",
+                    provider="gemini_live_3d",
                     model=vision_model_used or self.preferred_model,
                     stem_text=bp_stem,
                     out_of_scope_reason=oos_code,
@@ -1943,12 +1973,24 @@ class Live3DSceneGenerator:
 
         # Each attempt (1 and 2) receives its own independent 28s timeout budget!
         for attempt in (1, 2):
-            raw_text, used_coder_model, in_tok, out_tok = self._call_coder_stream_with_fallback(
-                messages,
-                temperature=coder_temp,
-                max_tokens=2600,
-                attempt_timeout_sec=self.coder_attempt_timeout_sec,
-            )
+            try:
+                raw_text, used_coder_model, in_tok, out_tok = self._call_coder_stream_with_fallback(
+                    messages,
+                    temperature=coder_temp,
+                    max_tokens=2600,
+                    attempt_timeout_sec=self.coder_attempt_timeout_sec,
+                )
+            except Exception as call_exc:
+                if attempt == 1 and getattr(call_exc, "code", None) == "INVALID_JSON_OUTPUT":
+                    last_validation_err = f"JSON 解析失败: {call_exc}"
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": "上一次输出未能解析为合法 JSON。请仅输出严格合法的 JSON 对象，确保字符串引号、换行与转义正确。",
+                        }
+                    )
+                    continue
+                raise
             total_in_tok += in_tok
             total_out_tok += out_tok
             combined_model_label = (
@@ -1990,7 +2032,7 @@ class Live3DSceneGenerator:
                 reason_detail = str(parsed_obj.get("reason") or "").strip() or None
                 return Live3DGenerationOutcome(
                     status="OUT_OF_SCOPE",
-                    provider="volc_doubao_live_3d",
+                    provider="gemini_live_3d",
                     model=combined_model_label,
                     stem_text=extracted_stem,
                     out_of_scope_reason=oos_map[status_raw],
@@ -2115,7 +2157,7 @@ class Live3DSceneGenerator:
 
             return Live3DGenerationOutcome(
                 status="OK",
-                provider="volc_doubao_live_3d",
+                provider="gemini_live_3d",
                 model=combined_model_label,
                 params=live_params,
                 solution=live_solution,

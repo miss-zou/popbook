@@ -126,22 +126,24 @@ function allocateThreeBandStage(
   botPlan: PlannedBannerCard | null;
   stage: ZoneRect;
 } {
-  const topPlan = topSpec
-    ? planBannerCard(ctx, topSpec.id, topSpec.text, safe.x, safe.w, safe.y, 'top', topSpec.color, 2)
-    : null;
-  const botPlan = botSpec
-    ? planBannerCard(
-        ctx,
-        botSpec.id,
-        botSpec.text,
-        safe.x,
-        safe.w,
-        safe.y + safe.h,
-        'bottom',
-        botSpec.color,
-        2
-      )
-    : null;
+  const topPlan =
+    topSpec && topSpec.text.trim().length > 0
+      ? planBannerCard(ctx, topSpec.id, topSpec.text, safe.x, safe.w, safe.y, 'top', topSpec.color, 2)
+      : null;
+  const botPlan =
+    botSpec && botSpec.text.trim().length > 0
+      ? planBannerCard(
+          ctx,
+          botSpec.id,
+          botSpec.text,
+          safe.x,
+          safe.w,
+          safe.y + safe.h,
+          'bottom',
+          botSpec.color,
+          2
+        )
+      : null;
 
   const gap = 5;
   const stageTop = topPlan ? topPlan.y + topPlan.h + gap : safe.y;
@@ -1343,7 +1345,7 @@ export function renderLinearIntervalPairing(
     ctx.font = `700 12px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText(cfg.closingBadgeText, closingRect.x + closingRect.w / 2, closingRect.y + 4);
+    ctx.fillText(cfg.closingBadgeText || '终点', closingRect.x + closingRect.w / 2, closingRect.y + 4);
 
     ctx.textBaseline = 'top';
     const idxY = Math.min(closingRect.y + closingRect.h - 15, barY + barH + 2);

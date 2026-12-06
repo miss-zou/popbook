@@ -1304,9 +1304,9 @@ export const TeacherAdminConsole: React.FC<TeacherAdminConsoleProps> = ({
                     </strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>备用通道（火山方舟 Doubao-Vision）</span>
+                    <span>跨云备用视觉通道（Gemini / Qwen-VL）</span>
                     <strong>
-                      {healthStats?.vlmKeys.volc_doubao_vision_configured
+                      {healthStats?.vlmKeys.gemini_vision_configured
                         ? '已配密钥'
                         : '待机/按需开启'}
                     </strong>

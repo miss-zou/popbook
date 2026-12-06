@@ -18,7 +18,7 @@ Provides zero-VLM (<1s) whole-page problem bounding-box localization:
 4. Tier 1B (High-Confidence Printed Multi-Problem Paper Fast Split):
    - Only activates when RapidOCR detects >= 3 crisp consecutive question-number lines
      (`1.`, `2.`, `3.`, ...), >= 35 total Chinese characters, and no large missing-diagram risk.
-   - Otherwise explicitly returns `None` so Tier 2 Doubao Lite SSE handles visual/diagram pages.
+   - Otherwise explicitly returns `None` so Tier 2 Bailian Qwen-VL streaming handles visual/diagram pages.
 """
 
 from __future__ import annotations
@@ -1016,7 +1016,7 @@ def group_ocr_lines_into_problem_boxes(
       - >= 3 crisp consecutive question-number header lines (`1.`, `2.`, `3.`, ...) in left region
       - >= 35 total Chinese characters across the page
       - No large blank-gap / diagram-heavy page risk where OCR-only boxes could chop figures.
-    Otherwise returns `None` to defer to Tier 2 Doubao Lite SSE vision model.
+    Otherwise returns `None` to defer to Tier 2 Bailian Qwen-VL streaming vision model.
     """
     if not ocr_lines or len(ocr_lines) < min_questions:
         return None

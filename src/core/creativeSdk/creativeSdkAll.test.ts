@@ -115,6 +115,7 @@ describe('Creative SDK All (A..G 全量 40 图元 · 5 大领域 39 专题终极
       .sort();
 
     expect(coreTsFiles).toEqual([
+      'declarativeRenderer.ts',
       'index.ts',
       'layoutEngine.ts',
       'primitivesA.ts',

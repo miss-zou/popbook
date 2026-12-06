@@ -8,7 +8,6 @@
 #   docker run -d --name popbook \
 #     -p 4173:4173 \
 #     -e DASHSCOPE_API_KEY="your_bailian_key" \
-#     -e ARK_API_KEY="your_volc_ark_key" \
 #     -v popbook_tts_cache:/app/.tts_cache \
 #     --restart unless-stopped \
 #     popbook-3d-tutor:latest

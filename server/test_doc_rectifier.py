@@ -384,7 +384,7 @@ class TestDocumentRectifier(unittest.TestCase):
 
         gw = PopbookGatewayService(
             live_3d_generator=Live3DSceneGenerator(
-                ark_api_key="dummy-key", chunk_stream_transport=fake_chunk_stream
+                gemini_api_key="dummy-key", chunk_stream_transport=fake_chunk_stream
             ),
             local_ocr_detector=_TrackingMissLocalOCR(),
             doc_rectifier=_FakeRectifier(),  # type: ignore[arg-type]
@@ -477,7 +477,7 @@ class TestDocumentRectifier(unittest.TestCase):
 
         gw_err = PopbookGatewayService(
             live_3d_generator=Live3DSceneGenerator(
-                ark_api_key="dummy-key", chunk_stream_transport=fake_chunk_stream
+                gemini_api_key="dummy-key", chunk_stream_transport=fake_chunk_stream
             ),
             local_ocr_detector=_TrackingMissLocalOCR(),
             doc_rectifier=_ExplodingRectifier(),  # type: ignore[arg-type]
@@ -731,7 +731,7 @@ class TestDocumentRectifier(unittest.TestCase):
 
         gw = PopbookGatewayService(
             live_3d_generator=Live3DSceneGenerator(
-                ark_api_key="dummy-key", chunk_stream_transport=fake_wide_stream
+                gemini_api_key="dummy-key", chunk_stream_transport=fake_wide_stream
             ),
             local_ocr_detector=LocalOCRPageDetector(ocr_engine=lambda _img: ([], [])),
             doc_rectifier=_Stage0NoopRealStage25(model_path="/nonexistent/docaligner.onnx"),
@@ -911,7 +911,7 @@ class TestDocumentRectifier(unittest.TestCase):
 
         gw = PopbookGatewayService(
             live_3d_generator=Live3DSceneGenerator(
-                ark_api_key="dummy-key", chunk_stream_transport=fake_full_stream
+                gemini_api_key="dummy-key", chunk_stream_transport=fake_full_stream
             ),
             local_ocr_detector=LocalOCRPageDetector(ocr_engine=lambda _img: ([], [])),
             doc_rectifier=_SpyRectifier(model_path="/nonexistent/docaligner.onnx"),
@@ -1252,7 +1252,7 @@ class TestDocumentRectifier(unittest.TestCase):
 
             local_det = LocalOCRPageDetector(index_path=idx_path, ocr_engine=fake_ocr_engine)
             gw = PopbookGatewayService(
-                live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+                live_3d_generator=Live3DSceneGenerator(gemini_api_key=""),
                 local_ocr_detector=local_det,
                 doc_rectifier=DocumentRectifier(model_path="/nonexistent/docaligner.onnx"),
             )
@@ -1328,7 +1328,7 @@ class TestDocumentRectifier(unittest.TestCase):
             idx_path2 = Path(tmpdir2) / "textbook_page_index.json"
             idx_path2.write_text(json.dumps(idx_payload, ensure_ascii=False), encoding="utf-8")
             gw2 = PopbookGatewayService(
-                live_3d_generator=Live3DSceneGenerator(ark_api_key=""),
+                live_3d_generator=Live3DSceneGenerator(gemini_api_key=""),
                 local_ocr_detector=LocalOCRPageDetector(index_path=idx_path2, ocr_engine=fake_ocr_no_toolbar),
                 doc_rectifier=DocumentRectifier(model_path="/nonexistent/docaligner.onnx"),
             )

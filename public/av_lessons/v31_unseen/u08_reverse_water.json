@@ -1,0 +1,657 @@
+{
+  "bundle": {
+    "schemaVersion": "btp.v3.1",
+    "runtimeClock": "v31",
+    "problemSpec": {
+      "problemId": "672255c8a6ec1fb4",
+      "sourceImage": {
+        "ref": "text-only",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "evidenceBoxes": []
+      },
+      "statementText": "一桶牛奶先倒出一半，再倒出剩下的一半，最后桶里还剩 5 升，原来这桶牛奶有多少升？",
+      "formulas": [],
+      "knownQuantities": [],
+      "goal": "原来这桶牛奶有多少升？",
+      "geometryRelations": [],
+      "unit": "升",
+      "gradeBand": "小学",
+      "ambiguities": []
+    },
+    "verifiedSolution": {
+      "status": "verified",
+      "finalAnswer": {
+        "value": 20,
+        "displayText": "20 升",
+        "unit": "升",
+        "exactFraction": "20"
+      },
+      "steps": [
+        {
+          "explanation": "独立形式化与逆向代入核验",
+          "expression": "step2_remaining = 5",
+          "result": "成立"
+        }
+      ],
+      "entities": {
+        "original_milk": 20,
+        "final_remaining_milk": 5,
+        "final_volume": 5,
+        "half_ratio": "1/2",
+        "x": 20,
+        "step1_remaining": 10,
+        "step2_remaining": 5
+      },
+      "invariants": [
+        "step2_remaining == x / 4",
+        "x == step2_remaining * 4"
+      ],
+      "stage0Warmup": {
+        "knownConditions": [
+          "第一次倒出一半",
+          "第二次倒出剩下的一半",
+          "最后剩余 5 升"
+        ],
+        "coreQuestion": "原来这桶牛奶有多少升？",
+        "unitReminder": "升"
+      },
+      "tolerance": 0,
+      "solverMeta": {
+        "solverId": "dual-rational",
+        "version": "1.0.0"
+      },
+      "solutionHash": "c512a81cbce4fb8ea95602febaa377bc8ea834ea05821215d1d585b9a50e652a"
+    },
+    "avScript": {
+      "learningObjectives": [
+        "掌握使用逆推法解决连续求一半的分数/倍数应用题",
+        "理解分合链图元在还原问题中的逆向推导过程",
+        "学会通过正向顺序计算对逆推结果进行逻辑验算"
+      ],
+      "stateContracts": [
+        {
+          "stateId": "state_act1",
+          "invariant": "step2_remaining == 5"
+        },
+        {
+          "stateId": "state_act2",
+          "invariant": "step1_remaining == step2_remaining * 2"
+        },
+        {
+          "stateId": "state_act3",
+          "invariant": "original_milk == step1_remaining * 2"
+        },
+        {
+          "stateId": "state_act4",
+          "invariant": "final_remaining_milk == original_milk / 4"
+        }
+      ],
+      "segments": [
+        {
+          "segmentId": "act1",
+          "markedSpokenText": "题目已知这桶牛奶经过两次倒出一半后，<cue id=\"c1\">最终还剩下 五 升</cue>。我们可以利用逆向分合链，把最后的剩余量作为推导起点。",
+          "displaySubtitles": "题目已知这桶牛奶经过两次倒出一半后，最终还剩下 5 升。我们可以利用逆向分合链，把最后的剩余量作为推导起点。",
+          "spans": [
+            {
+              "cueId": "c1",
+              "intent": "呈现已知终点状态，在分合链树状图中建立基础节点 5 升"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "act2",
+          "markedSpokenText": "第二次倒出的是前一次剩余量的一半，说明剩下的 五 升就是上一次的另一半。<cue id=\"c2\">逆向乘以 二</cue>，算得第一次倒完后还剩 十 升。",
+          "displaySubtitles": "第二次倒出的是前一次剩余量的一半，说明剩下的 5 升就是上一次的另一半。逆向乘以 2，算得第一次倒完后还剩 10 升。",
+          "spans": [
+            {
+              "cueId": "c2",
+              "intent": "展开分合链第一层逆推，高亮算式 5 × 2 = 10 升"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "act3",
+          "markedSpokenText": "第一次倒出的也是原来总量的一半，所以最初的牛奶量就是 十 升的 二 倍。<cue id=\"c3\">继续逆推乘以 二</cue>，得出原总量；<cue id=\"c4\">写成综合算式</cue>为 五 乘以 二 再乘以 二，原来共有 二十 升牛奶。",
+          "displaySubtitles": "第一次倒出的也是原来总量的一半，所以最初的牛奶量就是 10 升的 2 倍。继续逆推乘以 2，得出原总量；写成综合算式为 5 × 2 × 2 = 20 升，原来共有 20 升牛奶。",
+          "spans": [
+            {
+              "cueId": "c3",
+              "intent": "展开分合链第二层逆推，显示单步计算 10 × 2 = 20 升"
+            },
+            {
+              "cueId": "c4",
+              "intent": "高亮综合算式 5 × 2 × 2 = 20 升并锁定最终结果"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "act4",
+          "markedSpokenText": "为了确保正确，我们来进行顺向验算。<cue id=\"c5\">如果最初有 二十 升</cue>，连续两次倒出一半后，看看最后是不是剩 五 升？请回答下面这道验算题。",
+          "displaySubtitles": "为了确保正确，我们来进行顺向验算。如果最初有 20 升，连续两次倒出一半后，看看最后是不是剩 5 升？请回答下面这道验算题。",
+          "spans": [
+            {
+              "cueId": "c5",
+              "intent": "切换图元模式为顺向验证，展示 20 ÷ 2 ÷ 2 的检验过程"
+            }
+          ],
+          "interactions": [
+            {
+              "gateId": "gate_act4",
+              "intent": "引导学生通过顺向计算完成逆向结果的二度验证"
+            }
+          ],
+          "expectedRelations": []
+        }
+      ]
+    },
+    "sceneArtifact": {
+      "sceneId": "scene1",
+      "tier": "tier1_ir",
+      "requiredRuntimes": [
+        "ir-core",
+        "creative-sdk"
+      ],
+      "dataBindings": {
+        "step2_remaining": "$sol.entities.step2_remaining",
+        "step1_remaining": "$sol.entities.step1_remaining",
+        "original_milk": "$sol.entities.original_milk"
+      },
+      "sceneTree": {
+        "primitiveId": "number_bond_tree",
+        "primitiveConfig": {
+          "mode": "reverse",
+          "nodes": [
+            {
+              "value": "$sol.entities.step2_remaining",
+              "startMs": 0,
+              "endMs": 5085.0
+            },
+            {
+              "value": "$sol.entities.step1_remaining",
+              "startMs": 16325.0,
+              "endMs": 17480.0
+            },
+            {
+              "value": "$sol.entities.original_milk",
+              "startMs": 26315.0,
+              "endMs": 27740.0
+            }
+          ]
+        },
+        "knownPills": [
+          {
+            "text": "两次倒出一半",
+            "color": "#2563EB"
+          },
+          {
+            "text": "最后还剩 5 升",
+            "color": "#2563EB"
+          }
+        ],
+        "formulas": [
+          {
+            "prefix": "已知条件：",
+            "tokens": [
+              {
+                "text": "最终剩余量 = ",
+                "color": "#1E293B",
+                "group": "label",
+                "pill": false
+              },
+              {
+                "text": "$sol.entities.step2_remaining",
+                "color": "#2563EB",
+                "group": "quantity",
+                "pill": true
+              },
+              {
+                "text": " 升",
+                "color": "#1E293B",
+                "group": "unit",
+                "pill": false
+              }
+            ],
+            "unlockMs": 5785.0
+          },
+          {
+            "prefix": "第一次逆推：",
+            "tokens": [
+              {
+                "text": "$sol.entities.step2_remaining",
+                "color": "#2563EB",
+                "group": "quantity",
+                "pill": true
+              },
+              {
+                "text": " × 2 = ",
+                "color": "#1E293B",
+                "group": "operator",
+                "pill": false
+              },
+              {
+                "text": "$sol.entities.step1_remaining",
+                "color": "#2563EB",
+                "group": "quantity",
+                "pill": true
+              },
+              {
+                "text": " 升",
+                "color": "#1E293B",
+                "group": "unit",
+                "pill": false
+              }
+            ],
+            "unlockMs": 18180.0
+          },
+          {
+            "prefix": "第二次逆推：",
+            "tokens": [
+              {
+                "text": "$sol.entities.step1_remaining",
+                "color": "#2563EB",
+                "group": "quantity",
+                "pill": true
+              },
+              {
+                "text": " × 2 = ",
+                "color": "#1E293B",
+                "group": "operator",
+                "pill": false
+              },
+              {
+                "text": "$sol.entities.original_milk",
+                "color": "#2563EB",
+                "group": "quantity",
+                "pill": true
+              },
+              {
+                "text": " 升",
+                "color": "#1E293B",
+                "group": "unit",
+                "pill": false
+              }
+            ],
+            "unlockMs": 28440.0
+          },
+          {
+            "prefix": "综合列式：",
+            "tokens": [
+              {
+                "text": "$sol.entities.step2_remaining",
+                "color": "#2563EB",
+                "group": "quantity",
+                "pill": true
+              },
+              {
+                "text": " × 2 × 2 = ",
+                "color": "#1E293B",
+                "group": "operator",
+                "pill": false
+              },
+              {
+                "text": "$sol.entities.original_milk",
+                "color": "#2563EB",
+                "group": "quantity",
+                "pill": true
+              },
+              {
+                "text": " 升",
+                "color": "#1E293B",
+                "group": "unit",
+                "pill": false
+              }
+            ],
+            "unlockMs": 31175.0
+          }
+        ],
+        "interactionGates": [
+          {
+            "gateId": "gate_act4",
+            "cueId": "c5",
+            "prompt": "如果原来有 20 升，倒出一半后再倒出剩下的一半，最后还剩几升？",
+            "options": [
+              "10 升",
+              "5 升",
+              "2.5 升"
+            ],
+            "correctOptionIndex": 1,
+            "gentleHint": "第一次倒完剩 20 ÷ 2 = 10 升，第二次倒出 10 升的一半，也就是 10 ÷ 2 哦！"
+          }
+        ],
+        "durationMs": 45865.0
+      },
+      "interactionGates": [
+        "gate_act4"
+      ],
+      "contentHash": "b8fc811374b51703364625b28cc0a1db86831ea87023c13d88a334650899affe"
+    },
+    "alignedAudio": {
+      "audioHash": "342ca18cd8bdea378ce6ed37199b71e05dfea39212fcb9e6ff453a2632ff2892",
+      "durationMs": 45865.0,
+      "sampleRate": 24000,
+      "cleanText": "题目已知这桶牛奶经过两次倒出一半后，最终还剩下 五 升。我们可以利用逆向分合链，把最后的剩余量作为推导起点。第二次倒出的是前一次剩余量的一半，说明剩下的 五 升就是上一次的另一半。逆向乘以 二，算得第一次倒完后还剩 十 升。第一次倒出的也是原来总量的一半，所以最初的牛奶量就是 十 升的 二 倍。继续逆推乘以 二，得出原总量；写成综合算式为 五 乘以 二 再乘以 二，原来共有 二十 升牛奶。为了确保正确，我们来进行顺向验算。如果最初有 二十 升，连续两次倒出一半后，看看最后是不是剩 五 升？请回答下面这道验算题。",
+      "cues": [
+        {
+          "cueId": "c1",
+          "startMs": 3485.0,
+          "endMs": 5085.0,
+          "startCodepoint": 18,
+          "endCodepoint": 27
+        },
+        {
+          "cueId": "c2",
+          "startMs": 16325.0,
+          "endMs": 17480.0,
+          "startCodepoint": 90,
+          "endCodepoint": 96
+        },
+        {
+          "cueId": "c3",
+          "startMs": 26315.0,
+          "endMs": 27740.0,
+          "startCodepoint": 148,
+          "endCodepoint": 156
+        },
+        {
+          "cueId": "c4",
+          "startMs": 29300.0,
+          "endMs": 30475.0,
+          "startCodepoint": 163,
+          "endCodepoint": 169
+        },
+        {
+          "cueId": "c5",
+          "startMs": 37510.0,
+          "endMs": 39325.0,
+          "startCodepoint": 213,
+          "endCodepoint": 223
+        }
+      ],
+      "transforms": [
+        {
+          "sourceStartMs": 315.0,
+          "outputStartMs": 0.0,
+          "durationMs": 5235.0
+        },
+        {
+          "sourceStartMs": 6425.0,
+          "outputStartMs": 5235.0,
+          "durationMs": 4595.0
+        },
+        {
+          "sourceStartMs": 11625.0,
+          "outputStartMs": 9830.0,
+          "durationMs": 6495.0
+        },
+        {
+          "sourceStartMs": 18865.0,
+          "outputStartMs": 16325.0,
+          "durationMs": 4195.0
+        },
+        {
+          "sourceStartMs": 23945.0,
+          "outputStartMs": 20520.0,
+          "durationMs": 5795.0
+        },
+        {
+          "sourceStartMs": 30635.0,
+          "outputStartMs": 26315.0,
+          "durationMs": 2985.0
+        },
+        {
+          "sourceStartMs": 34225.0,
+          "outputStartMs": 29300.0,
+          "durationMs": 5415.0
+        },
+        {
+          "sourceStartMs": 40545.0,
+          "outputStartMs": 34715.0,
+          "durationMs": 2795.0
+        },
+        {
+          "sourceStartMs": 44105.0,
+          "outputStartMs": 37510.0,
+          "durationMs": 7655.0
+        }
+      ],
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word"
+    },
+    "compiledTimeline": {
+      "segmentId": "act1",
+      "durationMs": 45865.0,
+      "tracks": [
+        {
+          "channel": "progress",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 3485.0,
+              "value": 0.01,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 39325.0,
+              "value": 1,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "stepIndex",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 3485.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 16325.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 26315.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 29300.0,
+              "value": 4,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 37510.0,
+              "value": 5,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "visibleFormulaCount",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 5785.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 18180.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 28440.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 31175.0,
+              "value": 4,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 45865.0,
+              "value": 4,
+              "easing": "linear"
+            }
+          ]
+        }
+      ],
+      "entrySnapshot": {
+        "stage": "init_known"
+      },
+      "exitSnapshot": {
+        "stage": "verified"
+      },
+      "transitionMode": "continuous",
+      "subtitles": [
+        {
+          "text": "题目已知这桶牛奶经过两次倒出一半后，最终还剩下 5 升。我们可以利用逆向分合链，把最后的剩余量作为推导起点。",
+          "startMs": 0,
+          "endMs": 16325.0
+        },
+        {
+          "text": "第二次倒出的是前一次剩余量的一半，说明剩下的 5 升就是上一次的另一半。逆向乘以 2，算得第一次倒完后还剩 10 升。",
+          "startMs": 16325.0,
+          "endMs": 26315.0
+        },
+        {
+          "text": "第一次倒出的也是原来总量的一半，所以最初的牛奶量就是 10 升的 2 倍。继续逆推乘以 2，得出原总量；写成综合算式为 5 × 2 × 2 = 20 升，原来共有 20 升牛奶。",
+          "startMs": 26315.0,
+          "endMs": 37510.0
+        },
+        {
+          "text": "为了确保正确，我们来进行顺向验算。如果最初有 20 升，连续两次倒出一半后，看看最后是不是剩 5 升？请回答下面这道验算题。",
+          "startMs": 37510.0,
+          "endMs": 45865.0
+        }
+      ],
+      "pausePointsMs": [
+        39325.0
+      ],
+      "compilerVersion": "v31-server-1",
+      "timelineHash": "88aa330bf960b13be61d1dd79dff2213c276ec05ff98f80dc96974e315293704"
+    },
+    "gateResults": [
+      {
+        "gateId": "G1",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 45865.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G2",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 45865.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G3",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 45865.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G4-Lite",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 45865.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G5-Fast",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 45865.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      }
+    ],
+    "approvedArtifact": {
+      "sceneHash": "b8fc811374b51703364625b28cc0a1db86831ea87023c13d88a334650899affe",
+      "audioHash": "342ca18cd8bdea378ce6ed37199b71e05dfea39212fcb9e6ff453a2632ff2892",
+      "timelineHash": "88aa330bf960b13be61d1dd79dff2213c276ec05ff98f80dc96974e315293704",
+      "solutionHash": "c512a81cbce4fb8ea95602febaa377bc8ea834ea05821215d1d585b9a50e652a",
+      "gateEvidenceHash": "98f2cfa84f341f681fb57c2a8f978a5ebe8c71dd5fb9a87d8b3b037876dfa040",
+      "signature": "a1a79bade54b3c4adfed77957c192379ef307edbb4ca896caa71c20ec165a453",
+      "expiresAtMs": 1798874537456.216,
+      "cacheEligible": true
+    }
+  },
+  "audioUrl": "/av_lessons/v31_unseen/audio/u08_reverse_water.wav",
+  "cacheKey": "9fe82b5bda3dfd298bb7544372db917d4765233f664408383a5180cc30a523d1"
+}

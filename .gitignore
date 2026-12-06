@@ -32,6 +32,8 @@ pipeline/cache/
 
 # Generated unseen-eval audio binaries (reproducible via pipeline/eval_10_unseen_av_lessons.py)
 public/av_lessons/unseen/audio/*.wav
+# Generated V3.1 unseen-eval audio binaries (~21MB; reproducible via pipeline/generate_v31_lessons.py; u01..u10 .json, v31_unseen_10_report.json, and MANIFEST.sha256 remain tracked)
+public/av_lessons/v31_unseen/audio/*.wav
 
 # M0 baseline rerun temporary audio binaries (~9.5MB; MANIFEST.sha256, .json, .html, and logs remain tracked)
 docs/baseline/M0/rerun_unseen/audio/*.wav

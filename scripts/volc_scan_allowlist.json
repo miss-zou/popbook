@@ -1,0 +1,398 @@
+[
+  {
+    "file": "server/multimodal_lesson_schema.py",
+    "pattern": "# PERMANENT POLICY: Volcengine Ark (`volces.com` / `ARK_API_KEY`) is strictly FORBIDDEN for problem solving.",
+    "reason": "Existing endpoint rejection policy or empty legacy constant",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/multimodal_lesson_schema.py",
+    "pattern": "\"volces.com\",",
+    "reason": "Existing endpoint rejection policy or empty legacy constant",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/multimodal_lesson_schema.py",
+    "pattern": "\"volcengine.com\",",
+    "reason": "Existing endpoint rejection policy or empty legacy constant",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/multimodal_lesson_schema.py",
+    "pattern": "DEFAULT_ARK_ENDPOINT = \"\"",
+    "reason": "Existing endpoint rejection policy or empty legacy constant",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/multimodal_lesson_schema.py",
+    "pattern": "NEVER call Volcengine Ark (`volces.com` / `volcengine.com`) for math solving or batch generation.",
+    "reason": "Existing endpoint rejection policy or empty legacy constant",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/multimodal_lesson_schema.py",
+    "pattern": "IRON RULE: NEVER reads `ARK_API_KEY` / `ARK_BASE_URL` / `ARK_VLM_MODEL` and ALWAYS",
+    "reason": "Existing endpoint rejection policy or empty legacy constant",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/multimodal_lesson_schema.py",
+    "pattern": "rejects any `base_url` containing `volces.com` / `volcengine.com`.",
+    "reason": "Existing endpoint rejection policy or empty legacy constant",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/multimodal_lesson_schema.py",
+    "pattern": "PERMANENT HARD RULE: Strictly forbids Volcengine Ark (`volces.com` / `ARK_API_KEY`)!",
+    "reason": "Existing endpoint rejection policy or empty legacy constant",
+    "maxMatches": 2
+  },
+  {
+    "file": "server/multimodal_lesson_schema.py",
+    "pattern": "# Surface explicit forbidden error if caller configured a volces.com URL via env var",
+    "reason": "Existing endpoint rejection policy or empty legacy constant",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/multimodal_lesson_schema.py",
+    "pattern": "PERMANENT POLICY: Strictly refuses Volcengine Ark (`volces.com` / `ARK_API_KEY`)!",
+    "reason": "Existing endpoint rejection policy or empty legacy constant",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/multimodal_lesson_schema.py",
+    "pattern": "(`enable_thinking: False`, ZERO `volces.com`), falling back cleanly to a mathematically exact",
+    "reason": "Existing endpoint rejection policy or empty legacy constant",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/api.py",
+    "pattern": "`qwen3-vl-plus`, `enable_thinking: False`, ZERO `volces.com`).",
+    "reason": "Existing live solve and 3D endpoint rejection guard",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/api.py",
+    "pattern": "- PERMANENT HARD BAN: NEVER calls Volcengine Ark (`volces.com` / `ARK_API_KEY`) for solving!",
+    "reason": "Existing live solve and 3D endpoint rejection guard",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/api.py",
+    "pattern": "(`POPBOOK_SOLVER_API_KEY` + non-`volces.com` `POPBOOK_SOLVER_BASE_URL`, or",
+    "reason": "Existing live solve and 3D endpoint rejection guard",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/api.py",
+    "pattern": "Volcengine Ark (`volces.com`) during problem solving. Injected unit-test mock transports",
+    "reason": "Existing live solve and 3D endpoint rejection guard",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/api.py",
+    "pattern": "# PERMANENT HARD BAN: NEVER invoke Volcengine Ark (`volces.com` / `ARK_API_KEY`) for solving!",
+    "reason": "Existing live solve and 3D endpoint rejection guard",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/api.py",
+    "pattern": "detail=\"volces.com blocked by permanent non-volcengine solver policy\",",
+    "reason": "Existing live solve and 3D endpoint rejection guard",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/av_director_service.py",
+    "pattern": "- ZERO Volcengine / `volces.com` / `ARK_API_KEY` calls (hard-blocked).",
+    "reason": "Existing director forbidden-host guard",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/av_director_service.py",
+    "pattern": "FORBIDDEN_HOSTS = (\"volces.com\", \"volcengine.com\", \"bytedance.com\")",
+    "reason": "Existing director forbidden-host guard",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/error_logger.py",
+    "pattern": "- Strict secret redaction (`redact_secrets`) ensuring `ARK_API_KEY`, `DASHSCOPE_API_KEY`,",
+    "reason": "Historical credential redaction only",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/error_logger.py",
+    "pattern": "`DOUBAO_TTS_API_KEY`, Bearer tokens, and `sk-`/`ark-` keys NEVER touch disk or admin responses.",
+    "reason": "Historical credential redaction only",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/error_logger.py",
+    "pattern": "for env_name in (\"ARK_API_KEY\", \"DASHSCOPE_API_KEY\", \"DOUBAO_TTS_API_KEY\", \"VOLC_TTS_ACCESS_TOKEN\"):",
+    "reason": "Historical credential redaction only",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_server.py",
+    "pattern": "# 2) HTTP 403 Access denied on `qwen-vl-max-latest` auto-switches to `qwen3.8-flash` with enable_thinking=False & 0 volces.com calls",
+    "reason": "Existing security and user-message regression assertion",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_server.py",
+    "pattern": "self.assertNotIn(\"volces.com\", url)",
+    "reason": "Existing security and user-message regression assertion",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_server.py",
+    "pattern": "self.assertTrue(all(\"volces.com\" not in u for u, _ in attempted_calls))",
+    "reason": "Existing security and user-message regression assertion",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_server.py",
+    "pattern": "# 3) `solve_realtime_declarative` also auto-switches on HTTP 403 with 0 volces.com calls",
+    "reason": "Existing security and user-message regression assertion",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_server.py",
+    "pattern": "# 4) Non-volces.com Bailian timeout in `handle_scan_solve` shows friendly message WITHOUT `volces.com`",
+    "reason": "Existing security and user-message regression assertion",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_server.py",
+    "pattern": "self.assertNotIn(\"volces.com\", resp_b[\"ui_message\"])",
+    "reason": "Existing security and user-message regression assertion",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_server.py",
+    "pattern": "raise TimeoutError(\"Proxy tunnel timeout for ark-secret-should-be-redacted on volces.com\")",
+    "reason": "Existing security and user-message regression assertion",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_server.py",
+    "pattern": "self.assertNotIn(\"volces.com\", resp_err[\"ui_message\"])",
+    "reason": "Existing security and user-message regression assertion",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_server.py",
+    "pattern": "# 1b) Friendly user-facing guidance (never exposes internal volces/ARK_VLM_MODEL/Doubao jargon!)",
+    "reason": "Existing security and user-message regression assertion",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_server.py",
+    "pattern": "self.assertNotIn(\"volces.com\", resp_no[\"ui_message\"])",
+    "reason": "Existing security and user-message regression assertion",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_server.py",
+    "pattern": "self.assertNotIn(\"ARK_VLM_MODEL\", resp_no[\"ui_message\"])",
+    "reason": "Existing security and user-message regression assertion",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "# 3) Verify `_can_call_live_ark()` / `_can_call_live_solver_llm()` strictly rejects ARK_API_KEY",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "\"ARK_API_KEY\": \"ark-real-prod-key-999\",",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "# Even with a real ARK_API_KEY and test opt-in, Volcengine Ark solving MUST stay HARD-BLOCKED!",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "\"ark.cn-beijing.volces.com/api/v3/chat/completions\")))",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "\"api.volcengine.com/v1\")))",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "# 2) Even if ARK_API_KEY is present, solver config MUST be None & Volcengine URL MUST be rejected with 0 HTTP calls",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "\"ARK_API_KEY\": \"ark-secret-should-never-be-used\",",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "\"ark.cn-beijing.volces.com/api/v3\"),",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "\"ark.cn-beijing.volces.com/api/v3/chat/completions\"),",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "# 3) POPBOOK_SOLVER_BASE_URL pointing to volces.com is ALSO hard-blocked",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "\"ark.cn-beijing.volces.com/api/v3\")",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 2
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "self.assertNotIn(\"volces.com\", captured_urls[0])",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "#    MUST block Volcengine API and fall through cleanly to deterministic `TEXT_SOLVED` (0 volces.com calls!)",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "self.assertEqual(spy_open.call_count, 0, msg=\"Volcengine volces.com MUST NEVER be called during solving!\")",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "self.assertIn(\"volces.com\", md_txt)",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "self.assertIn(\"ARK_API_KEY\", md_txt)",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "\"ARK_API_KEY\": \"\",",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 2
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "1) Single-shot vision fast path solves a real uploaded photo in 1 call (0 second serial LLM calls, 0 volces.com).",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "# 2) `generate_multimodal_spec_from_image_via_llm` sends `enable_thinking=False` to DashScope (0 volces.com!)",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "\"ARK_API_KEY\": \"ark-must-never-be-called\",",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "self.assertNotIn(\"volces.com\", captured_reqs[0][0])",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "6) `server/api.py` never leaks `volces.com`, `ARK_VLM_MODEL`, or `volc_doubao_live_3d` in user-facing responses.",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "# 5) Zero legacy `volces.com` / `ARK_VLM_MODEL` / `volc_doubao_live_3d` in user-facing api.py strings",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "self.assertNotIn(\"ARK_VLM_MODEL=ep-xxxx\", api_src)",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "self.assertNotIn(\"*.volces.com\", api_src)",
+    "reason": "Existing forbidden-endpoint and no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_live_3d_generator.py",
+    "pattern": "\"\"\"Verifies DashScope Bailian whole-page detection (`qwen3.8-flash` primary, HTTP 400 retry, `bailian_qwen_page_detect` provider & 0 live `volces.com` calls).\"\"\"",
+    "reason": "Existing forbidden-endpoint or no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_live_3d_generator.py",
+    "pattern": "self.assertNotIn(\"volces.com\", url)",
+    "reason": "Existing forbidden-endpoint or no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_live_3d_generator.py",
+    "pattern": "\"ark.cn-beijing.volces.com/api/v3\")",
+    "reason": "Existing forbidden-endpoint or no-call regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_model_gateway.py",
+    "pattern": "\"ark.cn-beijing.volces.com\")).generate(",
+    "reason": "Gateway forbidden-endpoint regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_model_gateway.py",
+    "pattern": "\"ark.cn-beijing.volces.com/api/v1/tts\")",
+    "reason": "TTS endpoint override rejection regression fixture",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/error_logger.py",
+    "pattern": "r\"(?i)((?:x-api-key|api[_-]?key|access[_-]?token|doubao_tts_api_key)\\s*[:=]\\s*['\\\"]?)[A-Za-z0-9._\\-]{8,}\",",
+    "reason": "密钥脱敏正则（防护行，非调用）",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "\"ARK_BASE_URL\": (",
+    "reason": "火山拦截回归测试夹具（mock 环境变量，0 HTTP 调用）",
+    "maxMatches": 1
+  },
+  {
+    "file": "server/test_multimodal_batch.py",
+    "pattern": "self.assertNotIn(\"volc_doubao_live_3d\", api_src)",
+    "reason": "火山拦截回归测试夹具（mock 环境变量，0 HTTP 调用）",
+    "maxMatches": 1
+  }
+]

@@ -1,0 +1,231 @@
+{
+  "input": {
+    "schemaVersion": "btp.v3.1",
+    "runtimeClock": "v31",
+    "problemSpec": {
+      "problemId": "sample_people_01",
+      "sourceImage": {
+        "ref": "local://sample-01",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 100
+        },
+        "evidenceBoxes": [
+          {
+            "x": 5,
+            "y": 8,
+            "width": 50,
+            "height": 20
+          }
+        ]
+      },
+      "statementText": "小明前面有四人，后面有五人，算上小明共有几人？",
+      "formulas": [],
+      "knownQuantities": [
+        {
+          "label": "前面",
+          "value": 4,
+          "unit": "人"
+        },
+        {
+          "label": "后面",
+          "value": 5,
+          "unit": "人"
+        }
+      ],
+      "goal": "求总人数",
+      "geometryRelations": [],
+      "unit": "人",
+      "gradeBand": "小学",
+      "ambiguities": []
+    },
+    "verifiedSolution": {
+      "status": "verified",
+      "finalAnswer": {
+        "value": 2,
+        "displayText": "2",
+        "unit": "人"
+      },
+      "steps": [
+        {
+          "explanation": "前后人数加上小明本人",
+          "expression": "4+1+5",
+          "result": 10
+        }
+      ],
+      "entities": {
+        "frontCount": 4,
+        "backCount": 5,
+        "selfCount": 1,
+        "totalPeople": 10
+      },
+      "invariants": [
+        "frontCount+selfCount+backCount=totalPeople"
+      ],
+      "stage0Warmup": {
+        "knownConditions": [
+          "2024年",
+          "前面四人",
+          "后面五人"
+        ],
+        "coreQuestion": "连同小明一共有多少人？",
+        "unitReminder": "单位是人"
+      },
+      "tolerance": 0,
+      "solverMeta": {
+        "solverId": "deterministic",
+        "version": "1"
+      },
+      "solutionHash": "4a3da466e7834f84240ffa198aec6695ea9806d9120b3340ce55f67722125958"
+    },
+    "avScript": {
+      "learningObjectives": [
+        "理解总人数包含自己"
+      ],
+      "stateContracts": [
+        {
+          "stateId": "people",
+          "invariant": "总人数保持不变"
+        }
+      ],
+      "segments": [
+        {
+          "segmentId": "seg1",
+          "markedSpokenText": "前面有<cue id=\"front\">四人</cue>，后面有<cue id=\"back\">五人</cue>。",
+          "displaySubtitles": "前面有 $4$ 人，后面有 $5$ 人。",
+          "spans": [
+            {
+              "cueId": "front",
+              "intent": "显示前排"
+            },
+            {
+              "cueId": "back",
+              "intent": "显示后排"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": [
+            "前排与后排分列"
+          ]
+        }
+      ]
+    },
+    "sceneArtifact": {
+      "sceneId": "scene1",
+      "tier": "tier1_ir",
+      "requiredRuntimes": [
+        "ir-core",
+        "creative-sdk"
+      ],
+      "contentHash": "c7a3a0b7cd01fc808595bd50e028d312d0c0fa992ee48820a730848f902f6c59",
+      "dataBindings": {
+        "front": "$sol.entities.frontCount",
+        "back": "$sol.entities.backCount"
+      },
+      "sceneTree": {
+        "primitiveId": "object_cluster",
+        "children": []
+      },
+      "interactionGates": []
+    },
+    "alignedAudio": {
+      "audioHash": "c0acece83ff00feab6d5257dc87f5ab5194993181ff3422f621aa381cf5a22ec",
+      "durationMs": 1000,
+      "sampleRate": 24000,
+      "cleanText": "前面有四人，后面有五人。",
+      "cues": [
+        {
+          "cueId": "front",
+          "startMs": 100,
+          "endMs": 400,
+          "startCodepoint": 3,
+          "endCodepoint": 5
+        },
+        {
+          "cueId": "back",
+          "startMs": 500,
+          "endMs": 800,
+          "startCodepoint": 9,
+          "endCodepoint": 11
+        }
+      ],
+      "transforms": [
+        {
+          "sourceStartMs": 0,
+          "outputStartMs": 0,
+          "durationMs": 1000
+        }
+      ],
+      "provider": "neutral-tts",
+      "model": "sample",
+      "precision": "character"
+    },
+    "compiledTimeline": {
+      "segmentId": "seg1",
+      "durationMs": 1000,
+      "tracks": [
+        {
+          "channel": "people.opacity",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 200,
+              "value": 1,
+              "easing": "easeOut"
+            }
+          ]
+        }
+      ],
+      "entrySnapshot": {},
+      "exitSnapshot": {},
+      "transitionMode": "continuous",
+      "subtitles": [
+        {
+          "text": "前面有四人，后面有五人。",
+          "startMs": 0,
+          "endMs": 1000
+        }
+      ],
+      "pausePointsMs": [],
+      "compilerVersion": "1",
+      "timelineHash": "2f9298ede4afc3bf70a9a49a3557539e38672b58a38dcf72f2239524b10dea62"
+    },
+    "gateResults": [
+      {
+        "gateId": "G1",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 1000
+        },
+        "expected": "cue aligned",
+        "actual": "cue aligned",
+        "evidenceRefs": [],
+        "validatorVersion": "1"
+      }
+    ],
+    "approvedArtifact": {
+      "sceneHash": "c7a3a0b7cd01fc808595bd50e028d312d0c0fa992ee48820a730848f902f6c59",
+      "audioHash": "c0acece83ff00feab6d5257dc87f5ab5194993181ff3422f621aa381cf5a22ec",
+      "timelineHash": "2f9298ede4afc3bf70a9a49a3557539e38672b58a38dcf72f2239524b10dea62",
+      "solutionHash": "4a3da466e7834f84240ffa198aec6695ea9806d9120b3340ce55f67722125958",
+      "gateEvidenceHash": "1153e71caf6da1211148c2ed1e5d0b3bd3f342eb65153fc1bad929851c6be646",
+      "signature": "756cb63ecf16cd7562e663dcf78f189d601787bdecf34c7ad41d7f443eadab8a",
+      "expiresAtMs": 4102444800000,
+      "cacheEligible": false
+    }
+  },
+  "expected": {
+    "valid": true
+  }
+}

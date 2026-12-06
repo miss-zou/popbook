@@ -408,6 +408,24 @@ function measureZoneCFormulas(
     }
     if (currentLine.length > 0) subLines.push(currentLine);
 
+    if (subLines.length >= 2) {
+      const lastLine = subLines[subLines.length - 1];
+      const prevLine = subLines[subLines.length - 2];
+      if (
+        lastLine.length === 1 &&
+        !lastLine[0].isPill &&
+        /^\s*[()（）]?[a-zA-Z\u4e00-\u9fa5]{1,3}[()（）]?\s*$/.test(lastLine[0].text) &&
+        prevLine.length >= 2
+      ) {
+        const tail = lastLine[0];
+        const moved = prevLine[prevLine.length - 1];
+        if (moved.w + gapX + tail.w <= maxRowW) {
+          prevLine.pop();
+          lastLine.unshift(moved);
+        }
+      }
+    }
+
     for (let s = 0; s < subLines.length; s++) {
       const line = subLines[s];
       const totalLineW = line.reduce((acc, it, idx) => acc + it.w + (idx > 0 ? gapX : 0), 0);

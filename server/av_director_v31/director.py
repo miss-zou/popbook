@@ -1,0 +1,126 @@
+from __future__ import annotations
+
+"""Two stage teaching director. Model output remains untrusted until gates run."""
+
+import json
+import re
+from typing import Any
+
+from server.cue_precompiler import normalize_marked_spoken_math, precompile_marked_spoken_text
+from .prompts import pedagogy_prompt, scene_prompt, script_prompt
+
+MIN_SPOKEN_CHARS = 100
+MAX_SPOKEN_CHARS = 380
+
+
+def _json_response(response: Any) -> dict:
+    value = getattr(response, "parsed_json", None)
+    if not isinstance(value, (dict, list)):
+        raw = getattr(response, "text", "")
+        if isinstance(raw, str):
+            raw = raw.strip()
+            if raw.startswith("```"):
+                raw = raw.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
+            for candidate in (raw, raw[raw.find("{"):raw.rfind("}") + 1] if "{" in raw and "}" in raw else ""):
+                if not candidate:
+                    continue
+                try:
+                    value = json.loads(candidate)
+                    break
+                except (ValueError, TypeError):
+                    pass
+    if isinstance(value, list):
+        preferred = next(
+            (item for item in value if isinstance(item, dict)
+             and any(k in item for k in ("sceneTree", "sceneArtifact", "segments", "avScript", "acts"))),
+            None,
+        )
+        value = preferred or next((item for item in value if isinstance(item, dict)), value)
+    if not isinstance(value, dict):
+        raise ValueError("INVALID_DIRECTOR_JSON")
+    return value
+
+
+class TeachingDirector:
+    def __init__(self, gateway: Any, provider: str = "dashscope", model: str = "") -> None:
+        if provider not in ("dashscope", "gemini"):
+            raise ValueError("INVALID_PROVIDER")
+        self.gateway = gateway
+        self.provider = provider
+        self.model = model or ("qwen3.5-plus" if provider == "dashscope" else "gemini-3.5-flash")
+
+    def _call(self, capability: str, prompt: str) -> dict:
+        method = getattr(self.gateway, capability)
+        cur_prompt = prompt
+        for attempt in range(3):
+            resp = method(cur_prompt, provider=self.provider, model=self.model,
+                          json_output=True, timeout_sec=60.0)
+            try:
+                return _json_response(resp)
+            except ValueError:
+                if attempt == 2:
+                    raise
+                cur_prompt = prompt + "\n注意：必须只输出单个顶层 JSON 对象 {...}，禁止输出数组、Markdown 或多余文字。"
+        raise ValueError("INVALID_DIRECTOR_JSON")
+
+    def plan_pedagogy(self, stem: str, solution: dict, exemplars: list) -> dict:
+        plan = self._call("plan_pedagogy", pedagogy_prompt(stem, solution, exemplars))
+        if not isinstance(plan.get("acts"), list) or not plan["acts"]:
+            plan = self._call(
+                "plan_pedagogy",
+                pedagogy_prompt(stem, solution, exemplars)
+                + "\n注意：必须包含 cognitiveDifficulty、非空 acts 数组（3-4 幕）与 stateContracts 数组。",
+            )
+        if not isinstance(plan.get("acts"), list) or not 1 <= len(plan["acts"]) <= 8:
+            raise ValueError("INVALID_PEDAGOGY_PLAN")
+        if not plan.get("cognitiveDifficulty"):
+            plan["cognitiveDifficulty"] = str(plan.get("difficulty") or "理解题干数量关系")
+        if not isinstance(plan.get("stateContracts"), list) or not plan["stateContracts"]:
+            plan["stateContracts"] = [{
+                "stateId": "state_0",
+                "invariant": "教学对象与数量关系保持一致",
+                "entryState": {},
+                "exitState": {},
+            }]
+        for state in plan["stateContracts"]:
+            if not isinstance(state, dict):
+                raise ValueError("INVALID_STATE_CONTRACT")
+            state.setdefault("entryState", {})
+            state.setdefault("exitState", {})
+        return plan
+
+    def generate_av_script(self, stem: str, solution: dict, plan: dict,
+                           enforce_length: bool = True) -> dict:
+        prompt = script_prompt(stem, solution, plan)
+        for attempt in range(3):
+            script = self._call("generate_av_script", prompt)
+            if isinstance(script.get("avScript"), dict) and "segments" not in script:
+                script = script["avScript"]
+            segments = script.get("segments")
+            if not isinstance(segments, list) or not segments:
+                raise ValueError("INVALID_AV_SCRIPT")
+            spoken_chars = 0
+            precompile_ok = True
+            for segment in segments:
+                if not isinstance(segment, dict) or not isinstance(segment.get("markedSpokenText"), str):
+                    raise ValueError("INVALID_AV_SCRIPT")
+                segment["markedSpokenText"] = normalize_marked_spoken_math(segment["markedSpokenText"])
+                pre = precompile_marked_spoken_text(segment["markedSpokenText"])
+                if pre.ok:
+                    spoken_chars += len(re.sub(r"[\s\W_]+", "", pre.clean_text, flags=re.UNICODE))
+                else:
+                    precompile_ok = False
+            if not precompile_ok:
+                return script
+            if not enforce_length or MIN_SPOKEN_CHARS <= spoken_chars <= MAX_SPOKEN_CHARS:
+                return script
+            prompt = (script_prompt(stem, solution, plan)
+                      + f"\n当前口播可见汉字为 {spoken_chars} 字，必须调整为 {MIN_SPOKEN_CHARS}–{MAX_SPOKEN_CHARS} 字；"
+                      + "只调整通用讲解篇幅，保留全部 cue、已知条件、推导与互动，不得改变权威解。")
+        raise ValueError("INVALID_AV_SCRIPT_LENGTH")
+
+    def generate_scene(self, stem: str, solution: dict, plan: dict, script: dict) -> dict:
+        scene = self._call("generate_scene", scene_prompt(stem, solution, plan, script))
+        if isinstance(scene.get("sceneArtifact"), dict) and "sceneTree" not in scene:
+            scene = scene["sceneArtifact"]
+        return scene

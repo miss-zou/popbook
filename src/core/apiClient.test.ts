@@ -703,7 +703,7 @@ describe('apiClient: client_seq_id Stale Request Guard & Cloud/Offline Routing',
             ],
             sceneCode: 'kit.cloth(1.4, 1.2); return { update() {} };',
           },
-          telemetry: { vlm_called: true, vlm_provider: 'volc_doubao_live_3d', latency_ms: 8200 },
+          telemetry: { vlm_called: true, vlm_provider: 'backup_vlm_live_3d', latency_ms: 8200 },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
       );

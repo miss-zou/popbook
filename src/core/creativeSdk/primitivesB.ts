@@ -1658,24 +1658,207 @@ export function renderVennOverlap(env: RenderEnv, cfg: VennOverlapConfig): BBoxI
   if (topPlan) drawPlannedLabelCard(ctx, topPlan, bboxes);
   if (botPlan) drawPlannedLabelCard(ctx, botPlan, bboxes);
 
-  const rx = Math.max(44, Math.min(68, Math.floor((stage.w - 24) / 4.15)));
-  const ry = Math.max(28, Math.min(46, Math.floor((stage.h - 10) * 0.45)));
+  const leftOnly = Math.max(0, cfg.leftTotal - cfg.overlapCount);
+  const rightOnly = Math.max(0, cfg.rightTotal - cfg.overlapCount);
+  const unionTotal = leftOnly + cfg.overlapCount + rightOnly;
+  const showDeducted = mergeP > 0.55;
+
+  const drawEllipsePath = (ex: number, ey: number, rxVal: number, ryVal: number) => {
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, rxVal, ryVal, 0, 0, Math.PI * 2);
+  };
+
+  if (stage.h >= 128) {
+    // 分支 A：真实课程画布采用严格非重叠四段纵向分层
+    const slotGap = 8;
+    const halfW = Math.floor((stage.w - slotGap) / 2);
+    const leftHeaderPlan = planLabelCard(
+      ctx,
+      'venn-left-header',
+      `${cfg.leftSetTitle}(${cfg.leftTotal}${cfg.unitSuffix})`,
+      stage.x,
+      halfW,
+      stage.y,
+      'top',
+      'center',
+      '#1E3A8A',
+      1,
+    );
+    const rightHeaderPlan = planLabelCard(
+      ctx,
+      'venn-right-header',
+      `${cfg.rightSetTitle}(${cfg.rightTotal}${cfg.unitSuffix})`,
+      stage.x + halfW + slotGap,
+      stage.w - halfW - slotGap,
+      stage.y,
+      'top',
+      'center',
+      '#7C2D12',
+      1,
+    );
+    drawPlannedLabelCard(ctx, leftHeaderPlan, bboxes);
+    drawPlannedLabelCard(ctx, rightHeaderPlan, bboxes);
+
+    const overlapPlan = showDeducted
+      ? planLabelCard(
+          ctx,
+          'venn-overlap-callout',
+          `重叠：${cfg.intersectionTitle}(${cfg.overlapCount}${cfg.unitSuffix})`,
+          stage.x,
+          stage.w,
+          stage.y + stage.h,
+          'bottom',
+          'center',
+          '#5B21B6',
+          1,
+        )
+      : null;
+    if (overlapPlan) drawPlannedLabelCard(ctx, overlapPlan, bboxes);
+
+    const midTop = Math.max(leftHeaderPlan.y + leftHeaderPlan.h, rightHeaderPlan.y + rightHeaderPlan.h) + 5;
+    const midBottom = overlapPlan ? overlapPlan.y - 5 : stage.y + stage.h;
+    const stripH = 20;
+    const showDiscreteStrip =
+      showDeducted &&
+      Number.isInteger(unionTotal) &&
+      unionTotal >= 2 &&
+      unionTotal <= 20 &&
+      midBottom - midTop >= 92;
+    const ellipseBottom = showDiscreteStrip ? midBottom - stripH - 5 : midBottom;
+    const ellipseAvailH = Math.max(36, ellipseBottom - midTop);
+
+    const rx = Math.max(38, Math.min(68, Math.floor((stage.w - 24) / 4.15), Math.floor((stage.w - 20) / 4)));
+    const maxRy = Math.max(14, Math.floor((ellipseAvailH - 8) / 2));
+    const ry = Math.min(44, maxRy);
+    const sep = lerp(rx * 2 + 12, rx * 1.16, mergeP);
+    const cx = stage.x + stage.w / 2;
+    const cy = (midTop + ellipseBottom) / 2;
+    const leftCx = cx - sep / 2;
+    const rightCx = cx + sep / 2;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.2, appearP);
+
+    // 左椭圆
+    drawEllipsePath(leftCx, cy, rx, ry);
+    ctx.fillStyle = hlLeft ? 'rgba(37, 99, 235, 0.28)' : 'rgba(37, 99, 235, 0.14)';
+    ctx.fill();
+    ctx.strokeStyle = unionGlowP > 0.5 ? '#059669' : '#2563EB';
+    ctx.lineWidth = hlLeft ? 3 : 2.2;
+    ctx.stroke();
+
+    // 右椭圆
+    drawEllipsePath(rightCx, cy, rx, ry);
+    ctx.fillStyle = hlRight ? 'rgba(234, 88, 12, 0.28)' : 'rgba(234, 88, 12, 0.14)';
+    ctx.fill();
+    ctx.strokeStyle = unionGlowP > 0.5 ? '#059669' : '#EA580C';
+    ctx.lineWidth = hlRight ? 3 : 2.2;
+    ctx.stroke();
+
+    // 中间交集透镜裁剪染色
+    if (mergeP > 0.18) {
+      ctx.save();
+      drawEllipsePath(leftCx, cy, rx, ry);
+      ctx.clip();
+      drawEllipsePath(rightCx, cy, rx, ry);
+      ctx.fillStyle = hlBoth ? 'rgba(124, 58, 237, 0.42)' : 'rgba(124, 58, 237, 0.28)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 椭圆内仅绘制简短数值，避免长标题横向碰撞
+    const leftVal = showDeducted ? leftOnly : cfg.leftTotal;
+    const rightVal = showDeducted ? rightOnly : cfg.rightTotal;
+    const crescentOffset = mergeP * rx * 0.34;
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `800 13px ${FONT_STACK}`;
+
+    ctx.fillStyle = '#1E3A8A';
+    ctx.fillText(`${leftVal}${cfg.unitSuffix}`, leftCx - crescentOffset, cy);
+
+    ctx.fillStyle = '#7C2D12';
+    ctx.fillText(`${rightVal}${cfg.unitSuffix}`, rightCx + crescentOffset, cy);
+
+    if (showDeducted) {
+      ctx.save();
+      ctx.globalAlpha = clamp01((mergeP - 0.55) / 0.4);
+      ctx.fillStyle = '#5B21B6';
+      ctx.font = `800 13px ${FONT_STACK}`;
+      ctx.fillText(`${cfg.overlapCount}${cfg.unitSuffix}`, cx, cy);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    bboxes.push({
+      id: 'venn-diagram-graphic',
+      role: 'graphic',
+      x: Math.round(leftCx - rx - 3),
+      y: Math.round(cy - ry - 3),
+      w: Math.round(rightCx - leftCx + rx * 2 + 6),
+      h: Math.round(ry * 2 + 6),
+    });
+
+    if (showDiscreteStrip) {
+      const stripX = stage.x + 8;
+      const stripY = midBottom - stripH;
+      const stripW = stage.w - 16;
+      const stripCy = stripY + stripH / 2;
+      const dotSpacing = stripW / (unionTotal + 1);
+      const dotR = clamp(Math.floor(Math.min(stripH * 0.36, dotSpacing * 0.36)), 3, 7);
+
+      ctx.save();
+      ctx.globalAlpha = clamp01((mergeP - 0.55) / 0.4);
+      for (let i = 0; i < unionTotal; i++) {
+        const dx = stripX + (i + 1) * dotSpacing;
+        ctx.beginPath();
+        ctx.arc(dx, stripCy, dotR, 0, Math.PI * 2);
+        if (i < leftOnly) {
+          ctx.fillStyle = '#DBEAFE';
+          ctx.strokeStyle = '#2563EB';
+          ctx.lineWidth = 1.6;
+        } else if (i < leftOnly + cfg.overlapCount) {
+          ctx.fillStyle = '#DDD6FE';
+          ctx.strokeStyle = '#7C3AED';
+          ctx.lineWidth = 2.5;
+        } else {
+          ctx.fillStyle = '#FFEDD5';
+          ctx.strokeStyle = '#EA580C';
+          ctx.lineWidth = 1.6;
+        }
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      bboxes.push({
+        id: 'venn-discrete-strip',
+        role: 'graphic',
+        x: stripX,
+        y: stripY,
+        w: stripW,
+        h: stripH,
+      });
+    }
+
+    return bboxes;
+  }
+
+  // 分支 B：紧凑小视口模式（stage.h < 128）
+  const rx = Math.max(38, Math.min(68, Math.floor((stage.w - 24) / 4.15), Math.floor((stage.w - 20) / 4)));
+  const ry = Math.max(18, Math.min(46, Math.floor((stage.h - 10) * 0.45), Math.floor((stage.h - 8) / 2)));
   const sep = lerp(rx * 2 + 12, rx * 1.16, mergeP);
   const cx = stage.x + stage.w / 2;
   const cy = stage.y + stage.h / 2;
   const leftCx = cx - sep / 2;
   const rightCx = cx + sep / 2;
 
-  const drawEllipsePath = (ex: number, ey: number) => {
-    ctx.beginPath();
-    ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2);
-  };
-
   ctx.save();
   ctx.globalAlpha = Math.max(0.2, appearP);
 
   // 左椭圆
-  drawEllipsePath(leftCx, cy);
+  drawEllipsePath(leftCx, cy, rx, ry);
   ctx.fillStyle = hlLeft ? 'rgba(37, 99, 235, 0.28)' : 'rgba(37, 99, 235, 0.14)';
   ctx.fill();
   ctx.strokeStyle = unionGlowP > 0.5 ? '#059669' : '#2563EB';
@@ -1683,7 +1866,7 @@ export function renderVennOverlap(env: RenderEnv, cfg: VennOverlapConfig): BBoxI
   ctx.stroke();
 
   // 右椭圆
-  drawEllipsePath(rightCx, cy);
+  drawEllipsePath(rightCx, cy, rx, ry);
   ctx.fillStyle = hlRight ? 'rgba(234, 88, 12, 0.28)' : 'rgba(234, 88, 12, 0.14)';
   ctx.fill();
   ctx.strokeStyle = unionGlowP > 0.5 ? '#059669' : '#EA580C';
@@ -1693,43 +1876,45 @@ export function renderVennOverlap(env: RenderEnv, cfg: VennOverlapConfig): BBoxI
   // 中间交集透镜裁剪染色
   if (mergeP > 0.18) {
     ctx.save();
-    drawEllipsePath(leftCx, cy);
+    drawEllipsePath(leftCx, cy, rx, ry);
     ctx.clip();
-    drawEllipsePath(rightCx, cy);
+    drawEllipsePath(rightCx, cy, rx, ry);
     ctx.fillStyle = hlBoth ? 'rgba(124, 58, 237, 0.42)' : 'rgba(124, 58, 237, 0.28)';
     ctx.fill();
     ctx.restore();
   }
 
-  // 左右与交集人数同步动态刷新 (>=12px)
-  const showDeducted = mergeP > 0.55;
-  const leftVal = showDeducted ? cfg.leftTotal - cfg.overlapCount : cfg.leftTotal;
-  const rightVal = showDeducted ? cfg.rightTotal - cfg.overlapCount : cfg.rightTotal;
+  // 紧凑模式限宽单行标题 + 简短数值（字号 >= 12px）
+  const leftVal = showDeducted ? leftOnly : cfg.leftTotal;
+  const rightVal = showDeducted ? rightOnly : cfg.rightTotal;
   const crescentOffset = mergeP * rx * 0.34;
+  const maxSideTitleW = Math.max(36, Math.floor(rx * 0.8));
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
+  ctx.font = `700 12px ${FONT_STACK}`;
+  const leftShortTitle = wrapTextLines(ctx, cfg.leftSetTitle, maxSideTitleW, 12, 1)[0];
+  const rightShortTitle = wrapTextLines(ctx, cfg.rightSetTitle, maxSideTitleW, 12, 1)[0];
+
   ctx.fillStyle = '#1E3A8A';
   ctx.font = `700 12px ${FONT_STACK}`;
-  ctx.fillText(cfg.leftSetTitle, leftCx - crescentOffset, cy - 9);
-  ctx.font = `800 14px ${FONT_STACK}`;
+  ctx.fillText(leftShortTitle, leftCx - crescentOffset, cy - 8);
+  ctx.font = `800 13px ${FONT_STACK}`;
   ctx.fillText(`${leftVal}${cfg.unitSuffix}`, leftCx - crescentOffset, cy + 9);
 
   ctx.fillStyle = '#7C2D12';
   ctx.font = `700 12px ${FONT_STACK}`;
-  ctx.fillText(cfg.rightSetTitle, rightCx + crescentOffset, cy - 9);
-  ctx.font = `800 14px ${FONT_STACK}`;
+  ctx.fillText(rightShortTitle, rightCx + crescentOffset, cy - 8);
+  ctx.font = `800 13px ${FONT_STACK}`;
   ctx.fillText(`${rightVal}${cfg.unitSuffix}`, rightCx + crescentOffset, cy + 9);
 
-  if (mergeP > 0.55) {
+  if (showDeducted) {
     ctx.save();
     ctx.globalAlpha = clamp01((mergeP - 0.55) / 0.4);
     ctx.fillStyle = '#5B21B6';
-    ctx.font = `700 12px ${FONT_STACK}`;
-    ctx.fillText(cfg.intersectionTitle, cx, cy - 9);
-    ctx.font = `800 14px ${FONT_STACK}`;
-    ctx.fillText(`${cfg.overlapCount}${cfg.unitSuffix}`, cx, cy + 9);
+    ctx.font = `800 13px ${FONT_STACK}`;
+    ctx.fillText(`${cfg.overlapCount}${cfg.unitSuffix}`, cx, cy);
     ctx.restore();
   }
   ctx.restore();

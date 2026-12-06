@@ -153,7 +153,7 @@ except ImportError:  # Support running `python3 server/api.py` directly
         _optimize_b64_image_for_vlm,
     )
 
-# Ensure `.env` keys (`ARK_API_KEY`, `ARK_VLM_MODEL`, `DASHSCOPE_API_KEY`, etc.) are loaded before gateway init
+# Ensure server-only model keys are loaded before gateway initialization
 _load_dotenv_if_present()
 
 
@@ -2210,9 +2210,11 @@ class PopbookGatewayService:
         session_ttl_sec: int = DEFAULT_SCAN_SESSION_TTL_SEC,
         project_root: Optional[Path] = None,
         log_dir: Optional[Path] = None,
+        v31_orchestrator: Optional[Any] = None,
     ) -> None:
         self._lock = threading.RLock()
         self.project_root = project_root or Path(__file__).resolve().parent.parent
+        self._v31_orchestrator = v31_orchestrator
         self.multimodal_ark_generator = multimodal_ark_generator
         self.vision_single_shot_generator = vision_single_shot_generator
         self.similar_practice_generator = similar_practice_generator
@@ -2221,7 +2223,7 @@ class PopbookGatewayService:
         self.error_logger = RotatingErrorLogger(log_dir=log_dir, project_root=self.project_root)
         self.vlm_adapter = vlm_adapter or DualVLMAdapter()
         self.live_3d_generator = live_3d_generator or Live3DSceneGenerator(
-            ark_api_key=self.vlm_adapter._ark_key
+            gemini_api_key=self.vlm_adapter._gemini_key
         )
         self.question_bank = question_bank or QuestionBankStore(project_root=self.project_root)
         self.local_ocr_detector = (
@@ -3317,12 +3319,11 @@ class PopbookGatewayService:
           `DASHSCOPE_API_KEY` / `DEEPSEEK_API_KEY` / `OPENAI_API_KEY`) and neither
           `live_3d_generator` nor `vlm_adapter` has unit-test mock transports / overrides attached.
         - Automatically skips live external HTTP during `unittest` runs unless
-          `POPBOOK_ALLOW_LIVE_SOLVER_IN_TESTS=1` (or legacy `POPBOOK_ALLOW_LIVE_ARK_IN_TESTS=1`) is set.
+          `POPBOOK_ALLOW_LIVE_SOLVER_IN_TESTS=1` is set.
         """
         if (
             "unittest" in sys.modules
             and os.environ.get("POPBOOK_ALLOW_LIVE_SOLVER_IN_TESTS") != "1"
-            and os.environ.get("POPBOOK_ALLOW_LIVE_ARK_IN_TESTS") != "1"
         ):
             return False
         cfg = resolve_non_volcengine_solver_config()
@@ -3366,7 +3367,7 @@ class PopbookGatewayService:
             return False
         if getattr(live_gen, "_stream_transport", None) != getattr(live_gen, "_default_sse_post", None):
             return False
-        endpoint = str(getattr(live_gen, "ARK_ENDPOINT", "") or "")
+        endpoint = str(getattr(live_gen, "GEMINI_ENDPOINT", "") or "")
         return is_forbidden_volcengine_endpoint(endpoint)
 
     @staticmethod
@@ -3413,7 +3414,7 @@ class PopbookGatewayService:
         Resolves the 4-step heuristic `MultimodalLessonSpec` for any bank-hit or wild live problem:
         1) Reuses precompiled non-placeholder `existing_spec` (0 ms, 0 network calls);
         2) On wild live problems when `allow_live_ark=True` and either `multimodal_ark_generator`
-           is injected or `_can_call_live_ark()` is True, calls `doubao-seed-2-1-lite-260915`
+           is injected or `_can_call_live_ark()` is True, calls the configured non-Volcengine solver model
            WITHOUT feeding untrusted heuristic answers (only passes `known_answer`/`known_equations`
            when `solution.get("bankHit") is True`), and syncs Ark's verified truth back into `solution`;
         3) Gracefully falls back to instant local synthesis via `compile_item_to_multimodal_spec`.
@@ -4525,7 +4526,7 @@ class PopbookGatewayService:
             err_vlm_provider: Optional[str] = (
                 "bailian_qwen_vl"
                 if key_stat.get("bailian_qwen_vl_configured")
-                else ("volc_doubao_vision" if key_stat.get("volc_doubao_vision_configured") else None)
+                else ("gemini_vision" if key_stat.get("gemini_vision_configured") else None)
             )
             reason_code = (
                 "vlm_model_not_open"
@@ -5088,7 +5089,7 @@ class PopbookGatewayService:
         default_detect_provider = (
             self.live_3d_generator.default_page_detect_provider()
             if hasattr(self.live_3d_generator, "default_page_detect_provider")
-            else "volc_doubao_page_detect"
+            else "backup_vlm_page_detect"
         )
         vlm_provider = str(
             detect_res.get("vlm_provider")
@@ -5341,7 +5342,7 @@ class PopbookGatewayService:
           and feeds the rectified clean page to Tier 1 & Tier 2.
         - Tier 1 (~0.9s, 0 external API): Local RapidOCR textbook instant match + affine projection,
           or crisp printed multi-problem split -> yields `("done", full_response)`.
-        - Tier 2 (~1.1s first box, ~2.5s full): Doubao Lite compact SSE streaming ->
+        - Tier 2 (~1.1s first box, ~2.5s full): Bailian Qwen-VL compact SSE streaming ->
           yields `("box", box_dict)` as each box closes, then `("done", full_response)` with
           reading-order sorting & question-bank pre-matching.
         """
@@ -5377,7 +5378,7 @@ class PopbookGatewayService:
                     "problems": [],
                     "telemetry": {
                         "vlm_called": False,
-                        "vlm_provider": "volc_doubao_page_detect",
+                        "vlm_provider": "backup_vlm_page_detect",
                         "vision_model": None,
                         "input_tokens": 0,
                         "output_tokens": 0,
@@ -5402,7 +5403,7 @@ class PopbookGatewayService:
                     "problems": [],
                     "telemetry": {
                         "vlm_called": False,
-                        "vlm_provider": "volc_doubao_page_detect",
+                        "vlm_provider": "backup_vlm_page_detect",
                         "vision_model": None,
                         "input_tokens": 0,
                         "output_tokens": 0,
@@ -5667,7 +5668,7 @@ class PopbookGatewayService:
         default_det_provider = (
             self.live_3d_generator.default_page_detect_provider()
             if hasattr(self.live_3d_generator, "default_page_detect_provider")
-            else "volc_doubao_page_detect"
+            else "backup_vlm_page_detect"
         )
         default_det_model = (
             self.live_3d_generator.BAILIAN_PAGE_DETECT_CANDIDATES[0]
@@ -6220,11 +6221,13 @@ class PopbookGatewayService:
             "/api/v1/scan/solve",
             "/api/v1/scan/detect-page",
             "/api/v1/practice/similar",
+            "/api/v1/v31/lesson/stage0",
+            "/api/v1/v31/lesson/generate",
         ):
             bucket = "ai"
         elif method_up in ("GET", "HEAD") and clean_path in ("/api/v1/tts", "/api/tts"):
             bucket = "tts"
-        elif method_up == "POST" and clean_path == "/api/v1/feedback":
+        elif method_up == "POST" and clean_path in ("/api/v1/feedback", "/api/v1/v31/lesson/feedback"):
             bucket = "feedback"
         elif method_up == "POST" and clean_path == "/api/v1/logs/client-error":
             bucket = "client_log"
@@ -6516,6 +6519,45 @@ class PopbookGatewayService:
     # Unified HTTP Request Dispatcher (Used by HTTPServer, WSGI, and FastAPI)
     # ------------------------------------------------------------------------
 
+    _v31_init_lock = threading.RLock()
+
+    def _ensure_v31_orchestrator(self) -> Any:
+        current = self._v31_orchestrator
+        if current is not None:
+            return current
+        with self._v31_init_lock:
+            if self._v31_orchestrator is None:
+                from server.av_director_v31 import LessonOrchestrator
+                self._v31_orchestrator = LessonOrchestrator()
+            return self._v31_orchestrator
+
+    def _dispatch_v31(self, method: str, path: str, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
+        if os.environ.get("BIVVIA_PIPELINE", "v1") != "v31":
+            return 404, {"status": "ERROR", "errorCode": "V31_DISABLED"}
+        stem = payload.get("stem")
+        if path != "/api/v1/v31/lesson/feedback" and (not isinstance(stem, str) or not stem.strip()):
+            return 400, {"status": "ERROR", "errorCode": "STEM_REQUIRED"}
+        provider = payload.get("provider", "dashscope")
+        model = payload.get("model", "")
+        if path != "/api/v1/v31/lesson/feedback" and (provider not in ("dashscope", "gemini")
+                or not isinstance(model, str)):
+            return 400, {"status": "ERROR", "errorCode": "INVALID_PROVIDER"}
+        try:
+            director = self._ensure_v31_orchestrator()
+            if path == "/api/v1/v31/lesson/stage0" and method == "POST":
+                return 200, director.stage0(stem)
+            if path == "/api/v1/v31/lesson/generate" and method == "POST":
+                result = director.generate(stem, provider, model)
+                return (503 if result.get("status") == "service_unavailable" else 200), result
+            if path == "/api/v1/v31/lesson/get" and method in ("GET", "POST"):
+                return 200, director.get(stem, provider, model)
+            if path == "/api/v1/v31/lesson/feedback" and method == "POST":
+                return 200, director.feedback(payload.get("cacheKey"), payload.get("reasonCode"),
+                                              payload.get("userNote", ""))
+        except (ValueError, TypeError) as exc:
+            return 400, {"status": "ERROR", "errorCode": type(exc).__name__}
+        return 404, {"status": "ERROR", "errorCode": "ROUTE_NOT_FOUND"}
+
     def dispatch(
         self,
         method: str,
@@ -6528,6 +6570,10 @@ class PopbookGatewayService:
         clean_path = parsed_url.path.rstrip("/") or "/"
         qs = parse_qs(parsed_url.query, keep_blank_values=True)
         method_up = method.upper()
+
+        if clean_path.startswith("/api/v1/v31/lesson/") and method_up == "GET":
+            request = {key: values[0] for key, values in qs.items() if values}
+            return self._dispatch_v31(method_up, clean_path, request)
 
         if method_up == "OPTIONS":
             return 200, {"status": "ok"}
@@ -6596,6 +6642,11 @@ class PopbookGatewayService:
             except Exception as exc:
                 return 400, {"status": "ERROR", "error": f"Invalid JSON body: {exc}"}
 
+        if clean_path.startswith("/api/v1/v31/lesson/") and method_up == "POST":
+            if not isinstance(payload, dict):
+                return 400, {"status": "ERROR", "errorCode": "INVALID_PAYLOAD"}
+            return self._dispatch_v31(method_up, clean_path, payload)
+
         if method_up == "POST" and clean_path == "/api/v1/admin/engine-flags":
             return self.update_engine_flags(payload)
 
@@ -6629,35 +6680,189 @@ class PopbookGatewayService:
 
         return 404, {"status": "ERROR", "error": f"Route not found: {method_up} {clean_path}"}
 
+    _aligned_tts_init_lock = threading.RLock()
+
+    def _ensure_aligned_tts_service(self) -> Any:
+        from server.cosyvoice_aligned_tts import CosyVoiceAlignedTTSService
+
+        svc = getattr(self, "aligned_tts_service", None)
+        if svc is not None:
+            return svc
+        with self._aligned_tts_init_lock:
+            svc = getattr(self, "aligned_tts_service", None)
+            if svc is None:
+                svc = CosyVoiceAlignedTTSService()
+                self.aligned_tts_service = svc
+            return svc
+
+    def _ensure_aligned_tts_adapter(self, svc: Any) -> Any:
+        from server.tts_provider_adapter import get_shared_tts_provider_adapter
+
+        adapter = getattr(self, "aligned_tts_adapter", None)
+        if adapter is not None and getattr(adapter, "service", None) is svc:
+            return adapter
+        with self._aligned_tts_init_lock:
+            adapter = getattr(self, "aligned_tts_adapter", None)
+            if adapter is None or getattr(adapter, "service", None) is not svc:
+                adapter = get_shared_tts_provider_adapter(svc)
+                self.aligned_tts_adapter = adapter
+            return adapter
+
     def handle_tts_aligned(self, payload: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:
         """
         POST /api/v1/tts/aligned:
-        Synthesizes speech via Aliyun Bailian CosyVoice 3.0 WebSocket with REAL character/word-level
-        millisecond timestamps, lossless 24kHz PCM->WAV audio, acoustic RMS trim bounds, and optional
-        deterministic phrase-to-token verification (`cues`).
+        Supports both:
+        - V1 mode (`{"text": "...", "voice": "...", "cues": [...]}`) — 100% backward compatible.
+        - BTP V3.1 mode (`{"markedSpokenText": "...", "displaySubtitles": "...", "runtimeClock": "v31"}`)
+          via `TTSProviderAdapter` with precompile gate, configurable chunking, `ALIGNMENT_DEGENERATE`
+          structured errors, and immutable `AudioTimeTransformTable` provenance.
         """
+        import math
         from server.cosyvoice_aligned_tts import (
-            CosyVoiceAlignedTTSService,
+            AlignmentDegenerateError,
             resolve_cue_phrase_in_tokens,
         )
 
         if not isinstance(payload, dict):
-            return 400, {"status": "ERROR", "error": "JSON object payload required"}
-        text = str(payload.get("text") or "").strip()
+            return 400, {"status": "ERROR", "errorCode": "INVALID_REQUEST", "error": "JSON object payload required"}
+
+        svc = self._ensure_aligned_tts_service()
+
+        def _parse_nonneg_ms(raw_val: Any, field_name: str) -> float:
+            if raw_val is None:
+                return 0.0
+            if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float, str)):
+                raise TypeError(f"Field '{field_name}' must be a finite non-negative number")
+            val = float(raw_val)
+            if not math.isfinite(val) or val < 0.0:
+                raise ValueError(f"Field '{field_name}' must be a finite non-negative number")
+            return val
+
+        def _parse_positive_int_opt(raw_val: Any, field_name: str) -> Optional[int]:
+            if raw_val is None:
+                return None
+            if isinstance(raw_val, bool):
+                raise TypeError(f"Field '{field_name}' must be a positive integer")
+            if isinstance(raw_val, int):
+                ival = raw_val
+            elif isinstance(raw_val, float):
+                if not math.isfinite(raw_val) or not raw_val.is_integer():
+                    raise ValueError(f"Field '{field_name}' must be an integer")
+                ival = int(raw_val)
+            elif isinstance(raw_val, str):
+                stripped = raw_val.strip()
+                if not re.fullmatch(r"[+-]?\d+", stripped):
+                    raise ValueError(f"Field '{field_name}' must be an integer")
+                ival = int(stripped)
+            else:
+                raise TypeError(f"Field '{field_name}' must be a positive integer")
+            if ival <= 0:
+                raise ValueError(f"Field '{field_name}' must be a positive integer")
+            return ival
+
+        raw_voice = payload.get("voice")
+        if raw_voice is not None and not isinstance(raw_voice, str):
+            return 400, {
+                "status": "ERROR",
+                "errorCode": "INVALID_REQUEST",
+                "error": "Field 'voice' must be a string",
+            }
+        voice = (raw_voice or "xiaohe").strip() or "xiaohe"
+
+        is_v31 = (
+            "markedSpokenText" in payload
+            or payload.get("runtimeClock") == "v31"
+            or payload.get("schemaVersion") == "btp.v3.1"
+        )
+        if is_v31:
+            from server.cue_precompiler import CuePrecompileError
+            from server.tts_provider_adapter import TTSCanceledError
+
+            marked = payload.get("markedSpokenText")
+            if not isinstance(marked, str) or not marked.strip():
+                return 400, {
+                    "status": "ERROR",
+                    "errorCode": "INVALID_REQUEST",
+                    "error": "Field 'markedSpokenText' is required for V3.1 aligned TTS",
+                }
+            display_subs = payload.get("displaySubtitles")
+            adapter = self._ensure_aligned_tts_adapter(svc)
+
+            try:
+                pause_after_ms = _parse_nonneg_ms(payload.get("pauseAfterMs"), "pauseAfterMs")
+                inter_shard_pause_ms = _parse_nonneg_ms(payload.get("interShardPauseMs"), "interShardPauseMs")
+                raw_max_chars = (
+                    payload.get("maxChunkChars")
+                    if payload.get("maxChunkChars") is not None
+                    else payload.get("maxChars")
+                )
+                max_chunk_chars = _parse_positive_int_opt(
+                    raw_max_chars,
+                    "maxChunkChars" if payload.get("maxChunkChars") is not None else "maxChars",
+                )
+                v31_out = adapter.synthesize_v31(
+                    marked_spoken_text=marked,
+                    display_subtitles=display_subs,
+                    voice=voice,
+                    pause_after_ms=pause_after_ms,
+                    inter_shard_pause_ms=inter_shard_pause_ms,
+                    max_chunk_chars=max_chunk_chars,
+                )
+            except CuePrecompileError as exc:
+                return 422, {
+                    "status": "ERROR",
+                    "errorCode": exc.code,
+                    "error": str(exc),
+                    "issues": [i.to_dict() for i in exc.issues],
+                }
+            except TTSCanceledError as exc:
+                return 499, {"status": "ERROR", "errorCode": exc.code, "error": str(exc)}
+            except AlignmentDegenerateError as exc:
+                http_code = 504 if exc.reason == "tts_timeout" else 502
+                return http_code, {
+                    "status": "ERROR",
+                    **exc.to_dict(),
+                    "error": str(exc),
+                }
+            except (ValueError, TypeError) as exc:
+                return 400, {"status": "ERROR", "errorCode": "INVALID_REQUEST", "error": str(exc)}
+            except Exception as exc:
+                return 502, {"status": "ERROR", "error": f"Aligned TTS synthesis failed: {exc}"}
+
+            resp: Dict[str, Any] = {
+                "status": "OK",
+                "schemaVersion": "btp.v3.1",
+                "runtimeClock": "v31",
+                "cacheHit": v31_out.cache_hit,
+                "alignedAudio": v31_out.aligned_audio,
+                "audioUrl": v31_out.audio_url,
+                "cacheKey": v31_out.cache_key,
+                "shards": [s.to_dict() for s in v31_out.shards],
+            }
+            if v31_out.display_subtitles is not None:
+                resp["displaySubtitles"] = v31_out.display_subtitles
+            return 200, resp
+
+        raw_text = payload.get("text")
+        if raw_text is not None and not isinstance(raw_text, str):
+            return 400, {"status": "ERROR", "errorCode": "INVALID_REQUEST", "error": "Field 'text' must be a string"}
+        text = (raw_text or "").strip()
         if not text:
             return 400, {"status": "ERROR", "error": "Field 'text' is required"}
-        voice = str(payload.get("voice") or "xiaohe").strip()
         raw_cues = payload.get("cues")
-
-        svc = getattr(self, "aligned_tts_service", None)
-        if svc is None:
-            svc = CosyVoiceAlignedTTSService()
-            self.aligned_tts_service = svc
 
         try:
             res = svc.synthesize_aligned(text=text, voice=voice)
         except ValueError as exc:
             return 400, {"status": "ERROR", "error": str(exc)}
+        except AlignmentDegenerateError as exc:
+            http_code = 504 if exc.reason == "tts_timeout" else 502
+            return http_code, {
+                "status": "ERROR",
+                "errorCode": exc.code,
+                "reason": exc.reason,
+                "error": f"Aligned TTS synthesis failed: {exc}",
+            }
         except Exception as exc:
             return 502, {"status": "ERROR", "error": f"Aligned TTS synthesis failed: {exc}"}
 
@@ -6668,7 +6873,18 @@ class PopbookGatewayService:
                     continue
                 cue_id = str(item.get("id") or "").strip()
                 phrase = str(item.get("phrase") or item.get("text") or "").strip()
-                occ = int(item.get("occurrence") or 0)
+                try:
+                    raw_occ = item.get("occurrence")
+                    if raw_occ is None:
+                        occ = 0
+                    elif isinstance(raw_occ, bool) or not isinstance(raw_occ, (int, str)):
+                        raise TypeError("Cue 'occurrence' must be a non-negative integer")
+                    else:
+                        occ = int(raw_occ)
+                        if occ < 0:
+                            raise ValueError("Cue 'occurrence' must be >= 0")
+                except (ValueError, TypeError) as exc:
+                    return 400, {"status": "ERROR", "errorCode": "INVALID_REQUEST", "error": str(exc)}
                 if not cue_id or not phrase:
                     continue
                 try:
@@ -6689,12 +6905,7 @@ class PopbookGatewayService:
         method: str = "GET",
         req_headers: Optional[Dict[str, str]] = None,
     ) -> Tuple[int, Dict[str, str], bytes]:
-        from server.cosyvoice_aligned_tts import CosyVoiceAlignedTTSService
-
-        svc = getattr(self, "aligned_tts_service", None)
-        if svc is None:
-            svc = CosyVoiceAlignedTTSService()
-            self.aligned_tts_service = svc
+        svc = self._ensure_aligned_tts_service()
         wav_bytes = svc.get_cached_wav(cache_key)
         if wav_bytes is None:
             return self._json_raw_response(

@@ -100,15 +100,8 @@ else
   BAILIAN_STATUS="⚪ 未设置（自动启用题库指纹 + 中文算式解析 + 离线同构确定性求解兜底）"
 fi
 
-if [[ -n "${ARK_API_KEY:-}" ]]; then
-  ARK_STATUS="✅ 已注入（火山方舟 Doubao-Vision 备路容灾抽取已激活）"
-else
-  ARK_STATUS="⚪ 未设置（如需双云容灾可注入 ARK_API_KEY）"
-fi
-
 echo "🔑 VLM 密钥状态:"
 echo "   - DASHSCOPE_API_KEY : ${BAILIAN_STATUS}"
-echo "   - ARK_API_KEY       : ${ARK_STATUS}"
 
 # 3. 前端生产构建
 if [[ "$SKIP_BUILD" -eq 1 && -f "$ROOT_DIR/dist/index.html" ]]; then
@@ -226,7 +219,7 @@ echo "  📱 局域网手机/平板试用 : http://${LAN_IP}:${PORT}  （同一 
 echo "  🩺 云端网关健康监控   : http://127.0.0.1:${PORT}/api/v1/health"
 echo "------------------------------------------------------------------------"
 echo "  💡 生产环境实拍多模态识题 API Key 注入方式："
-echo "     DASHSCOPE_API_KEY=\"sk-xxx\" ARK_API_KEY=\"xxx\" ./start_prod.sh"
+echo "     DASHSCOPE_API_KEY=\"sk-xxx\" GEMINI_API_KEY=\"xxx\" ./start_prod.sh"
 echo "     （密钥仅驻留服务端内存，严禁写入前端代码或提交至 Git 仓库）"
 echo "========================================================================"
 echo "按 Ctrl+C 可随时安全停止全部服务..."

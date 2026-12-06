@@ -1,0 +1,610 @@
+{
+  "bundle": {
+    "schemaVersion": "btp.v3.1",
+    "runtimeClock": "v31",
+    "problemSpec": {
+      "problemId": "ade351db4da1acc4",
+      "sourceImage": {
+        "ref": "text-only",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "evidenceBoxes": []
+      },
+      "statementText": "一个大西瓜平均切成 8 块，妹妹吃了 3 块，哥哥吃了 2 块，还剩下这个西瓜的几分之几？",
+      "formulas": [],
+      "knownQuantities": [],
+      "goal": "还剩下这个西瓜的几分之几？",
+      "geometryRelations": [],
+      "unit": "",
+      "gradeBand": "小学",
+      "ambiguities": []
+    },
+    "verifiedSolution": {
+      "status": "verified",
+      "finalAnswer": {
+        "value": "3/8",
+        "displayText": "3/8",
+        "unit": "",
+        "exactFraction": "3/8"
+      },
+      "steps": [
+        {
+          "explanation": "条件核验",
+          "expression": "独立双路结果",
+          "result": "verified"
+        }
+      ],
+      "entities": {
+        "total_pieces": 8,
+        "sister_pieces": 3,
+        "brother_pieces": 2,
+        "remaining_pieces": 3,
+        "remaining_fraction": "3/8",
+        "total_slices": 8,
+        "sister_eats": 3,
+        "brother_eats": 2,
+        "total_eaten": 5,
+        "remaining_slices": 3,
+        "remaining_fraction_num": 3,
+        "remaining_fraction_den": 8
+      },
+      "invariants": [
+        "total_eaten + remaining_slices == total_slices",
+        "remaining_fraction_num + total_eaten == remaining_fraction_den"
+      ],
+      "stage0Warmup": {
+        "knownConditions": [
+          "一个大西瓜平均切成 8 块",
+          "妹妹吃了 3 块",
+          "哥哥吃了 2 块"
+        ],
+        "coreQuestion": "还剩下这个西瓜的几分之几？",
+        "unitReminder": ""
+      },
+      "tolerance": 0,
+      "solverMeta": {
+        "solverId": "dual-rational",
+        "version": "1.0.0"
+      },
+      "solutionHash": "33a024677a754808809657bc7757fc184f66b0d33689367a8161c8d45e7462ba"
+    },
+    "avScript": {
+      "learningObjectives": [
+        "理解将整体“1”平均分成若干份的分数意义",
+        "掌握求剩余部分占整体几分之几的计算方法与逆向验算"
+      ],
+      "stateContracts": [
+        {
+          "stateId": "state1",
+          "invariant": "total_slices == 8"
+        },
+        {
+          "stateId": "state2",
+          "invariant": "total_eaten == sister_eats + brother_eats"
+        },
+        {
+          "stateId": "state3",
+          "invariant": "remaining_slices == total_slices - total_eaten"
+        },
+        {
+          "stateId": "state4",
+          "invariant": "total_eaten + remaining_slices == total_slices"
+        }
+      ],
+      "segments": [
+        {
+          "segmentId": "seg1",
+          "markedSpokenText": "题目已知一个大西瓜平均切成了 八 块。<cue id=\"c1\">观察</cue>屏幕上的图示，整只大西瓜被平均分成了 八 等份。此时，我们可以把这整个大西瓜看作单位“一”，每块西瓜就代表八分之一。",
+          "displaySubtitles": "题目已知一个大西瓜平均切成了 8 块。观察屏幕上的图示，整只大西瓜被平均分成了 8 等份。此时，我们可以把这整个大西瓜看作单位“1”，每块西瓜就代表 1/8。",
+          "spans": [
+            {
+              "cueId": "c1",
+              "intent": "高亮显示平均分成8块的分数圆盘模型"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "seg2",
+          "markedSpokenText": "接着看吃掉的部分。妹妹吃了 三 块，哥哥吃了 二 块。<cue id=\"c2\">移走</cue>这些被吃掉的西瓜，算一算他们一共吃掉了多少块？三 加 二 等于 五，两人一共吃掉了 五 块西瓜。",
+          "displaySubtitles": "接着看吃掉的部分。妹妹吃了 3 块，哥哥吃了 2 块。移走这些被吃掉的西瓜，算一算他们一共吃掉了多少块？3 + 2 = 5，两人一共吃掉了 5 块西瓜。",
+          "spans": [
+            {
+              "cueId": "c2",
+              "intent": "动态扣除妹妹吃的3块和哥哥吃的2块并合并显示"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "seg3",
+          "markedSpokenText": "接下来计算剩下的部分。<cue id=\"c3\">推导</cue>剩下的块数，用总块数 八 减去吃掉的 五 块，还剩下 三 块。因为总共分成了 八 块，所以剩下的 三 块占这个西瓜的八分之三。",
+          "displaySubtitles": "接下来计算剩下的部分。推导剩下的块数，用总块数 8 减去吃掉的 5 块，8 - 5 = 3 块。因为总共分成了 8 块，所以剩下的 3 块占这个西瓜的 3/8。",
+          "spans": [
+            {
+              "cueId": "c3",
+              "intent": "展示减法算式并得出剩余分率 3/8"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "seg4",
+          "markedSpokenText": "最后我们来进行逆向验算。<cue id=\"c4\">检验</cue>一下，吃掉的八分之五加上剩下的八分之三，等于八分之八，刚好是 一。这说明我们的计算完全正确！",
+          "displaySubtitles": "最后我们来进行逆向验算。检验一下，吃掉的 5/8 加上剩下的 3/8，等于 8/8，刚好是 1。这说明我们的计算完全正确！",
+          "spans": [
+            {
+              "cueId": "c4",
+              "intent": "通过分率相加等于1进行逆向验算展示"
+            }
+          ],
+          "interactions": [
+            {
+              "gateId": "gate1",
+              "intent": "选择题互动验证学生对整体1的理解"
+            }
+          ],
+          "expectedRelations": []
+        }
+      ]
+    },
+    "sceneArtifact": {
+      "sceneId": "scene1",
+      "tier": "tier1_ir",
+      "requiredRuntimes": [
+        "ir-core",
+        "creative-sdk"
+      ],
+      "dataBindings": {
+        "total_pieces": "$sol.entities.total_pieces",
+        "total_eaten": "$sol.entities.total_eaten",
+        "remaining_pieces": "$sol.entities.remaining_pieces"
+      },
+      "sceneTree": {
+        "primitiveId": "fraction_pie_grid",
+        "primitiveConfig": {
+          "totalParts": "$sol.entities.total_pieces",
+          "removedParts": "$sol.entities.total_eaten",
+          "remainParts": "$sol.entities.remaining_pieces",
+          "removedLegendText": "已吃掉",
+          "remainLegendText": "完整西瓜",
+          "groupKeys": {
+            "whole": "whole",
+            "removed": "removed",
+            "remain": "remain"
+          },
+          "startMs": 0,
+          "endMs": 3715.0
+        },
+        "knownPills": [
+          {
+            "text": "西瓜平均切成8块",
+            "color": "#2563EB"
+          },
+          {
+            "text": "妹妹吃了3块",
+            "color": "#2563EB"
+          },
+          {
+            "text": "哥哥吃了2块",
+            "color": "#2563EB"
+          }
+        ],
+        "formulas": [
+          {
+            "prefix": "已知：",
+            "tokens": [
+              {
+                "text": "大西瓜平均切成 ",
+                "color": "#1F2937",
+                "group": "label"
+              },
+              {
+                "text": "$sol.entities.total_pieces",
+                "color": "#2563EB",
+                "group": "total",
+                "pill": true
+              },
+              {
+                "text": " 块，整体为 1",
+                "color": "#1F2937",
+                "group": "unit"
+              }
+            ],
+            "unlockMs": 4415.0
+          },
+          {
+            "prefix": "吃掉：",
+            "tokens": [
+              {
+                "text": "$sol.entities.sister_eats",
+                "color": "#2563EB",
+                "group": "sister",
+                "pill": true
+              },
+              {
+                "text": " + ",
+                "color": "#1F2937",
+                "group": "operator"
+              },
+              {
+                "text": "$sol.entities.brother_eats",
+                "color": "#2563EB",
+                "group": "brother",
+                "pill": true
+              },
+              {
+                "text": " = ",
+                "color": "#1F2937",
+                "group": "operator"
+              },
+              {
+                "text": "$sol.entities.total_eaten",
+                "color": "#2563EB",
+                "group": "eaten",
+                "pill": true
+              },
+              {
+                "text": " 块",
+                "color": "#1F2937",
+                "group": "unit"
+              }
+            ],
+            "unlockMs": 19540.0
+          },
+          {
+            "prefix": "剩余：",
+            "tokens": [
+              {
+                "text": "$sol.entities.total_pieces",
+                "color": "#2563EB",
+                "group": "total",
+                "pill": true
+              },
+              {
+                "text": " - ",
+                "color": "#1F2937",
+                "group": "operator"
+              },
+              {
+                "text": "$sol.entities.total_eaten",
+                "color": "#2563EB",
+                "group": "eaten",
+                "pill": true
+              },
+              {
+                "text": " = ",
+                "color": "#1F2937",
+                "group": "operator"
+              },
+              {
+                "text": "$sol.entities.remaining_pieces",
+                "color": "#2563EB",
+                "group": "remain",
+                "pill": true
+              },
+              {
+                "text": " 块（占 ",
+                "color": "#1F2937",
+                "group": "label"
+              },
+              {
+                "text": "$sol.entities.remaining_fraction",
+                "color": "#2563EB",
+                "group": "fraction",
+                "pill": true
+              },
+              {
+                "text": "）",
+                "color": "#1F2937",
+                "group": "label"
+              }
+            ],
+            "unlockMs": 29665.0
+          }
+        ],
+        "interactionGates": [
+          {
+            "gateId": "gate1",
+            "cueId": "c4",
+            "prompt": "如果把吃掉的 5 块和剩下的 3 块合在一起，占整个西瓜的几分之几？",
+            "options": [
+              "5/8",
+              "8/8（即 1）",
+              "3/8"
+            ],
+            "correctOptionIndex": 1,
+            "gentleHint": "想一想：吃掉的 5 块加上剩下的 3 块，刚好拼回原来的整只西瓜。"
+          }
+        ],
+        "durationMs": 51300.0
+      },
+      "interactionGates": [
+        "gate1"
+      ],
+      "contentHash": "5eb29715bf95a899ed95fdfc8964aad385994f5d0d4c9330a051d7293699b4cc"
+    },
+    "alignedAudio": {
+      "audioHash": "14f8518f3bbac21321e735914fef763bad0e376a3b6d6789f3e993cadcef3a85",
+      "durationMs": 51300.0,
+      "sampleRate": 24000,
+      "cleanText": "题目已知一个大西瓜平均切成了 八 块。观察屏幕上的图示，整只大西瓜被平均分成了 八 等份。此时，我们可以把这整个大西瓜看作单位“一”，每块西瓜就代表八分之一。接着看吃掉的部分。妹妹吃了 三 块，哥哥吃了 二 块。移走这些被吃掉的西瓜，算一算他们一共吃掉了多少块？三 加 二 等于 五，两人一共吃掉了 五 块西瓜。接下来计算剩下的部分。推导剩下的块数，用总块数 八 减去吃掉的 五 块，还剩下 三 块。因为总共分成了 八 块，所以剩下的 三 块占这个西瓜的八分之三。最后我们来进行逆向验算。检验一下，吃掉的八分之五加上剩下的八分之三，等于八分之八，刚好是 一。这说明我们的计算完全正确！",
+      "cues": [
+        {
+          "cueId": "c1",
+          "startMs": 3355.0,
+          "endMs": 3715.0,
+          "startCodepoint": 19,
+          "endCodepoint": 21
+        },
+        {
+          "cueId": "c2",
+          "startMs": 18520.0,
+          "endMs": 18840.0,
+          "startCodepoint": 106,
+          "endCodepoint": 108
+        },
+        {
+          "cueId": "c3",
+          "startMs": 28645.0,
+          "endMs": 28965.0,
+          "startCodepoint": 167,
+          "endCodepoint": 169
+        },
+        {
+          "cueId": "c4",
+          "startMs": 41640.0,
+          "endMs": 42040.0,
+          "startCodepoint": 244,
+          "endCodepoint": 246
+        }
+      ],
+      "transforms": [
+        {
+          "sourceStartMs": 325.0,
+          "outputStartMs": 0.0,
+          "durationMs": 13895.0
+        },
+        {
+          "sourceStartMs": 15115.0,
+          "outputStartMs": 13895.0,
+          "durationMs": 12805.0
+        },
+        {
+          "sourceStartMs": 28815.0,
+          "outputStartMs": 26700.0,
+          "durationMs": 12865.0
+        },
+        {
+          "sourceStartMs": 42465.0,
+          "outputStartMs": 39565.0,
+          "durationMs": 11035.0
+        }
+      ],
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word"
+    },
+    "compiledTimeline": {
+      "segmentId": "seg1",
+      "durationMs": 51300.0,
+      "tracks": [
+        {
+          "channel": "progress",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 3355.0,
+              "value": 0.01,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 42040.0,
+              "value": 1,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "stepIndex",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 3355.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 18520.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 28645.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 41640.0,
+              "value": 4,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "visibleFormulaCount",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 4415.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 19540.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 29665.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 51300.0,
+              "value": 3,
+              "easing": "linear"
+            }
+          ]
+        }
+      ],
+      "entrySnapshot": {
+        "stage": "init"
+      },
+      "exitSnapshot": {
+        "stage": "verified"
+      },
+      "transitionMode": "continuous",
+      "subtitles": [
+        {
+          "text": "题目已知一个大西瓜平均切成了 8 块。观察屏幕上的图示，整只大西瓜被平均分成了 8 等份。此时，我们可以把这整个大西瓜看作单位“1”，每块西瓜就代表 1/8。",
+          "startMs": 0,
+          "endMs": 18520.0
+        },
+        {
+          "text": "接着看吃掉的部分。妹妹吃了 3 块，哥哥吃了 2 块。移走这些被吃掉的西瓜，算一算他们一共吃掉了多少块？3 + 2 = 5，两人一共吃掉了 5 块西瓜。",
+          "startMs": 18520.0,
+          "endMs": 28645.0
+        },
+        {
+          "text": "接下来计算剩下的部分。推导剩下的块数，用总块数 8 减去吃掉的 5 块，8 - 5 = 3 块。因为总共分成了 8 块，所以剩下的 3 块占这个西瓜的 3/8。",
+          "startMs": 28645.0,
+          "endMs": 41640.0
+        },
+        {
+          "text": "最后我们来进行逆向验算。检验一下，吃掉的 5/8 加上剩下的 3/8，等于 8/8，刚好是 1。这说明我们的计算完全正确！",
+          "startMs": 41640.0,
+          "endMs": 51300.0
+        }
+      ],
+      "pausePointsMs": [
+        42040.0
+      ],
+      "compilerVersion": "v31-server-1",
+      "timelineHash": "9e4e3837f133bbfc0509229e989d877cf95729c85d4fb7b585382dcb4501454d"
+    },
+    "gateResults": [
+      {
+        "gateId": "G1",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51300.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G2",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51300.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G3",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51300.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G4-Lite",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51300.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G5-Fast",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "seg1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 51300.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      }
+    ],
+    "approvedArtifact": {
+      "sceneHash": "5eb29715bf95a899ed95fdfc8964aad385994f5d0d4c9330a051d7293699b4cc",
+      "audioHash": "14f8518f3bbac21321e735914fef763bad0e376a3b6d6789f3e993cadcef3a85",
+      "timelineHash": "9e4e3837f133bbfc0509229e989d877cf95729c85d4fb7b585382dcb4501454d",
+      "solutionHash": "33a024677a754808809657bc7757fc184f66b0d33689367a8161c8d45e7462ba",
+      "gateEvidenceHash": "56f358327bda0f98d07e04815ab6b36c4e1b61cce786a65a28f12418944e14c7",
+      "signature": "90ac1fab5a3e054d43395a856c1f1357f17d84170766e5f7ede18c8c0a8e8352",
+      "expiresAtMs": 1798872276557.154,
+      "cacheEligible": true
+    }
+  },
+  "audioUrl": "/av_lessons/v31_unseen/audio/u05_cake_fraction.wav",
+  "cacheKey": "3b0bbeb2c380eb08129d8ecda96b029b01a7417d233032b666570fef041dac2a"
+}

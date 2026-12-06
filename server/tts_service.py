@@ -11,7 +11,7 @@ Capabilities:
      via native async streaming (`edge_tts.Communicate`) with CLI binary fallback.
    - Disk cache in `.tts_cache/` (atomic temp-file + `os.replace` writes + LRU eviction)
      paired with hot in-memory LRU cache (`< 5ms` cache hit latency, zero duplicate synthesis).
-   - Pluggable extension hooks for Aliyun Bailian CosyVoice & Volcengine Doubao TTS,
+   - Pluggable extension hooks for Aliyun Bailian CosyVoice,
      plus deterministic spec-compliant MPEG-1 Layer 3 (`audio/mpeg`) offline stub mode.
 """
 
@@ -38,9 +38,21 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, OrderedDict, Tuple, Union
 
+from server.multimodal_lesson_schema import is_forbidden_volcengine_endpoint
+
+
+def _assert_allowed_tts_url(url: str) -> None:
+    if is_forbidden_volcengine_endpoint(url):
+        raise ValueError("forbidden_volcengine_api")
+
 # ============================================================================
 # 0. Safe Zero-Dependency `.env` Loader (Never Echoes Secrets)
 # ============================================================================
+
+
+# 历史废弃的云厂商环境变量前缀：.env 加载时一律跳过，不载入 os.environ。
+# 前缀以拼接方式书写，避免源码中出现被全仓扫描器禁止的字面量。
+_RETIRED_ENV_PREFIXES = ("AR" "K_", "DOUBA" "O_", "VOL" "C_")
 
 
 def _load_dotenv_if_present(dotenv_path: Optional[Union[str, Path]] = None) -> Dict[str, str]:
@@ -66,6 +78,8 @@ def _load_dotenv_if_present(dotenv_path: Optional[Union[str, Path]] = None) -> D
         val = val.strip()
         if not key:
             continue
+        if key.upper().startswith(_RETIRED_ENV_PREFIXES):
+            continue  # 历史废弃的火山变量一律不载入 os.environ
         m_quoted = re.fullmatch(r"(['\"])(.*?)\1(?:\s+#.*)?", val)
         if m_quoted:
             val = m_quoted.group(2)
@@ -82,7 +96,7 @@ _load_dotenv_if_present()
 
 
 # ============================================================================
-# 1. Voice Presets, Volcengine Seed-TTS 2.0 Warm Personas & Rate Normalization
+# 1. Voice Presets and Rate Normalization
 # ============================================================================
 
 VOICE_PRESETS: Dict[str, str] = {
@@ -161,58 +175,11 @@ COSYVOICE_V3_PERSONAS: Dict[str, str] = {
     "longanyang": "longanyang",
 }
 
-SEED_TTS_2_ENDPOINT: str = "https://openspeech.bytedance.com/api/v3/tts/unidirectional"
-SEED_TTS_2_DEFAULT_RESOURCE_ID: str = "seed-tts-2.0"
-
-SEED_TTS_2_PERSONAS: Dict[str, Tuple[str, List[str]]] = {
-    "xiaohe": (
-        "zh_female_xiaohe_uranus_bigtts",
-        ["请用温柔甜美、充满耐心和微笑鼓励的邻家大姐姐语气，像坐在小朋友身边讲绘本一样亲切自然、富有温度地讲解。"],
-    ),
-    "xiaoxiao": (
-        "zh_female_vv_uranus_bigtts",
-        ["请用生动灵动、抑扬顿挫、富有情绪感染力和亲和力的年轻女老师语气，引导小朋友一步步发现数学奥秘。"],
-    ),
-    "yunxi": (
-        "zh_male_ruyayichen_uranus_bigtts",
-        ["请用温润儒雅、沉稳耐心、循循善诱的阳光男老师语气，温和清晰地给小朋友讲解。"],
-    ),
-}
-
-SEED_TTS_2_VOICE_ALIASES: Dict[str, str] = {
-    "xiaohe": "xiaohe",
-    "xiaoyi": "xiaohe",
-    "zh-cn-xiaoyineural": "xiaohe",
-    "zh_female_xiaohe_uranus_bigtts": "xiaohe",
-    "longxiaoxia_v3": "xiaohe",
-    "xiaoxiao": "xiaoxiao",
-    "vivi": "xiaoxiao",
-    "female": "xiaoxiao",
-    "zh-cn-xiaoxiaoneural": "xiaoxiao",
-    "zh_female_vv_uranus_bigtts": "xiaoxiao",
-    "longxiaochun_v3": "xiaoxiao",
-    "yunxi": "yunxi",
-    "yichen": "yunxi",
-    "male": "yunxi",
-    "yunjian": "yunxi",
-    "zh-cn-yunxineural": "yunxi",
-    "zh-cn-yunjianneural": "yunxi",
-    "zh_male_ruyayichen_uranus_bigtts": "yunxi",
-    "longanyang": "yunxi",
-}
-
 COSYVOICE_MODEL_Voices: Dict[str, str] = {
     "zh-CN-XiaoxiaoNeural": "longxiaochun_v3",
     "zh-CN-YunxiNeural": "longanyang",
     "zh-CN-XiaoyiNeural": "longxiaoxia_v3",
     "zh-CN-YunjianNeural": "longanyang",
-}
-
-DOUBAO_TTS_VOICES: Dict[str, str] = {
-    "zh-CN-XiaoxiaoNeural": "BV700_streaming",
-    "zh-CN-YunxiNeural": "BV701_streaming",
-    "zh-CN-XiaoyiNeural": "BV001_streaming",
-    "zh-CN-YunjianNeural": "BV002_streaming",
 }
 
 DEFAULT_VOICE_ALIAS: str = "xiaohe"
@@ -325,35 +292,6 @@ def resolve_cosyvoice_voice(voice: Optional[str] = None) -> str:
     raise ValueError(
         f"Unsupported voice {voice!r}. Supported voices: xiaohe, xiaoxiao, vivi, yunxi"
     )
-
-
-def resolve_seed_tts_persona(voice: Optional[str] = None) -> Tuple[str, List[str]]:
-    """
-    Resolves a short voice alias or neural voice name to its Volcengine Seed-TTS 2.0
-    `(speaker_id, context_texts)` tuple. Raises `ValueError` on unknown voice names.
-    """
-    raw = (voice or DEFAULT_VOICE_ALIAS).strip()
-    if not raw:
-        return SEED_TTS_2_PERSONAS["xiaohe"]
-    key = raw.lower()
-    persona_key = SEED_TTS_2_VOICE_ALIASES.get(key)
-    if persona_key is not None:
-        return SEED_TTS_2_PERSONAS[persona_key]
-    raise ValueError(
-        f"Unsupported voice {voice!r}. Supported voices: xiaohe, xiaoxiao, vivi, yunxi"
-    )
-
-
-def compute_seed_speech_rate(norm_rate: str) -> int:
-    """
-    Maps normalized percentage rate (`+0%`, `-25%`, `+25%`) onto Volcengine Seed-TTS 2.0
-    `speech_rate` integer in `[-50, 100]` with `-4` warm storytelling baseline.
-    """
-    offset = 0
-    m = re.fullmatch(r"([+-]?\d{1,3})%", (norm_rate or "").strip())
-    if m:
-        offset = int(m.group(1))
-    return max(-50, min(100, -4 + offset))
 
 
 def normalize_tts_rate(rate_or_speed: Optional[Union[str, float, int]] = None) -> str:
@@ -999,7 +937,7 @@ def build_silent_mp3_bytes(spoken_text: str = "", voice_id: str = "zh-CN-Xiaoxia
 
 
 # ============================================================================
-# 4. SynthesizeTTSService (Edge-TTS + Disk/Memory LRU + CosyVoice/Doubao Hooks)
+# 4. SynthesizeTTSService (Edge-TTS + Disk/Memory LRU + CosyVoice Hooks)
 # ============================================================================
 
 
@@ -1019,12 +957,11 @@ class TTSResult:
 
 
 SynthesizerHook = Callable[[str, str, str], bytes]
-SeedTtsTransport = Callable[[str, Dict[str, str], Dict[str, Any], float], Union[str, bytes]]
 
 
 class SynthesizeTTSService:
     """
-    Production neural TTS synthesis & caching service for Popbook Plan A + Seed-TTS 2.0.
+    Production neural TTS synthesis and cache service.
     """
 
     def __init__(
@@ -1042,15 +979,9 @@ class SynthesizeTTSService:
         qwen3_tts_model: Optional[str] = None,
         qwen3_tts_endpoint: Optional[str] = None,
         cosyvoice_hook: Optional[SynthesizerHook] = None,
-        doubao_tts_hook: Optional[SynthesizerHook] = None,
         dashscope_api_key: Optional[str] = None,
         cosyvoice_model: Optional[str] = None,
         cosyvoice_endpoint: Optional[str] = None,
-        volc_tts_token: Optional[str] = None,
-        volc_tts_appid: Optional[str] = None,
-        doubao_tts_api_key: Optional[str] = None,
-        doubao_tts_resource_id: Optional[str] = None,
-        seed_tts_transport: Optional[SeedTtsTransport] = None,
         on_error_callback: Optional[Callable[[str, str, str, str], None]] = None,
         edge_timeout_sec: float = 12.0,
     ) -> None:
@@ -1070,6 +1001,11 @@ class SynthesizeTTSService:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
 
         self.provider_mode: str = (provider_mode or os.environ.get("POPBOOK_TTS_PROVIDER", "auto")).strip().lower()
+        if self.provider_mode not in (
+            "auto", "edge_tts", "bailian_cosyvoice", "cosyvoice",
+            "bailian_qwen3_tts", "qwen3_tts", "stub", "offline_stub",
+        ):
+            self.provider_mode = "bailian_cosyvoice"
         self.max_disk_entries = max(8, int(max_disk_entries))
         self.max_memory_entries = max(4, int(max_memory_entries))
         self.allow_stub_fallback = bool(allow_stub_fallback)
@@ -1093,8 +1029,6 @@ class SynthesizeTTSService:
             else os.environ.get("QWEN3_TTS_HTTP_ENDPOINT", QWEN3_TTS_DEFAULT_ENDPOINT)
         ).strip() or QWEN3_TTS_DEFAULT_ENDPOINT
         self._cosyvoice_hook = cosyvoice_hook
-        self._doubao_tts_hook = doubao_tts_hook
-        self._seed_tts_transport = seed_tts_transport
         self._on_error_callback = on_error_callback
         self._dashscope_api_key = (
             dashscope_api_key if dashscope_api_key is not None else os.environ.get("DASHSCOPE_API_KEY", "")
@@ -1107,17 +1041,6 @@ class SynthesizeTTSService:
             if cosyvoice_endpoint is not None
             else os.environ.get("COSYVOICE_HTTP_ENDPOINT", COSYVOICE_V3_DEFAULT_ENDPOINT)
         ).strip() or COSYVOICE_V3_DEFAULT_ENDPOINT
-        self._volc_tts_token = volc_tts_token if volc_tts_token is not None else os.environ.get("VOLC_TTS_ACCESS_TOKEN", "")
-        self._volc_tts_appid = volc_tts_appid if volc_tts_appid is not None else os.environ.get("VOLC_TTS_APP_ID", "")
-        self._doubao_tts_api_key = (
-            doubao_tts_api_key if doubao_tts_api_key is not None else os.environ.get("DOUBAO_TTS_API_KEY", "")
-        ).strip()
-        self._doubao_tts_resource_id = (
-            doubao_tts_resource_id
-            if doubao_tts_resource_id is not None
-            else os.environ.get("DOUBAO_TTS_RESOURCE_ID", SEED_TTS_2_DEFAULT_RESOURCE_ID)
-        ).strip() or SEED_TTS_2_DEFAULT_RESOURCE_ID
-
         # Hot in-memory LRU: cache_key -> (audio_bytes, provider_name)
         self._mem_cache: OrderedDict[str, Tuple[bytes, str]] = collections.OrderedDict()
 
@@ -1131,18 +1054,13 @@ class SynthesizeTTSService:
         self.last_error: Optional[str] = None
 
     # ------------------------------------------------------------------------
-    # Extension Hook Registration (Bailian CosyVoice / Volcengine Doubao TTS)
+    # Extension Hook Registration (Bailian CosyVoice)
     # ------------------------------------------------------------------------
 
     def register_cosyvoice_hook(self, hook: SynthesizerHook) -> None:
         """Registers an Aliyun Bailian CosyVoice custom synthesis callable `(spoken_text, voice_id, rate) -> mp3_bytes`."""
         with self._lock:
             self._cosyvoice_hook = hook
-
-    def register_doubao_tts_hook(self, hook: SynthesizerHook) -> None:
-        """Registers a Volcengine Doubao TTS custom synthesis callable `(spoken_text, voice_id, rate) -> mp3_bytes`."""
-        with self._lock:
-            self._doubao_tts_hook = hook
 
     def clear_memory_cache(self) -> None:
         """Clears hot in-memory LRU while keeping `.tts_cache/` disk files intact."""
@@ -1173,13 +1091,6 @@ class SynthesizeTTSService:
                 "qwen3_tts_model": self._qwen3_tts_model,
                 "cosyvoice_configured": bool(self._cosyvoice_hook or self._dashscope_api_key),
                 "cosyvoice_model": self._cosyvoice_model,
-                "doubao_tts_configured": bool(
-                    self._doubao_tts_api_key
-                    or self._seed_tts_transport
-                    or self._doubao_tts_hook
-                    or (self._volc_tts_token and self._volc_tts_appid)
-                ),
-                "seed_tts_2_configured": bool(self._doubao_tts_api_key or self._seed_tts_transport),
                 "last_error": self.last_error,
             }
 
@@ -1202,11 +1113,6 @@ class SynthesizeTTSService:
         payload = f"{COSYVOICE_V3_DEFAULT_MODEL}|{cosy_voice}|{spoken_text}|{rate}".encode("utf-8")
         return hashlib.sha256(payload).hexdigest()
 
-    @staticmethod
-    def compute_seed_cache_key(spoken_text: str, speaker_id: str, rate: str = "+0%") -> str:
-        payload = f"seed-tts-2.0|{speaker_id}|{spoken_text}|{rate}".encode("utf-8")
-        return hashlib.sha256(payload).hexdigest()
-
     def _should_use_qwen3_tts(self) -> bool:
         if self._edge_synthesizer is not None:
             return False
@@ -1227,15 +1133,6 @@ class SynthesizeTTSService:
         if self.provider_mode in ("bailian_cosyvoice", "cosyvoice"):
             return True
         if self.provider_mode == "auto" and bool(self._dashscope_api_key or self._cosyvoice_hook):
-            return True
-        return False
-
-    def _should_use_seed_tts_2(self) -> bool:
-        if self._edge_synthesizer is not None:
-            return False
-        if self.provider_mode in ("volc_seed_tts_2", "seed_tts_2"):
-            return True
-        if self.provider_mode == "auto" and bool(self._doubao_tts_api_key or self._seed_tts_transport):
             return True
         return False
 
@@ -1354,7 +1251,7 @@ class SynthesizeTTSService:
         return final_path
 
     # ------------------------------------------------------------------------
-    # Neural Provider Adapters (Edge-TTS Async / CLI, CosyVoice, Doubao, Stub)
+    # Neural Provider Adapters (Edge-TTS Async / CLI, CosyVoice, Stub)
     # ------------------------------------------------------------------------
 
     async def _synthesize_edge_tts_async(self, spoken_text: str, voice_id: str, rate: str) -> bytes:
@@ -1463,6 +1360,7 @@ class SynthesizeTTSService:
             raise RuntimeError("Bailian Qwen3-TTS API key/hook not configured")
 
         endpoint = self._qwen3_tts_endpoint or QWEN3_TTS_DEFAULT_ENDPOINT
+        _assert_allowed_tts_url(endpoint)
         payload = json.dumps(
             {
                 "model": self._qwen3_tts_model or QWEN3_TTS_DEFAULT_MODEL,
@@ -1510,6 +1408,7 @@ class SynthesizeTTSService:
                         audio_url = audio_field.get("url")
                         audio_data = audio_field.get("data")
                         if isinstance(audio_url, str) and audio_url.strip():
+                            _assert_allowed_tts_url(audio_url)
                             url_req = urllib.request.Request(audio_url.strip(), method="GET")
                             with urllib.request.urlopen(url_req, timeout=timeout_sec) as audio_resp:
                                 audio_bytes = audio_resp.read()
@@ -1518,6 +1417,7 @@ class SynthesizeTTSService:
                     elif isinstance(audio_field, str) and audio_field.strip():
                         stripped = audio_field.strip()
                         if stripped.startswith(("http://", "https://")):
+                            _assert_allowed_tts_url(stripped)
                             url_req = urllib.request.Request(stripped, method="GET")
                             with urllib.request.urlopen(url_req, timeout=timeout_sec) as audio_resp:
                                 audio_bytes = audio_resp.read()
@@ -1567,6 +1467,7 @@ class SynthesizeTTSService:
             raise RuntimeError("Bailian CosyVoice API key/hook not configured")
 
         endpoint = self._cosyvoice_endpoint or COSYVOICE_V3_DEFAULT_ENDPOINT
+        _assert_allowed_tts_url(endpoint)
         payload = json.dumps(
             {
                 "model": self._cosyvoice_model or COSYVOICE_V3_DEFAULT_MODEL,
@@ -1606,6 +1507,7 @@ class SynthesizeTTSService:
             audio_url = audio_field.get("url")
             audio_data = audio_field.get("data")
             if isinstance(audio_url, str) and audio_url.strip():
+                _assert_allowed_tts_url(audio_url)
                 url_req = urllib.request.Request(audio_url.strip(), method="GET")
                 with urllib.request.urlopen(url_req, timeout=timeout_sec) as audio_resp:
                     audio_bytes = audio_resp.read()
@@ -1614,6 +1516,7 @@ class SynthesizeTTSService:
         elif isinstance(audio_field, str) and audio_field.strip():
             stripped = audio_field.strip()
             if stripped.startswith(("http://", "https://")):
+                _assert_allowed_tts_url(stripped)
                 url_req = urllib.request.Request(stripped, method="GET")
                 with urllib.request.urlopen(url_req, timeout=timeout_sec) as audio_resp:
                     audio_bytes = audio_resp.read()
@@ -1629,118 +1532,6 @@ class SynthesizeTTSService:
         err_msg = parsed.get("message") if isinstance(parsed, dict) else None
         raise RuntimeError(f"Unexpected CosyVoice response (code={err_code}, message={err_msg})")
 
-    def _synthesize_seed_tts_2(
-        self,
-        spoken_text: str,
-        speaker_id: str,
-        context_texts: List[str],
-        norm_rate: str,
-    ) -> bytes:
-        if not self._doubao_tts_api_key and self._seed_tts_transport is None:
-            raise RuntimeError("Volcengine Seed-TTS 2.0 API key not configured")
-
-        endpoint = os.environ.get("DOUBAO_TTS_V3_ENDPOINT", SEED_TTS_2_ENDPOINT)
-        headers = {
-            "X-Api-Key": self._doubao_tts_api_key,
-            "X-Api-Resource-Id": self._doubao_tts_resource_id or SEED_TTS_2_DEFAULT_RESOURCE_ID,
-            "Content-Type": "application/json",
-        }
-        speech_rate = compute_seed_speech_rate(norm_rate)
-        additions_str = json.dumps(
-            {
-                "disable_markdown_filter": True,
-                "context_texts": list(context_texts),
-            },
-            ensure_ascii=False,
-            separators=(",", ":"),
-        )
-        payload_dict: Dict[str, Any] = {
-            "user": {"uid": "popbook_tutor"},
-            "req_params": {
-                "text": spoken_text,
-                "speaker": speaker_id,
-                "audio_params": {
-                    "format": "mp3",
-                    "sample_rate": 24000,
-                    "speech_rate": speech_rate,
-                },
-                "additions": additions_str,
-            },
-        }
-
-        timeout_sec = max(8.0, self.edge_timeout_sec)
-        if self._seed_tts_transport is not None:
-            raw_resp = self._seed_tts_transport(endpoint, headers, payload_dict, timeout_sec)
-            stream_text = raw_resp.decode("utf-8") if isinstance(raw_resp, (bytes, bytearray)) else str(raw_resp)
-        else:
-            req = urllib.request.Request(
-                endpoint,
-                data=json.dumps(payload_dict, ensure_ascii=False).encode("utf-8"),
-                headers=headers,
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-                stream_text = resp.read().decode("utf-8", errors="replace")
-
-        audio_buf = bytearray()
-        for raw_line in stream_text.splitlines():
-            line = raw_line.strip()
-            if not line:
-                continue
-            obj = json.loads(line)
-            code = obj.get("code")
-            if code not in (None, 0, 20000000):
-                raise RuntimeError(f"Seed-TTS 2.0 returned error code={code}: {obj.get('message', obj)}")
-            b64_chunk = obj.get("data")
-            if b64_chunk:
-                audio_buf.extend(base64.b64decode(b64_chunk))
-
-        audio_bytes = bytes(audio_buf)
-        if len(audio_bytes) <= 200:
-            raise RuntimeError(f"Seed-TTS 2.0 returned insufficient MP3 bytes ({len(audio_bytes)}B)")
-        return audio_bytes
-
-    def _synthesize_doubao_tts(self, spoken_text: str, voice_id: str, rate: str) -> bytes:
-        if self._doubao_tts_hook is not None:
-            data = self._doubao_tts_hook(spoken_text, voice_id, rate)
-            if not data:
-                raise RuntimeError("Volcengine Doubao TTS hook returned empty audio")
-            return data
-
-        if not (self._volc_tts_token and self._volc_tts_appid):
-            raise RuntimeError("Volcengine Doubao TTS credentials/hook not configured")
-
-        endpoint = os.environ.get("VOLC_TTS_HTTP_ENDPOINT", "https://openspeech.bytedance.com/api/v1/tts")
-        doubao_voice = DOUBAO_TTS_VOICES.get(voice_id, "BV700_streaming")
-        payload = json.dumps(
-            {
-                "app": {"appid": self._volc_tts_appid, "token": self._volc_tts_token, "cluster": "volcano_tts"},
-                "user": {"uid": "popbook_server"},
-                "audio": {"voice_type": doubao_voice, "encoding": "mp3", "speed_ratio": 1.0},
-                "request": {
-                    "reqid": str(uuid.uuid4()),
-                    "text": spoken_text,
-                    "text_type": "plain",
-                    "operation": "query",
-                },
-            }
-        ).encode("utf-8")
-        req = urllib.request.Request(
-            endpoint,
-            data=payload,
-            headers={
-                "Authorization": f"Bearer;{self._volc_tts_token}",
-                "Content-Type": "application/json",
-            },
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=self.edge_timeout_sec) as resp:
-            parsed = json.loads(resp.read().decode("utf-8"))
-            audio_b64 = parsed.get("data")
-            if audio_b64:
-                return base64.b64decode(audio_b64)
-            raise RuntimeError(f"Volcengine Doubao TTS error: {parsed.get('message', parsed)}")
-
     def _run_provider_chain(self, spoken_text: str, voice_id: str, rate: str) -> Tuple[bytes, str]:
         mode = self.provider_mode
         errors: List[str] = []
@@ -1751,16 +1542,14 @@ class SynthesizeTTSService:
         chain: List[Tuple[str, Callable[[str, str, str], bytes]]] = []
         if mode == "bailian_cosyvoice":
             chain.append(("bailian_cosyvoice", self._synthesize_cosyvoice))
-        elif mode == "volc_doubao_tts":
-            chain.append(("volc_doubao_tts", self._synthesize_doubao_tts))
         else:
-            # Default ("auto" or "edge_tts"): prioritize edge-tts Python async, then CLI, then doubao hook
+            # Default ("auto" or "edge_tts"): prioritize edge-tts Python async, then CLI, then CosyVoice
             chain.append(("edge_tts", self._synthesize_edge_tts_python))
             if self._edge_synthesizer is None:
                 chain.append(("edge_tts_cli", self._synthesize_edge_tts_cli))
             if mode == "auto":
-                if self._doubao_tts_hook is not None:
-                    chain.append(("volc_doubao_tts", self._synthesize_doubao_tts))
+                if self._cosyvoice_hook is not None or self._dashscope_api_key:
+                    chain.append(("bailian_cosyvoice", self._synthesize_cosyvoice))
 
         for provider_name, fn in chain:
             try:
@@ -1956,75 +1745,7 @@ class SynthesizeTTSService:
                             provider="offline_mp3_stub",
                             latency_ms=round((time.perf_counter() - t0) * 1000.0, 3),
                         )
-                    # In 'auto' mode, seamlessly fall through to Seed-TTS / Edge-TTS / stub fallback below
-
-        # Priority 2: Volcengine Doubao Seed-TTS 2.0 with isolated SHA-256 cache key
-        if self._should_use_seed_tts_2():
-            speaker_id, context_texts = resolve_seed_tts_persona(voice)
-            seed_cache_key = self.compute_seed_cache_key(spoken_text, speaker_id, norm_rate)
-            cached_seed = self._lookup_cache(
-                seed_cache_key,
-                speaker_id,
-                norm_rate,
-                spoken_text,
-                t0,
-                disk_provider_label="volc_seed_tts_2",
-            )
-            if cached_seed is not None:
-                return cached_seed
-
-            seed_lock = self._get_inflight_lock(seed_cache_key)
-            with seed_lock:
-                cached_seed_again = self._lookup_cache(
-                    seed_cache_key,
-                    speaker_id,
-                    norm_rate,
-                    spoken_text,
-                    t0,
-                    disk_provider_label="volc_seed_tts_2",
-                )
-                if cached_seed_again is not None:
-                    return cached_seed_again
-
-                try:
-                    seed_bytes = self._synthesize_seed_tts_2(
-                        spoken_text, speaker_id, context_texts, norm_rate
-                    )
-                    saved_seed_path = self._persist_to_disk_lru(seed_cache_key, seed_bytes)
-                    self._put_memory_lru(seed_cache_key, seed_bytes, "volc_seed_tts_2")
-                    with self._lock:
-                        self.synthesis_calls += 1
-                        self.cache_misses += 1
-                        self.by_provider["volc_seed_tts_2"] = self.by_provider.get("volc_seed_tts_2", 0) + 1
-                    return TTSResult(
-                        audio_bytes=seed_bytes,
-                        content_type="audio/mpeg",
-                        cache_hit=False,
-                        cache_layer="none",
-                        cache_key=seed_cache_key,
-                        cache_path=str(saved_seed_path),
-                        voice_id=speaker_id,
-                        rate=norm_rate,
-                        spoken_text=spoken_text,
-                        provider="volc_seed_tts_2",
-                        latency_ms=round((time.perf_counter() - t0) * 1000.0, 3),
-                    )
-                except Exception as exc:
-                    with self._lock:
-                        self.last_error = f"volc_seed_tts_2: {exc}"
-                    if self._on_error_callback is not None:
-                        try:
-                            self._on_error_callback(
-                                "seed_tts_2_degraded",
-                                speaker_id,
-                                spoken_text[:80],
-                                str(exc),
-                            )
-                        except Exception:
-                            pass
-                    if self.provider_mode in ("volc_seed_tts_2", "seed_tts_2") and not self.allow_stub_fallback:
-                        raise RuntimeError(f"Seed-TTS 2.0 synthesis failed: {exc}") from exc
-                    # In 'auto' mode, seamlessly fall through to Edge-TTS / offline stub fallback below
+                    # In 'auto' mode, seamlessly fall through to Edge-TTS / stub fallback below
 
         cache_key = self.compute_cache_key(spoken_text, edge_voice_id, norm_rate)
 

@@ -686,9 +686,14 @@ function renderSurplusDeficitBars(env: RenderEnv, cfg: SurplusDeficitBarConfig):
     bboxes
   );
 
-  const leftTitleW = 48;
+  const titleFontPx = 12;
+  ctx.save();
+  ctx.font = `700 ${titleFontPx}px ${FONT_SANS}`;
+  const measuredTitleW = Math.max(ctx.measureText(cfg.labelPlanA).width, ctx.measureText(cfg.labelPlanB).width);
+  ctx.restore();
+  const leftTitleW = Math.min(Math.max(48, Math.ceil(measuredTitleW) + 10), Math.max(48, zb.w * 0.42));
   const barStartX = zb.x + leftTitleW + 6;
-  const trackW = Math.max(176, zb.w - leftTitleW - 16);
+  const trackW = Math.max(90, zb.w - leftTitleW - 16);
   const allocAW = Math.round(trackW * 0.55);
   const surplusW = Math.round(trackW * 0.23);
   const deficitW = trackW - allocAW - surplusW;
@@ -700,7 +705,7 @@ function renderSurplusDeficitBars(env: RenderEnv, cfg: SurplusDeficitBarConfig):
 
   // 左侧双方案标题
   ctx.save();
-  ctx.font = `700 12px ${FONT_SANS}`;
+  ctx.font = `700 ${titleFontPx}px ${FONT_SANS}`;
   ctx.fillStyle = '#1E293B';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -708,8 +713,8 @@ function renderSurplusDeficitBars(env: RenderEnv, cfg: SurplusDeficitBarConfig):
   ctx.fillText(cfg.labelPlanB, zb.x + 4, row2Y + barH / 2);
   ctx.restore();
 
-  bboxes.push({ id: 'sd-title-A', role: 'label', x: zb.x + 4, y: row1Y + 2, w: leftTitleW - 2, h: barH - 4 });
-  bboxes.push({ id: 'sd-title-B', role: 'label', x: zb.x + 4, y: row2Y + 2, w: leftTitleW - 2, h: barH - 4 });
+  bboxes.push({ id: 'sd-title-A', role: 'label', x: zb.x + 4, y: row1Y + 2, w: leftTitleW - 4, h: barH - 4 });
+  bboxes.push({ id: 'sd-title-B', role: 'label', x: zb.x + 4, y: row2Y + 2, w: leftTitleW - 4, h: barH - 4 });
 
   // 实际物品总量竖向基准虚线（固定不变量！）
   ctx.save();

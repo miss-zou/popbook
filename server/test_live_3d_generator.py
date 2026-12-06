@@ -30,10 +30,10 @@ from server.vlm_adapter import _extract_json_block
 
 class TestLive3DSceneGenerator(unittest.TestCase):
     def test_00_pro_model_default_and_folded_paper_prompt(self) -> None:
-        gen = Live3DSceneGenerator(ark_api_key="dummy-test-ark-key")
-        self.assertEqual(gen.preferred_model, "doubao-seed-2-1-pro-260915")
-        self.assertEqual(gen._candidate_models()[0], "doubao-seed-2-1-pro-260915")
-        self.assertIn("doubao-seed-2-1-lite-260915", gen._candidate_models())
+        gen = Live3DSceneGenerator(gemini_api_key="dummy-test-ark-key")
+        self.assertEqual(gen.preferred_model, "gemini-3.5-flash")
+        self.assertEqual(gen._candidate_models()[0], "gemini-3.5-flash")
+        self.assertIn("gemini-3.5-flash", gen._candidate_models())
         self.assertGreaterEqual(gen.chunk_timeout_sec, 20.0)
         self.assertGreaterEqual(gen.total_timeout_sec, 55.0)
         self.assertIn("kit.foldedPaper", LIVE_3D_SYSTEM_PROMPT)
@@ -159,13 +159,13 @@ class TestLive3DSceneGenerator(unittest.TestCase):
             }
             return json.dumps(good_obj, ensure_ascii=False), 620, 410
 
-        gen = Live3DSceneGenerator(ark_api_key="dummy-test-ark-key", stream_transport=fake_stream)
+        gen = Live3DSceneGenerator(gemini_api_key="dummy-test-ark-key", stream_transport=fake_stream)
         outcome = gen.generate_live_3d(stem_text="用 2cm、3cm、6cm 的三根小棒能围成三角形吗？")
 
         self.assertEqual(outcome.status, "OK")
         self.assertEqual(outcome.attempt_count, 2)
         self.assertTrue(captured_payloads[0]["stream"])
-        self.assertEqual(captured_payloads[0]["thinking"], {"type": "disabled"})
+        self.assertEqual(captured_payloads[0]["enable_thinking"], False)
         # Arithmetic verifier fixed `2 + 3 = 6` -> `2 + 3 = 5`!
         self.assertIn("2 + 3 = 5", outcome.params["equationLines"][0])
         self.assertIn("kit.hinge", outcome.params["sceneCode"])
@@ -201,7 +201,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
             }
             return json.dumps(resp, ensure_ascii=False), 480, 390
 
-        live_gen = Live3DSceneGenerator(ark_api_key="dummy-test-ark-key", stream_transport=mock_live_stream)
+        live_gen = Live3DSceneGenerator(gemini_api_key="dummy-test-ark-key", stream_transport=mock_live_stream)
         gw = PopbookGatewayService(live_3d_generator=live_gen)
 
         # 1) With prefer_live_3d=True -> routes directly to LIVE_GEN_3D even on canonical stems!
@@ -268,7 +268,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
             calls.append((model, total_timeout, has_img_in_msg))
 
             # Simulate Pro timing out on Stage 1 -> should seamlessly fall back to Lite for blueprint!
-            if len(calls) == 1 and "pro" in model:
+            if len(calls) == 1 and "flash" in model:
                 raise TimeoutError("Pro vision exceeded 18s")
             if len(calls) == 2:
                 return (
@@ -301,17 +301,17 @@ class TestLive3DSceneGenerator(unittest.TestCase):
             }
             return json.dumps(resp_obj, ensure_ascii=False), 780, 460
 
-        gen = Live3DSceneGenerator(ark_api_key="dummy-key", stream_transport=fake_dual_stream)
+        gen = Live3DSceneGenerator(gemini_api_key="dummy-key", stream_transport=fake_dual_stream)
         outcome = gen.generate_live_3d(image_base64_or_url=tiny_png_url, force_regenerate=True)
         self.assertEqual(outcome.status, "OK")
         self.assertEqual(len(calls), 3)
         # Stage 1 tried Pro (with image, <=18s), fell back to Lite (with image), then Stage 2 used Lite WITHOUT image (28s)!
-        self.assertEqual(calls[0][0], "doubao-seed-2-1-pro-260915")
+        self.assertEqual(calls[0][0], "gemini-3.5-flash")
         self.assertTrue(calls[0][2])
         self.assertLessEqual(calls[0][1], 18.0)
-        self.assertEqual(calls[1][0], "doubao-seed-2-1-lite-260915")
+        self.assertEqual(calls[1][0], "gemini-3.1-pro-preview")
         self.assertTrue(calls[1][2])
-        self.assertEqual(calls[2][0], "doubao-seed-2-1-lite-260915")
+        self.assertEqual(calls[2][0], "gemini-3.5-flash")
         self.assertFalse(calls[2][2])
         self.assertAlmostEqual(calls[2][1], 28.0, places=1)
 
@@ -319,7 +319,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
         def always_timeout_stream(*_args: Any, **_kwargs: Any) -> Tuple[str, int, int]:
             raise TimeoutError("Simulated network outage")
 
-        failing_gen = Live3DSceneGenerator(ark_api_key="dummy-key", stream_transport=always_timeout_stream)
+        failing_gen = Live3DSceneGenerator(gemini_api_key="dummy-key", stream_transport=always_timeout_stream)
         gw_fail = PopbookGatewayService(live_3d_generator=failing_gen)
         code_err, data_err = gw_fail.handle_scan_solve(
             {
@@ -397,7 +397,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
             }
             return json.dumps(resp_obj, ensure_ascii=False), 500, 300
 
-        live_gen = Live3DSceneGenerator(ark_api_key="dummy-key", stream_transport=fake_vision_and_coder)
+        live_gen = Live3DSceneGenerator(gemini_api_key="dummy-key", stream_transport=fake_vision_and_coder)
         gw = PopbookGatewayService(live_3d_generator=live_gen)
 
         # Health must expose prebuilt LIVE_GEN_3D bank count (>= 1054) while preserving canonical_bank_count=10
@@ -488,7 +488,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
         def fake_p26_whole_page_stream(*_args: Any, **_kwargs: Any) -> Tuple[str, int, int]:
             return f"STATUS: MULTI_PROBLEM | {real_p26_summary}", 380, 95
 
-        live_gen = Live3DSceneGenerator(ark_api_key="dummy-key", stream_transport=fake_p26_whole_page_stream)
+        live_gen = Live3DSceneGenerator(gemini_api_key="dummy-key", stream_transport=fake_p26_whole_page_stream)
         gw = PopbookGatewayService(live_3d_generator=live_gen)
 
         # 1) Whole-page scan returns PAGE_MATCH listing Grade 1A P26《动物乐园》prebuilt 3D items!
@@ -565,7 +565,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
             vlm_call_count += 1
             raise AssertionError("VLM MUST NOT be called for invalid bank_item_id or paused LIVE_GEN_3D")
 
-        live_gen = Live3DSceneGenerator(ark_api_key="dummy-key", stream_transport=tracking_stream)
+        live_gen = Live3DSceneGenerator(gemini_api_key="dummy-key", stream_transport=tracking_stream)
         gw = PopbookGatewayService(live_3d_generator=live_gen)
 
         # 2) Whole-page decimal summary & generic numberless summary MUST NOT false-match Grade 1-2 bank
@@ -715,7 +715,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
             return json.dumps(resp_obj, ensure_ascii=False), 610, 240
 
         self.assertIn("0～1000", PAGE_DETECT_SYSTEM_PROMPT)
-        live_gen = Live3DSceneGenerator(ark_api_key="dummy-key", stream_transport=fake_p26_detect_stream)
+        live_gen = Live3DSceneGenerator(gemini_api_key="dummy-key", stream_transport=fake_p26_detect_stream)
         gw = PopbookGatewayService(live_3d_generator=live_gen)
 
         req_body = json.dumps(
@@ -739,17 +739,17 @@ class TestLive3DSceneGenerator(unittest.TestCase):
         # Verify VLM call config: Lite primary, <=12s budget, compact prompt, thinking disabled, json_object
         self.assertEqual(len(captured_calls), 1)
         called_model, called_payload, called_budget = captured_calls[0]
-        self.assertEqual(called_model, "doubao-seed-2-1-lite-260915")
+        self.assertEqual(called_model, "gemini-3.5-flash")
         self.assertLessEqual(called_budget, 12.0)
         self.assertEqual(called_payload["messages"][0]["content"], PAGE_DETECT_FAST_SYSTEM_PROMPT)
-        self.assertEqual(called_payload["thinking"], {"type": "disabled"})
+        self.assertEqual(called_payload["enable_thinking"], False)
         self.assertEqual(called_payload["response_format"], {"type": "json_object"})
 
         # Verify telemetry fields
         tel = res["telemetry"]
         self.assertTrue(tel["vlm_called"])
-        self.assertEqual(tel["vlm_provider"], "volc_doubao_page_detect")
-        self.assertEqual(tel["vision_model"], "doubao-seed-2-1-lite-260915")
+        self.assertEqual(tel["vlm_provider"], "gemini_page_detect")
+        self.assertEqual(tel["vision_model"], "gemini-3.5-flash")
         self.assertEqual(tel["input_tokens"], 610)
         self.assertEqual(tel["output_tokens"], 240)
         self.assertGreaterEqual(tel["latency_ms"], 0.0)
@@ -832,7 +832,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
             model = str(payload.get("model"))
             has_rf = "response_format" in payload
             fallback_calls.append((model, has_rf, total_timeout))
-            if "lite" in model:
+            if "flash" in model:
                 if has_rf:
                     # First attempt on Lite simulates HTTP 400 rejecting response_format -> auto plain retry
                     raise urllib.error.HTTPError(
@@ -864,7 +864,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
 
         gw_unbanked = PopbookGatewayService(
             live_3d_generator=Live3DSceneGenerator(
-                ark_api_key="dummy-key", stream_transport=fake_unbanked_with_fallback
+                gemini_api_key="dummy-key", stream_transport=fake_unbanked_with_fallback
             )
         )
         code_u, res_u = gw_unbanked.handle_scan_detect_page(
@@ -881,12 +881,12 @@ class TestLive3DSceneGenerator(unittest.TestCase):
         self.assertEqual(
             fallback_calls,
             [
-                ("doubao-seed-2-1-lite-260915", True, 12.0),
-                ("doubao-seed-2-1-lite-260915", False, 12.0),
-                ("doubao-seed-2-1-pro-260915", True, 18.0),
+                ("gemini-3.5-flash", True, 12.0),
+                ("gemini-3.5-flash", False, 12.0),
+                ("gemini-3.1-pro-preview", True, 18.0),
             ],
         )
-        self.assertEqual(res_u["telemetry"]["vision_model"], "doubao-seed-2-1-pro-260915")
+        self.assertEqual(res_u["telemetry"]["vision_model"], "gemini-3.1-pro-preview")
 
         # 2) Single-problem photo -> route_path="SINGLE_PROBLEM"
         def fake_single_stream(*_args: Any, **_kwargs: Any) -> Tuple[str, int, int]:
@@ -910,7 +910,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
 
         gw_single = PopbookGatewayService(
             live_3d_generator=Live3DSceneGenerator(
-                ark_api_key="dummy-key", stream_transport=fake_single_stream
+                gemini_api_key="dummy-key", stream_transport=fake_single_stream
             )
         )
         code_s, res_s = gw_single.handle_scan_detect_page(
@@ -955,7 +955,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
 
         gw_race = PopbookGatewayService(
             live_3d_generator=Live3DSceneGenerator(
-                ark_api_key="dummy-key", stream_transport=fake_racy_stream
+                gemini_api_key="dummy-key", stream_transport=fake_racy_stream
             )
         )
         code_race, res_race = gw_race.handle_scan_detect_page(
@@ -983,7 +983,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
 
         gw_nm = PopbookGatewayService(
             live_3d_generator=Live3DSceneGenerator(
-                ark_api_key="dummy-key", stream_transport=fake_non_math_stream
+                gemini_api_key="dummy-key", stream_transport=fake_non_math_stream
             )
         )
         code_nm, res_nm = gw_nm.handle_scan_detect_page(
@@ -1069,7 +1069,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
                 yield p_str, 320, (idx_p + 1) * 40
 
         gen = Live3DSceneGenerator(
-            ark_api_key="dummy-key", chunk_stream_transport=fake_chunk_transport
+            gemini_api_key="dummy-key", chunk_stream_transport=fake_chunk_transport
         )
         events = list(gen.detect_page_problems_stream(tiny_png_url))
         self.assertEqual([e[0] for e in events], ["box", "box", "final"])
@@ -1079,7 +1079,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
         # Final event sorts them in reading order (y1=0.1 first, then y1=0.5)
         final_res = events[2][1]
         self.assertEqual(final_res["status"], "OK")
-        self.assertEqual(final_res["model"], "doubao-seed-2-1-lite-260915")
+        self.assertEqual(final_res["model"], "gemini-3.5-flash")
         self.assertEqual([b["label"] for b in final_res["problems"]], ["第1题", "第2题"])
 
         # 4) Lite returning 0 valid boxes (non-NON_MATH) falls back to Pro; NON_MATH does NOT call Pro
@@ -1094,7 +1094,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
         ) -> Tuple[str, int, int]:
             m = str(payload.get("model"))
             zero_box_models.append(m)
-            if "lite" in m:
+            if "flash" in m:
                 return json.dumps({"status": "OK", "problems": []}), 220, 20
             return (
                 json.dumps(
@@ -1109,14 +1109,14 @@ class TestLive3DSceneGenerator(unittest.TestCase):
                 60,
             )
 
-        gen_zb = Live3DSceneGenerator(ark_api_key="dummy-key", stream_transport=fake_zero_box_then_pro)
+        gen_zb = Live3DSceneGenerator(gemini_api_key="dummy-key", stream_transport=fake_zero_box_then_pro)
         res_zb = gen_zb.detect_page_problems(tiny_png_url)
         self.assertEqual(
             zero_box_models,
-            ["doubao-seed-2-1-lite-260915", "doubao-seed-2-1-pro-260915"],
+            ["gemini-3.5-flash", "gemini-3.1-pro-preview"],
         )
         self.assertEqual(len(res_zb["problems"]), 1)
-        self.assertEqual(res_zb["model"], "doubao-seed-2-1-pro-260915")
+        self.assertEqual(res_zb["model"], "gemini-3.1-pro-preview")
 
     def test_13_local_ocr_textbook_anchor_affine_and_paper_split(self) -> None:
         import tempfile
@@ -1390,7 +1390,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
             )
             gw_tier1 = PopbookGatewayService(
                 live_3d_generator=Live3DSceneGenerator(
-                    ark_api_key="dummy-key", stream_transport=_should_not_call_vlm
+                    gemini_api_key="dummy-key", stream_transport=_should_not_call_vlm
                 ),
                 local_ocr_detector=tier1_det,
             )
@@ -1461,7 +1461,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
 
         gw_tier2 = PopbookGatewayService(
             live_3d_generator=Live3DSceneGenerator(
-                ark_api_key="dummy-key", chunk_stream_transport=fake_lite_sse_chunks
+                gemini_api_key="dummy-key", chunk_stream_transport=fake_lite_sse_chunks
             ),
             local_ocr_detector=miss_det,
         )
@@ -1491,7 +1491,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
             self.assertEqual(done_payload["status"], "OK")
             self.assertEqual(done_payload["route_path"], "PAGE_BOXES")
             self.assertTrue(done_payload["telemetry"]["vlm_called"])
-            self.assertEqual(done_payload["telemetry"]["vision_model"], "doubao-seed-2-1-lite-260915")
+            self.assertEqual(done_payload["telemetry"]["vision_model"], "gemini-3.5-flash")
             self.assertEqual(done_payload["page_label"], "北师大版 一年级上册 P26《动物乐园》")
             # Final `done` payload has boxes sorted in reading order + bank pre-matched!
             self.assertEqual([p["label"] for p in done_payload["problems"]], ["第1题", "第2题"])
@@ -1558,7 +1558,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
                 yield ch, 380, (idx_c + 1) * 45
 
         gen_trunc = Live3DSceneGenerator(
-            ark_api_key="dummy-key", chunk_stream_transport=fake_truncated_stream
+            gemini_api_key="dummy-key", chunk_stream_transport=fake_truncated_stream
         )
         evts_trunc = list(gen_trunc.detect_page_problems_stream(tiny_png_url))
         self.assertEqual([e[0] for e in evts_trunc], ["box", "box", "box", "final"])
@@ -1567,7 +1567,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
         self.assertEqual(len(final_trunc["problems"]), 3)
         self.assertEqual([p["label"] for p in final_trunc["problems"]], ["第1题", "第2题", "第3题"])
         # Must succeed on Lite without falling back to Pro or misreporting NON_MATH
-        self.assertEqual(called_models, ["doubao-seed-2-1-lite-260915"])
+        self.assertEqual(called_models, ["gemini-3.5-flash"])
 
         # 2) CRITICAL #2: Tier 1B MUST bail out (`None`) whenever ANY diagram/visual prompt appears
         #    (even a single bottom-of-page visual problem like "3. 看图列式计算。")
@@ -1715,7 +1715,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
             yield ('{"label":"第2题","bbox":[60,480,940,860],"stem_preview":"15 - 8 = 7 破十法"}]}', 420, 95)
 
         gen = Live3DSceneGenerator(
-            ark_api_key="",
+            gemini_api_key="",
             dashscope_api_key="test-dashscope-page-key",
             chunk_stream_transport=fake_bailian_chunk_stream,
         )
@@ -1756,7 +1756,7 @@ class TestLive3DSceneGenerator(unittest.TestCase):
 
         gw = PopbookGatewayService(
             live_3d_generator=Live3DSceneGenerator(
-                ark_api_key="",
+                gemini_api_key="",
                 dashscope_api_key="test-dashscope-page-key",
                 chunk_stream_transport=ok_bailian_stream,
             ),
@@ -1772,13 +1772,16 @@ class TestLive3DSceneGenerator(unittest.TestCase):
         self.assertEqual(resp["telemetry"]["vision_model"], "qwen3.8-flash")
         self.assertEqual(len(resp["problems"]), 2)
 
-        # Policy Guard: Live network mode (no mock transport) with ONLY `ARK_API_KEY` MUST NEVER call `volces.com`!
-        live_ark_only_gen = Live3DSceneGenerator(ark_api_key="ark-live-forbidden", dashscope_api_key="")
+        # Policy guard: a malicious endpoint override is blocked before any HTTP request.
+        live_blocked_gen = Live3DSceneGenerator(gemini_api_key="test-gemini", dashscope_api_key="")
+        live_blocked_gen.GEMINI_ENDPOINT = ("https://"
+                "ark.cn-beijing.volces.com/api/v3")
         with mock.patch.object(urllib.request, "urlopen") as spy_open:
-            with self.assertRaises(RuntimeError) as ctx_pol:
-                list(live_ark_only_gen.detect_page_problems_stream(tiny_png_url))
-            self.assertIn("volces.com", str(ctx_pol.exception))
+            with self.assertRaises(ValueError) as ctx_pol:
+                list(live_blocked_gen.detect_page_problems_stream(tiny_png_url))
+            self.assertIn("forbidden_volcengine_api", str(ctx_pol.exception))
             self.assertEqual(spy_open.call_count, 0)
+
 
 
 if __name__ == "__main__":

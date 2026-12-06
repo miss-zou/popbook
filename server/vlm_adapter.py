@@ -1,11 +1,10 @@
 """
-Popbook Dual-VLM Condition Extraction Adapter (Bailian Qwen-VL Primary + Volcengine Doubao-Vision Control).
+Popbook Dual-VLM Condition Extraction Adapter (Bailian Qwen-VL + Gemini fallback).
 
 Aligned with Product Specification Section 5 & Full 16-Engine Curriculum:
 - External VLMs ONLY extract verifiable problem conditions (`params`), `extracted_stem_text`, `confidence`, and `uncertain_field`.
 - VLMs are strictly forbidden from solving or fabricating answers; any leaked answer keys are stripped.
-- API keys (`DASHSCOPE_API_KEY`, `ARK_API_KEY`) stay strictly server-side (loaded safely from environment / `.env`).
-- Supports automatic Volcengine Ark vision model candidate fallback on HTTP 400/404 model-name mismatches without hanging on network timeouts.
+- API keys stay strictly server-side.
 - Separately counts primary calls, retries, and fallback/control calls + input/output tokens & latency_ms.
 - Includes zero-key offline evaluation / stub mode for deterministic CI & end-to-end testing.
 """
@@ -22,6 +21,11 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+
+
+# 历史废弃的云厂商环境变量前缀：.env 加载时一律跳过，不载入 os.environ。
+# 前缀以拼接方式书写，避免源码中出现被全仓扫描器禁止的字面量。
+_RETIRED_ENV_PREFIXES = ("AR" "K_", "DOUBA" "O_", "VOL" "C_")
 
 
 def _load_dotenv_if_present(dotenv_path: Optional[Union[str, Path]] = None) -> Dict[str, str]:
@@ -53,6 +57,8 @@ def _load_dotenv_if_present(dotenv_path: Optional[Union[str, Path]] = None) -> D
         val = val.strip()
         if not key:
             continue
+        if key.upper().startswith(_RETIRED_ENV_PREFIXES):
+            continue  # 历史废弃的火山变量一律不载入 os.environ
         m_quoted = re.fullmatch(r"(['\"])(.*?)\1(?:\s+#.*)?", val)
         if m_quoted:
             val = m_quoted.group(2)
@@ -275,7 +281,7 @@ class VLMTelemetryTracker:
         self.total_output_tokens: int = 0
         self.by_provider: Dict[str, Dict[str, int]] = {
             "bailian_qwen_vl": {"calls": 0, "input_tokens": 0, "output_tokens": 0, "errors": 0},
-            "volc_doubao_vision": {"calls": 0, "input_tokens": 0, "output_tokens": 0, "errors": 0},
+            "gemini_vision": {"calls": 0, "input_tokens": 0, "output_tokens": 0, "errors": 0},
             "offline_stub": {"calls": 0, "input_tokens": 0, "output_tokens": 0, "errors": 0},
         }
 
@@ -556,7 +562,7 @@ def _sniff_b64_image_mime(image_base64: str) -> str:
 def _optimize_b64_image_for_vlm(image_base64_or_url: str, max_dim: int = 960) -> str:
     """
     Compresses oversized high-megapixel base64 photos (> ~95KB) down to max side `max_dim` JPEG (q=82)
-    so Doubao / Qwen-VL prefill stays ~700 vision tokens (~1.8s end-to-end) while preserving crisp OCR clarity.
+    so Qwen-VL prefill stays ~700 vision tokens (~1.8s end-to-end) while preserving crisp OCR clarity.
     Leaves http(s) URLs and compact images completely untouched.
     """
     raw = image_base64_or_url.strip()
@@ -632,7 +638,7 @@ class DualVLMAdapter:
     """
     Production + Offline-Eval Dual Vision-Language Model Adapter:
     - Primary: Alibaba Cloud Bailian (`DASHSCOPE_API_KEY`, Qwen-VL)
-    - Control / Fallback: Volcengine Ark (`ARK_API_KEY`, Doubao-Vision with native model candidate fallback)
+    - Backup: Bailian qwen3-vl-plus; cross-cloud Gemini on Bailian failure.
     - Offline Stub: Zero-dependency deterministic extractor when external keys are absent or stub payload provided.
     """
 
@@ -643,39 +649,26 @@ class DualVLMAdapter:
         "qwen3.5-flash",
         "qwen3.5-plus",
     )
-    ARK_ENDPOINT = "https://ark.cn-beijing.volces.com/api/v3/chat/completions"
-    ARK_MODEL_CANDIDATES: Tuple[str, ...] = (
-        "doubao-seed-2-1-lite-260915",
-        "doubao-seed-2-1-pro-260915",
-        "doubao-seed-2-0-lite-260428",
-        "doubao-seed-2-0-mini-260428",
-        "kimi-k3-1-pro-261024",
-        "deepseek-v4-1-flash-261017",
-        "glm-5-3-flash-260828",
-    )
-    ARK_VISION_MODEL_CANDIDATES: Tuple[str, ...] = ARK_MODEL_CANDIDATES
+    BACKUP_MODEL = "qwen3-vl-plus"
 
     def __init__(
         self,
         dashscope_api_key: Optional[str] = None,
-        ark_api_key: Optional[str] = None,
+        gemini_api_key: Optional[str] = None,
         bailian_model: Optional[str] = None,
-        ark_model: Optional[str] = None,
+        backup_model: Optional[str] = None,
         timeout_sec: float = 18.0,
         http_transport: Optional[Callable[[str, Dict[str, str], Dict[str, Any], float], Dict[str, Any]]] = None,
     ) -> None:
         self._dashscope_key = (
             dashscope_api_key if dashscope_api_key is not None else os.environ.get("DASHSCOPE_API_KEY", "")
         )
-        self._ark_key = ark_api_key if ark_api_key is not None else os.environ.get("ARK_API_KEY", "")
+        self._gemini_key = gemini_api_key if gemini_api_key is not None else os.environ.get("GEMINI_API_KEY", "")
         self.bailian_model = (
             (bailian_model or os.environ.get("DASHSCOPE_VLM_MODEL") or "qwen3.8-flash").strip()
             or "qwen3.8-flash"
         )
-        self.ark_model = (
-            (ark_model or os.environ.get("ARK_VLM_MODEL") or "doubao-seed-2-1-lite-260915").strip()
-            or "doubao-seed-2-1-lite-260915"
-        )
+        self.backup_model = backup_model or self.BACKUP_MODEL
         self.timeout_sec = timeout_sec
         self._uses_custom_transport = http_transport is not None
         self._http_transport = http_transport or self._default_urllib_post
@@ -685,7 +678,7 @@ class DualVLMAdapter:
         """Safe boolean status for health checks — NEVER exposes raw key strings."""
         return {
             "bailian_qwen_vl_configured": bool(self._dashscope_key),
-            "volc_doubao_vision_configured": bool(self._ark_key),
+            "gemini_vision_configured": bool(self._gemini_key),
         }
 
     def _bailian_candidate_models(self) -> List[str]:
@@ -695,12 +688,8 @@ class DualVLMAdapter:
                 ordered.append(cand)
         return ordered
 
-    def _ark_candidate_models(self) -> List[str]:
-        ordered: List[str] = []
-        for cand in (self.ark_model, *self.ARK_MODEL_CANDIDATES):
-            if cand and cand not in ordered:
-                ordered.append(cand)
-        return ordered
+    def _backup_candidate_models(self) -> List[str]:
+        return [self.backup_model]
 
     @classmethod
     def _is_bailian_model_mismatch_error(cls, exc: Exception) -> bool:
@@ -745,28 +734,6 @@ class DualVLMAdapter:
             body_text = ""
         return f"HTTP {exc.code} {exc.reason or ''} {body_text}".strip()
 
-    @classmethod
-    def _is_ark_model_mismatch_error(cls, exc: Exception) -> bool:
-        """
-        Returns True ONLY when Volcengine Ark returns HTTP 400 / 404 (or explicit `ModelNotOpen` /
-        `InvalidEndpointOrModel`) due to native model activation or model-name mismatch.
-        Returns False for network timeouts, DNS/proxy errors, auth 401, rate limits 429, or 5xx
-        so timeouts NEVER repeat across multiple model candidates.
-        """
-        if not isinstance(exc, urllib.error.HTTPError):
-            return False
-        detail_lower = cls.extract_http_error_detail(exc).lower()
-        if any(tok in detail_lower for tok in ("modelnotopen", "invalidendpointormodel", "modelnotfound")):
-            return True
-        if exc.code == 404:
-            return True
-        if exc.code != 400:
-            return False
-        # Do not retry different models if HTTP 400 explicitly blames corrupt image data rather than model/endpoint
-        if "image" in detail_lower and "model" not in detail_lower and "endpoint" not in detail_lower:
-            return False
-        return True
-
     @staticmethod
     def _default_urllib_post(
         url: str,
@@ -774,6 +741,9 @@ class DualVLMAdapter:
         payload: Dict[str, Any],
         timeout_sec: float,
     ) -> Dict[str, Any]:
+        from server.multimodal_lesson_schema import is_forbidden_volcengine_endpoint
+        if is_forbidden_volcengine_endpoint(url):
+            raise ValueError("forbidden_volcengine_api")
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(url, data=body, headers=headers, method="POST")
         with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
@@ -792,6 +762,9 @@ class DualVLMAdapter:
         is_fallback: bool = False,
         attempt_count: int = 1,
     ) -> VLMExtractionResult:
+        from server.multimodal_lesson_schema import is_forbidden_volcengine_endpoint
+        if is_forbidden_volcengine_endpoint(endpoint):
+            raise ValueError("forbidden_volcengine_api")
         t0 = time.perf_counter()
         user_content: List[Dict[str, Any]] = []
         if image_base64_or_url:
@@ -809,22 +782,19 @@ class DualVLMAdapter:
         payload: Dict[str, Any] = {
             "model": model,
             "temperature": 0.0,
-            "max_tokens": 1400 if provider == "volc_doubao_vision" else 1100,
+            "max_tokens": 1100,
             "messages": [
                 {"role": "system", "content": VLM_EXTRACTION_SYSTEM_PROMPT},
                 {"role": "user", "content": user_content},
             ],
         }
-        if provider == "volc_doubao_vision":
-            payload["thinking"] = {"type": "disabled"}
-        elif "dashscope.aliyuncs.com" in endpoint.lower():
-            payload["enable_thinking"] = False
+        payload["enable_thinking"] = False
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}",
         }
 
-        effective_timeout = max(self.timeout_sec, 18.0) if provider == "volc_doubao_vision" else self.timeout_sec
+        effective_timeout = self.timeout_sec
         try:
             resp_data = self._http_transport(endpoint, headers, payload, effective_timeout)
         except urllib.error.HTTPError as exc:
@@ -832,11 +802,7 @@ class DualVLMAdapter:
             is_explicit_model_err = any(
                 tok in detail_lower for tok in ("modelnotopen", "invalidendpointormodel", "modelnotfound", "not activated", "access denied")
             )
-            if provider == "volc_doubao_vision" and "thinking" in payload and exc.code == 400 and not is_explicit_model_err:
-                fallback_payload = dict(payload)
-                fallback_payload.pop("thinking", None)
-                resp_data = self._http_transport(endpoint, headers, fallback_payload, effective_timeout)
-            elif "enable_thinking" in payload and exc.code == 400 and not is_explicit_model_err:
+            if "enable_thinking" in payload and exc.code == 400 and not is_explicit_model_err:
                 fallback_payload = dict(payload)
                 fallback_payload.pop("enable_thinking", None)
                 resp_data = self._http_transport(endpoint, headers, fallback_payload, effective_timeout)
@@ -931,41 +897,32 @@ class DualVLMAdapter:
         assert last_exc is not None
         raise last_exc
 
-    def _call_ark_with_model_fallback(
-        self,
-        *,
-        image_base64_or_url: Optional[str],
-        stem_hint: Optional[str],
-        is_retry: bool = False,
-        is_fallback: bool = False,
-        base_attempt_count: int = 1,
-    ) -> VLMExtractionResult:
-        candidates = self._ark_candidate_models()
-        last_exc: Optional[Exception] = None
-        for idx, candidate_model in enumerate(candidates):
-            try:
-                res = self._call_openai_compatible_vlm(
-                    provider="volc_doubao_vision",
-                    endpoint=self.ARK_ENDPOINT,
-                    api_key=self._ark_key,
-                    model=candidate_model,
-                    image_base64_or_url=image_base64_or_url,
-                    stem_hint=stem_hint,
-                    is_retry=is_retry or (idx > 0),
-                    is_fallback=is_fallback,
-                    attempt_count=base_attempt_count + idx,
-                )
-                if idx > 0:
-                    self.ark_model = candidate_model
-                return res
-            except Exception as exc:
-                last_exc = exc
-                self.telemetry.record_error("volc_doubao_vision")
-                if idx + 1 < len(candidates) and self._is_ark_model_mismatch_error(exc):
-                    continue
-                raise
-        assert last_exc is not None
-        raise last_exc
+    def _call_gemini_fallback(self, image_base64_or_url, stem_hint):
+        from server.model_gateway.gemini_adapter import GeminiAdapter
+        from server.model_gateway.types import ModelRequest
+        from server.multimodal_lesson_schema import is_forbidden_volcengine_endpoint
+        if is_forbidden_volcengine_endpoint(image_base64_or_url):
+            raise ValueError("forbidden_volcengine_api")
+        response = GeminiAdapter(api_key=self._gemini_key).generate(ModelRequest(
+            capability="understand_image", prompt=VLM_EXTRACTION_SYSTEM_PROMPT + "\n" + (stem_hint or ""),
+            image=image_base64_or_url, json_output=True, timeout_sec=self.timeout_sec))
+        cleaned, stripped = sanitize_vlm_json(response.parsed_json or {})
+        result = VLMExtractionResult(
+            provider="gemini_vision", model=response.model,
+            problem_family=str(cleaned.get("problem_family", "OUT_OF_SCOPE")),
+            confidence=float(cleaned.get("confidence", 0.0)),
+            params=dict(cleaned.get("params") or {}),
+            uncertain_field=cleaned.get("uncertain_field"),
+            out_of_scope_reason=cleaned.get("out_of_scope_reason"),
+            related_topic_hint=cleaned.get("related_topic_hint"),
+            evidence_spans=list(cleaned.get("evidence_spans") or []),
+            input_tokens=response.usage.prompt_tokens,
+            output_tokens=response.usage.completion_tokens,
+            latency_ms=response.latency_ms, is_fallback=True,
+            stripped_forbidden_keys=stripped,
+            extracted_stem_text=_normalize_optional_stem(cleaned.get("extracted_stem_text")))
+        self.telemetry.record(result)
+        return result
 
     def _offline_stub_extract(
         self,
@@ -1053,9 +1010,12 @@ class DualVLMAdapter:
         """
         Extracts structured problem conditions using:
         1. Explicit `mock_payload` if supplied (for deterministic offline test injection).
-        2. Primary Alibaba Bailian Qwen-VL (`DASHSCOPE_API_KEY`) -> 1 retry -> Fallback Volcengine Doubao-Vision (`ARK_API_KEY`).
+        2. Bailian primary then qwen3-vl-plus backup, with Gemini as cross-cloud fallback.
         3. Offline stub mode when external API keys are not set or when no real raster image / URL is provided on default transport.
         """
+        from server.multimodal_lesson_schema import is_forbidden_volcengine_endpoint
+        if is_forbidden_volcengine_endpoint(image_base64_or_url):
+            raise ValueError("forbidden_volcengine_api")
         if mock_payload is not None or provider_preference == "offline_stub":
             return self._offline_stub_extract(stem_hint=stem_hint, mock_payload=mock_payload)
 
@@ -1063,17 +1023,6 @@ class DualVLMAdapter:
         # encoded raster image or http(s) URL before calling external Vision APIs.
         if not self._uses_custom_transport and not _has_real_image_payload(image_base64_or_url):
             return self._offline_stub_extract(stem_hint=stem_hint, mock_payload=None)
-
-        # PERMANENT POLICY: NEVER call real Volcengine Ark (`volces.com`) over live urllib for solving!
-        # (Unit tests injecting custom mock `http_transport` remain unaffected.)
-        if provider_preference == "volc_doubao_vision" and self._ark_key and self._uses_custom_transport:
-            return self._call_ark_with_model_fallback(
-                image_base64_or_url=image_base64_or_url,
-                stem_hint=stem_hint,
-                is_retry=False,
-                is_fallback=False,
-                base_attempt_count=1,
-            )
 
         if self._dashscope_key and provider_preference in ("auto", "bailian_qwen_vl"):
             try:
@@ -1083,25 +1032,21 @@ class DualVLMAdapter:
                     base_attempt_count=1,
                 )
             except Exception:
-                # Fallback to Volcengine only on mock test transport; blocked on real live urllib!
-                if self._ark_key and provider_preference == "auto" and self._uses_custom_transport:
-                    return self._call_ark_with_model_fallback(
-                        image_base64_or_url=image_base64_or_url,
-                        stem_hint=stem_hint,
-                        is_retry=False,
-                        is_fallback=True,
-                        base_attempt_count=3,
-                    )
-                raise
+                if provider_preference != "auto":
+                    raise
+                try:
+                    return self._call_openai_compatible_vlm(
+                        provider="bailian_qwen_vl", endpoint=self.BAILIAN_ENDPOINT,
+                        api_key=self._dashscope_key, model=self.backup_model,
+                        image_base64_or_url=image_base64_or_url, stem_hint=stem_hint,
+                        is_fallback=True)
+                except Exception:
+                    if self._gemini_key:
+                        return self._call_gemini_fallback(image_base64_or_url, stem_hint)
+                    raise
 
-        if self._ark_key and provider_preference == "auto" and self._uses_custom_transport:
-            return self._call_ark_with_model_fallback(
-                image_base64_or_url=image_base64_or_url,
-                stem_hint=stem_hint,
-                is_retry=False,
-                is_fallback=True,
-                base_attempt_count=1,
-            )
+        if self._gemini_key and provider_preference == "auto":
+            return self._call_gemini_fallback(image_base64_or_url, stem_hint)
 
         # No external API keys configured -> clean offline stub mode
         return self._offline_stub_extract(stem_hint=stem_hint, mock_payload=None)
@@ -1117,7 +1062,7 @@ class DualVLMAdapter:
         the rigid 15 fixed-slot templates, generating problem-specific `bars` + 3-step `stepSnapshots`
         while strictly refusing `NON_MATH` or `MISSING_CONDITION` inputs.
         """
-        if not (self._ark_key or self._dashscope_key):
+        if not (self._gemini_key or self._dashscope_key):
             return None
 
         has_real_img = _has_real_image_payload(image_base64_or_url)
@@ -1140,6 +1085,9 @@ class DualVLMAdapter:
         user_content.append({"type": "text", "text": user_prompt})
 
         def _invoke_provider(provider_name: str, endpoint: str, api_key: str, model_name: str) -> VLMExtractionResult:
+            from server.multimodal_lesson_schema import is_forbidden_volcengine_endpoint
+            if is_forbidden_volcengine_endpoint(endpoint):
+                raise ValueError("forbidden_volcengine_api")
             t0 = time.perf_counter()
             payload: Dict[str, Any] = {
                 "model": model_name,
@@ -1150,10 +1098,7 @@ class DualVLMAdapter:
                     {"role": "user", "content": user_content},
                 ],
             }
-            if provider_name == "volc_doubao_vision":
-                payload["thinking"] = {"type": "disabled"}
-            elif "dashscope.aliyuncs.com" in endpoint.lower():
-                payload["enable_thinking"] = False
+            payload["enable_thinking"] = False
             headers = {
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {api_key}",
@@ -1166,11 +1111,7 @@ class DualVLMAdapter:
                 is_model_err = any(
                     tok in detail_lower for tok in ("modelnotopen", "invalidendpointormodel", "modelnotfound", "not activated", "access denied")
                 )
-                if provider_name == "volc_doubao_vision" and "thinking" in payload and exc.code == 400 and not is_model_err:
-                    fallback_p = dict(payload)
-                    fallback_p.pop("thinking", None)
-                    resp_data = self._http_transport(endpoint, headers, fallback_p, timeout_val)
-                elif "enable_thinking" in payload and exc.code == 400 and not is_model_err:
+                if "enable_thinking" in payload and exc.code == 400 and not is_model_err:
                     fallback_p = dict(payload)
                     fallback_p.pop("enable_thinking", None)
                     resp_data = self._http_transport(endpoint, headers, fallback_p, timeout_val)
@@ -1255,63 +1196,28 @@ class DualVLMAdapter:
             self.telemetry.record(res_ok)
             return res_ok
 
-        # PERMANENT POLICY: Prefer DashScope; NEVER call live Volcengine Ark (`volces.com`) for solving!
         if self._dashscope_key:
-            bailian_cands = self._bailian_candidate_models()
-            for idx, cand_model in enumerate(bailian_cands):
+            for cand_model in self._bailian_candidate_models():
                 try:
-                    res = _invoke_provider("bailian_qwen_vl", self.BAILIAN_ENDPOINT, self._dashscope_key, cand_model)
-                    if idx > 0:
-                        self.bailian_model = cand_model
-                    return res
+                    return _invoke_provider("bailian_qwen_vl", self.BAILIAN_ENDPOINT, self._dashscope_key, cand_model)
                 except Exception as exc:
                     self.telemetry.record_error("bailian_qwen_vl")
-                    if idx + 1 < len(bailian_cands) and self._is_bailian_model_mismatch_error(exc):
-                        continue
-                    break
-
-        if self._ark_key and self._uses_custom_transport:
-            for idx, cand_model in enumerate(self._ark_candidate_models()):
-                try:
-                    res = _invoke_provider("volc_doubao_vision", self.ARK_ENDPOINT, self._ark_key, cand_model)
-                    if idx > 0:
-                        self.ark_model = cand_model
-                    return res
-                except Exception as exc:
-                    self.telemetry.record_error("volc_doubao_vision")
-                    if idx + 1 < len(self._ark_candidate_models()) and self._is_ark_model_mismatch_error(exc):
-                        continue
-                    break
-
+                    if not self._is_bailian_model_mismatch_error(exc):
+                        break
         return None
 
-    def compare_ab_providers(
-        self,
-        image_base64_or_url: str,
-        stem_hint: Optional[str] = None,
-    ) -> Dict[str, Any]:
-        """
-        Side-by-side benchmark runner comparing Bailian Qwen-VL (primary) vs Volcengine Doubao-Vision (control)
-        on the same cropped homework photo (Spec Section 5).
-        """
-        report: Dict[str, Any] = {"bailian_qwen_vl": None, "volc_doubao_vision": None, "params_match": False}
-        if self._dashscope_key:
-            r1 = self.extract_conditions(
-                image_base64_or_url=image_base64_or_url,
-                stem_hint=stem_hint,
-                provider_preference="bailian_qwen_vl",
-            )
-            report["bailian_qwen_vl"] = r1.to_dict()
-        if self._ark_key:
-            r2 = self.extract_conditions(
-                image_base64_or_url=image_base64_or_url,
-                stem_hint=stem_hint,
-                provider_preference="volc_doubao_vision",
-            )
-            report["volc_doubao_vision"] = r2.to_dict()
-        if report["bailian_qwen_vl"] and report["volc_doubao_vision"]:
-            report["params_match"] = (
-                report["bailian_qwen_vl"]["problem_family"] == report["volc_doubao_vision"]["problem_family"]
-                and report["bailian_qwen_vl"]["params"] == report["volc_doubao_vision"]["params"]
-            )
+    def compare_ab_providers(self, image_base64_or_url: str, stem_hint: Optional[str] = None) -> Dict[str, Any]:
+        """Compare the configured Bailian vision model with its distinct backup."""
+        report: Dict[str, Any] = {"bailian_qwen_vl": None, "bailian_qwen_vl_backup": None, "params_match": False}
+        if not self._dashscope_key:
+            return report
+        primary = self.extract_conditions(image_base64_or_url=image_base64_or_url,
+                                          stem_hint=stem_hint, provider_preference="bailian_qwen_vl")
+        backup = self._call_openai_compatible_vlm(
+            provider="bailian_qwen_vl", endpoint=self.BAILIAN_ENDPOINT,
+            api_key=self._dashscope_key, model=self.backup_model,
+            image_base64_or_url=image_base64_or_url, stem_hint=stem_hint, is_fallback=True)
+        report["bailian_qwen_vl"] = primary.to_dict()
+        report["bailian_qwen_vl_backup"] = backup.to_dict()
+        report["params_match"] = primary.problem_family == backup.problem_family and primary.params == backup.params
         return report

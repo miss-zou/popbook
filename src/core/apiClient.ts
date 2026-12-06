@@ -431,7 +431,7 @@ export interface GatewayHealthAndStats {
   feedbackCount: number;
   vlmKeys: {
     bailian_qwen_vl_configured: boolean;
-    volc_doubao_vision_configured: boolean;
+    gemini_vision_configured: boolean;
   };
   ttsCache: {
     cache_hits: number;
@@ -6032,7 +6032,7 @@ export async function fetchGatewayHealthAndStats(
     feedbackCount: Math.max(Number(healthObj.feedback_count ?? 0), mergedFeedback.length),
     vlmKeys: {
       bailian_qwen_vl_configured: Boolean(vlmKeysObj.bailian_qwen_vl_configured),
-      volc_doubao_vision_configured: Boolean(vlmKeysObj.volc_doubao_vision_configured),
+      gemini_vision_configured: Boolean(vlmKeysObj.gemini_vision_configured),
     },
     ttsCache: {
       cache_hits: hits,

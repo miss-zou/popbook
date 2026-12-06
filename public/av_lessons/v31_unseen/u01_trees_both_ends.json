@@ -1,0 +1,629 @@
+{
+  "bundle": {
+    "schemaVersion": "btp.v3.1",
+    "runtimeClock": "v31",
+    "problemSpec": {
+      "problemId": "e4d8f4230a08f747",
+      "sourceImage": {
+        "ref": "text-only",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "evidenceBoxes": []
+      },
+      "statementText": "一条笔直的小路长 20 米，在路的一侧每隔 5 米种一棵树，两端都种，一共要种多少棵树？",
+      "formulas": [],
+      "knownQuantities": [],
+      "goal": "一共要种多少棵树？",
+      "geometryRelations": [],
+      "unit": "棵",
+      "gradeBand": "小学",
+      "ambiguities": []
+    },
+    "verifiedSolution": {
+      "status": "verified",
+      "finalAnswer": {
+        "value": 5,
+        "displayText": "5 棵",
+        "unit": "棵",
+        "exactFraction": "5"
+      },
+      "steps": [
+        {
+          "explanation": "条件核验",
+          "expression": "独立双路结果",
+          "result": "verified"
+        }
+      ],
+      "entities": {
+        "road_length": 20,
+        "interval_length": 5,
+        "num_intervals": 4,
+        "total_trees": 5,
+        "total_length": 20,
+        "interval": 5,
+        "segment_count": 4,
+        "tree_count": 5
+      },
+      "invariants": [
+        "tree_count == segment_count + 1",
+        "total_length == segment_count * interval"
+      ],
+      "stage0Warmup": {
+        "knownConditions": [
+          "小路总长 20 米",
+          "两端都种"
+        ],
+        "coreQuestion": "一共要种多少棵树？",
+        "unitReminder": "棵"
+      },
+      "tolerance": 0,
+      "solverMeta": {
+        "solverId": "dual-rational",
+        "version": "1.0.0"
+      },
+      "solutionHash": "609cccef61d0b4554501ffc4be9c95c1da468342795db8d9ef295a0219e5fec6"
+    },
+    "avScript": {
+      "learningObjectives": [
+        "理解并掌握植树问题中两端都种树的规律",
+        "能够运用“棵数 = 间隔数 + 1”的关系解决实际问题"
+      ],
+      "stateContracts": [
+        {
+          "stateId": "state_act1",
+          "invariant": "road_length == 20 && interval == 5"
+        },
+        {
+          "stateId": "state_act2",
+          "invariant": "segment_count == road_length / interval"
+        },
+        {
+          "stateId": "state_act3",
+          "invariant": "tree_count == segment_count + 1"
+        },
+        {
+          "stateId": "state_act4",
+          "invariant": "total_length == segment_count * interval"
+        }
+      ],
+      "segments": [
+        {
+          "segmentId": "act1",
+          "markedSpokenText": "同学们，来看这道植树问题。一条小路<cue id=\"c1\">全长二十米</cue>，在路的一侧每隔五米种一棵树，要求两端都种。我们先求<cue id=\"c2\">包含几个间隔</cue>。",
+          "displaySubtitles": "一条小路全长20米，每隔5米种一棵树（两端都种）。先求包含几个间隔。",
+          "spans": [
+            {
+              "cueId": "c1",
+              "intent": "高亮显示已知条件：全长20米与间隔5米"
+            },
+            {
+              "cueId": "c2",
+              "intent": "展示算式：20 ÷ 5 = 4（个）"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "act2",
+          "markedSpokenText": "沿小路看，<cue id=\"c3\">二十除以五</cue>算出四个间隔。因为两端都种，每个间隔末尾有一棵树，<cue id=\"c4\">起点还要补一棵</cue>。",
+          "displaySubtitles": "20 ÷ 5 算出4个间隔。因为两端都种，除了每个间隔末尾有树，起点还要补一棵。",
+          "spans": [
+            {
+              "cueId": "c3",
+              "intent": "在数轴上动态划分出4个5米间隔"
+            },
+            {
+              "cueId": "c4",
+              "intent": "在4个间隔点及起点上放置树木，强化两端都种"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "act3",
+          "markedSpokenText": "所以两端都种时，<cue id=\"c5\">棵数等于间隔数加一</cue>。在四个间隔的基础上，<cue id=\"c6\">四加一等于五</cue>，得出总共要种五棵树。",
+          "displaySubtitles": "两端都种：棵数 = 间隔数 + 1。4 + 1 = 5（棵），总共要种5棵树。",
+          "spans": [
+            {
+              "cueId": "c5",
+              "intent": "突出核心关系公式：棵数 = 间隔数 + 1"
+            },
+            {
+              "cueId": "c6",
+              "intent": "展示列式计算：4 + 1 = 5（棵）"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": []
+        },
+        {
+          "segmentId": "act4",
+          "markedSpokenText": "现在请你来思考一下。<cue id=\"c7\">四段间隔且两端都种</cue>，到底要种几棵树？反过来验算，<cue id=\"c8\">五棵树对应四个间隔</cue>，四乘五正好是二十米，答案完全正确！",
+          "displaySubtitles": "互动思考：4个间隔且两端都种，要种几棵树？逆向验算：5棵树对应4个间隔，4 × 5 = 20米。",
+          "spans": [
+            {
+              "cueId": "c7",
+              "intent": "触发互动问题窗口"
+            },
+            {
+              "cueId": "c8",
+              "intent": "高亮逆向验算过程：4 × 5 = 20米"
+            }
+          ],
+          "interactions": [
+            {
+              "gateId": "gate_act4",
+              "intent": "巩固两端都种时棵数与间隔数的关系"
+            }
+          ],
+          "expectedRelations": []
+        }
+      ]
+    },
+    "sceneArtifact": {
+      "sceneId": "scene1",
+      "tier": "tier1_ir",
+      "requiredRuntimes": [
+        "ir-core",
+        "creative-sdk"
+      ],
+      "dataBindings": {
+        "roadLength": "$sol.entities.road_length",
+        "intervalLength": "$sol.entities.interval_length",
+        "numIntervals": "$sol.entities.num_intervals",
+        "totalTrees": "$sol.entities.total_trees"
+      },
+      "sceneTree": {
+        "primitiveId": "interval_boundary_ruler",
+        "subMode": "both_ends",
+        "primitiveConfig": {
+          "mode": "both_ends",
+          "intervalCount": "$sol.entities.num_intervals",
+          "unitLengthLabel": "$sol.entities.interval_length",
+          "pairBadgeFormatter": "第{0}段",
+          "closingBadgeText": "终点",
+          "nodeLabelFormatter": "第{0}棵",
+          "segmentColors": [
+            "#2563EB"
+          ],
+          "topStatusAt": "逐段配对",
+          "bottomSummaryAt": "两端都种：棵数 = 间隔数 + 1",
+          "startMs": 0,
+          "endMs": 13035.0
+        },
+        "knownPills": [
+          {
+            "text": "全长：$sol.entities.road_length 米",
+            "color": "#2563EB"
+          },
+          {
+            "text": "间隔：$sol.entities.interval_length 米",
+            "color": "#2563EB"
+          },
+          {
+            "text": "植树要求：两端都种",
+            "color": "#2563EB"
+          }
+        ],
+        "formulas": [
+          {
+            "prefix": "间隔数：",
+            "tokens": [
+              {
+                "text": "$sol.entities.road_length",
+                "color": "#2563EB",
+                "group": "total",
+                "pill": true
+              },
+              {
+                "text": " ÷ ",
+                "color": "#1F2937"
+              },
+              {
+                "text": "$sol.entities.interval_length",
+                "color": "#059669",
+                "group": "unit",
+                "pill": true
+              },
+              {
+                "text": " = ",
+                "color": "#1F2937"
+              },
+              {
+                "text": "$sol.entities.num_intervals",
+                "color": "#D97706",
+                "group": "intervals",
+                "pill": true
+              },
+              {
+                "text": "（个）",
+                "color": "#4B5563"
+              }
+            ],
+            "unlockMs": 11335.0
+          },
+          {
+            "prefix": "关系：",
+            "tokens": [
+              {
+                "text": "棵数 = 间隔数 + 1",
+                "color": "#D97706",
+                "group": "rule"
+              }
+            ],
+            "unlockMs": 23250.0
+          },
+          {
+            "prefix": "总棵数：",
+            "tokens": [
+              {
+                "text": "$sol.entities.num_intervals",
+                "color": "#D97706",
+                "group": "intervals",
+                "pill": true
+              },
+              {
+                "text": " + 1 = ",
+                "color": "#1F2937"
+              },
+              {
+                "text": "$sol.entities.total_trees",
+                "color": "#DC2626",
+                "group": "result",
+                "pill": true
+              },
+              {
+                "text": "（棵）",
+                "color": "#4B5563"
+              }
+            ],
+            "unlockMs": 26410.0
+          }
+        ],
+        "interactionGates": [
+          {
+            "gateId": "gate_act4",
+            "cueId": "c7",
+            "prompt": "在两端都种的情况下，20米长的路分成了4个间隔，一共要种多少棵树？",
+            "options": [
+              "4 棵",
+              "5 棵",
+              "6 棵"
+            ],
+            "correctOptionIndex": 1,
+            "gentleHint": "别忘了两端都种时，除了每个间隔后有一棵树，起点还要再补一棵树哦！"
+          }
+        ],
+        "durationMs": 40825.0
+      },
+      "interactionGates": [
+        "gate_act4"
+      ],
+      "contentHash": "088d524a5e48af9e0f7d1a365d2e4420f7a5f7c12d32f332b2bb27bc61386207"
+    },
+    "alignedAudio": {
+      "audioHash": "5c0506a84a7275fec663546ee6ad8fecd9b377601489f555d753d0a310193591",
+      "durationMs": 40825.0,
+      "sampleRate": 24000,
+      "cleanText": "同学们，来看这道植树问题。一条小路全长二十米，在路的一侧每隔五米种一棵树，要求两端都种。我们先求包含几个间隔。沿小路看，二十除以五算出四个间隔。因为两端都种，每个间隔末尾有一棵树，起点还要补一棵。所以两端都种时，棵数等于间隔数加一。在四个间隔的基础上，四加一等于五，得出总共要种五棵树。现在请你来思考一下。四段间隔且两端都种，到底要种几棵树？反过来验算，五棵树对应四个间隔，四乘五正好是二十米，答案完全正确！",
+      "cues": [
+        {
+          "cueId": "c1",
+          "startMs": 3555.0,
+          "endMs": 4435.0,
+          "startCodepoint": 17,
+          "endCodepoint": 22
+        },
+        {
+          "cueId": "c2",
+          "startMs": 9635.0,
+          "endMs": 10635.0,
+          "startCodepoint": 48,
+          "endCodepoint": 54
+        },
+        {
+          "cueId": "c3",
+          "startMs": 12075.0,
+          "endMs": 13035.0,
+          "startCodepoint": 60,
+          "endCodepoint": 65
+        },
+        {
+          "cueId": "c4",
+          "startMs": 17670.0,
+          "endMs": 18950.0,
+          "startCodepoint": 90,
+          "endCodepoint": 97
+        },
+        {
+          "cueId": "c5",
+          "startMs": 20790.0,
+          "endMs": 22550.0,
+          "startCodepoint": 106,
+          "endCodepoint": 115
+        },
+        {
+          "cueId": "c6",
+          "startMs": 24590.0,
+          "endMs": 25710.0,
+          "startCodepoint": 126,
+          "endCodepoint": 132
+        },
+        {
+          "cueId": "c7",
+          "startMs": 29750.0,
+          "endMs": 32085.0,
+          "startCodepoint": 153,
+          "endCodepoint": 162
+        },
+        {
+          "cueId": "c8",
+          "startMs": 34885.0,
+          "endMs": 36565.0,
+          "startCodepoint": 177,
+          "endCodepoint": 186
+        }
+      ],
+      "transforms": [
+        {
+          "sourceStartMs": 325.0,
+          "outputStartMs": 0.0,
+          "durationMs": 14415.0
+        },
+        {
+          "sourceStartMs": 15645.0,
+          "outputStartMs": 14415.0,
+          "durationMs": 15335.0
+        },
+        {
+          "sourceStartMs": 31945.0,
+          "outputStartMs": 29750.0,
+          "durationMs": 10375.0
+        }
+      ],
+      "provider": "bailian_cosyvoice_ws",
+      "model": "cosyvoice-v3-flash",
+      "precision": "word"
+    },
+    "compiledTimeline": {
+      "segmentId": "act1",
+      "durationMs": 40825.0,
+      "tracks": [
+        {
+          "channel": "progress",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 3555.0,
+              "value": 0.01,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 36565.0,
+              "value": 1,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "stepIndex",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 3555.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 9635.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 12075.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 17670.0,
+              "value": 4,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 20790.0,
+              "value": 5,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 24590.0,
+              "value": 6,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 29750.0,
+              "value": 7,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 34885.0,
+              "value": 8,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "channel": "visibleFormulaCount",
+          "keyframes": [
+            {
+              "timeMs": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 11335.0,
+              "value": 1,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 23250.0,
+              "value": 2,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 26410.0,
+              "value": 3,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 40825.0,
+              "value": 3,
+              "easing": "linear"
+            }
+          ]
+        }
+      ],
+      "entrySnapshot": {
+        "stage": "init_problem"
+      },
+      "exitSnapshot": {
+        "stage": "verified"
+      },
+      "transitionMode": "continuous",
+      "subtitles": [
+        {
+          "text": "一条小路全长20米，每隔5米种一棵树（两端都种）。先求包含几个间隔。",
+          "startMs": 0,
+          "endMs": 12075.0
+        },
+        {
+          "text": "20 ÷ 5 算出4个间隔。因为两端都种，除了每个间隔末尾有树，起点还要补一棵。",
+          "startMs": 12075.0,
+          "endMs": 20790.0
+        },
+        {
+          "text": "两端都种：棵数 = 间隔数 + 1。4 + 1 = 5（棵），总共要种5棵树。",
+          "startMs": 20790.0,
+          "endMs": 29750.0
+        },
+        {
+          "text": "互动思考：4个间隔且两端都种，要种几棵树？逆向验算：5棵树对应4个间隔，4 × 5 = 20米。",
+          "startMs": 29750.0,
+          "endMs": 40825.0
+        }
+      ],
+      "pausePointsMs": [
+        32085.0
+      ],
+      "compilerVersion": "v31-server-1",
+      "timelineHash": "2a6fb4fd848d892262efab12800757e8f6a5c7ab6a198ae1c49c230f6f24886d"
+    },
+    "gateResults": [
+      {
+        "gateId": "G1",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 40825.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G2",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 40825.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G3",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 40825.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G4-Lite",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 40825.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      },
+      {
+        "gateId": "G5-Fast",
+        "track": "online_fast",
+        "status": "PASS",
+        "severity": "info",
+        "errorCode": "",
+        "segmentId": "act1",
+        "timeRangeMs": {
+          "startMs": 0,
+          "endMs": 40825.0
+        },
+        "expected": "",
+        "actual": "",
+        "evidenceRefs": [],
+        "validatorVersion": "v31-fast-2"
+      }
+    ],
+    "approvedArtifact": {
+      "sceneHash": "088d524a5e48af9e0f7d1a365d2e4420f7a5f7c12d32f332b2bb27bc61386207",
+      "audioHash": "5c0506a84a7275fec663546ee6ad8fecd9b377601489f555d753d0a310193591",
+      "timelineHash": "2a6fb4fd848d892262efab12800757e8f6a5c7ab6a198ae1c49c230f6f24886d",
+      "solutionHash": "609cccef61d0b4554501ffc4be9c95c1da468342795db8d9ef295a0219e5fec6",
+      "gateEvidenceHash": "4f0bf36bfeddbde7522dda98b4c77117c59a0331d935bb9e1494315c7643408b",
+      "signature": "1235167209d34bc49953bb82f6f26bc80c6c018dc1c2c228733b5c82d3177fa4",
+      "expiresAtMs": 1798871897024.6838,
+      "cacheEligible": true
+    }
+  },
+  "audioUrl": "/av_lessons/v31_unseen/audio/u01_trees_both_ends.wav",
+  "cacheKey": "1b3e4750075ae427100360bb2752f4910e9221dfab54c7834388487af9990a3a"
+}

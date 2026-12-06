@@ -2,6 +2,12 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.1] - 2026-12-06
+
+### 生产构建期关键修复
+- 修复 `src/config/featureFlags.ts` 中 `readBuildEnv()` 使用动态 `meta.env` 导致 Vite 生产构建无法静态内联 `VITE_BIVVIA_PIPELINE="v31"` 的问题，确保生产环境 `isV31Pipeline()` 准确返回 `true`（主站拍题/搜题/教材库全部直入 V3.1 实时导演路径，播放器顶栏切换为 `Bivvia V3.1 · 逐字同步` 胶囊）。
+- 隐藏 V3.1 播放器底部重复的旧版反馈链接，统一使用 V3.1 舞台内置的隔离自愈 `报错` 入口。
+
 ## [v3.1.0] - 2026-12-06
 
 ### 重大架构与主站切换（Bivvia V3.1 + M4 离线教学进化引擎）

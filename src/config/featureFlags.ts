@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 /**
  * Bivvia 流水线特性开关（ADR-002 D13）。
  *
@@ -52,8 +53,11 @@ export function resolvePipeline(sources: PipelineFlagSources = {}): BivviaPipeli
 
 function readBuildEnv(): Readonly<Record<string, unknown>> {
   try {
-    const meta = import.meta as unknown as { env?: Record<string, unknown> };
-    return meta.env ?? {};
+    return {
+      DEV: import.meta.env.DEV,
+      VITE_BIVVIA_PIPELINE: import.meta.env.VITE_BIVVIA_PIPELINE,
+      VITE_BIVVIA_PIPELINE_URL_OVERRIDE: import.meta.env.VITE_BIVVIA_PIPELINE_URL_OVERRIDE,
+    };
   } catch {
     return {};
   }

@@ -6972,33 +6972,35 @@ export default function App() {
             </div>
           )}
 
-          {/* Subtle Muted Footer Link for Feedback */}
-          <div
-            style={{
-              marginTop: 'auto',
-              padding: '10px 12px 18px',
-              textAlign: 'center',
-            }}
-          >
-            <button
-              type="button"
-              data-testid="player-footer-feedback-link"
-              onClick={() => setShowFeedbackModal(true)}
+          {/* Subtle Muted Footer Link for Feedback (legacy V1 only; V3.1 has integrated feedback button) */}
+          {!isV31Pipeline() && (
+            <div
               style={{
-                border: 'none',
-                background: 'transparent',
-                color: '#94a3b8',
-                fontSize: 11.5,
-                fontWeight: 500,
-                cursor: 'pointer',
-                textDecoration: 'underline',
-                textUnderlineOffset: 3,
-                padding: '4px 8px',
+                marginTop: 'auto',
+                padding: '10px 12px 18px',
+                textAlign: 'center',
               }}
             >
-              题目识别或讲解有误？反馈给老师
-            </button>
-          </div>
+              <button
+                type="button"
+                data-testid="player-footer-feedback-link"
+                onClick={() => setShowFeedbackModal(true)}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  color: '#94a3b8',
+                  fontSize: 11.5,
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                  textUnderlineOffset: 3,
+                  padding: '4px 8px',
+                }}
+              >
+                题目识别或讲解有误？反馈给老师
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -101,64 +101,79 @@
       "segments": [
         {
           "segmentId": "seg_1",
-          "markedSpokenText": "题目告诉我们，哥哥和妹妹一共有二十四颗糖，哥哥比妹妹多六颗。<cue id=\"c1\">画出线段</cue>直观比较两人的数量。",
-          "displaySubtitles": "题目告诉我们，哥哥和妹妹一共有24颗糖，哥哥比妹妹多6颗。画出线段直观比较两人的数量。",
+          "markedSpokenText": "咱们一起来看看这道分糖果的题目呀！哥哥和妹妹一共有二十四颗糖，<cue id=\"c1\">哥哥比妹妹多六颗</cue>。我们用两条长短不同的线段，把两人的糖果摆在黑板上比一比。",
+          "displaySubtitles": "哥哥和妹妹共有 24 颗糖，哥哥比妹妹多 6 颗。用两条线段把数量关系画出来。",
           "spans": [
             {
               "cueId": "c1",
-              "intent": "呈现和差问题的基础线段图模型"
+              "intent": "画出哥哥与妹妹的对比线段和已知总数24颗"
             }
           ],
           "interactions": [],
-          "expectedRelations": []
+          "expectedRelations": [
+            "brother + sister = 24",
+            "brother - sister = 6"
+          ]
         },
         {
           "segmentId": "seg_2",
-          "markedSpokenText": "如果从哥哥那里<cue id=\"c2\">去掉多出的</cue>六颗糖，此时两人的糖果数就变得同样多了，总数也随之变成十八颗。",
-          "displaySubtitles": "如果从哥哥那里去掉多出的6颗糖，此时两人的糖果数就变得同样多了，总数也随之变成18颗。",
+          "markedSpokenText": "你看黑板上，哥哥的线段长出来一小截，那就是多出的六颗。如果我们把哥哥多出的这六颗<cue id=\"c2\">先轻轻拿走</cue>，两人的线段就变得一样长啦！先考考你，<cue id=\"c3\">拿走多出的六颗后，剩下的糖果一共是多少颗呢</cue>？",
+          "displaySubtitles": "从哥哥这里移走多出的 6 颗，两人就同样多啦。想一想，剩下的糖果一共是多少颗呢？",
           "spans": [
             {
               "cueId": "c2",
-              "intent": "演示移走差额并使两量相等的动态过程"
-            }
-          ],
-          "interactions": [],
-          "expectedRelations": []
-        },
-        {
-          "segmentId": "seg_3",
-          "markedSpokenText": "剩下的十八颗平均分成两份，<cue id=\"c3\">算出妹妹</cue>有九颗。再用九加上六，<cue id=\"c4\">求出哥哥</cue>有十五颗糖。",
-          "displaySubtitles": "剩下的18颗平均分成两份，(24 - 6) ÷ 2 = 9 颗（妹妹）。9 + 6 = 15 颗（哥哥）。",
-          "spans": [
-            {
-              "cueId": "c3",
-              "intent": "计算小数（妹妹的糖果数）"
+              "intent": "动画移走哥哥多出的6颗糖使两线段对齐"
             },
             {
-              "cueId": "c4",
-              "intent": "计算大数（哥哥的糖果数）"
-            }
-          ],
-          "interactions": [],
-          "expectedRelations": []
-        },
-        {
-          "segmentId": "seg_4",
-          "markedSpokenText": "最后反向验证，十五加九等于二十四，十五减九等于六。<cue id=\"c5\">思考一下</cue>，如果给妹妹补上六颗糖，总数会怎么变呢？",
-          "displaySubtitles": "验算：15 + 9 = 24，15 - 9 = 6。思考：如果给妹妹补上6颗糖，总数会发生什么变化？",
-          "spans": [
-            {
-              "cueId": "c5",
-              "intent": "展示代入验算公式并触发互动思考"
+              "cueId": "c3",
+              "intent": "抛出互动问题等待孩子思考剩余总数"
             }
           ],
           "interactions": [
             {
-              "gateId": "gate_check_understanding",
-              "intent": "考察学生对补齐差额另一解题思路的理解"
+              "gateId": "gate_act2",
+              "intent": "在揭晓妹妹与哥哥糖数前先让孩子算出对齐后的总糖数"
             }
           ],
-          "expectedRelations": []
+          "expectedRelations": [
+            "24 - 6 = 18"
+          ]
+        },
+        {
+          "segmentId": "seg_3",
+          "markedSpokenText": "想得真准呀，二十四减六等于十八颗！这十八颗正好是两个妹妹的糖，<cue id=\"c4\">十八除以二等于九</cue>，所以妹妹有九颗糖。再把刚才拿走的六颗还给哥哥，<cue id=\"c5\">九加六等于十五</cue>，哥哥就有十五颗糖！",
+          "displaySubtitles": "(24 - 6) ÷ 2 = 9（颗，妹妹），9 + 6 = 15（颗，哥哥）。",
+          "spans": [
+            {
+              "cueId": "c4",
+              "intent": "点亮去差均分算式求出妹妹9颗"
+            },
+            {
+              "cueId": "c5",
+              "intent": "点亮加回差额算式求出哥哥15颗"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": [
+            "(24 - 6) / 2 = 9",
+            "9 + 6 = 15"
+          ]
+        },
+        {
+          "segmentId": "seg_4",
+          "markedSpokenText": "最后咱们反过来检查一遍，<cue id=\"c6\">十五加九正好等于二十四</cue>，十五减九也正好等于六，全对！记住口诀：和差问题先拉平，去掉差再除以二就能求出较小数哦！",
+          "displaySubtitles": "逆向验算：15 + 9 = 24 颗，15 - 9 = 6 颗，完全正确！",
+          "spans": [
+            {
+              "cueId": "c6",
+              "intent": "完成和差双条件逆向验算与口诀总结"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": [
+            "15 + 9 = 24",
+            "15 - 9 = 6"
+          ]
         }
       ]
     },
@@ -198,7 +213,7 @@
             "total": "total"
           },
           "startMs": 0,
-          "endMs": 6465.0
+          "endMs": 48920.0
         },
         "knownPills": [
           {
@@ -231,7 +246,7 @@
                 "group": "total"
               }
             ],
-            "unlockMs": 7165.0
+            "unlockMs": 5525.0
           },
           {
             "prefix": "去差转换：",
@@ -275,7 +290,7 @@
                 "group": "unit"
               }
             ],
-            "unlockMs": 10940.0
+            "unlockMs": 34485.0
           },
           {
             "prefix": "求解大数：",
@@ -314,87 +329,104 @@
                 "group": "unit"
               }
             ],
-            "unlockMs": 23060.0
+            "unlockMs": 41320.0
           }
         ],
         "interactionGates": [
           {
-            "gateId": "gate_check_understanding",
-            "cueId": "c5",
-            "prompt": "如果采用‘给妹妹补上6颗糖’的思路，两人的总糖果数会发生什么变化？",
+            "gateId": "gate_act2",
+            "cueId": "c3",
+            "prompt": "把哥哥多出的 6 颗糖先拿走后，两人剩下的糖果一共是多少颗？",
             "options": [
-              "总数减少6颗，变成18颗",
-              "总数增加6颗，变成30颗，相当于2个哥哥的糖数",
-              "总数保持24颗不变"
+              "18 颗",
+              "12 颗",
+              "30 颗"
             ],
-            "correctOptionIndex": 1,
-            "gentleHint": "给妹妹补上6颗后，妹妹的糖就和哥哥一样多了，此时两人总数也相应增加了6颗哦！"
+            "correctOptionIndex": 0,
+            "gentleHint": "原来两人一共有 24 颗，拿走了 6 颗，用减法 24 减 6 算一算哦！"
           }
         ],
-        "durationMs": 33075.0
+        "durationMs": 58575.0
       },
       "interactionGates": [
-        "gate_check_understanding"
+        "gate_act2"
       ],
-      "contentHash": "83ef0fae16f98b320a3a4d338fe3c3992490b26943c7148e2b152bf47fd00690"
+      "contentHash": "27eb3747840cd029689c027485de44379fc58140475efb7d83f084359cbf1941"
     },
     "alignedAudio": {
-      "audioHash": "fbc9fc173e534a8666136ad658037b0bb8eccbde1447ab213594517db2fe5ddc",
-      "durationMs": 33075.0,
+      "audioHash": "026097e54e8f2d9ff56e13045fa2ece89346025a6e02bfd6e762525971bff476",
+      "durationMs": 58575.0,
       "sampleRate": 24000,
-      "cleanText": "题目告诉我们，哥哥和妹妹一共有二十四颗糖，哥哥比妹妹多六颗。画出线段直观比较两人的数量。如果从哥哥那里去掉多出的六颗糖，此时两人的糖果数就变得同样多了，总数也随之变成十八颗。剩下的十八颗平均分成两份，算出妹妹有九颗。再用九加上六，求出哥哥有十五颗糖。最后反向验证，十五加九等于二十四，十五减九等于六。思考一下，如果给妹妹补上六颗糖，总数会怎么变呢？",
+      "cleanText": "咱们一起来看看这道分糖果的题目呀！哥哥和妹妹一共有二十四颗糖，哥哥比妹妹多六颗。我们用两条长短不同的线段，把两人的糖果摆在黑板上比一比。你看黑板上，哥哥的线段长出来一小截，那就是多出的六颗。如果我们把哥哥多出的这六颗先轻轻拿走，两人的线段就变得一样长啦！先考考你，拿走多出的六颗后，剩下的糖果一共是多少颗呢？想得真准呀，二十四减六等于十八颗！这十八颗正好是两个妹妹的糖，十八除以二等于九，所以妹妹有九颗糖。再把刚才拿走的六颗还给哥哥，九加六等于十五，哥哥就有十五颗糖！最后咱们反过来检查一遍，十五加九正好等于二十四，十五减九也正好等于六，全对！记住口诀：和差问题先拉平，去掉差再除以二就能求出较小数哦！",
       "cues": [
         {
           "cueId": "c1",
-          "startMs": 5705.0,
-          "endMs": 6465.0,
-          "startCodepoint": 30,
-          "endCodepoint": 34
+          "startMs": 5445.0,
+          "endMs": 6805.0,
+          "startCodepoint": 31,
+          "endCodepoint": 39
         },
         {
           "cueId": "c2",
-          "startMs": 9400.0,
-          "endMs": 10240.0,
-          "startCodepoint": 51,
-          "endCodepoint": 56
+          "startMs": 19430.0,
+          "endMs": 20350.0,
+          "startCodepoint": 108,
+          "endCodepoint": 113
         },
         {
           "cueId": "c3",
-          "startMs": 18920.0,
-          "endMs": 19520.0,
-          "startCodepoint": 100,
-          "endCodepoint": 104
+          "startMs": 23965.0,
+          "endMs": 27605.0,
+          "startCodepoint": 132,
+          "endCodepoint": 153
         },
         {
           "cueId": "c4",
-          "startMs": 21680.0,
-          "endMs": 22360.0,
-          "startCodepoint": 115,
-          "endCodepoint": 119
+          "startMs": 34405.0,
+          "endMs": 36165.0,
+          "startCodepoint": 185,
+          "endCodepoint": 193
         },
         {
           "cueId": "c5",
-          "startMs": 28335.0,
-          "endMs": 28975.0,
-          "startCodepoint": 150,
-          "endCodepoint": 154
+          "startMs": 41240.0,
+          "endMs": 42640.0,
+          "startCodepoint": 217,
+          "endCodepoint": 224
+        },
+        {
+          "cueId": "c6",
+          "startMs": 46720.0,
+          "endMs": 48920.0,
+          "startCodepoint": 246,
+          "endCodepoint": 257
         }
       ],
       "transforms": [
         {
-          "sourceStartMs": 295.0,
+          "sourceStartMs": 315.0,
           "outputStartMs": 0.0,
-          "durationMs": 8215.0
+          "durationMs": 11845.0
         },
         {
-          "sourceStartMs": 9435.0,
-          "outputStartMs": 8215.0,
-          "durationMs": 15135.0
+          "sourceStartMs": 12745.0,
+          "outputStartMs": 11995.0,
+          "durationMs": 10695.0
         },
         {
-          "sourceStartMs": 25415.0,
-          "outputStartMs": 23350.0,
-          "durationMs": 9025.0
+          "sourceStartMs": 24355.0,
+          "outputStartMs": 22840.0,
+          "durationMs": 15645.0
+        },
+        {
+          "sourceStartMs": 40735.0,
+          "outputStartMs": 38635.0,
+          "durationMs": 13465.0
+        },
+        {
+          "sourceStartMs": 55085.0,
+          "outputStartMs": 52250.0,
+          "durationMs": 5675.0
         }
       ],
       "provider": "bailian_cosyvoice_ws",
@@ -403,24 +435,74 @@
     },
     "compiledTimeline": {
       "segmentId": "seg_1",
-      "durationMs": 33075.0,
+      "durationMs": 58575.0,
       "tracks": [
         {
           "channel": "progress",
           "keyframes": [
             {
               "timeMs": 0,
-              "value": 0,
+              "value": 0.0,
               "easing": "linear"
             },
             {
-              "timeMs": 5705.0,
-              "value": 0.01,
+              "timeMs": 5445.0,
+              "value": 0.04,
               "easing": "linear"
             },
             {
-              "timeMs": 28975.0,
-              "value": 1,
+              "timeMs": 6805.0,
+              "value": 0.1967,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 19430.0,
+              "value": 0.1967,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 20350.0,
+              "value": 0.3533,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 23965.0,
+              "value": 0.3533,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 27605.0,
+              "value": 0.51,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 34405.0,
+              "value": 0.51,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 36165.0,
+              "value": 0.6667,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 41240.0,
+              "value": 0.6667,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 42640.0,
+              "value": 0.8233,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 46720.0,
+              "value": 0.8233,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 48920.0,
+              "value": 1.0,
               "easing": "linear"
             }
           ]
@@ -434,28 +516,33 @@
               "easing": "linear"
             },
             {
-              "timeMs": 5705.0,
+              "timeMs": 5445.0,
               "value": 1,
               "easing": "linear"
             },
             {
-              "timeMs": 9400.0,
+              "timeMs": 19430.0,
               "value": 2,
               "easing": "linear"
             },
             {
-              "timeMs": 18920.0,
+              "timeMs": 23965.0,
               "value": 3,
               "easing": "linear"
             },
             {
-              "timeMs": 21680.0,
+              "timeMs": 34405.0,
               "value": 4,
               "easing": "linear"
             },
             {
-              "timeMs": 28335.0,
+              "timeMs": 41240.0,
               "value": 5,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 46720.0,
+              "value": 6,
               "easing": "linear"
             }
           ]
@@ -469,62 +556,58 @@
               "easing": "linear"
             },
             {
-              "timeMs": 7165.0,
+              "timeMs": 5525.0,
               "value": 1,
               "easing": "linear"
             },
             {
-              "timeMs": 10940.0,
+              "timeMs": 34485.0,
               "value": 2,
               "easing": "linear"
             },
             {
-              "timeMs": 23060.0,
+              "timeMs": 41320.0,
               "value": 3,
               "easing": "linear"
             },
             {
-              "timeMs": 33075.0,
+              "timeMs": 58575.0,
               "value": 3,
               "easing": "linear"
             }
           ]
         }
       ],
-      "entrySnapshot": {
-        "stage": "init_problem"
-      },
-      "exitSnapshot": {
-        "stage": "verified"
-      },
+      "entrySnapshot": {},
+      "exitSnapshot": {},
       "transitionMode": "continuous",
       "subtitles": [
         {
-          "text": "题目告诉我们，哥哥和妹妹一共有24颗糖，哥哥比妹妹多6颗。画出线段直观比较两人的数量。",
+          "text": "哥哥和妹妹共有 24 颗糖，哥哥比妹妹多 6 颗。用两条线段把数量关系画出来。",
           "startMs": 0,
-          "endMs": 9400.0
+          "endMs": 19430.0
         },
         {
-          "text": "如果从哥哥那里去掉多出的6颗糖，此时两人的糖果数就变得同样多了，总数也随之变成18颗。",
-          "startMs": 9400.0,
-          "endMs": 18920.0
+          "text": "从哥哥这里移走多出的 6 颗，两人就同样多啦。想一想，剩下的糖果一共是多少颗呢？",
+          "startMs": 19430.0,
+          "endMs": 34405.0
         },
         {
-          "text": "剩下的18颗平均分成两份，(24 - 6) ÷ 2 = 9 颗（妹妹）。9 + 6 = 15 颗（哥哥）。",
-          "startMs": 18920.0,
-          "endMs": 28335.0
+          "text": "(24 - 6) ÷ 2 = 9（颗，妹妹），9 + 6 = 15（颗，哥哥）。",
+          "startMs": 34405.0,
+          "endMs": 46720.0
         },
         {
-          "text": "验算：15 + 9 = 24，15 - 9 = 6。思考：如果给妹妹补上6颗糖，总数会发生什么变化？",
-          "startMs": 28335.0,
-          "endMs": 33075.0
+          "text": "逆向验算：15 + 9 = 24 颗，15 - 9 = 6 颗，完全正确！",
+          "startMs": 46720.0,
+          "endMs": 58575.0
         }
       ],
       "pausePointsMs": [
-        28975.0
+        27605.0
       ],
       "compilerVersion": "v31-server-1",
-      "timelineHash": "ab942d84ee3b8993a5cc9b604c0b2c2ed2ff76b2990e15ef3d1e6247dcb6edaa"
+      "timelineHash": "2f721d2c56ab139a967496e8f3f7e83dc58101e68c655d7199dc6a57e4809cf8"
     },
     "gateResults": [
       {
@@ -536,7 +619,7 @@
         "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 33075.0
+          "endMs": 58575.0
         },
         "expected": "",
         "actual": "",
@@ -552,7 +635,7 @@
         "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 33075.0
+          "endMs": 58575.0
         },
         "expected": "",
         "actual": "",
@@ -568,7 +651,7 @@
         "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 33075.0
+          "endMs": 58575.0
         },
         "expected": "",
         "actual": "",
@@ -584,7 +667,7 @@
         "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 33075.0
+          "endMs": 58575.0
         },
         "expected": "",
         "actual": "",
@@ -600,7 +683,7 @@
         "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 33075.0
+          "endMs": 58575.0
         },
         "expected": "",
         "actual": "",
@@ -609,16 +692,16 @@
       }
     ],
     "approvedArtifact": {
-      "sceneHash": "83ef0fae16f98b320a3a4d338fe3c3992490b26943c7148e2b152bf47fd00690",
-      "audioHash": "fbc9fc173e534a8666136ad658037b0bb8eccbde1447ab213594517db2fe5ddc",
-      "timelineHash": "ab942d84ee3b8993a5cc9b604c0b2c2ed2ff76b2990e15ef3d1e6247dcb6edaa",
+      "sceneHash": "27eb3747840cd029689c027485de44379fc58140475efb7d83f084359cbf1941",
+      "audioHash": "026097e54e8f2d9ff56e13045fa2ece89346025a6e02bfd6e762525971bff476",
+      "timelineHash": "2f721d2c56ab139a967496e8f3f7e83dc58101e68c655d7199dc6a57e4809cf8",
       "solutionHash": "5c1a92c06bc93043628a9d5f7f6fd6e02f05ee50178178ba0eacb65a59bccbf2",
-      "gateEvidenceHash": "f66eeb411048884d43461a3590a78579a3b46ab86afdbecfba4a66efa5276699",
-      "signature": "9d19f5b6de054f22afbe42a76af5a022738e40c5b45409d7faa32d7ef8b143cf",
+      "gateEvidenceHash": "89898620f781f19623c31591827211948bf9e059fa6f6844a941840b499fd7c6",
+      "signature": "7234f8fb5e8ef297eac13ec0ccfde207d819c87ac358142f72383d4b27d634ec",
       "expiresAtMs": 1798871960779.3223,
       "cacheEligible": true
     }
   },
-  "audioUrl": "/av_lessons/v31_unseen/audio/u02_sum_diff.wav",
+  "audioUrl": "/av_lessons/v31_unseen/audio/026097e54e8f2d9ff56e13045fa2ece89346025a6e02bfd6e762525971bff476.wav",
   "cacheKey": "7072789f14a656d4c092245e375a9e05b1631ec98e5c33b4b30493f2507689a0"
 }

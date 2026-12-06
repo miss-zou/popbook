@@ -29,7 +29,7 @@ class DashScopeAdapter:
             raise GatewayError("FORBIDDEN_ENDPOINT", "dashscope")
         if not self.api_key:
             raise GatewayError("MISSING_API_KEY", "dashscope")
-        model = request.model or ("qwen3-vl-plus" if imgs else "qwen-plus")
+        model = request.model or (os.environ.get("DASHSCOPE_VLM_MODEL", "qwen3-vl-plus") if imgs else "qwen-plus")
         content: Any = request.prompt
         if imgs:
             content = ([{"type": "image_url", "image_url": {"url": image}} for image in imgs]
@@ -59,9 +59,20 @@ class DashScopeAdapter:
             raise GatewayError("UPSTREAM_ERROR", "dashscope") from None
         try:
             choice = body["choices"][0]
-            text = choice["message"]["content"]
+            raw_content = choice["message"]["content"]
+            text = "".join(str(item.get("text", "")) for item in raw_content if isinstance(item, dict)) if isinstance(raw_content, list) else str(raw_content)
             usage = body.get("usage") or {}
             parsed = json.loads(text) if request.json_output else None
+            if (request.json_output and isinstance(parsed, list) and len(parsed) == 1
+                    and isinstance(parsed[0], dict) and isinstance(parsed[0].get("text"), str)):
+                try:
+                    inner_text = parsed[0]["text"]
+                    inner = json.loads(inner_text)
+                    if isinstance(inner, (dict, list)):
+                        parsed = inner
+                        text = inner_text
+                except (ValueError, TypeError):
+                    pass
             if request.json_output and not isinstance(parsed, (dict, list)):
                 raise ValueError("non-object JSON")
             return ModelResponse("dashscope", model, request.capability,

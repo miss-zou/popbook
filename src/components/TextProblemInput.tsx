@@ -17,6 +17,7 @@ import {
 } from '../core/apiClient';
 import { PopbookProblemItem } from '../core/schema';
 import { isV31Pipeline } from '../config/featureFlags';
+import { primeV31AudioFromUserGesture } from '../core/v31AudioUnlock';
 import { buildZeroApiSandboxProblemItem } from '../core/multimodalSpecAdapter';
 import { hasQaLabQueryParam } from '../core/scanHelpers';
 import { POPBOOK_LIBRARY } from '../data/bsdb_library';
@@ -162,12 +163,14 @@ export const TextProblemInput: React.FC<TextProblemInputProps> = ({
   const [validationHint, setValidationHint] = useState<string | null>(null);
 
   const handleSelectCapsule = (cap: TextProblemSampleCapsule) => {
+    primeV31AudioFromUserGesture();
     setRawText(cap.fillText);
     setValidationHint(null);
     setLastResult(null);
   };
 
   const handleSubmit = async (overrideText?: string) => {
+    primeV31AudioFromUserGesture();
     const textToSolve = (overrideText ?? rawText).trim();
     if (!textToSolve) {
       setValidationHint('请先输入题目，或点下方示例试一试');

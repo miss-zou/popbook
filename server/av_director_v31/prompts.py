@@ -24,8 +24,11 @@ def _strategy_note(strategy_directive: str = "") -> str:
 
 def pedagogy_prompt(stem: str, solution: dict, exemplars: list,
                     promoted_lessons: list | None = None, *, strategy_directive: str = "") -> str:
-    return ("只输出 JSON 教学规划。先诊断认知难点，规划 3–4 幕：审题建模、视觉操作发现关系、"
-            "列式推导、互动检验与逆向验算。输出 cognitiveDifficulty、acts、stateContracts"
+    return ("只输出 JSON 教学规划。像自然生动的小学名师一对一讲课，善用‘你看黑板上’‘咱们一起数一数’等引导词。"
+            "严格规划四幕苏格拉底顺序：第 1 幕审题摆条件，零剧透最终答案；第 2 幕动态操作发现规律，"
+            "揭晓最终得数前以问号结尾提出关键思考问句，绑定 interactionGates[0].cueId 并停下等孩子选；"
+            "第 3 幕顺承互动逐步列式揭晓答案；第 4 幕逆向代入验算与口诀总结。"
+            "严禁干瘪念题，严禁同一口气里自问自答。输出 cognitiveDifficulty、acts、stateContracts"
             "（每幕含 stateId、invariant、entryState 对象如 {\"stage\": \"...\"}、exitState 对象如 {\"stage\": \"...\"}、transitionMode）、"
             "primitiveId、subMode、interactionGates。"
             "互动卡有 gateId、cueId、prompt、2–3 options、correctOptionIndex、gentleHint。"
@@ -44,6 +47,13 @@ def script_prompt(stem: str, solution: dict, plan: dict, *, strategy_directive: 
             "interactions 格式为 [{\"gateId\": \"g1\", \"intent\": \"互动提问意图\"}]（无互动则为 []）。"
             "口语稿用 <cue id=\"c1\">动作词</cue>，字幕可保留算式；每个核心推导都有视觉动作，"
             "且每隔 5–8 秒至少有一个 <cue id=\"cN\">动作词</cue>（相邻 cue 间隔及结尾段尾留白均不超过 9 秒）。"
+            "四幕严格按审题摆条件、动态操作加关键问句并等待互动、顺承互动列式揭晓、逆向验算和口诀总结。"
+            "<cue>标签内必须是自然口语词，严禁写‘思考提问’‘观察’‘推导’‘检验’等舞台指令词；"
+            "第二幕互动<cue>必须包住句末提问分句直至问号前，绑定 interactionGates[0].cueId，不能自己回答。"
+            "自然生动地一对一讲，善用‘你看黑板上’‘咱们一起数一数’，严禁干瘪念题或同一口气自问自答，"
+            "不要写‘剩下几块？对，是四块’或‘为什么减1呢？回答正确！’。"
+            "算式尽量拆成两步短算式，如 5 + 3 = 8、12 - 8 = 4；三项综合算式必须写全括号，"
+            "如 12 - (5 + 3) = 4、300 ÷ (60 + 40) = 3。"
             "首句只讲已知，不剧透结论。全部 segment 的口播可见汉字合计控制在 100–380 字；"
             "讲清各步推导与逆向验算，不得靠标点凑数。\n题干：" + stem + "\n解答："
             + json.dumps(solution, ensure_ascii=False) + "\n规划："

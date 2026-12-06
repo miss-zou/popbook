@@ -391,10 +391,36 @@ class DirectorTests(unittest.TestCase):
         bundle, _ = self.orch._build(STEM, solution(), plan(), script(), original)
         tree = bundle["sceneArtifact"]["sceneTree"]
         self.assertEqual(tree["clusterConfig"]["segments"][1]["startMs"], 2500)
-        self.assertEqual(tree["formulas"][0]["unlockMs"], 3900)
+        # On-beat formula unlock (cue.startMs + 80ms) aligns with speech onset instead of lagging 700ms after cue end
+        self.assertEqual(tree["formulas"][0]["unlockMs"], 2580.0)
         self.assertEqual(bundle["compiledTimeline"]["pausePointsMs"], [3200])
         self.assertNotIn("cueId", tree["formulas"][0])
         self.assertEqual(bundle["compiledTimeline"]["tracks"][2]["channel"], "visibleFormulaCount")
+        # Progress track uses piecewise cue-locked keyframes rather than a single blind linear ramp
+        progress_kfs = bundle["compiledTimeline"]["tracks"][0]["keyframes"]
+        self.assertGreaterEqual(len(progress_kfs), 4)
+        self.assertEqual(progress_kfs[-1]["value"], 1)
+
+    def test_v31_4_auto_heal_missing_parens_and_f09_space_strip(self):
+        from server.av_director_v31.orchestrator import _auto_heal_missing_parens_in_text
+        from server.cue_precompiler import normalize_marked_spoken_math
+        from server.tts_provider_adapter import _apply_pcm16_edge_fade
+        import struct
+
+        self.assertEqual(_auto_heal_missing_parens_in_text("12 - 5 + 3 = 4"), "12 - (5 + 3) = 4")
+        self.assertEqual(_auto_heal_missing_parens_in_text("300 ÷ 60 + 40 = 3"), "300 ÷ (60 + 40) = 3")
+        self.assertEqual(_auto_heal_missing_parens_in_text("12 - 5 + 3 = 10"), "12 - 5 + 3 = 10")
+        spoken = normalize_marked_spoken_math("妈妈买了 <cue id=\"c1\">18 个苹果</cue>，平均分成 3 份。")
+        self.assertNotIn("十八 个", spoken)
+        self.assertNotIn("买了 十八", spoken)
+        self.assertIn('<cue id="c1">十八个苹果</cue>', spoken)
+        pcm = struct.pack("<400h", *([10000] * 400))
+        faded = _apply_pcm16_edge_fade(pcm, 24000, fade_ms=8.0)
+        self.assertEqual(len(faded), len(pcm))
+        first_sample = struct.unpack("<h", faded[:2])[0]
+        mid_sample = struct.unpack("<h", faded[400:402])[0]
+        self.assertEqual(first_sample, 0)
+        self.assertEqual(mid_sample, 10000)
 
     def test_multiple_bound_primitive_configs_pass_all_fast_gates(self):
         configs = [

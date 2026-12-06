@@ -92,77 +92,85 @@
       ],
       "segments": [
         {
-          "segmentId": "act1",
-          "markedSpokenText": "同学们，来看这道植树问题。一条小路<cue id=\"c1\">全长二十米</cue>，在路的一侧每隔五米种一棵树，要求两端都种。我们先求<cue id=\"c2\">包含几个间隔</cue>。",
-          "displaySubtitles": "一条小路全长20米，每隔5米种一棵树（两端都种）。先求包含几个间隔。",
+          "segmentId": "act_1",
+          "markedSpokenText": "小朋友，咱们一起来看看这道植树问题呀！一条笔直的小路<cue id=\"c1\">全长二十米</cue>，在路的一边每隔五米种一棵树，而且要求两端都种。<cue id=\"c2\">我们先来数一数</cue>这条小路里藏着几个间隔。",
+          "displaySubtitles": "一条小路全长 20 米，每隔 5 米种一棵树（两端都种）。先求包含几个间隔。",
           "spans": [
             {
               "cueId": "c1",
-              "intent": "高亮显示已知条件：全长20米与间隔5米"
+              "intent": "展示20米小路与已知条件"
             },
             {
               "cueId": "c2",
-              "intent": "展示算式：20 ÷ 5 = 4（个）"
+              "intent": "引导观察每隔5米的分段"
             }
           ],
           "interactions": [],
-          "expectedRelations": []
+          "expectedRelations": [
+            "road_length / interval_length = num_intervals"
+          ]
         },
         {
-          "segmentId": "act2",
-          "markedSpokenText": "沿小路看，<cue id=\"c3\">二十除以五</cue>算出四个间隔。因为两端都种，每个间隔末尾有一棵树，<cue id=\"c4\">起点还要补一棵</cue>。",
-          "displaySubtitles": "20 ÷ 5 算出4个间隔。因为两端都种，除了每个间隔末尾有树，起点还要补一棵。",
+          "segmentId": "act_2",
+          "markedSpokenText": "你看黑板上，把二十米按每五米切一段，<cue id=\"c3\">二十除以五</cue>正好分出四个间隔。仔细观察哦，每个间隔后面都有一棵树，<cue id=\"c4\">起点这里还要再补一棵</cue>。现在考考你，<cue id=\"c5\">四个间隔并且两端都种，一共要种多少棵树呢</cue>？",
+          "displaySubtitles": "20 ÷ 5 = 4（个间隔）。每个间隔末尾有树，起点还要补 1 棵。想一想，一共要种几棵树呢？",
           "spans": [
             {
               "cueId": "c3",
-              "intent": "在数轴上动态划分出4个5米间隔"
+              "intent": "切分出4个5米间隔"
             },
             {
               "cueId": "c4",
-              "intent": "在4个间隔点及起点上放置树木，强化两端都种"
-            }
-          ],
-          "interactions": [],
-          "expectedRelations": []
-        },
-        {
-          "segmentId": "act3",
-          "markedSpokenText": "所以两端都种时，<cue id=\"c5\">棵数等于间隔数加一</cue>。在四个间隔的基础上，<cue id=\"c6\">四加一等于五</cue>，得出总共要种五棵树。",
-          "displaySubtitles": "两端都种：棵数 = 间隔数 + 1。4 + 1 = 5（棵），总共要种5棵树。",
-          "spans": [
+              "intent": "高亮起点补种的第1棵树"
+            },
             {
               "cueId": "c5",
-              "intent": "突出核心关系公式：棵数 = 间隔数 + 1"
-            },
-            {
-              "cueId": "c6",
-              "intent": "展示列式计算：4 + 1 = 5（棵）"
-            }
-          ],
-          "interactions": [],
-          "expectedRelations": []
-        },
-        {
-          "segmentId": "act4",
-          "markedSpokenText": "现在请你来思考一下。<cue id=\"c7\">四段间隔且两端都种</cue>，到底要种几棵树？反过来验算，<cue id=\"c8\">五棵树对应四个间隔</cue>，四乘五正好是二十米，答案完全正确！",
-          "displaySubtitles": "互动思考：4个间隔且两端都种，要种几棵树？逆向验算：5棵树对应4个间隔，4 × 5 = 20米。",
-          "spans": [
-            {
-              "cueId": "c7",
-              "intent": "触发互动问题窗口"
-            },
-            {
-              "cueId": "c8",
-              "intent": "高亮逆向验算过程：4 × 5 = 20米"
+              "intent": "抛出互动提问暂停等待学生作答"
             }
           ],
           "interactions": [
             {
-              "gateId": "gate_act4",
-              "intent": "巩固两端都种时棵数与间隔数的关系"
+              "gateId": "gate_act2",
+              "intent": "在揭晓最终棵数前启发学生思考间隔加一"
             }
           ],
-          "expectedRelations": []
+          "expectedRelations": [
+            "tree_count = segment_count + 1"
+          ]
+        },
+        {
+          "segmentId": "act_3",
+          "markedSpokenText": "太棒啦，你想对咯！两端都种的时候，<cue id=\"c6\">棵数等于间隔数加一</cue>。四个间隔加上起点的那一棵，<cue id=\"c7\">四加一等于五</cue>，所以一共要种五棵树！",
+          "displaySubtitles": "两端都种：棵数 = 间隔数 + 1，4 + 1 = 5（棵），一共要种 5 棵树！",
+          "spans": [
+            {
+              "cueId": "c6",
+              "intent": "点亮棵数等于间隔数加一规律"
+            },
+            {
+              "cueId": "c7",
+              "intent": "同步亮出4+1=5最终算式"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": [
+            "4 + 1 = 5"
+          ]
+        },
+        {
+          "segmentId": "act_4",
+          "markedSpokenText": "最后咱们反过来检查一下，<cue id=\"c8\">五棵树之间正好夹着四个间隔</cue>，四乘五正好等于二十米，和题目完全对得上，真厉害！",
+          "displaySubtitles": "逆向验算：5 棵树之间有 4 个间隔，4 × 5 = 20 米，完全正确！",
+          "spans": [
+            {
+              "cueId": "c8",
+              "intent": "高亮全部5棵树与4个间隔完成逆向验算"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": [
+            "4 * 5 = 20"
+          ]
         }
       ]
     },
@@ -195,7 +203,7 @@
           "topStatusAt": "逐段配对",
           "bottomSummaryAt": "两端都种：棵数 = 间隔数 + 1",
           "startMs": 0,
-          "endMs": 13035.0
+          "endMs": 46690.0
         },
         "knownPills": [
           {
@@ -246,7 +254,7 @@
                 "color": "#4B5563"
               }
             ],
-            "unlockMs": 11335.0
+            "unlockMs": 17040.0
           },
           {
             "prefix": "关系：",
@@ -257,7 +265,7 @@
                 "group": "rule"
               }
             ],
-            "unlockMs": 23250.0
+            "unlockMs": 34125.0
           },
           {
             "prefix": "总棵数：",
@@ -283,108 +291,113 @@
                 "color": "#4B5563"
               }
             ],
-            "unlockMs": 26410.0
+            "unlockMs": 38945.0
           }
         ],
         "interactionGates": [
           {
-            "gateId": "gate_act4",
-            "cueId": "c7",
-            "prompt": "在两端都种的情况下，20米长的路分成了4个间隔，一共要种多少棵树？",
+            "gateId": "gate_act2",
+            "cueId": "c5",
+            "prompt": "小路分成了 4 个间隔，而且两端都要种树，一共要种多少棵树？",
             "options": [
               "4 棵",
               "5 棵",
               "6 棵"
             ],
             "correctOptionIndex": 1,
-            "gentleHint": "别忘了两端都种时，除了每个间隔后有一棵树，起点还要再补一棵树哦！"
+            "gentleHint": "数一数哦：每个间隔末尾种 1 棵有 4 棵，别忘了起点还要再补种 1 棵呀！"
           }
         ],
-        "durationMs": 40825.0
+        "durationMs": 52120.0
       },
       "interactionGates": [
-        "gate_act4"
+        "gate_act2"
       ],
-      "contentHash": "088d524a5e48af9e0f7d1a365d2e4420f7a5f7c12d32f332b2bb27bc61386207"
+      "contentHash": "364e56adbbbb620444d11cd1db454792f2dca96c0d60b83de6bacd78c4cf7930"
     },
     "alignedAudio": {
-      "audioHash": "5c0506a84a7275fec663546ee6ad8fecd9b377601489f555d753d0a310193591",
-      "durationMs": 40825.0,
+      "audioHash": "4437360816a40117fe15f8cd38d6a65c18f12feae15eb9645a1a97cdc3c6e04e",
+      "durationMs": 52120.0,
       "sampleRate": 24000,
-      "cleanText": "同学们，来看这道植树问题。一条小路全长二十米，在路的一侧每隔五米种一棵树，要求两端都种。我们先求包含几个间隔。沿小路看，二十除以五算出四个间隔。因为两端都种，每个间隔末尾有一棵树，起点还要补一棵。所以两端都种时，棵数等于间隔数加一。在四个间隔的基础上，四加一等于五，得出总共要种五棵树。现在请你来思考一下。四段间隔且两端都种，到底要种几棵树？反过来验算，五棵树对应四个间隔，四乘五正好是二十米，答案完全正确！",
+      "cleanText": "小朋友，咱们一起来看看这道植树问题呀！一条笔直的小路全长二十米，在路的一边每隔五米种一棵树，而且要求两端都种。我们先来数一数这条小路里藏着几个间隔。你看黑板上，把二十米按每五米切一段，二十除以五正好分出四个间隔。仔细观察哦，每个间隔后面都有一棵树，起点这里还要再补一棵。现在考考你，四个间隔并且两端都种，一共要种多少棵树呢？太棒啦，你想对咯！两端都种的时候，棵数等于间隔数加一。四个间隔加上起点的那一棵，四加一等于五，所以一共要种五棵树！最后咱们反过来检查一下，五棵树之间正好夹着四个间隔，四乘五正好等于二十米，和题目完全对得上，真厉害！",
       "cues": [
         {
           "cueId": "c1",
-          "startMs": 3555.0,
-          "endMs": 4435.0,
-          "startCodepoint": 17,
-          "endCodepoint": 22
+          "startMs": 4785.0,
+          "endMs": 5705.0,
+          "startCodepoint": 26,
+          "endCodepoint": 31
         },
         {
           "cueId": "c2",
-          "startMs": 9635.0,
-          "endMs": 10635.0,
-          "startCodepoint": 48,
-          "endCodepoint": 54
+          "startMs": 10345.0,
+          "endMs": 11305.0,
+          "startCodepoint": 55,
+          "endCodepoint": 62
         },
         {
           "cueId": "c3",
-          "startMs": 12075.0,
-          "endMs": 13035.0,
-          "startCodepoint": 60,
-          "endCodepoint": 65
-        },
-        {
-          "cueId": "c4",
-          "startMs": 17670.0,
-          "endMs": 18950.0,
-          "startCodepoint": 90,
+          "startMs": 16960.0,
+          "endMs": 17880.0,
+          "startCodepoint": 92,
           "endCodepoint": 97
         },
         {
+          "cueId": "c4",
+          "startMs": 23080.0,
+          "endMs": 24920.0,
+          "startCodepoint": 124,
+          "endCodepoint": 134
+        },
+        {
           "cueId": "c5",
-          "startMs": 20790.0,
-          "endMs": 22550.0,
-          "startCodepoint": 106,
-          "endCodepoint": 115
+          "startMs": 26525.0,
+          "endMs": 30445.0,
+          "startCodepoint": 141,
+          "endCodepoint": 161
         },
         {
           "cueId": "c6",
-          "startMs": 24590.0,
-          "endMs": 25710.0,
-          "startCodepoint": 126,
-          "endCodepoint": 132
+          "startMs": 34045.0,
+          "endMs": 35925.0,
+          "startCodepoint": 179,
+          "endCodepoint": 188
         },
         {
           "cueId": "c7",
-          "startMs": 29750.0,
-          "endMs": 32085.0,
-          "startCodepoint": 153,
-          "endCodepoint": 162
+          "startMs": 38865.0,
+          "endMs": 39965.0,
+          "startCodepoint": 202,
+          "endCodepoint": 208
         },
         {
           "cueId": "c8",
-          "startMs": 34885.0,
-          "endMs": 36565.0,
-          "startCodepoint": 177,
-          "endCodepoint": 186
+          "startMs": 44010.0,
+          "endMs": 46690.0,
+          "startCodepoint": 231,
+          "endCodepoint": 244
         }
       ],
       "transforms": [
         {
-          "sourceStartMs": 325.0,
+          "sourceStartMs": 295.0,
           "outputStartMs": 0.0,
-          "durationMs": 14415.0
+          "durationMs": 13455.0
         },
         {
-          "sourceStartMs": 15645.0,
-          "outputStartMs": 14415.0,
-          "durationMs": 15335.0
+          "sourceStartMs": 14665.0,
+          "outputStartMs": 13605.0,
+          "durationMs": 11395.0
         },
         {
-          "sourceStartMs": 31945.0,
-          "outputStartMs": 29750.0,
-          "durationMs": 10375.0
+          "sourceStartMs": 26985.0,
+          "outputStartMs": 25150.0,
+          "durationMs": 16755.0
+        },
+        {
+          "sourceStartMs": 44665.0,
+          "outputStartMs": 42055.0,
+          "durationMs": 9415.0
         }
       ],
       "provider": "bailian_cosyvoice_ws",
@@ -392,25 +405,95 @@
       "precision": "word"
     },
     "compiledTimeline": {
-      "segmentId": "act1",
-      "durationMs": 40825.0,
+      "segmentId": "act_1",
+      "durationMs": 52120.0,
       "tracks": [
         {
           "channel": "progress",
           "keyframes": [
             {
               "timeMs": 0,
-              "value": 0,
+              "value": 0.0,
               "easing": "linear"
             },
             {
-              "timeMs": 3555.0,
-              "value": 0.01,
+              "timeMs": 4785.0,
+              "value": 0.04,
               "easing": "linear"
             },
             {
-              "timeMs": 36565.0,
-              "value": 1,
+              "timeMs": 5705.0,
+              "value": 0.1575,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 10345.0,
+              "value": 0.1575,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 11305.0,
+              "value": 0.275,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 16960.0,
+              "value": 0.275,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 17880.0,
+              "value": 0.3925,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 23080.0,
+              "value": 0.3925,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 24920.0,
+              "value": 0.51,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 26525.0,
+              "value": 0.51,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 30445.0,
+              "value": 0.6275,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 34045.0,
+              "value": 0.6275,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 35925.0,
+              "value": 0.745,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 38865.0,
+              "value": 0.745,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 39965.0,
+              "value": 0.8625,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 44010.0,
+              "value": 0.8625,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 46690.0,
+              "value": 1.0,
               "easing": "linear"
             }
           ]
@@ -424,42 +507,42 @@
               "easing": "linear"
             },
             {
-              "timeMs": 3555.0,
+              "timeMs": 4785.0,
               "value": 1,
               "easing": "linear"
             },
             {
-              "timeMs": 9635.0,
+              "timeMs": 10345.0,
               "value": 2,
               "easing": "linear"
             },
             {
-              "timeMs": 12075.0,
+              "timeMs": 16960.0,
               "value": 3,
               "easing": "linear"
             },
             {
-              "timeMs": 17670.0,
+              "timeMs": 23080.0,
               "value": 4,
               "easing": "linear"
             },
             {
-              "timeMs": 20790.0,
+              "timeMs": 26525.0,
               "value": 5,
               "easing": "linear"
             },
             {
-              "timeMs": 24590.0,
+              "timeMs": 34045.0,
               "value": 6,
               "easing": "linear"
             },
             {
-              "timeMs": 29750.0,
+              "timeMs": 38865.0,
               "value": 7,
               "easing": "linear"
             },
             {
-              "timeMs": 34885.0,
+              "timeMs": 44010.0,
               "value": 8,
               "easing": "linear"
             }
@@ -474,62 +557,58 @@
               "easing": "linear"
             },
             {
-              "timeMs": 11335.0,
+              "timeMs": 17040.0,
               "value": 1,
               "easing": "linear"
             },
             {
-              "timeMs": 23250.0,
+              "timeMs": 34125.0,
               "value": 2,
               "easing": "linear"
             },
             {
-              "timeMs": 26410.0,
+              "timeMs": 38945.0,
               "value": 3,
               "easing": "linear"
             },
             {
-              "timeMs": 40825.0,
+              "timeMs": 52120.0,
               "value": 3,
               "easing": "linear"
             }
           ]
         }
       ],
-      "entrySnapshot": {
-        "stage": "init_problem"
-      },
-      "exitSnapshot": {
-        "stage": "verified"
-      },
+      "entrySnapshot": {},
+      "exitSnapshot": {},
       "transitionMode": "continuous",
       "subtitles": [
         {
-          "text": "一条小路全长20米，每隔5米种一棵树（两端都种）。先求包含几个间隔。",
+          "text": "一条小路全长 20 米，每隔 5 米种一棵树（两端都种）。先求包含几个间隔。",
           "startMs": 0,
-          "endMs": 12075.0
+          "endMs": 16960.0
         },
         {
-          "text": "20 ÷ 5 算出4个间隔。因为两端都种，除了每个间隔末尾有树，起点还要补一棵。",
-          "startMs": 12075.0,
-          "endMs": 20790.0
+          "text": "20 ÷ 5 = 4（个间隔）。每个间隔末尾有树，起点还要补 1 棵。想一想，一共要种几棵树呢？",
+          "startMs": 16960.0,
+          "endMs": 34045.0
         },
         {
-          "text": "两端都种：棵数 = 间隔数 + 1。4 + 1 = 5（棵），总共要种5棵树。",
-          "startMs": 20790.0,
-          "endMs": 29750.0
+          "text": "两端都种：棵数 = 间隔数 + 1，4 + 1 = 5（棵），一共要种 5 棵树！",
+          "startMs": 34045.0,
+          "endMs": 44010.0
         },
         {
-          "text": "互动思考：4个间隔且两端都种，要种几棵树？逆向验算：5棵树对应4个间隔，4 × 5 = 20米。",
-          "startMs": 29750.0,
-          "endMs": 40825.0
+          "text": "逆向验算：5 棵树之间有 4 个间隔，4 × 5 = 20 米，完全正确！",
+          "startMs": 44010.0,
+          "endMs": 52120.0
         }
       ],
       "pausePointsMs": [
-        32085.0
+        30445.0
       ],
       "compilerVersion": "v31-server-1",
-      "timelineHash": "2a6fb4fd848d892262efab12800757e8f6a5c7ab6a198ae1c49c230f6f24886d"
+      "timelineHash": "e1fc64e6d29e7f790a049f29f71b23072431c3230d6a154872b77c6d085adaa5"
     },
     "gateResults": [
       {
@@ -538,10 +617,10 @@
         "status": "PASS",
         "severity": "info",
         "errorCode": "",
-        "segmentId": "act1",
+        "segmentId": "act_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 40825.0
+          "endMs": 52120.0
         },
         "expected": "",
         "actual": "",
@@ -554,10 +633,10 @@
         "status": "PASS",
         "severity": "info",
         "errorCode": "",
-        "segmentId": "act1",
+        "segmentId": "act_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 40825.0
+          "endMs": 52120.0
         },
         "expected": "",
         "actual": "",
@@ -570,10 +649,10 @@
         "status": "PASS",
         "severity": "info",
         "errorCode": "",
-        "segmentId": "act1",
+        "segmentId": "act_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 40825.0
+          "endMs": 52120.0
         },
         "expected": "",
         "actual": "",
@@ -586,10 +665,10 @@
         "status": "PASS",
         "severity": "info",
         "errorCode": "",
-        "segmentId": "act1",
+        "segmentId": "act_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 40825.0
+          "endMs": 52120.0
         },
         "expected": "",
         "actual": "",
@@ -602,10 +681,10 @@
         "status": "PASS",
         "severity": "info",
         "errorCode": "",
-        "segmentId": "act1",
+        "segmentId": "act_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 40825.0
+          "endMs": 52120.0
         },
         "expected": "",
         "actual": "",
@@ -614,16 +693,16 @@
       }
     ],
     "approvedArtifact": {
-      "sceneHash": "088d524a5e48af9e0f7d1a365d2e4420f7a5f7c12d32f332b2bb27bc61386207",
-      "audioHash": "5c0506a84a7275fec663546ee6ad8fecd9b377601489f555d753d0a310193591",
-      "timelineHash": "2a6fb4fd848d892262efab12800757e8f6a5c7ab6a198ae1c49c230f6f24886d",
+      "sceneHash": "364e56adbbbb620444d11cd1db454792f2dca96c0d60b83de6bacd78c4cf7930",
+      "audioHash": "4437360816a40117fe15f8cd38d6a65c18f12feae15eb9645a1a97cdc3c6e04e",
+      "timelineHash": "e1fc64e6d29e7f790a049f29f71b23072431c3230d6a154872b77c6d085adaa5",
       "solutionHash": "609cccef61d0b4554501ffc4be9c95c1da468342795db8d9ef295a0219e5fec6",
-      "gateEvidenceHash": "4f0bf36bfeddbde7522dda98b4c77117c59a0331d935bb9e1494315c7643408b",
-      "signature": "1235167209d34bc49953bb82f6f26bc80c6c018dc1c2c228733b5c82d3177fa4",
+      "gateEvidenceHash": "d3698927d818d24c7dcb1a45192598f750424b3a05b07b87d1689e869c180658",
+      "signature": "cb1fbcc9df9cd08eaa178a4eaf8f5dca7f81afff5af0793a4eeba92e653e6ebf",
       "expiresAtMs": 1798871897024.6838,
       "cacheEligible": true
     }
   },
-  "audioUrl": "/av_lessons/v31_unseen/audio/u01_trees_both_ends.wav",
+  "audioUrl": "/av_lessons/v31_unseen/audio/4437360816a40117fe15f8cd38d6a65c18f12feae15eb9645a1a97cdc3c6e04e.wav",
   "cacheKey": "1b3e4750075ae427100360bb2752f4910e9221dfab54c7834388487af9990a3a"
 }

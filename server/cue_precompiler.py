@@ -451,6 +451,8 @@ def normalize_math_to_spoken(text: str) -> str:
         s = nxt
     s = _NEGATIVE_RE.sub(lambda m: f"{m.group(1)}负{m.group(2)}", s)
     s = _NUMBER_RE.sub(_number_to_spoken, s)
+    # F-09: remove stray ASCII spaces between Chinese characters to prevent CosyVoice robotic pauses
+    s = re.sub(r"(?<=[\u4e00-\u9fff])[ \t]+(?=[\u4e00-\u9fff])", "", s)
     return s
 
 

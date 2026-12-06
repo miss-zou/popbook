@@ -98,73 +98,75 @@
       "segments": [
         {
           "segmentId": "seg_1",
-          "markedSpokenText": "已知小明和小红相距 三百 米，两人同时相向出发。<cue id=\"c1\">观察起点</cue>，小明每分钟走 六十 米，小红每分钟走 四十 米。",
-          "displaySubtitles": "已知小明和小红相距 300 米，两人同时相向出发。小明每分钟走 60 米，小红每分钟走 40 米。",
+          "markedSpokenText": "咱们来看一道好玩的相遇问题！小明和小红站在三百米小路的两头，<cue id=\"c1\">准备同时面对面出发</cue>。小明每分钟走六十米，小红每分钟走四十米，他们什么时候能碰面呢？",
+          "displaySubtitles": "小明和小红相距 300 米，同时相向出发，小明 60 米/分，小红 40 米/分。",
           "spans": [
             {
               "cueId": "c1",
-              "intent": "展示双向运动起点与已知数据"
+              "intent": "展示300米跑道两端起点与各自速度"
             }
           ],
           "interactions": [],
-          "expectedRelations": []
+          "expectedRelations": [
+            "distance_total = 300",
+            "speed_xiao_ming = 60",
+            "speed_xiao_hong = 40"
+          ]
         },
         {
           "segmentId": "seg_2",
-          "markedSpokenText": "想一想，两人相向而行时，<cue id=\"cue_gate1\">思考提问</cue>，每过 一 分钟，他们之间的距离会缩短多少米呢？",
-          "displaySubtitles": "想一想，两人相向而行时，每过 1 分钟，他们之间的距离会缩短多少米呢？",
+          "markedSpokenText": "你看黑板上，哨声一响，小明往右走六十米，小红往左走四十米，两人越来越近啦！先动脑筋猜一猜，<cue id=\"cue_gate1\">每过一分钟，他们之间的距离会缩短多少米呢</cue>？",
+          "displaySubtitles": "两人同时面对面走，每过 1 分钟，他们之间的距离缩短了多少米呢？",
           "spans": [
             {
               "cueId": "cue_gate1",
-              "intent": "触发互动提问引导思考速度和"
+              "intent": "演示双向推进并在问句结尾暂停等待学生思考速度和"
             }
           ],
           "interactions": [
             {
               "gateId": "gate1",
-              "intent": "测试学生对相向运动单位时间缩短距离的理解"
+              "intent": "启发学生自己发现相向而行时每分钟合走速度和"
             }
           ],
-          "expectedRelations": []
+          "expectedRelations": [
+            "speed_sum = 60 + 40"
+          ]
         },
         {
           "segmentId": "seg_3",
-          "markedSpokenText": "小明每分钟走 六十 米，小红走 四十 米，两人每分钟共同走完 六十 加 四十 等于 一百 米。<cue id=\"c2\">计算速度和</cue>，这就是每分钟缩短的距离。",
-          "displaySubtitles": "两人每分钟共同走完 60 + 40 = 100 米，即速度和为 100 米/分。",
+          "markedSpokenText": "答对啦！两人面对面走，每分钟一共合走<cue id=\"c2\">六十加四十等于一百米</cue>，这就是他们的速度和。总路程三百米里藏着几个一百米呢？<cue id=\"c3\">三百除以一百等于三</cue>，所以三分钟后两人正好相遇！",
+          "displaySubtitles": "速度和：60 + 40 = 100（米/分）；相遇时间：300 ÷ (60 + 40) = 3（分钟）。",
           "spans": [
             {
               "cueId": "c2",
-              "intent": "高亮并展示速度和公式"
+              "intent": "点亮速度和60+40=100算式"
+            },
+            {
+              "cueId": "c3",
+              "intent": "推进至相遇点并点亮相遇时间算式"
             }
           ],
           "interactions": [],
-          "expectedRelations": []
+          "expectedRelations": [
+            "60 + 40 = 100",
+            "300 / (60 + 40) = 3"
+          ]
         },
         {
           "segmentId": "seg_4",
-          "markedSpokenText": "总路程 三百 米包含多少个 一百 米呢？<cue id=\"c3\">计算相遇时间</cue>，用 三百 除以 括号 六十 加 四十 得到 三，说明 三 分钟后两人相遇。",
-          "displaySubtitles": "用总路程 300 ÷ (60 + 40) = 3 分钟，求得相遇时间。",
-          "spans": [
-            {
-              "cueId": "c3",
-              "intent": "推导并展示相遇时间计算公式"
-            }
-          ],
-          "interactions": [],
-          "expectedRelations": []
-        },
-        {
-          "segmentId": "seg_5",
-          "markedSpokenText": "最后进行逆向验算。<cue id=\"c4\">验证计算</cue>，三 分钟里小明走 一百八十 米，小红走 一百二十 米，两者相加刚好等于 三百 米，解答完全正确。",
-          "displaySubtitles": "验算：60 × 3 + 40 × 3 = 300 米，解答正确。",
+          "markedSpokenText": "咱们反过来验算一下，<cue id=\"c4\">三分钟小明走了一百八十米</cue>，小红走了一百二十米，合起来正好三百米！记住啦：相遇时间等于总路程除以速度和！",
+          "displaySubtitles": "逆向验算：60 × 3 + 40 × 3 = 300（米），相遇时间 = 总路程 ÷ 速度和！",
           "spans": [
             {
               "cueId": "c4",
-              "intent": "展示逆向验算过程与结果"
+              "intent": "展示两人各走路程相加等于300米完成验算"
             }
           ],
           "interactions": [],
-          "expectedRelations": []
+          "expectedRelations": [
+            "60 * 3 + 40 * 3 = 300"
+          ]
         }
       ]
     },
@@ -212,7 +214,7 @@
                 "text": " (米/分)"
               }
             ],
-            "unlockMs": 27585.0
+            "unlockMs": 28905.0
           },
           {
             "prefix": "相遇时间：",
@@ -258,7 +260,7 @@
                 "text": " (分钟)"
               }
             ],
-            "unlockMs": 34745.0
+            "unlockMs": 35940.0
           },
           {
             "prefix": "逆向验算：",
@@ -278,7 +280,7 @@
                 "text": " (米)"
               }
             ],
-            "unlockMs": 45195.0
+            "unlockMs": 42600.0
           }
         ],
         "knownPills": [
@@ -308,7 +310,7 @@
           "topStatusAt": "双向推进观察相遇过程",
           "totalDistance": "$sol.entities.distance_total",
           "startMs": 0,
-          "endMs": 5690.0
+          "endMs": 44820.0
         },
         "primitiveId": "dual_motion_track",
         "subMode": "meet_opposite",
@@ -323,108 +325,88 @@
               "300 米"
             ],
             "correctOptionIndex": 1,
-            "gentleHint": "小明每分钟走 60 米，小红每分钟走 40 米，两人相向而行，每分钟缩短的距离是两人速度的和哦！"
+            "gentleHint": "小明每分钟走 60 米，小红每分钟走 40 米，两人面对面走，每分钟缩短的距离要把两个速度加起来哦！"
           }
         ],
-        "durationMs": 55310.0
+        "durationMs": 53650.0
       },
       "interactionGates": [
         "gate1"
       ],
-      "contentHash": "bb4af2c3c7eb822eeed82e586d78adf9229eacfadb81c94a85aeab4e4cd311c6"
+      "contentHash": "d61ebadb2432e34f892358f748ec03cc7bc68f93da000734f660180d72fafc78"
     },
     "alignedAudio": {
-      "audioHash": "75fef39f3fd138abf9d886013758da3b45e2f5bd5bbf5c28f48a1729fb9c162d",
-      "durationMs": 55310.0,
+      "audioHash": "7a8cd2b4522bfd6d8be562345763be3728e72e217d68654e2887149f368c2685",
+      "durationMs": 53650.0,
       "sampleRate": 24000,
-      "cleanText": "已知小明和小红相距 三百 米，两人同时相向出发。观察起点，小明每分钟走 六十 米，小红每分钟走 四十 米。想一想，两人相向而行时，思考提问，每过 一 分钟，他们之间的距离会缩短多少米呢？小明每分钟走 六十 米，小红走 四十 米，两人每分钟共同走完 六十 加 四十 等于 一百 米。计算速度和，这就是每分钟缩短的距离。总路程 三百 米包含多少个 一百 米呢？计算相遇时间，用 三百 除以 括号 六十 加 四十 得到 三，说明 三 分钟后两人相遇。最后进行逆向验算。验证计算，三 分钟里小明走 一百八十 米，小红走 一百二十 米，两者相加刚好等于 三百 米，解答完全正确。",
+      "cleanText": "咱们来看一道好玩的相遇问题！小明和小红站在三百米小路的两头，准备同时面对面出发。小明每分钟走六十米，小红每分钟走四十米，他们什么时候能碰面呢？你看黑板上，哨声一响，小明往右走六十米，小红往左走四十米，两人越来越近啦！先动脑筋猜一猜，每过一分钟，他们之间的距离会缩短多少米呢？答对啦！两人面对面走，每分钟一共合走六十加四十等于一百米，这就是他们的速度和。总路程三百米里藏着几个一百米呢？三百除以一百等于三，所以三分钟后两人正好相遇！咱们反过来验算一下，三分钟小明走了一百八十米，小红走了一百二十米，合起来正好三百米！记住啦：相遇时间等于总路程除以速度和！",
       "cues": [
         {
           "cueId": "c1",
-          "startMs": 4885.0,
-          "endMs": 5690.0,
-          "startCodepoint": 24,
-          "endCodepoint": 28
+          "startMs": 5425.0,
+          "endMs": 7065.0,
+          "startCodepoint": 30,
+          "endCodepoint": 39
         },
         {
           "cueId": "cue_gate1",
-          "startMs": 12375.0,
-          "endMs": 13095.0,
-          "startCodepoint": 65,
-          "endCodepoint": 69
+          "startMs": 21370.0,
+          "endMs": 24610.0,
+          "startCodepoint": 116,
+          "endCodepoint": 136
         },
         {
           "cueId": "c2",
-          "startMs": 25965.0,
-          "endMs": 26885.0,
-          "startCodepoint": 140,
-          "endCodepoint": 145
+          "startMs": 28825.0,
+          "endMs": 31025.0,
+          "startCodepoint": 155,
+          "endCodepoint": 165
         },
         {
           "cueId": "c3",
-          "startMs": 32980.0,
-          "endMs": 34045.0,
-          "startCodepoint": 178,
-          "endCodepoint": 184
+          "startMs": 35860.0,
+          "endMs": 37595.0,
+          "startCodepoint": 192,
+          "endCodepoint": 201
         },
         {
           "cueId": "c4",
-          "startMs": 43590.0,
-          "endMs": 44495.0,
-          "startCodepoint": 231,
-          "endCodepoint": 235
+          "startMs": 42520.0,
+          "endMs": 44820.0,
+          "startCodepoint": 225,
+          "endCodepoint": 237
         }
       ],
       "transforms": [
         {
-          "sourceStartMs": 275.0,
+          "sourceStartMs": 295.0,
           "outputStartMs": 0.0,
-          "durationMs": 4885.0
+          "durationMs": 12735.0
         },
         {
-          "sourceStartMs": 5735.0,
-          "outputStartMs": 4885.0,
-          "durationMs": 5155.0
+          "sourceStartMs": 13895.0,
+          "outputStartMs": 12885.0,
+          "durationMs": 13005.0
         },
         {
-          "sourceStartMs": 11785.0,
-          "outputStartMs": 10040.0,
-          "durationMs": 6745.0
+          "sourceStartMs": 27495.0,
+          "outputStartMs": 26040.0,
+          "durationMs": 6805.0
         },
         {
-          "sourceStartMs": 19405.0,
-          "outputStartMs": 16785.0,
-          "durationMs": 4665.0
+          "sourceStartMs": 35245.0,
+          "outputStartMs": 32995.0,
+          "durationMs": 2715.0
         },
         {
-          "sourceStartMs": 24635.0,
-          "outputStartMs": 21450.0,
-          "durationMs": 7795.0
+          "sourceStartMs": 38905.0,
+          "outputStartMs": 35860.0,
+          "durationMs": 4845.0
         },
         {
-          "sourceStartMs": 33035.0,
-          "outputStartMs": 29245.0,
-          "durationMs": 3735.0
-        },
-        {
-          "sourceStartMs": 37685.0,
-          "outputStartMs": 32980.0,
-          "durationMs": 8865.0
-        },
-        {
-          "sourceStartMs": 47265.0,
-          "outputStartMs": 41845.0,
-          "durationMs": 1745.0
-        },
-        {
-          "sourceStartMs": 49605.0,
-          "outputStartMs": 43590.0,
-          "durationMs": 9795.0
-        },
-        {
-          "sourceStartMs": 59975.0,
-          "outputStartMs": 53385.0,
-          "durationMs": 1225.0
+          "sourceStartMs": 44635.0,
+          "outputStartMs": 40855.0,
+          "durationMs": 12145.0
         }
       ],
       "provider": "bailian_cosyvoice_ws",
@@ -433,24 +415,64 @@
     },
     "compiledTimeline": {
       "segmentId": "seg_1",
-      "durationMs": 55310.0,
+      "durationMs": 53650.0,
       "tracks": [
         {
           "channel": "progress",
           "keyframes": [
             {
               "timeMs": 0,
-              "value": 0,
+              "value": 0.0,
               "easing": "linear"
             },
             {
-              "timeMs": 4885.0,
-              "value": 0.01,
+              "timeMs": 5425.0,
+              "value": 0.04,
               "easing": "linear"
             },
             {
-              "timeMs": 44495.0,
-              "value": 1,
+              "timeMs": 7065.0,
+              "value": 0.228,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 21370.0,
+              "value": 0.228,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 24610.0,
+              "value": 0.416,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 28825.0,
+              "value": 0.416,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 31025.0,
+              "value": 0.604,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 35860.0,
+              "value": 0.604,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 37595.0,
+              "value": 0.792,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 42520.0,
+              "value": 0.792,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 44820.0,
+              "value": 1.0,
               "easing": "linear"
             }
           ]
@@ -464,27 +486,27 @@
               "easing": "linear"
             },
             {
-              "timeMs": 4885.0,
+              "timeMs": 5425.0,
               "value": 1,
               "easing": "linear"
             },
             {
-              "timeMs": 12375.0,
+              "timeMs": 21370.0,
               "value": 2,
               "easing": "linear"
             },
             {
-              "timeMs": 25965.0,
+              "timeMs": 28825.0,
               "value": 3,
               "easing": "linear"
             },
             {
-              "timeMs": 32980.0,
+              "timeMs": 35860.0,
               "value": 4,
               "easing": "linear"
             },
             {
-              "timeMs": 43590.0,
+              "timeMs": 42520.0,
               "value": 5,
               "easing": "linear"
             }
@@ -499,67 +521,58 @@
               "easing": "linear"
             },
             {
-              "timeMs": 27585.0,
+              "timeMs": 28905.0,
               "value": 1,
               "easing": "linear"
             },
             {
-              "timeMs": 34745.0,
+              "timeMs": 35940.0,
               "value": 2,
               "easing": "linear"
             },
             {
-              "timeMs": 45195.0,
+              "timeMs": 42600.0,
               "value": 3,
               "easing": "linear"
             },
             {
-              "timeMs": 55310.0,
+              "timeMs": 53650.0,
               "value": 3,
               "easing": "linear"
             }
           ]
         }
       ],
-      "entrySnapshot": {
-        "stage": "init"
-      },
-      "exitSnapshot": {
-        "stage": "verified"
-      },
+      "entrySnapshot": {},
+      "exitSnapshot": {},
       "transitionMode": "continuous",
       "subtitles": [
         {
-          "text": "已知小明和小红相距 300 米，两人同时相向出发。小明每分钟走 60 米，小红每分钟走 40 米。",
+          "text": "小明和小红相距 300 米，同时相向出发，小明 60 米/分，小红 40 米/分。",
           "startMs": 0,
-          "endMs": 12375.0
+          "endMs": 21370.0
         },
         {
-          "text": "想一想，两人相向而行时，每过 1 分钟，他们之间的距离会缩短多少米呢？",
-          "startMs": 12375.0,
-          "endMs": 25965.0
+          "text": "两人同时面对面走，每过 1 分钟，他们之间的距离缩短了多少米呢？",
+          "startMs": 21370.0,
+          "endMs": 28825.0
         },
         {
-          "text": "两人每分钟共同走完 60 + 40 = 100 米，即速度和为 100 米/分。",
-          "startMs": 25965.0,
-          "endMs": 32980.0
+          "text": "速度和：60 + 40 = 100（米/分）；相遇时间：300 ÷ (60 + 40) = 3（分钟）。",
+          "startMs": 28825.0,
+          "endMs": 42520.0
         },
         {
-          "text": "用总路程 300 ÷ (60 + 40) = 3 分钟，求得相遇时间。",
-          "startMs": 32980.0,
-          "endMs": 43590.0
-        },
-        {
-          "text": "验算：60 × 3 + 40 × 3 = 300 米，解答正确。",
-          "startMs": 43590.0,
-          "endMs": 55310.0
+          "text": "逆向验算：60 × 3 + 40 × 3 = 300（米），相遇时间 = 总路程 ÷ 速度和！",
+          "startMs": 42520.0,
+          "endMs": 53650.0
         }
       ],
       "pausePointsMs": [
-        13095.0
+        24610.0
       ],
       "compilerVersion": "v31-server-1",
-      "timelineHash": "57cd234d25f8c6f907236df957ad10784cf9e88b3c909b6c552f468d2141cf4c"
+      "timelineHash": "f173543e40c7dc24cdb8ae6b0c959de01f83651f2011ce8a774b9bfdf16b90e6"
     },
     "gateResults": [
       {
@@ -571,7 +584,7 @@
         "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 55310.0
+          "endMs": 53650.0
         },
         "expected": "",
         "actual": "",
@@ -587,7 +600,7 @@
         "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 55310.0
+          "endMs": 53650.0
         },
         "expected": "",
         "actual": "",
@@ -603,7 +616,7 @@
         "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 55310.0
+          "endMs": 53650.0
         },
         "expected": "",
         "actual": "",
@@ -619,7 +632,7 @@
         "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 55310.0
+          "endMs": 53650.0
         },
         "expected": "",
         "actual": "",
@@ -635,7 +648,7 @@
         "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 55310.0
+          "endMs": 53650.0
         },
         "expected": "",
         "actual": "",
@@ -644,16 +657,16 @@
       }
     ],
     "approvedArtifact": {
-      "sceneHash": "bb4af2c3c7eb822eeed82e586d78adf9229eacfadb81c94a85aeab4e4cd311c6",
-      "audioHash": "75fef39f3fd138abf9d886013758da3b45e2f5bd5bbf5c28f48a1729fb9c162d",
-      "timelineHash": "57cd234d25f8c6f907236df957ad10784cf9e88b3c909b6c552f468d2141cf4c",
+      "sceneHash": "d61ebadb2432e34f892358f748ec03cc7bc68f93da000734f660180d72fafc78",
+      "audioHash": "7a8cd2b4522bfd6d8be562345763be3728e72e217d68654e2887149f368c2685",
+      "timelineHash": "f173543e40c7dc24cdb8ae6b0c959de01f83651f2011ce8a774b9bfdf16b90e6",
       "solutionHash": "1746c809905bd073c523bffd7877e06d8924cf5484c9585e21eb08703ce0c972",
-      "gateEvidenceHash": "8e78b2ee06ea281e68c28b97912f870549da71058fc08bbb53c63d616b4098e7",
-      "signature": "5a70e80cc3d4de87a37e00461371b45e2a9d59ffa0fb9ac5a942f925f2e85297",
+      "gateEvidenceHash": "a32b95e2f7746ea84dfb5e1f6f40a82050fd88eefa5195052515e929852032f5",
+      "signature": "97410764e166979feb7e5abdca34c1147a49ec9d8f3725b7af5f857831c46ed0",
       "expiresAtMs": 1799129511750.345,
       "cacheEligible": true
     }
   },
-  "audioUrl": "/av_lessons/v31_unseen/audio/u03_meet_motion.wav",
+  "audioUrl": "/av_lessons/v31_unseen/audio/7a8cd2b4522bfd6d8be562345763be3728e72e217d68654e2887149f368c2685.wav",
   "cacheKey": "0598434c5acbf558656bd335560576ea576da467aa5d40d47bc1a74dcabd8eb4"
 }

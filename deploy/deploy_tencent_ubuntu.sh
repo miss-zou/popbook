@@ -110,6 +110,8 @@ allowed = {
     "BIVVIA_V31_SIGNING_KEY", "BIVVIA_PIPELINE",
     "BIVVIA_DISABLE_GEMINI_FALLBACK", "BIVVIA_DIRECTOR_MODEL", "BIVVIA_MATH_MODEL_A",
     "BIVVIA_PATH_B_PROVIDER", "BIVVIA_PATH_B_MODEL", "BIVVIA_PRACTICE_MODEL",
+    "BIVVIA_REPAIR_MODEL", "BIVVIA_TTS_VOICE",
+    "DASHSCOPE_VLM_MODEL",
 }
 values = {}
 path = Path(sys.argv[1])
@@ -122,12 +124,15 @@ if path.exists():
                 values[match.group(1)] = value
 values["BIVVIA_PIPELINE"] = sys.argv[2]
 if sys.argv[2] == "v31":
-    values.setdefault("BIVVIA_DISABLE_GEMINI_FALLBACK", "1")
-    values.setdefault("BIVVIA_DIRECTOR_MODEL", "qwen-plus")
-    values.setdefault("BIVVIA_MATH_MODEL_A", "qwen-plus")
-    values["BIVVIA_PATH_B_PROVIDER"] = values.get("BIVVIA_PATH_B_PROVIDER") or "dashscope"
-    values["BIVVIA_PATH_B_MODEL"] = "qwen3.5-flash"
-    values.setdefault("BIVVIA_PRACTICE_MODEL", "qwen-plus")
+    values["BIVVIA_DISABLE_GEMINI_FALLBACK"] = "1"
+    values["BIVVIA_DIRECTOR_MODEL"] = "qwen4-35b-a3b"
+    values["BIVVIA_MATH_MODEL_A"] = "qwen4-35b-a3b"
+    values["BIVVIA_PATH_B_PROVIDER"] = "dashscope"
+    values["BIVVIA_PATH_B_MODEL"] = "qwen-flash"
+    values["BIVVIA_REPAIR_MODEL"] = "qwen4-max"
+    values["BIVVIA_PRACTICE_MODEL"] = "qwen4-35b-a3b"
+    values["DASHSCOPE_VLM_MODEL"] = "qwen4-35b-a3b"
+    values["BIVVIA_TTS_VOICE"] = "longanhuan"
 json.dump(values, sys.stdout)
 PY
 

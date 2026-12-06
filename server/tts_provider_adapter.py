@@ -20,6 +20,7 @@ import asyncio
 import hashlib
 import json
 import math
+import struct
 import os
 import re
 import threading
@@ -63,6 +64,22 @@ class TTSCanceledError(RuntimeError):
 
 def _is_finite(val: Any) -> bool:
     return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(float(val))
+
+
+def _apply_pcm16_edge_fade(pcm_bytes: bytes, sample_rate: int = COSYVOICE_ALIGNED_SAMPLE_RATE,
+                           fade_ms: float = 8.0) -> bytes:
+    """Fade the edges of one signed little-endian mono PCM shard without changing length."""
+    total = len(pcm_bytes) // 2
+    count = min(total // 4, int(round(sample_rate * fade_ms / 1000.0)))
+    if count <= 0:
+        return pcm_bytes
+    result = bytearray(pcm_bytes)
+    for k in range(count):
+        gain = 0.5 * (1.0 - math.cos(math.pi * k / count))
+        for index in (k, total - 1 - k):
+            sample = struct.unpack_from('<h', pcm_bytes, index * 2)[0]
+            struct.pack_into('<h', result, index * 2, round(sample * gain))
+    return bytes(result)
 
 
 def _is_punct_or_ws(ch: str) -> bool:
@@ -702,11 +719,20 @@ class TTSProviderAdapter:
         chunks: Sequence[str],
         cancel_event: Optional[threading.Event],
     ) -> List[Tuple[str, bytes, List[Dict[str, Any]]]]:
-        outputs: List[Tuple[str, bytes, List[Dict[str, Any]]]] = []
-        for chunk in chunks:
-            pcm, raw_words = await self._call_shard_with_retries(model, voice, chunk, cancel_event)
-            outputs.append((chunk, pcm, raw_words))
-        return outputs
+        if len(chunks) <= 1:
+            outputs: List[Tuple[str, bytes, List[Dict[str, Any]]]] = []
+            for chunk in chunks:
+                pcm, raw_words = await self._call_shard_with_retries(model, voice, chunk, cancel_event)
+                outputs.append((chunk, pcm, raw_words))
+            return outputs
+        sem = asyncio.Semaphore(2)
+
+        async def _run_one(chunk: str) -> Tuple[str, bytes, List[Dict[str, Any]]]:
+            async with sem:
+                pcm, raw_words = await self._call_shard_with_retries(model, voice, chunk, cancel_event)
+                return chunk, pcm, raw_words
+
+        return list(await asyncio.gather(*(_run_one(chunk) for chunk in chunks)))
 
     def synthesize_v31(
         self,
@@ -849,7 +875,9 @@ class TTSProviderAdapter:
                     )
                 )
                 shard_slices.append(ShardTokenSlice(shard_index=idx, text=chunk_text, tokens=tuple(aligned_tokens)))
-                shard_pcms.append(sub_pcm[s_samp * 2 : e_samp * 2] + (b"\x00\x00" * pause_samples))
+                shard_pcms.append(_apply_pcm16_edge_fade(
+                    sub_pcm[s_samp * 2 : e_samp * 2], sample_rate, fade_ms=8.0
+                ) + (b"\x00\x00" * pause_samples))
                 idx += 1
 
             table = AudioTimeTransformTable.build(shard_inputs)

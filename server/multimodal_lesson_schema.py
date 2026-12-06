@@ -3056,7 +3056,7 @@ def generate_similar_practice_spec_via_llm(
             and not model
             and not str(os.environ.get("DASHSCOPE_SOLVER_MODEL") or "").strip()
         ):
-            practice_model = os.environ.get("BIVVIA_PRACTICE_MODEL", "").strip() or "qwen-plus"
+            practice_model = os.environ.get("BIVVIA_PRACTICE_MODEL", "").strip() or "qwen4-35b-a3b"
         skeleton = _MODE_PAYLOAD_SKELETONS[eff_mode]
         extra = _PLANAR_25D_EXTRA_SPEC if eff_mode == "planar_25d" else ""
         sys_prompt = (

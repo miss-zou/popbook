@@ -94,69 +94,78 @@
       ],
       "segments": [
         {
-          "segmentId": "act1",
-          "markedSpokenText": "小朋友们排成一队。从前往后数，乐乐排在第 六 个。从后往前数，<cue id=\"c1\">标记</cue>乐乐排在第 五 个。我们需要求出这一队一共有多少个小朋友。",
-          "displaySubtitles": "小朋友们排成一队。从前往后数，乐乐排在第6个。从后往前数，乐乐排在第5个。我们需要求出这一队一共有多少个小朋友。",
+          "segmentId": "seg_1",
+          "markedSpokenText": "小朋友们排成一队做游戏呀！从前往后数，乐乐排在第六个；从后往前数，<cue id=\"c1\">乐乐排在第五个</cue>。咱们要算一算，这一队一共有多少个小朋友。",
+          "displaySubtitles": "从前往后数乐乐排第 6 个，从后往前数乐乐排第 5 个，这一队一共有多少人？",
           "spans": [
             {
               "cueId": "c1",
-              "intent": "高亮乐乐在两个方向上的具体位置"
+              "intent": "标出从前数第6和从后数第5两个区间"
             }
           ],
           "interactions": [],
-          "expectedRelations": []
+          "expectedRelations": [
+            "pos_front = 6",
+            "pos_back = 5"
+          ]
         },
         {
-          "segmentId": "act2",
-          "markedSpokenText": "我们把两边的队列合并观察。注意看，乐乐在两边都被选中了！乐乐被数了两次，<cue id=\"c2\">圈出</cue>重复计算的人数。",
-          "displaySubtitles": "我们把两边的队列合并观察。注意看，乐乐在两边都被选中了！乐乐被数了两次，出现了重复算入的情况。",
+          "segmentId": "seg_2",
+          "markedSpokenText": "快看黑板上的两个圆圈！把从前数的六人和从后数的五人合在一起，<cue id=\"c2\">六加五等于十一</cue>。咦，你发现没有？乐乐在中间<cue id=\"c3\">被两边各数了一次</cue>！那咱们算总人数时，<cue id=\"c4\">为什么还要减去一呢</cue>？",
+          "displaySubtitles": "6 + 5 = 11（人），注意看乐乐被两边各数了一次！算总人数时为什么要减去 1 呢？",
           "spans": [
             {
               "cueId": "c2",
-              "intent": "圈出乐乐重复计算的重叠状态"
-            }
-          ],
-          "interactions": [],
-          "expectedRelations": []
-        },
-        {
-          "segmentId": "act3",
-          "markedSpokenText": "把两部分人数相加：六 加上 五 等于 十一。<cue id=\"c3\">移动</cue>数字 六 和 五 相加。因为乐乐被数了 二 次，所以要减去多算的那 一 次，<cue id=\"c4\">列出</cue>完整算式 六加五减一等于十，最后队伍一共有 十 个小朋友。",
-          "displaySubtitles": "把两部分人数相加：6 + 5 = 11。因为乐乐被数了2次，所以要减去多算的那1次：6 + 5 - 1 = 10，最后队伍一共有10个小朋友。",
-          "spans": [
+              "intent": "合并展示6+5=11"
+            },
             {
               "cueId": "c3",
-              "intent": "动画呈现 6 与 5 的初步相加"
+              "intent": "高亮交集里被重复数的乐乐"
             },
             {
               "cueId": "c4",
-              "intent": "演示减去重复 1 人并得出答案 10"
-            }
-          ],
-          "interactions": [],
-          "expectedRelations": []
-        },
-        {
-          "segmentId": "act4",
-          "markedSpokenText": "现在我们来思考一下，为什么要减去 一 呢？<cue id=\"c5\">提问</cue>减去 一 的意义。回答正确！因为乐乐在两边都被数了一次，重复算了，所以<cue id=\"c6\">检验</cue>算式 十加一减五等于六，逆向验算完全正确！",
-          "displaySubtitles": "现在我们来思考一下，为什么要减去 1 呢？回答正确！因为乐乐重复计算了，所以必须减去1。逆向验算：10 + 1 - 5 = 6，完全正确！",
-          "spans": [
-            {
-              "cueId": "c5",
-              "intent": "弹出互动问题考察减去1的真正原因"
-            },
-            {
-              "cueId": "c6",
-              "intent": "展示逆向验算算式验证结果正确"
+              "intent": "抛出互动思考为什么减1"
             }
           ],
           "interactions": [
             {
               "gateId": "g1",
-              "intent": "检验学生是否真正理解减去重复计数的概念"
+              "intent": "在揭晓总人数前启发学生理解容斥去重"
             }
           ],
-          "expectedRelations": []
+          "expectedRelations": [
+            "overlap_count = 1"
+          ]
+        },
+        {
+          "segmentId": "seg_3",
+          "markedSpokenText": "真聪明！因为乐乐被重复数了一次，所以必须把多算的那一次减掉。<cue id=\"c5\">六加五再减一等于十</cue>，这一队一共有十个小朋友！",
+          "displaySubtitles": "减去重复计算的乐乐本人：6 + 5 - 1 = 10（个），一共有 10 个小朋友！",
+          "spans": [
+            {
+              "cueId": "c5",
+              "intent": "点亮最终去重算式6+5-1=10"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": [
+            "6 + 5 - 1 = 10"
+          ]
+        },
+        {
+          "segmentId": "seg_4",
+          "markedSpokenText": "咱们再倒推检查一遍，<cue id=\"c6\">十人加上重复的一人再减去后边的五人</cue>，正好等于从前数的第六位，完全正确！",
+          "displaySubtitles": "逆向验算：10 + 1 - 5 = 6（第 6 个），完全正确！",
+          "spans": [
+            {
+              "cueId": "c6",
+              "intent": "逆向核对队伍人数"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": [
+            "10 + 1 - 5 = 6"
+          ]
         }
       ]
     },
@@ -188,7 +197,7 @@
           "topStatusAt": "观察队列两头计数的重叠部分",
           "bottomSummaryText": "去重后即可求得一共有多少个小朋友",
           "startMs": 0,
-          "endMs": 6535.0
+          "endMs": 41260.0
         },
         "knownPills": [
           {
@@ -233,7 +242,7 @@
                 "pill": false
               }
             ],
-            "unlockMs": 7235.0
+            "unlockMs": 17450.0
           },
           {
             "prefix": "关键推导：",
@@ -257,7 +266,7 @@
                 "pill": false
               }
             ],
-            "unlockMs": 18805.0
+            "unlockMs": 21730.0
           },
           {
             "prefix": "去重求解：",
@@ -311,119 +320,99 @@
                 "pill": false
               }
             ],
-            "unlockMs": 31835.0
+            "unlockMs": 32205.0
           }
         ],
         "interactionGates": [
           {
             "gateId": "g1",
             "cueId": "c4",
-            "prompt": "在计算 6 + 5 - 1 时，算式中的“- 1”代表什么意义？",
+            "prompt": "把 6 和 5 相加后，为什么还要减去 1 才能得到总人数？",
             "options": [
               "减去乐乐前面的小朋友",
-              "减去重复计算的乐乐本人",
-              "减去队伍最后一个小朋友"
+              "减去被重复数了一次的乐乐",
+              "减去队尾的小朋友"
             ],
             "correctOptionIndex": 1,
-            "gentleHint": "想想乐乐在从前往后数和从后往前数时，被数了几个地方？"
+            "gentleHint": "看看圆圈重叠的地方，乐乐从前数被算了一次，从后数又被算了一次哦！"
           }
         ],
-        "durationMs": 51800.0
+        "durationMs": 45140.0
       },
       "interactionGates": [
         "g1"
       ],
-      "contentHash": "aa712c6e29eee165ad3f55193f2c65130e660de33701bbfa75cb19ec29d1c9c8"
+      "contentHash": "b7fa90bbf3769c9c55e8f363a19c2beaf00dc47a14c87460fece76cd9ea278a1"
     },
     "alignedAudio": {
-      "audioHash": "2eaeb8a23734c006ee388063f464c54c8e1dd1f8015012d4114de6bf0b755011",
-      "durationMs": 51800.0,
+      "audioHash": "6e1d11f487b9779b918bfef1b15676a7b2709f45bd4a87700f60c4e684216f28",
+      "durationMs": 45140.0,
       "sampleRate": 24000,
-      "cleanText": "小朋友们排成一队。从前往后数，乐乐排在第 六 个。从后往前数，标记乐乐排在第 五 个。我们需要求出这一队一共有多少个小朋友。我们把两边的队列合并观察。注意看，乐乐在两边都被选中了！乐乐被数了两次，圈出重复计算的人数。把两部分人数相加：六 加上 五 等于 十一。移动数字 六 和 五 相加。因为乐乐被数了 二 次，所以要减去多算的那 一 次，列出完整算式 六加五减一等于十，最后队伍一共有 十 个小朋友。现在我们来思考一下，为什么要减去 一 呢？提问减去 一 的意义。回答正确！因为乐乐在两边都被数了一次，重复算了，所以检验算式 十加一减五等于六，逆向验算完全正确！",
+      "cleanText": "小朋友们排成一队做游戏呀！从前往后数，乐乐排在第六个；从后往前数，乐乐排在第五个。咱们要算一算，这一队一共有多少个小朋友。快看黑板上的两个圆圈！把从前数的六人和从后数的五人合在一起，六加五等于十一。咦，你发现没有？乐乐在中间被两边各数了一次！那咱们算总人数时，为什么还要减去一呢？真聪明！因为乐乐被重复数了一次，所以必须把多算的那一次减掉。六加五再减一等于十，这一队一共有十个小朋友！咱们再倒推检查一遍，十人加上重复的一人再减去后边的五人，正好等于从前数的第六位，完全正确！",
       "cues": [
         {
           "cueId": "c1",
-          "startMs": 6095.0,
-          "endMs": 6535.0,
-          "startCodepoint": 31,
-          "endCodepoint": 33
+          "startMs": 6735.0,
+          "endMs": 7855.0,
+          "startCodepoint": 33,
+          "endCodepoint": 40
         },
         {
           "cueId": "c2",
-          "startMs": 17705.0,
-          "endMs": 18105.0,
-          "startCodepoint": 98,
-          "endCodepoint": 100
+          "startMs": 17370.0,
+          "endMs": 18650.0,
+          "startCodepoint": 91,
+          "endCodepoint": 98
         },
         {
           "cueId": "c3",
-          "startMs": 23620.0,
-          "endMs": 23980.0,
-          "startCodepoint": 130,
-          "endCodepoint": 132
+          "startMs": 21650.0,
+          "endMs": 23050.0,
+          "startCodepoint": 112,
+          "endCodepoint": 120
         },
         {
           "cueId": "c4",
-          "startMs": 30815.0,
-          "endMs": 31135.0,
-          "startCodepoint": 170,
-          "endCodepoint": 172
+          "startMs": 25170.0,
+          "endMs": 26450.0,
+          "startCodepoint": 130,
+          "endCodepoint": 139
         },
         {
           "cueId": "c5",
-          "startMs": 39310.0,
-          "endMs": 39745.0,
-          "startCodepoint": 222,
-          "endCodepoint": 224
+          "startMs": 32125.0,
+          "endMs": 34245.0,
+          "startCodepoint": 170,
+          "endCodepoint": 179
         },
         {
           "cueId": "c6",
-          "startMs": 46380.0,
-          "endMs": 46700.0,
-          "startCodepoint": 259,
-          "endCodepoint": 261
+          "startMs": 38220.0,
+          "endMs": 41260.0,
+          "startCodepoint": 202,
+          "endCodepoint": 219
         }
       ],
       "transforms": [
         {
           "sourceStartMs": 305.0,
           "outputStartMs": 0.0,
-          "durationMs": 7965.0
+          "durationMs": 13495.0
         },
         {
-          "sourceStartMs": 9145.0,
-          "outputStartMs": 7965.0,
-          "durationMs": 5355.0
+          "sourceStartMs": 14375.0,
+          "outputStartMs": 13645.0,
+          "durationMs": 13795.0
         },
         {
-          "sourceStartMs": 15415.0,
-          "outputStartMs": 13320.0,
-          "durationMs": 6265.0
+          "sourceStartMs": 29025.0,
+          "outputStartMs": 27590.0,
+          "durationMs": 8775.0
         },
         {
-          "sourceStartMs": 22265.0,
-          "outputStartMs": 19585.0,
-          "durationMs": 6355.0
-        },
-        {
-          "sourceStartMs": 29255.0,
-          "outputStartMs": 25940.0,
-          "durationMs": 7895.0
-        },
-        {
-          "sourceStartMs": 37785.0,
-          "outputStartMs": 33835.0,
-          "durationMs": 5475.0
-        },
-        {
-          "sourceStartMs": 44155.0,
-          "outputStartMs": 39310.0,
-          "durationMs": 3355.0
-        },
-        {
-          "sourceStartMs": 48215.0,
-          "outputStartMs": 42665.0,
-          "durationMs": 8435.0
+          "sourceStartMs": 38755.0,
+          "outputStartMs": 36515.0,
+          "durationMs": 7975.0
         }
       ],
       "provider": "bailian_cosyvoice_ws",
@@ -431,25 +420,75 @@
       "precision": "word"
     },
     "compiledTimeline": {
-      "segmentId": "act1",
-      "durationMs": 51800.0,
+      "segmentId": "seg_1",
+      "durationMs": 45140.0,
       "tracks": [
         {
           "channel": "progress",
           "keyframes": [
             {
               "timeMs": 0,
-              "value": 0,
+              "value": 0.0,
               "easing": "linear"
             },
             {
-              "timeMs": 6095.0,
-              "value": 0.01,
+              "timeMs": 6735.0,
+              "value": 0.04,
               "easing": "linear"
             },
             {
-              "timeMs": 46700.0,
-              "value": 1,
+              "timeMs": 7855.0,
+              "value": 0.1967,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 17370.0,
+              "value": 0.1967,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 18650.0,
+              "value": 0.3533,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 21650.0,
+              "value": 0.3533,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 23050.0,
+              "value": 0.51,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 25170.0,
+              "value": 0.51,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 26450.0,
+              "value": 0.6667,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 32125.0,
+              "value": 0.6667,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 34245.0,
+              "value": 0.8233,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 38220.0,
+              "value": 0.8233,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 41260.0,
+              "value": 1.0,
               "easing": "linear"
             }
           ]
@@ -463,32 +502,32 @@
               "easing": "linear"
             },
             {
-              "timeMs": 6095.0,
+              "timeMs": 6735.0,
               "value": 1,
               "easing": "linear"
             },
             {
-              "timeMs": 17705.0,
+              "timeMs": 17370.0,
               "value": 2,
               "easing": "linear"
             },
             {
-              "timeMs": 23620.0,
+              "timeMs": 21650.0,
               "value": 3,
               "easing": "linear"
             },
             {
-              "timeMs": 30815.0,
+              "timeMs": 25170.0,
               "value": 4,
               "easing": "linear"
             },
             {
-              "timeMs": 39310.0,
+              "timeMs": 32125.0,
               "value": 5,
               "easing": "linear"
             },
             {
-              "timeMs": 46380.0,
+              "timeMs": 38220.0,
               "value": 6,
               "easing": "linear"
             }
@@ -503,62 +542,58 @@
               "easing": "linear"
             },
             {
-              "timeMs": 7235.0,
+              "timeMs": 17450.0,
               "value": 1,
               "easing": "linear"
             },
             {
-              "timeMs": 18805.0,
+              "timeMs": 21730.0,
               "value": 2,
               "easing": "linear"
             },
             {
-              "timeMs": 31835.0,
+              "timeMs": 32205.0,
               "value": 3,
               "easing": "linear"
             },
             {
-              "timeMs": 51800.0,
+              "timeMs": 45140.0,
               "value": 3,
               "easing": "linear"
             }
           ]
         }
       ],
-      "entrySnapshot": {
-        "stage": "act1_start"
-      },
-      "exitSnapshot": {
-        "stage": "act4_end"
-      },
+      "entrySnapshot": {},
+      "exitSnapshot": {},
       "transitionMode": "continuous",
       "subtitles": [
         {
-          "text": "小朋友们排成一队。从前往后数，乐乐排在第6个。从后往前数，乐乐排在第5个。我们需要求出这一队一共有多少个小朋友。",
+          "text": "从前往后数乐乐排第 6 个，从后往前数乐乐排第 5 个，这一队一共有多少人？",
           "startMs": 0,
-          "endMs": 17705.0
+          "endMs": 17370.0
         },
         {
-          "text": "我们把两边的队列合并观察。注意看，乐乐在两边都被选中了！乐乐被数了两次，出现了重复算入的情况。",
-          "startMs": 17705.0,
-          "endMs": 23620.0
+          "text": "6 + 5 = 11（人），注意看乐乐被两边各数了一次！算总人数时为什么要减去 1 呢？",
+          "startMs": 17370.0,
+          "endMs": 32125.0
         },
         {
-          "text": "把两部分人数相加：6 + 5 = 11。因为乐乐被数了2次，所以要减去多算的那1次：6 + 5 - 1 = 10，最后队伍一共有10个小朋友。",
-          "startMs": 23620.0,
-          "endMs": 39310.0
+          "text": "减去重复计算的乐乐本人：6 + 5 - 1 = 10（个），一共有 10 个小朋友！",
+          "startMs": 32125.0,
+          "endMs": 38220.0
         },
         {
-          "text": "现在我们来思考一下，为什么要减去 1 呢？回答正确！因为乐乐重复计算了，所以必须减去1。逆向验算：10 + 1 - 5 = 6，完全正确！",
-          "startMs": 39310.0,
-          "endMs": 51800.0
+          "text": "逆向验算：10 + 1 - 5 = 6（第 6 个），完全正确！",
+          "startMs": 38220.0,
+          "endMs": 45140.0
         }
       ],
       "pausePointsMs": [
-        31135.0
+        26450.0
       ],
       "compilerVersion": "v31-server-1",
-      "timelineHash": "eef800a0e6f879c3c94574bc443f6c61bb232eb45243815613d551ea1aaac5e7"
+      "timelineHash": "3bb03ee6b9a5a119a6a2ceb463e39d4b7b7b4352f75eb16f4e8459a50b1ee989"
     },
     "gateResults": [
       {
@@ -567,10 +602,10 @@
         "status": "PASS",
         "severity": "info",
         "errorCode": "",
-        "segmentId": "act1",
+        "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 51800.0
+          "endMs": 45140.0
         },
         "expected": "",
         "actual": "",
@@ -583,10 +618,10 @@
         "status": "PASS",
         "severity": "info",
         "errorCode": "",
-        "segmentId": "act1",
+        "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 51800.0
+          "endMs": 45140.0
         },
         "expected": "",
         "actual": "",
@@ -599,10 +634,10 @@
         "status": "PASS",
         "severity": "info",
         "errorCode": "",
-        "segmentId": "act1",
+        "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 51800.0
+          "endMs": 45140.0
         },
         "expected": "",
         "actual": "",
@@ -615,10 +650,10 @@
         "status": "PASS",
         "severity": "info",
         "errorCode": "",
-        "segmentId": "act1",
+        "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 51800.0
+          "endMs": 45140.0
         },
         "expected": "",
         "actual": "",
@@ -631,10 +666,10 @@
         "status": "PASS",
         "severity": "info",
         "errorCode": "",
-        "segmentId": "act1",
+        "segmentId": "seg_1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 51800.0
+          "endMs": 45140.0
         },
         "expected": "",
         "actual": "",
@@ -643,16 +678,16 @@
       }
     ],
     "approvedArtifact": {
-      "sceneHash": "aa712c6e29eee165ad3f55193f2c65130e660de33701bbfa75cb19ec29d1c9c8",
-      "audioHash": "2eaeb8a23734c006ee388063f464c54c8e1dd1f8015012d4114de6bf0b755011",
-      "timelineHash": "eef800a0e6f879c3c94574bc443f6c61bb232eb45243815613d551ea1aaac5e7",
+      "sceneHash": "b7fa90bbf3769c9c55e8f363a19c2beaf00dc47a14c87460fece76cd9ea278a1",
+      "audioHash": "6e1d11f487b9779b918bfef1b15676a7b2709f45bd4a87700f60c4e684216f28",
+      "timelineHash": "3bb03ee6b9a5a119a6a2ceb463e39d4b7b7b4352f75eb16f4e8459a50b1ee989",
       "solutionHash": "e1eee97b764f0ad2673f1427b51ad897029305c259d9f70a29dbddc848811f0b",
-      "gateEvidenceHash": "e98cd09479d9c6f7e910940212ac7eb18bd8d38ea246a119f97203c710d5042c",
-      "signature": "7a6c6880fbf79b2a284c3be998a7b7e5382502df7c4577af5588c6ec0288d242",
+      "gateEvidenceHash": "688e6762f14fb9f6135f2605410bd606f1f452c0e5058d5527de1f0eafd2a96d",
+      "signature": "a9a0fb54ecc839ab6b54955e2566b95f2eaa077716a299c1f9034b2c80ff06f5",
       "expiresAtMs": 1798874602028.097,
       "cacheEligible": true
     }
   },
-  "audioUrl": "/av_lessons/v31_unseen/audio/u10_queue_overlap.wav",
+  "audioUrl": "/av_lessons/v31_unseen/audio/6e1d11f487b9779b918bfef1b15676a7b2709f45bd4a87700f60c4e684216f28.wav",
   "cacheKey": "f172ea3abed2d2395f1ef86ae9b94b7e1646318037c1e00aed602882106951ed"
 }

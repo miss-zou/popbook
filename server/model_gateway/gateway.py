@@ -55,6 +55,19 @@ class ModelGateway:
         dash_only = (provider == "dashscope" and
                      os.environ.get("BIVVIA_DISABLE_GEMINI_FALLBACK", "").strip().lower()
                      in ("1", "true", "yes"))
+        if dash_only:
+            candidates = ([
+                ("dashscope", os.environ.get("DASHSCOPE_VLM_MODEL", "qwen4-35b-a3b")),
+                ("dashscope", "qwen4-35b-a3b"),
+                ("dashscope", "qwen4-max"),
+                ("dashscope", "qwen-vl-ocr"),
+            ] if has_images else [
+                ("dashscope", "qwen4-35b-a3b"),
+                ("dashscope", "qwen-flash"),
+                ("dashscope", "qwen-plus"),
+                ("dashscope", "qwen4-max"),
+            ])
+            return list(dict.fromkeys((p, m) for p, m in candidates if (p, m) != (provider, model)))
         if has_images:
             dash_vlm = os.environ.get("DASHSCOPE_VLM_MODEL", "qwen3-vl-plus")
             candidates = ([("dashscope", dash_vlm), ("dashscope", "qwen3.8-flash")] if dash_only else
@@ -84,8 +97,9 @@ class ModelGateway:
                                False, timeout_sec, cancel_event,
                                images=images_tuple, provider=provider)
         has_images = bool(effective_images(request))
+        strict_qwen4 = provider == "dashscope" and os.environ.get("BIVVIA_DISABLE_GEMINI_FALLBACK", "").strip().lower() in ("1", "true", "yes")
         primary_model = model or (
-            (os.environ.get("DASHSCOPE_VLM_MODEL", "qwen3-vl-plus") if has_images else "qwen-plus")
+            (os.environ.get("DASHSCOPE_VLM_MODEL", "qwen4-35b-a3b" if strict_qwen4 else "qwen3-vl-plus") if has_images else "qwen4-35b-a3b" if strict_qwen4 else "qwen-plus")
             if provider == "dashscope" else
             (self.gemini.pro_model if capability in ("audit_multimodal", "repair_artifact")
              else self.gemini.fast_model))

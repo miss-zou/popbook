@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { bindV31LessonAudio } from '../../core/v31AudioUnlock';
 import { getPipeline, type BivviaPipeline } from '../../config/featureFlags';
 import type { MultimodalLessonSpec } from '../../core/multimodalSpecAdapter';
 import {
@@ -56,6 +57,7 @@ export interface AvCompiledMultimodalStageProps {
   cacheKey?: string;
   /** 音频 URL 独立于 BTP Bundle，避免违反 alignedAudio.additionalProperties:false。 */
   audioUrl?: string;
+  autoPlay?: boolean;
   /** 可选版本化课程联合判别对象（来自 `loadVersionedLesson`）。 */
   versionedLesson?: VersionedLessonSpec;
   /** 可选流水线开关覆盖（用于回滚演练与单测；默认遵循 `getPipeline()`）。 */
@@ -716,9 +718,10 @@ const AvCompiledStageV31: React.FC<{
   cacheKey?: string;
   audioUrl?: string;
   voiceEnabled: boolean;
+  autoPlay?: boolean;
   onOpenFollowUpQuiz?: () => void;
   isLoadingFollowUpQuiz?: boolean;
-}> = ({ spec, bundle, cacheKey, audioUrl: audioUrlProp, voiceEnabled, onOpenFollowUpQuiz, isLoadingFollowUpQuiz = false }) => {
+}> = ({ spec, bundle, cacheKey, audioUrl: audioUrlProp, voiceEnabled, autoPlay = true, onOpenFollowUpQuiz, isLoadingFollowUpQuiz = false }) => {
   const stageHostRef = useRef<HTMLDivElement | null>(null);
   const sessionRef = useRef<V31StageSessionHandle | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -735,6 +738,7 @@ const AvCompiledStageV31: React.FC<{
   const gateTimerRef = useRef<number | null>(null);
   const gateCardRef = useRef<HTMLDivElement | null>(null);
   const playGenerationRef = useRef(0);
+  const autoPlayedBundleRef = useRef<BtpV31Bundle | null>(null);
 
   const [hostState, setHostState] = useState<HostState>('BOOTING');
   const [faultInfo, setFaultInfo] = useState<FaultInfo | null>(null);
@@ -744,7 +748,8 @@ const AvCompiledStageV31: React.FC<{
   const [rate, setRate] = useState<number>(1.0);
   const [completedGates, setCompletedGates] = useState<Set<string>>(() => new Set());
   const [soundOn, setSoundOn] = useState(voiceEnabled);
-  const [soundStatus, setSoundStatus] = useState<'ready' | 'fallback'>('ready');
+  const [soundStatus, setSoundStatus] = useState<'ready' | 'loading' | 'fallback'>('ready');
+  const [audioNeedsGesture, setAudioNeedsGesture] = useState(false);
   const [activeGate, setActiveGate] = useState<{ id: string; index: number } | null>(null);
   const [gateChoice, setGateChoice] = useState<number | null>(null);
   const [stage0Open, setStage0Open] = useState(false);
@@ -834,6 +839,7 @@ const AvCompiledStageV31: React.FC<{
     playingRef.current = true;
     const playGeneration = ++playGenerationRef.current;
     clockRef.current = soundOn && audioRef.current && audioUrl ? 'pending' : 'raf';
+    setSoundStatus(clockRef.current === 'pending' ? 'loading' : 'fallback');
     playAnchorRef.current = { wallMs: performance.now(), mediaMs: timeRef.current };
     setIsPlaying(true);
     const audio = audioRef.current;
@@ -844,18 +850,23 @@ const AvCompiledStageV31: React.FC<{
       audio.currentTime = timeRef.current / 1000;
       void audio.play().then(() => {
         if (playGeneration !== playGenerationRef.current) return;
-        if (!playingRef.current || audioRef.current !== audio || clockRef.current !== 'pending') {
+        if (!playingRef.current || audioRef.current !== audio) {
           audio.pause();
           return;
         }
         clockRef.current = 'media';
-        mediaProbeRef.current = { mediaMs: audio.currentTime * 1000, wallMs: performance.now() };
+        const syncedMs = Number.isFinite(audio.currentTime) ? audio.currentTime * 1000 : timeRef.current;
+        mediaProbeRef.current = { mediaMs: syncedMs, wallMs: performance.now() };
         setSoundStatus('ready');
-      }).catch(() => {
+        setAudioNeedsGesture(false);
+      }).catch((err) => {
         if (playGeneration !== playGenerationRef.current) return;
         clockRef.current = 'raf';
         playAnchorRef.current = { wallMs: performance.now(), mediaMs: timeRef.current };
         setSoundStatus('fallback');
+        if (err?.name === 'NotAllowedError' || /not allowed|user didn't interact/i.test(String(err?.message ?? ''))) {
+          setAudioNeedsGesture(true);
+        }
       });
     }
   };
@@ -911,7 +922,10 @@ const AvCompiledStageV31: React.FC<{
         },
       },
       {
-        viewportWidth: Math.max(280, stageHostRef.current?.clientWidth || 390),
+        viewportWidth: Math.max(280, Math.min(
+          stageHostRef.current?.clientWidth || (typeof window !== 'undefined' && window.innerWidth > 0 ? Math.max(280, window.innerWidth - 34) : 390),
+          typeof window !== 'undefined' && window.innerWidth > 0 ? Math.max(280, window.innerWidth - 34) : 390,
+        )),
         viewportHeight: 480,
         isCancelled: () => cancelled,
       }
@@ -960,7 +974,7 @@ const AvCompiledStageV31: React.FC<{
   }, [bundle]);
 
   useEffect(() => {
-    const audio = soundOn && audioUrl && typeof Audio === 'function' ? new Audio(audioUrl) : null;
+    const audio = soundOn && audioUrl ? bindV31LessonAudio(audioUrl) : null;
     audioRef.current = audio;
     if (audio) {
       audio.preload = 'auto';
@@ -983,22 +997,28 @@ const AvCompiledStageV31: React.FC<{
       if (playingRef.current) {
         const playGeneration = ++playGenerationRef.current;
         clockRef.current = 'pending';
+        setSoundStatus('loading');
         pendingAudioSinceRef.current = performance.now();
         audio.currentTime = timeRef.current / 1000;
         void audio.play().then(() => {
           if (playGeneration !== playGenerationRef.current) return;
-          if (audioRef.current === audio && playingRef.current && clockRef.current === 'pending') {
+          if (audioRef.current === audio && playingRef.current) {
             clockRef.current = 'media';
-            mediaProbeRef.current = { mediaMs: audio.currentTime * 1000, wallMs: performance.now() };
+            const syncedMs = Number.isFinite(audio.currentTime) ? audio.currentTime * 1000 : timeRef.current;
+            mediaProbeRef.current = { mediaMs: syncedMs, wallMs: performance.now() };
             setSoundStatus('ready');
+            setAudioNeedsGesture(false);
           } else {
             audio.pause();
           }
-        }).catch(() => {
+        }).catch((err) => {
           if (playGeneration === playGenerationRef.current) {
             clockRef.current = 'raf';
             playAnchorRef.current = { wallMs: performance.now(), mediaMs: timeRef.current };
             setSoundStatus('fallback');
+            if (err?.name === 'NotAllowedError' || /not allowed|user didn't interact/i.test(String(err?.message ?? ''))) {
+              setAudioNeedsGesture(true);
+            }
           }
         });
       }
@@ -1014,6 +1034,46 @@ const AvCompiledStageV31: React.FC<{
   }, [audioUrl, bundle, soundOn]);
 
   useEffect(() => {
+    if (!audioNeedsGesture || !isPlaying) return;
+    const retryOnGesture = () => {
+      const audio = audioRef.current;
+      if (!audio || !playingRef.current) return;
+      window.removeEventListener('pointerdown', retryOnGesture, true);
+      const playGeneration = ++playGenerationRef.current;
+      clockRef.current = 'pending';
+      pendingAudioSinceRef.current = performance.now();
+      setSoundStatus('loading');
+      audio.currentTime = timeRef.current / 1000;
+      void audio.play().then(() => {
+        if (playGeneration !== playGenerationRef.current || !playingRef.current || audioRef.current !== audio) {
+          audio.pause();
+          return;
+        }
+        clockRef.current = 'media';
+        const syncedMs = Number.isFinite(audio.currentTime) ? audio.currentTime * 1000 : timeRef.current;
+        mediaProbeRef.current = { mediaMs: syncedMs, wallMs: performance.now() };
+        setSoundStatus('ready');
+        setAudioNeedsGesture(false);
+      }).catch(() => {
+        if (playGeneration !== playGenerationRef.current) return;
+        clockRef.current = 'raf';
+        playAnchorRef.current = { wallMs: performance.now(), mediaMs: timeRef.current };
+        setSoundStatus('fallback');
+      });
+    };
+    window.addEventListener('pointerdown', retryOnGesture, { once: true, capture: true });
+    return () => window.removeEventListener('pointerdown', retryOnGesture, true);
+  }, [audioNeedsGesture, isPlaying]);
+
+  useEffect(() => {
+    if (autoPlay !== false && (hostState === 'READY' || hostState === 'RENDERING') &&
+        autoPlayedBundleRef.current !== bundle && !activeGate && !isFaulted) {
+      autoPlayedBundleRef.current = bundle;
+      startPlaybackRef.current();
+    }
+  }, [autoPlay, hostState, bundle, activeGate, faultInfo]);
+
+  useEffect(() => {
     if (!isPlaying || hostState === 'FAULTED' || hostState === 'DISPOSED') return;
     if (!playAnchorRef.current) playAnchorRef.current = { wallMs: performance.now(), mediaMs: timeRef.current };
 
@@ -1022,7 +1082,7 @@ const AvCompiledStageV31: React.FC<{
       let nextMs: number;
       const audio = audioRef.current;
       if (clockRef.current === 'pending') {
-        if (now - pendingAudioSinceRef.current > 600) {
+        if (now - pendingAudioSinceRef.current > 8000) {
           clockRef.current = 'raf';
           playAnchorRef.current = { wallMs: now, mediaMs: timeRef.current };
           setSoundStatus('fallback');
@@ -1035,7 +1095,10 @@ const AvCompiledStageV31: React.FC<{
         const probe = mediaProbeRef.current;
         if (!probe || mediaMs > probe.mediaMs + 2) {
           mediaProbeRef.current = { mediaMs, wallMs: now };
-        } else if (now - probe.wallMs > 450) {
+        } else if (audio.readyState < 3) {
+          rafRef.current = requestAnimationFrame(tick);
+          return;
+        } else if (now - probe.wallMs > 6000) {
           audio.pause();
           clockRef.current = 'raf';
           playAnchorRef.current = { wallMs: now, mediaMs: timeRef.current };
@@ -1329,7 +1392,7 @@ const AvCompiledStageV31: React.FC<{
               }} style={{ border: rate === r ? '1px solid #2563eb' : '1px solid #cbd5e1', background: rate === r ? '#dbeafe' : '#fff', color: '#1e3a8a', borderRadius: 999, padding: '3px 8px', fontSize: 10.5, fontWeight: 800 }}>
               {r}×
             </button>)}
-            <span style={{ marginLeft: 'auto', fontSize: 10, color: '#64748b' }}>{soundOn && audioUrl && soundStatus === 'ready' ? '音频同步' : '无声继续播放'}</span>
+            <span style={{ marginLeft: 'auto', fontSize: 10, color: '#64748b' }}>{soundStatus === 'loading' ? '🔊 语音加载中…' : soundOn && audioUrl && soundStatus === 'ready' ? '音频同步' : '无声继续播放'}</span>
           </div>
 
           {(() => {
@@ -1388,6 +1451,7 @@ const AvCompiledStageV31: React.FC<{
               maxWidth: '100%',
             }}
           >
+            {audioNeedsGesture && <div data-testid="v31-unmute-gesture-banner" style={{ position: 'absolute', top: 6, left: 8, right: 8, zIndex: 21, padding: '7px 10px', borderRadius: 8, background: '#eff6ff', color: '#1d4ed8', fontSize: 12, fontWeight: 700 }}>🔊 点一下屏幕开启真人老师语音讲解</div>}
             {/* Tier-1 与 Tier-2 均统一采用空容器 ref 命令式挂载子节点，彻底杜绝 React 对账 removeChild 冲突 */}
             <div
               ref={stageHostRef}
@@ -1416,7 +1480,7 @@ const AvCompiledStageV31: React.FC<{
               background: presentation.background, border: presentation.border, color: presentation.color }}>
               {presentation.prefix}{option}</button>; })}
             {gateChoice !== null && <span style={{ color: gateChoice === activeGateData.correctOptionIndex ? '#047857' : '#b45309', fontSize: 11.5 }}>
-              {gateChoice === activeGateData.correctOptionIndex ? '答对啦！继续看老师讲。' : (activeGateData.gentleHint || '再想一想。')}
+              {gateChoice === activeGateData.correctOptionIndex ? '🎉 想对啦！继续听老师往下讲' : (activeGateData.gentleHint || '再想一想。')}
             </span>}
             {gateChoice === activeGateData.correctOptionIndex && <button type="button" onClick={finishGate} style={{ justifySelf: 'end', border: 0, background: '#fef3c7', color: '#92400e', borderRadius: 7, padding: '5px 9px', fontSize: 11 }}>看老师继续讲 →</button>}
           </div>}
@@ -2306,6 +2370,7 @@ export const AvCompiledMultimodalStage: React.FC<AvCompiledMultimodalStageProps>
         bundle={route.bundle}
         cacheKey={props.cacheKey}
         audioUrl={props.audioUrl}
+        autoPlay={props.autoPlay}
         voiceEnabled={props.voiceEnabled}
         onOpenFollowUpQuiz={props.onOpenFollowUpQuiz}
         isLoadingFollowUpQuiz={props.isLoadingFollowUpQuiz}

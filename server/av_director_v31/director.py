@@ -14,6 +14,16 @@ MIN_SPOKEN_CHARS = 100
 MAX_SPOKEN_CHARS = 380
 
 
+def _clean_display_subtitles(raw: Any, marked: str) -> str:
+    sub = re.sub(r"</?cue(?=[ \t\r\n/>])[^<>]*>", "", str(raw or "")).strip()
+    if sub.replace("\\$", "").count("$") % 2:
+        sub = sub.replace("$", "")
+    if not sub:
+        pre = precompile_marked_spoken_text(marked)
+        sub = pre.clean_text or marked
+    return sub
+
+
 def _json_response(response: Any) -> dict:
     value = getattr(response, "parsed_json", None)
     if not isinstance(value, (dict, list)):
@@ -114,6 +124,8 @@ class TeachingDirector:
                 if not isinstance(segment, dict) or not isinstance(segment.get("markedSpokenText"), str):
                     raise ValueError("INVALID_AV_SCRIPT")
                 segment["markedSpokenText"] = normalize_marked_spoken_math(segment["markedSpokenText"])
+                segment["displaySubtitles"] = _clean_display_subtitles(
+                    segment.get("displaySubtitles"), segment["markedSpokenText"])
                 pre = precompile_marked_spoken_text(segment["markedSpokenText"])
                 if pre.ok:
                     spoken_chars += len(re.sub(r"[\s\W_]+", "", pre.clean_text, flags=re.UNICODE))

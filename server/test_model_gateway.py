@@ -20,15 +20,32 @@ from server.model_gateway.gemini_adapter import GeminiAdapter
 class ModelGatewayTests(unittest.TestCase):
     def test_dashscope_only_fallback_switch_and_default_chain(self):
         with mock.patch.dict(os.environ, {"BIVVIA_DISABLE_GEMINI_FALLBACK": "1"}):
-            images = ModelGateway._fallback_candidates("dashscope", "qwen3-vl-plus", has_images=True)
-            text = ModelGateway._fallback_candidates("dashscope", "qwen3.5-plus")
-        self.assertEqual(images, [("dashscope", "qwen3.8-flash")])
-        self.assertTrue(text)
-        self.assertTrue(all(provider == "dashscope" for provider, _ in text))
-        self.assertIn(("dashscope", "qwen-plus"), text)
+            images = ModelGateway._fallback_candidates("dashscope", "qwen4-35b-a3b", has_images=True)
+            text = ModelGateway._fallback_candidates("dashscope", "qwen4-35b-a3b")
+        self.assertEqual(images, [("dashscope", "qwen4-max"), ("dashscope", "qwen-vl-ocr")])
+        self.assertEqual(text, [("dashscope", "qwen-flash"), ("dashscope", "qwen-plus"), ("dashscope", "qwen4-max")])
+        self.assertTrue(all(provider == "dashscope" and "qwen3" not in model for provider, model in (*images, *text)))
         with mock.patch.dict(os.environ, {"BIVVIA_DISABLE_GEMINI_FALLBACK": ""}):
             self.assertIn(("gemini", os.environ.get("GEMINI_FAST_MODEL", "gemini-3.5-flash")),
                           ModelGateway._fallback_candidates("dashscope", "qwen3.5-plus"))
+
+    def test_dashscope_unwraps_qwen4_max_content_blocks(self):
+        def transport_list(url, headers, body, timeout, cancel, provider):
+            return {"id": "req-q4-list", "choices": [{"message": {"content": [{"type": "text", "text": '{"ok":true}'}]},
+                                                      "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 1, "completion_tokens": 2, "total_tokens": 3}}
+
+        def transport_wrapped(url, headers, body, timeout, cancel, provider):
+            return {"id": "req-q4-wrap", "choices": [{"message": {"content": '[{"text":"{\\"ok\\":true}"}]'},
+                                                      "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 1, "completion_tokens": 2, "total_tokens": 3}}
+
+        r1 = DashScopeAdapter("test-key", transport=transport_list).generate(
+            ModelRequest("repair_artifact", "return JSON", model="qwen4-max", json_output=True))
+        r2 = DashScopeAdapter("test-key", transport=transport_wrapped).generate(
+            ModelRequest("repair_artifact", "return JSON", model="qwen4-max", json_output=True))
+        self.assertEqual(r1.parsed_json, {"ok": True})
+        self.assertEqual(r2.parsed_json, {"ok": True})
 
     def test_dashscope_top_level_thinking_and_usage(self):
         captured = {}
@@ -122,7 +139,7 @@ class ModelGatewayTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True):
             probes = build_dashscope_probe_candidates()
         self.assertEqual(probes, ["qwen3-vl-plus", "qwen3.8-flash"])
-        self.assertEqual(DualVLMAdapter.BACKUP_MODEL, "qwen3-vl-plus")
+        self.assertEqual(DualVLMAdapter.BACKUP_MODEL, "qwen4-max")
         for name in (*probes, DualVLMAdapter.BACKUP_MODEL, *DualVLMAdapter.BAILIAN_MODEL_CANDIDATES):
             self.assertNotIn(name, retired)
 

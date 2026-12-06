@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import inspect
 import itertools
 import json
 import math
@@ -28,7 +29,7 @@ from server.solution_engine.formalizer import (
 )
 from server.solution_engine.rational_solver import solve_ir
 from server.tts_provider_adapter import TTSProviderAdapter
-from .director import TeachingDirector, _json_response
+from .director import TeachingDirector, _clean_display_subtitles, _json_response
 from .catalog_prompt import PRIMITIVES, SCENE_CONTRACT
 from .gates import (
     ALLOWED_SCENE_TREE_KEYS, VERSION, answer_leaks_for_context,
@@ -38,6 +39,63 @@ from .prompts import PROMPT_VERSION
 
 PROTOCOL_VERSION = "btp.v3.1"
 VALIDATOR_VERSION = VERSION
+
+_THREE_TERM_EQUATION = re.compile(
+    r"(?<![\d.])(?P<a>\d+(?:\.\d+)?)\s*(?P<op1>[+\-×*÷/])\s*"
+    r"(?P<b>\d+(?:\.\d+)?)\s*(?P<op2>[+\-×*÷/])\s*"
+    r"(?P<c>\d+(?:\.\d+)?)\s*=\s*(?P<d>\d+(?:\.\d+)?)(?![\d.])"
+)
+
+
+def _auto_heal_missing_parens_in_text(text: str) -> str:
+    """Add parentheses only where exactly one placement proves the stated result."""
+    def calculate(left: Fraction, op: str, right: Fraction) -> Fraction:
+        if op == "+":
+            return left + right
+        if op == "-":
+            return left - right
+        if op in ("×", "*"):
+            return left * right
+        return left / right
+
+    def heal(match: re.Match[str]) -> str:
+        a, b, c, d = (Fraction(match.group(k)) for k in ("a", "b", "c", "d"))
+        op1, op2 = match.group("op1"), match.group("op2")
+        candidates = []
+        try:
+            if calculate(calculate(a, op1, b), op2, c) == d:
+                candidates.append(f"({match.group('a')} {op1} {match.group('b')}) {op2} {match.group('c')} = {match.group('d')}")
+        except ZeroDivisionError:
+            pass
+        try:
+            if calculate(a, op1, calculate(b, op2, c)) == d:
+                candidates.append(f"{match.group('a')} {op1} ({match.group('b')} {op2} {match.group('c')}) = {match.group('d')}")
+        except ZeroDivisionError:
+            pass
+        try:
+            if op1 in ("×", "*", "÷", "/") and op2 in ("+", "-"):
+                natural = calculate(calculate(a, op1, b), op2, c)
+            else:
+                natural = calculate(a, op1, calculate(b, op2, c)) if op2 in ("×", "*", "÷", "/") else calculate(calculate(a, op1, b), op2, c)
+            if natural == d:
+                return match.group(0)
+        except ZeroDivisionError:
+            pass
+        return candidates[0] if len(candidates) == 1 else match.group(0)
+
+    return _THREE_TERM_EQUATION.sub(heal, text)
+
+
+def _heal_scene_formulas(scene: dict) -> dict:
+    normalized = copy.deepcopy(scene)
+    tree = normalized.get("sceneTree")
+    if isinstance(tree, dict) and isinstance(tree.get("formulas"), list):
+        for row in tree["formulas"]:
+            if isinstance(row, dict):
+                for key in ("expr", "lhs", "text", "rhs"):
+                    if isinstance(row.get(key), str):
+                        row[key] = _auto_heal_missing_parens_in_text(row[key])
+    return normalized
 
 
 def _source_stub() -> dict:
@@ -65,6 +123,40 @@ def _problem_spec(stem: str, solution: dict) -> dict:
             "unit": solution["finalAnswer"].get("unit", ""), "gradeBand": "小学", "ambiguities": []}
 
 
+_STAGE_DIR_PREFIX_RE = re.compile(r"^(?:思考提问|思考一下|提问|观察思考)[，,、：:\s]*")
+
+
+def _align_gate_cue_to_question_end(marked: str, gate_cue_ids: set[str]) -> str:
+    """Keep interaction gate cue endMs aligned to the end of the question sentence."""
+    if not gate_cue_ids or not marked:
+        return marked
+    for cid in gate_cue_ids:
+        pattern = re.compile(
+            rf'(<cue\s+id="{re.escape(cid)}">)(.*?)(</cue>)(.*)',
+            re.DOTALL,
+        )
+        match = pattern.search(marked)
+        if not match:
+            continue
+        open_tag, inner, close_tag, tail = match.groups()
+        if "<cue" in tail:
+            continue
+        q_match = re.search(r"([？?][”\"'\s]*)$", tail)
+        if not q_match:
+            continue
+        tail_body = tail[: q_match.start()]
+        tail_punct = q_match.group(1)
+        cleaned_inner = _STAGE_DIR_PREFIX_RE.sub("", inner).strip()
+        if cleaned_inner:
+            merged = cleaned_inner + tail_body
+        else:
+            merged = re.sub(r"^[，,、：:\s]+", "", tail_body)
+        if not merged.strip():
+            continue
+        marked = marked[: match.start()] + open_tag + merged + close_tag + tail_punct
+    return marked
+
+
 def _script_shape(script: dict, plan: dict) -> dict:
     raw_obj = script.get("learningObjectives")
     if isinstance(raw_obj, str):
@@ -84,12 +176,23 @@ def _script_shape(script: dict, plan: dict) -> dict:
     if not states:
         states = [{"stateId": "state_0", "invariant": "教学对象状态保持一致"}]
 
+    raw_gates = plan.get("interactionGates") if isinstance(plan, dict) else []
+    gate_cue_ids = {
+        str(g.get("cueId") or "").strip()
+        for g in (raw_gates or [])
+        if isinstance(g, dict) and str(g.get("cueId") or "").strip()
+    }
+
     segments = []
     for idx, seg in enumerate(script.get("segments", [])):
         if not isinstance(seg, dict):
             continue
-        marked = str(seg.get("markedSpokenText") or "")
-        subtitles = str(seg.get("displaySubtitles") or "")
+        marked = _align_gate_cue_to_question_end(str(seg.get("markedSpokenText") or ""), gate_cue_ids)
+        clean_marked = re.sub(r"</?cue\b[^>]*>", "", marked).strip()
+        if clean_marked and clean_marked[-1] not in "。！？!?；;":
+            marked += "。"
+        subtitles = _auto_heal_missing_parens_in_text(_clean_display_subtitles(
+            seg.get("displaySubtitles"), marked))
         raw_spans = seg.get("spans") if isinstance(seg.get("spans"), list) else []
         spans = []
         for sp in raw_spans:
@@ -408,6 +511,7 @@ def _scene_shape(scene: dict, plan: dict, entities: dict | None = None, stem: st
         for k, v in scene["sceneTree"].items()
         if k in ALLOWED_SCENE_TREE_KEYS
     }
+    tree = _heal_scene_formulas({"sceneTree": tree})["sceneTree"]
     if "knownPills" in tree:
         raw_pills = tree["knownPills"]
         if not isinstance(raw_pills, list):
@@ -505,7 +609,8 @@ def _normalize_interaction_gates(gates: Any, cues: list[dict]) -> list[dict]:
     return normalized
 
 
-def _bind_scene_to_audio(artifact: dict, audio: dict, observation_ms: float) -> None:
+def _bind_scene_to_audio(artifact: dict, audio: dict, observation_ms: float,
+                         final_answer: dict | None = None) -> None:
     """Overwrite every semantic millisecond with a measured cue timestamp."""
     cues = sorted(audio["cues"], key=lambda c: c["startMs"])
     cue_map = {cue["cueId"]: cue for cue in cues}
@@ -562,9 +667,17 @@ def _bind_scene_to_audio(artifact: dict, audio: dict, observation_ms: float) -> 
             cue = cues[min(idx, len(cues) - 1)]
         else:
             raise ValueError("FORMULA_CUE_BINDING_MISSING")
-        unlock = min(max(0, duration_ms - 1), max(float(cue["endMs"]) + observation_ms, first_action + 1.0))
-        if first_action > unlock:
-            unlock = max(first_action, min(duration_ms, float(cue["endMs"])))
+        unlock = min(max(0.0, duration_ms - 1.0), max(float(cue["startMs"]) + 80.0, first_action + 1.0))
+        gates = tree.get("interactionGates", [])
+        answer = final_answer or {}
+        if gates and isinstance(gates[0], dict):
+            gate_cue = cue_map.get(gates[0].get("cueId"))
+            if gate_cue and float(gate_cue["endMs"]) < duration_ms - 500:
+                fields = [str(row.get(key, "")) for key in ("expr", "lhs", "text", "rhs")]
+                value = str(answer.get("value", "")).strip()
+                if (answer_leaks_for_context(answer, fields) or
+                        (value and any(re.search(rf"(?<![\d.]){re.escape(value)}(?![\d.])", field) for field in fields))):
+                    unlock = max(unlock, min(duration_ms - 1.0, float(gate_cue["endMs"]) + 120.0))
         row["unlockMs"] = unlock
     if isinstance(cluster, dict):
         last_end = max(cue["endMs"] for cue in audio["cues"])
@@ -590,8 +703,21 @@ def _compile_timeline(script: dict, scene: dict, plan: dict, audio: dict) -> dic
     reveal = sorted(float(row.get("unlockMs", 0)) for row in formulas)
     if any(t < 0 or t > duration for t in reveal):
         raise ValueError("FORMULA_TIME_OUT_OF_RANGE")
-    progress_frames = [(0, 0), (first, 0.01), (last, 1)]
-    progress_frames = sorted(set(progress_frames), key=lambda x: x[0])
+    progress_by_time = {0.0: 0.0}
+    if first > 0:
+        progress_by_time[first] = 0.04
+    count = len(cues)
+    for i, cue in enumerate(cues):
+        start_ms = max(0.0, min(duration, float(cue["startMs"])))
+        end_ms = max(start_ms, min(duration, float(cue["endMs"])))
+        progress_by_time[start_ms] = max(progress_by_time.get(start_ms, 0.0), round(0.04 + 0.90 * i / count, 4))
+        progress_by_time[end_ms] = max(progress_by_time.get(end_ms, 0.0), 1.0 if i == count - 1 else round(0.04 + 0.94 * (i + 1) / count, 4))
+    progress_by_time[last] = 1.0
+    progress_frames = []
+    highest = 0.0
+    for frame_time, value in sorted(progress_by_time.items()):
+        highest = max(highest, value)
+        progress_frames.append((frame_time, highest))
     step_frames = [(0, 0)] + [(float(c["startMs"]), i + 1) for i, c in enumerate(cues)]
     formula_frames = [(0, 0)] + [(t, i + 1) for i, t in enumerate(reveal)]
     if formulas:
@@ -674,7 +800,12 @@ class LessonOrchestrator:
                 if not isinstance(raw_bundle, dict) or raw_bundle.get("schemaVersion") != "btp.v3.1":
                     continue
                 stem = str(raw_bundle.get("problemSpec", {}).get("statementText") or "").strip()
-                if not stem or self.get(stem, "dashscope", "")["status"] == "ok":
+                if not stem:
+                    continue
+                hit = self.get(stem, "dashscope", "")
+                if (hit["status"] == "ok" and
+                        hit["bundle"].get("alignedAudio", {}).get("audioHash") ==
+                        raw_bundle.get("alignedAudio", {}).get("audioHash")):
                     continue
                 bundle = copy.deepcopy(raw_bundle)
                 bundle["problemSpec"]["sourceImage"] = _source_stub()
@@ -811,28 +942,41 @@ class LessonOrchestrator:
                 "btpCacheKey": self._btp_key(stem, versions),
                 "latencyMs": round((time.perf_counter() - t0) * 1000, 2)}
 
-    def _build(self, stem: str, solution: dict, plan: dict, script: dict, scene: dict) -> tuple:
-        av_script = _script_shape(script, plan)
-        sol_for_bundle = copy.deepcopy(solution)
-        entities = sol_for_bundle.setdefault("entities", {})
-        artifact = _scene_shape(scene, plan, entities, stem, sol_for_bundle)
+    def _synthesize_script_audio(self, av_script: dict, plan: dict) -> Any:
         marked = "".join(seg["markedSpokenText"] for seg in av_script["segments"])
         spoken_display = "\n".join(seg["displaySubtitles"] for seg in av_script["segments"])
         observation_ms = plan.get("observationWindowMs", 700)
         if not isinstance(observation_ms, (int, float)) or isinstance(observation_ms, bool):
             observation_ms = 700
         pause_ms = max(350, min(1500, observation_ms))
-        try:
-            synth = self.tts.synthesize_v31(marked, display_subtitles=spoken_display,
-                                            pause_after_ms=pause_ms, max_chunk_chars=46)
-        except AlignmentDegenerateError:
-            time.sleep(2.0)
-            synth = self.tts.synthesize_v31(marked, display_subtitles=spoken_display,
-                                            pause_after_ms=pause_ms, max_chunk_chars=46)
+        voice = os.environ.get("BIVVIA_TTS_VOICE", "longanhuan").strip() or "longanhuan"
+        kwargs = {"display_subtitles": spoken_display, "voice": voice,
+                  "pause_after_ms": pause_ms, "inter_shard_pause_ms": 150.0,
+                  "max_chunk_chars": None}
+        signature = inspect.signature(self.tts.synthesize_v31)
+        if not any(p.kind == inspect.Parameter.VAR_KEYWORD for p in signature.parameters.values()):
+            kwargs = {key: value for key, value in kwargs.items() if key in signature.parameters}
+        return self.tts.synthesize_v31(marked, **kwargs)
+
+    def _build(self, stem: str, solution: dict, plan: dict, script: dict, scene: dict,
+               synth: Any = None) -> tuple:
+        av_script = _script_shape(script, plan)
+        sol_for_bundle = copy.deepcopy(solution)
+        entities = sol_for_bundle.setdefault("entities", {})
+        artifact = _scene_shape(scene, plan, entities, stem, sol_for_bundle)
+        observation_ms = plan.get("observationWindowMs", 700)
+        if not isinstance(observation_ms, (int, float)) or isinstance(observation_ms, bool):
+            observation_ms = 700
+        if synth is None:
+            try:
+                synth = self._synthesize_script_audio(av_script, plan)
+            except AlignmentDegenerateError:
+                time.sleep(2.0)
+                synth = self._synthesize_script_audio(av_script, plan)
         audio = copy.deepcopy(synth.aligned_audio)
         if hashlib.sha256(synth.wav_bytes).hexdigest() != audio["audioHash"]:
             raise ValueError("AUDIO_HASH_MISMATCH")
-        _bind_scene_to_audio(artifact, audio, float(observation_ms))
+        _bind_scene_to_audio(artifact, audio, float(observation_ms), sol_for_bundle.get("finalAnswer"))
         artifact["sceneTree"]["durationMs"] = audio["durationMs"]
         artifact["contentHash"] = digest({k: v for k, v in artifact.items() if k != "contentHash"})
         timeline = _compile_timeline(av_script, artifact, plan, audio)
@@ -869,6 +1013,8 @@ class LessonOrchestrator:
 
     @staticmethod
     def _precheck(solution: dict, script: dict, scene: dict) -> list:
+        script = _script_shape(script, {})
+        scene = _heal_scene_formulas(scene)
         seen = set()
         for segment in script.get("segments", []):
             try:
@@ -946,15 +1092,37 @@ class LessonOrchestrator:
         gates = []
         try:
             plan = director.plan_pedagogy(stem, solution, exemplars, promoted)
-            script = director.generate_av_script(stem, solution, plan)
-            scene = director.generate_scene(stem, solution, plan, script, promoted)
+            script = _script_shape(director.generate_av_script(stem, solution, plan), plan)
+            pre_synth = None
+            precompile_ok = bool(script["segments"])
+            for segment in script["segments"]:
+                try:
+                    if not precompile_dual_track(segment["markedSpokenText"], segment["displaySubtitles"]).ok:
+                        precompile_ok = False
+                        break
+                except (KeyError, TypeError, ValueError):
+                    precompile_ok = False
+                    break
+            if precompile_ok:
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    scene_future = pool.submit(director.generate_scene, stem, solution, plan, script, promoted)
+                    audio_future = pool.submit(self._synthesize_script_audio, script, plan)
+                    scene = scene_future.result()
+                    try:
+                        pre_synth = audio_future.result()
+                    except Exception:
+                        pre_synth = None
+            else:
+                scene = director.generate_scene(stem, solution, plan, script, promoted)
+            scene = _heal_scene_formulas(scene)
             bundle = None
             audio_url = ""
             for attempt in range(2):
                 gates = self._precheck(solution, script, scene)
                 if not gates:
                     try:
-                        bundle, audio_url = self._build(stem, solution, plan, script, scene)
+                        bundle, audio_url = self._build(stem, solution, plan, script, scene,
+                                                        synth=pre_synth)
                         gates = self._audit(bundle)
                     except (ValueError, KeyError, TypeError) as exc:
                         gates = [result("G1", str(exc) if str(exc) in (
@@ -983,7 +1151,7 @@ class LessonOrchestrator:
                                              "若报 MATH_EQUATION_INVALID，检查算式是否漏写括号，例如应写 12 ÷ (2 + 4) = 2，"
                                              "不要写成 12 ÷ 2 + 4 = 2。"}, ensure_ascii=False)
                 response = self.gateway.repair_artifact(prompt, provider=provider,
-                                                        model=director.model, json_output=True,
+                                                        model=os.environ.get("BIVVIA_REPAIR_MODEL", "").strip() or director.model, json_output=True,
                                                         timeout_sec=60.0)
                 ledger.record(response, step="repair_artifact")
                 try:
@@ -991,12 +1159,16 @@ class LessonOrchestrator:
                 except ValueError:
                     raise ValueError("INVALID_REPAIR_JSON") from None
                 if "avScript" in repair:
+                    previous_marked = [seg["markedSpokenText"] for seg in script["segments"]]
                     script = repair["avScript"]
                     # Re-run the same normalization and cue precheck before TTS.
                     for seg in script.get("segments", []):
                         from server.cue_precompiler import normalize_marked_spoken_math
                         seg["markedSpokenText"] = normalize_marked_spoken_math(seg["markedSpokenText"])
-                scene = repair.get("sceneArtifact", scene)
+                    script = _script_shape(script, plan)
+                    if [seg["markedSpokenText"] for seg in script["segments"]] != previous_marked:
+                        pre_synth = None
+                scene = _heal_scene_formulas(repair.get("sceneArtifact", scene))
             if bundle is None:
                 raise ValueError("ARTIFACT_BUILD_FAILED")
             versions = self._versions(provider, model)

@@ -100,60 +100,75 @@
       "segments": [
         {
           "segmentId": "act1",
-          "markedSpokenText": "题目已知，每人分三个苹果还多四个，每人分四个苹果还少两个。我们来<cue id=\"c1\">对比两种方案</cue>。",
-          "displaySubtitles": "已知每人分3个多4个，每人分4个少2个，对比两种分配方案。",
+          "markedSpokenText": "老师要给小朋友分苹果啦！第一种分法每人分三个，结果<cue id=\"c1\">还多出四个苹果</cue>；第二种分法每人分四个，结果反而少了两个。咱们把两种分法摆在黑板上比一比。",
+          "displaySubtitles": "方案一：每人分 3 个多 4 个；方案二：每人分 4 个少 2 个。对比两种分法。",
           "spans": [
             {
               "cueId": "c1",
-              "intent": "展示线段图及两种分配方案的等量关系关系式"
+              "intent": "展示盈4个与亏2个的两种分配方案"
             }
           ],
           "interactions": [],
-          "expectedRelations": []
+          "expectedRelations": [
+            "plan_a_remainder = 4",
+            "plan_b_deficit = 2"
+          ]
         },
         {
           "segmentId": "act2",
-          "markedSpokenText": "看线段图，从多四个到少两个，<cue id=\"c2\">拉开差距</cue>一共是四个加两个等于六个苹果。而每人只多拿了四个减三个等于一个苹果。",
-          "displaySubtitles": "总差距：4 + 2 = 6个，每人多分：4 - 3 = 1个。",
+          "markedSpokenText": "你看黑板上的对比条，从多出四个变成缺少两个，<cue id=\"c2\">苹果总差距一下子拉开了四加二等于六个</cue>！为什么会差六个呢？因为每个小朋友都从三个变成四个，每人多拿了一个。先考考你，<cue id=\"c3\">一共多需要六个苹果，每人多拿一个，一共有几个小朋友呢</cue>？",
+          "displaySubtitles": "总差距：4 + 2 = 6（个），每人多拿 4 - 3 = 1（个）。想一想，一共有几个小朋友呢？",
           "spans": [
             {
               "cueId": "c2",
-              "intent": "高亮多4个与少2个的拼接线段，计算总差距与单人差额"
-            }
-          ],
-          "interactions": [],
-          "expectedRelations": []
-        },
-        {
-          "segmentId": "act3",
-          "markedSpokenText": "<cue id=\"c3\">计算人数</cue>，用总差距六除以每人多拿的一，算出有六个小朋友。再用方案一计算，三乘以六加四，算出共有二十二个苹果。",
-          "displaySubtitles": "人数 = (4+2) ÷ (4-3) = 6人；苹果数 = 3 × 6 + 4 = 22个。",
-          "spans": [
+              "intent": "高亮盈亏合计4+2=6个苹果总差距"
+            },
             {
               "cueId": "c3",
-              "intent": "逐步展示求人数和苹果总数的完整运算过程"
-            }
-          ],
-          "interactions": [],
-          "expectedRelations": []
-        },
-        {
-          "segmentId": "act4",
-          "markedSpokenText": "我们再用方案二<cue id=\"c4\">逆向验算</cue>一下。六个小朋友每人分四个，需要二十四个，再减去少的两个，也是二十二个苹果，完全正确！",
-          "displaySubtitles": "逆向验算：4 × 6 - 2 = 22个，结果完全正确！",
-          "spans": [
-            {
-              "cueId": "c4",
-              "intent": "利用方案二展示逆向计算验证"
+              "intent": "在揭晓人数前抛出盈亏核心互动提问"
             }
           ],
           "interactions": [
             {
               "gateId": "gate_check_understanding",
-              "intent": "引导学生通过方案二算式进行逆向核验"
+              "intent": "启发学生用总差距除以每人差额求出人数"
             }
           ],
-          "expectedRelations": []
+          "expectedRelations": [
+            "4 + 2 = 6",
+            "4 - 3 = 1"
+          ]
+        },
+        {
+          "segmentId": "act3",
+          "markedSpokenText": "真聪明！用总差距六除以每人多拿的一，<cue id=\"c4\">算出正好有六个小朋友</cue>。再按第一种分法算苹果总数，三乘六再加多的四个，一共有二十二个苹果！",
+          "displaySubtitles": "人数：(4 + 2) ÷ (4 - 3) = 6（人）；苹果：3 × 6 + 4 = 22（个）。",
+          "spans": [
+            {
+              "cueId": "c4",
+              "intent": "点亮求人数与求苹果总数的核心算式"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": [
+            "(4 + 2) / (4 - 3) = 6",
+            "3 * 6 + 4 = 22"
+          ]
+        },
+        {
+          "segmentId": "act4",
+          "markedSpokenText": "咱们再用第二种分法反过来检查，<cue id=\"c5\">四个乘六人等于二十四个</cue>，减去少的两个也是二十二个苹果！记住口诀：一盈一亏相加，除以每人差额就是人数！",
+          "displaySubtitles": "逆向验算：4 × 6 - 2 = 22（个），一盈一亏相加除差额，完全正确！",
+          "spans": [
+            {
+              "cueId": "c5",
+              "intent": "点亮方案二逆向验算算式4×6-2=22"
+            }
+          ],
+          "interactions": [],
+          "expectedRelations": [
+            "4 * 6 - 2 = 22"
+          ]
         }
       ]
     },
@@ -190,7 +205,7 @@
             "recipients": "n"
           },
           "startMs": 0,
-          "endMs": 7405.0
+          "endMs": 49580.0
         },
         "knownPills": [
           {
@@ -234,7 +249,7 @@
                 "group": "op"
               }
             ],
-            "unlockMs": 8105.0
+            "unlockMs": 4715.0
           },
           {
             "prefix": "总差距：",
@@ -262,7 +277,7 @@
                 "group": "total"
               }
             ],
-            "unlockMs": 12350.0
+            "unlockMs": 17270.0
           },
           {
             "prefix": "求人数及总量：",
@@ -317,7 +332,7 @@
                 "group": "op"
               }
             ],
-            "unlockMs": 19590.0
+            "unlockMs": 36375.0
           },
           {
             "prefix": "逆向验算：",
@@ -367,95 +382,97 @@
                 "group": "op"
               }
             ],
-            "unlockMs": 31785.0
+            "unlockMs": 47660.0
           }
         ],
         "interactionGates": [
           {
             "gateId": "gate_check_understanding",
-            "cueId": "c4",
-            "prompt": "如果用方案二（每人分 4 个还少 2 个）来检验，应该怎样列算式验证苹果数？",
+            "cueId": "c3",
+            "prompt": "两种分法一共相差 6 个苹果，每人多拿了 1 个，一共有几个小朋友？",
             "options": [
-              "4 × 6 - 2 = 22",
-              "4 × 6 + 2 = 26",
-              "3 × 6 - 2 = 16"
+              "4 个小朋友",
+              "6 个小朋友",
+              "8 个小朋友"
             ],
-            "correctOptionIndex": 0,
-            "gentleHint": "方案二是每人分 4 个，6 人需要 24 个，但实际少了 2 个，所以要减去 2 哦！"
+            "correctOptionIndex": 1,
+            "gentleHint": "每人多拿 1 个苹果，总共需要多出 6 个苹果，6 除以 1 等于几呢？"
           }
         ],
-        "durationMs": 39830.0
+        "durationMs": 57895.0
       },
       "interactionGates": [
         "gate_check_understanding"
       ],
-      "contentHash": "ba711f1d83dcd75d50354480aa26b62abba95c0804bc703d6d23ad4486170849"
+      "contentHash": "ba51ec31342aa4cf3d844c06e4276daf866775000f1cba2f056b75a50779d569"
     },
     "alignedAudio": {
-      "audioHash": "b545d5d05d4c4c3a3ed4a3658ef4fd50a06ab67ac7bc7bb494308a457e2500aa",
-      "durationMs": 39830.0,
+      "audioHash": "1d21057ef55bae4e425f0a7759952625cede36c32a84bf08bc4ded5c35a5116e",
+      "durationMs": 57895.0,
       "sampleRate": 24000,
-      "cleanText": "题目已知，每人分三个苹果还多四个，每人分四个苹果还少两个。我们来对比两种方案。看线段图，从多四个到少两个，拉开差距一共是四个加两个等于六个苹果。而每人只多拿了四个减三个等于一个苹果。计算人数，用总差距六除以每人多拿的一，算出有六个小朋友。再用方案一计算，三乘以六加四，算出共有二十二个苹果。我们再用方案二逆向验算一下。六个小朋友每人分四个，需要二十四个，再减去少的两个，也是二十二个苹果，完全正确！",
+      "cleanText": "老师要给小朋友分苹果啦！第一种分法每人分三个，结果还多出四个苹果；第二种分法每人分四个，结果反而少了两个。咱们把两种分法摆在黑板上比一比。你看黑板上的对比条，从多出四个变成缺少两个，苹果总差距一下子拉开了四加二等于六个！为什么会差六个呢？因为每个小朋友都从三个变成四个，每人多拿了一个。先考考你，一共多需要六个苹果，每人多拿一个，一共有几个小朋友呢？真聪明！用总差距六除以每人多拿的一，算出正好有六个小朋友。再按第一种分法算苹果总数，三乘六再加多的四个，一共有二十二个苹果！咱们再用第二种分法反过来检查，四个乘六人等于二十四个，减去少的两个也是二十二个苹果！记住口诀：一盈一亏相加，除以每人差额就是人数！",
       "cues": [
         {
           "cueId": "c1",
-          "startMs": 6205.0,
-          "endMs": 7405.0,
-          "startCodepoint": 32,
-          "endCodepoint": 38
+          "startMs": 4635.0,
+          "endMs": 5715.0,
+          "startCodepoint": 25,
+          "endCodepoint": 32
         },
         {
           "cueId": "c2",
-          "startMs": 10850.0,
-          "endMs": 11650.0,
-          "startCodepoint": 53,
-          "endCodepoint": 57
+          "startMs": 17190.0,
+          "endMs": 20670.0,
+          "startCodepoint": 91,
+          "endCodepoint": 109
         },
         {
           "cueId": "c3",
-          "startMs": 18135.0,
-          "endMs": 18890.0,
-          "startCodepoint": 91,
-          "endCodepoint": 95
+          "startMs": 28055.0,
+          "endMs": 32375.0,
+          "startCodepoint": 148,
+          "endCodepoint": 174
         },
         {
           "cueId": "c4",
-          "startMs": 30365.0,
-          "endMs": 31085.0,
-          "startCodepoint": 152,
-          "endCodepoint": 156
+          "startMs": 36295.0,
+          "endMs": 37855.0,
+          "startCodepoint": 193,
+          "endCodepoint": 203
+        },
+        {
+          "cueId": "c5",
+          "startMs": 47580.0,
+          "endMs": 49580.0,
+          "startCodepoint": 252,
+          "endCodepoint": 263
         }
       ],
       "transforms": [
         {
-          "sourceStartMs": 315.0,
+          "sourceStartMs": 285.0,
           "outputStartMs": 0.0,
-          "durationMs": 7685.0
+          "durationMs": 12765.0
         },
         {
-          "sourceStartMs": 8655.0,
-          "outputStartMs": 7685.0,
-          "durationMs": 6775.0
+          "sourceStartMs": 13905.0,
+          "outputStartMs": 12915.0,
+          "durationMs": 13895.0
         },
         {
-          "sourceStartMs": 16325.0,
-          "outputStartMs": 14460.0,
-          "durationMs": 3675.0
+          "sourceStartMs": 28705.0,
+          "outputStartMs": 26960.0,
+          "durationMs": 10965.0
         },
         {
-          "sourceStartMs": 20585.0,
-          "outputStartMs": 18135.0,
-          "durationMs": 5875.0
+          "sourceStartMs": 40595.0,
+          "outputStartMs": 38075.0,
+          "durationMs": 14425.0
         },
         {
-          "sourceStartMs": 27365.0,
-          "outputStartMs": 24010.0,
-          "durationMs": 7755.0
-        },
-        {
-          "sourceStartMs": 35695.0,
-          "outputStartMs": 31765.0,
-          "durationMs": 7365.0
+          "sourceStartMs": 55805.0,
+          "outputStartMs": 52650.0,
+          "durationMs": 4595.0
         }
       ],
       "provider": "bailian_cosyvoice_ws",
@@ -464,24 +481,64 @@
     },
     "compiledTimeline": {
       "segmentId": "act1",
-      "durationMs": 39830.0,
+      "durationMs": 57895.0,
       "tracks": [
         {
           "channel": "progress",
           "keyframes": [
             {
               "timeMs": 0,
-              "value": 0,
+              "value": 0.0,
               "easing": "linear"
             },
             {
-              "timeMs": 6205.0,
-              "value": 0.01,
+              "timeMs": 4635.0,
+              "value": 0.04,
               "easing": "linear"
             },
             {
-              "timeMs": 31085.0,
-              "value": 1,
+              "timeMs": 5715.0,
+              "value": 0.228,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 17190.0,
+              "value": 0.228,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 20670.0,
+              "value": 0.416,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 28055.0,
+              "value": 0.416,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 32375.0,
+              "value": 0.604,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 36295.0,
+              "value": 0.604,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 37855.0,
+              "value": 0.792,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 47580.0,
+              "value": 0.792,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 49580.0,
+              "value": 1.0,
               "easing": "linear"
             }
           ]
@@ -495,23 +552,28 @@
               "easing": "linear"
             },
             {
-              "timeMs": 6205.0,
+              "timeMs": 4635.0,
               "value": 1,
               "easing": "linear"
             },
             {
-              "timeMs": 10850.0,
+              "timeMs": 17190.0,
               "value": 2,
               "easing": "linear"
             },
             {
-              "timeMs": 18135.0,
+              "timeMs": 28055.0,
               "value": 3,
               "easing": "linear"
             },
             {
-              "timeMs": 30365.0,
+              "timeMs": 36295.0,
               "value": 4,
+              "easing": "linear"
+            },
+            {
+              "timeMs": 47580.0,
+              "value": 5,
               "easing": "linear"
             }
           ]
@@ -525,67 +587,63 @@
               "easing": "linear"
             },
             {
-              "timeMs": 8105.0,
+              "timeMs": 4715.0,
               "value": 1,
               "easing": "linear"
             },
             {
-              "timeMs": 12350.0,
+              "timeMs": 17270.0,
               "value": 2,
               "easing": "linear"
             },
             {
-              "timeMs": 19590.0,
+              "timeMs": 36375.0,
               "value": 3,
               "easing": "linear"
             },
             {
-              "timeMs": 31785.0,
+              "timeMs": 47660.0,
               "value": 4,
               "easing": "linear"
             },
             {
-              "timeMs": 39830.0,
+              "timeMs": 57895.0,
               "value": 4,
               "easing": "linear"
             }
           ]
         }
       ],
-      "entrySnapshot": {
-        "stage": "act1_init"
-      },
-      "exitSnapshot": {
-        "stage": "act4_complete"
-      },
+      "entrySnapshot": {},
+      "exitSnapshot": {},
       "transitionMode": "continuous",
       "subtitles": [
         {
-          "text": "已知每人分3个多4个，每人分4个少2个，对比两种分配方案。",
+          "text": "方案一：每人分 3 个多 4 个；方案二：每人分 4 个少 2 个。对比两种分法。",
           "startMs": 0,
-          "endMs": 10850.0
+          "endMs": 17190.0
         },
         {
-          "text": "总差距：4 + 2 = 6个，每人多分：4 - 3 = 1个。",
-          "startMs": 10850.0,
-          "endMs": 18135.0
+          "text": "总差距：4 + 2 = 6（个），每人多拿 4 - 3 = 1（个）。想一想，一共有几个小朋友呢？",
+          "startMs": 17190.0,
+          "endMs": 36295.0
         },
         {
-          "text": "人数 = (4+2) ÷ (4-3) = 6人；苹果数 = 3 × 6 + 4 = 22个。",
-          "startMs": 18135.0,
-          "endMs": 30365.0
+          "text": "人数：(4 + 2) ÷ (4 - 3) = 6（人）；苹果：3 × 6 + 4 = 22（个）。",
+          "startMs": 36295.0,
+          "endMs": 47580.0
         },
         {
-          "text": "逆向验算：4 × 6 - 2 = 22个，结果完全正确！",
-          "startMs": 30365.0,
-          "endMs": 39830.0
+          "text": "逆向验算：4 × 6 - 2 = 22（个），一盈一亏相加除差额，完全正确！",
+          "startMs": 47580.0,
+          "endMs": 57895.0
         }
       ],
       "pausePointsMs": [
-        31085.0
+        32375.0
       ],
       "compilerVersion": "v31-server-1",
-      "timelineHash": "9cb8720237d6c119db614cff5155bcf9ebe5c002ed4688aed3e0668ac4898c32"
+      "timelineHash": "af0b6981fdcfb1c40974e8d62435c5a4c1cd6185b3f2e6835d6711552b303c85"
     },
     "gateResults": [
       {
@@ -597,7 +655,7 @@
         "segmentId": "act1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 39830.0
+          "endMs": 57895.0
         },
         "expected": "",
         "actual": "",
@@ -613,7 +671,7 @@
         "segmentId": "act1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 39830.0
+          "endMs": 57895.0
         },
         "expected": "",
         "actual": "",
@@ -629,7 +687,7 @@
         "segmentId": "act1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 39830.0
+          "endMs": 57895.0
         },
         "expected": "",
         "actual": "",
@@ -645,7 +703,7 @@
         "segmentId": "act1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 39830.0
+          "endMs": 57895.0
         },
         "expected": "",
         "actual": "",
@@ -661,7 +719,7 @@
         "segmentId": "act1",
         "timeRangeMs": {
           "startMs": 0,
-          "endMs": 39830.0
+          "endMs": 57895.0
         },
         "expected": "",
         "actual": "",
@@ -670,16 +728,16 @@
       }
     ],
     "approvedArtifact": {
-      "sceneHash": "ba711f1d83dcd75d50354480aa26b62abba95c0804bc703d6d23ad4486170849",
-      "audioHash": "b545d5d05d4c4c3a3ed4a3658ef4fd50a06ab67ac7bc7bb494308a457e2500aa",
-      "timelineHash": "9cb8720237d6c119db614cff5155bcf9ebe5c002ed4688aed3e0668ac4898c32",
+      "sceneHash": "ba51ec31342aa4cf3d844c06e4276daf866775000f1cba2f056b75a50779d569",
+      "audioHash": "1d21057ef55bae4e425f0a7759952625cede36c32a84bf08bc4ded5c35a5116e",
+      "timelineHash": "af0b6981fdcfb1c40974e8d62435c5a4c1cd6185b3f2e6835d6711552b303c85",
       "solutionHash": "37b4d49b77f0b2238b082727be3a3a5da16033e0e3738fcec9cb5871258d4316",
-      "gateEvidenceHash": "537b7333c1f0a7f5097fe98d53b105b216b2e07aff7647234cfb0a1f86248f4f",
-      "signature": "912c2a72eeba6b7596890f50193dd4bc46a017d8fb9b8bbd092ba28c3975cfc9",
+      "gateEvidenceHash": "1387f99c8085ec34fb72e987c93944d9e8b25421aec18a65e883bebdb7b8fae7",
+      "signature": "26355a6b588f001ffdc66235835e47a053355c16721879467aca2c9c3e3e2568",
       "expiresAtMs": 1798874456533.3618,
       "cacheEligible": true
     }
   },
-  "audioUrl": "/av_lessons/v31_unseen/audio/u07_surplus_deficit.wav",
+  "audioUrl": "/av_lessons/v31_unseen/audio/1d21057ef55bae4e425f0a7759952625cede36c32a84bf08bc4ded5c35a5116e.wav",
   "cacheKey": "fb9e958a461510ddf973b02a5603a08735d249cccbecb5f0e76a3114f2fa3608"
 }

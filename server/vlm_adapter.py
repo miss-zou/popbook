@@ -644,12 +644,11 @@ class DualVLMAdapter:
 
     BAILIAN_ENDPOINT = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
     BAILIAN_MODEL_CANDIDATES: Tuple[str, ...] = (
-        "qwen3.8-flash",
-        "qwen3-vl-plus",
-        "qwen3.5-flash",
-        "qwen3.5-plus",
+        "qwen4-35b-a3b",
+        "qwen4-max",
+        "qwen-vl-ocr",
     )
-    BACKUP_MODEL = "qwen3-vl-plus"
+    BACKUP_MODEL = "qwen4-max"
 
     def __init__(
         self,
@@ -665,8 +664,8 @@ class DualVLMAdapter:
         )
         self._gemini_key = gemini_api_key if gemini_api_key is not None else os.environ.get("GEMINI_API_KEY", "")
         self.bailian_model = (
-            (bailian_model or os.environ.get("DASHSCOPE_VLM_MODEL") or "qwen3.8-flash").strip()
-            or "qwen3.8-flash"
+            (bailian_model or os.environ.get("DASHSCOPE_VLM_MODEL", "qwen4-35b-a3b")).strip()
+            or "qwen4-35b-a3b"
         )
         self.backup_model = backup_model or self.BACKUP_MODEL
         self.timeout_sec = timeout_sec
@@ -1041,11 +1040,21 @@ class DualVLMAdapter:
                         image_base64_or_url=image_base64_or_url, stem_hint=stem_hint,
                         is_fallback=True)
                 except Exception:
-                    if self._gemini_key:
+                    gemini_allowed = (
+                        bool(self._gemini_key)
+                        and os.environ.get("BIVVIA_DISABLE_GEMINI_FALLBACK", "").strip().lower()
+                        not in ("1", "true", "yes")
+                    )
+                    if gemini_allowed:
                         return self._call_gemini_fallback(image_base64_or_url, stem_hint)
                     raise
 
-        if self._gemini_key and provider_preference == "auto":
+        if (
+            self._gemini_key
+            and provider_preference == "auto"
+            and os.environ.get("BIVVIA_DISABLE_GEMINI_FALLBACK", "").strip().lower()
+            not in ("1", "true", "yes")
+        ):
             return self._call_gemini_fallback(image_base64_or_url, stem_hint)
 
         # No external API keys configured -> clean offline stub mode

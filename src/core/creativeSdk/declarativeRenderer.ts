@@ -917,6 +917,8 @@ export class DeclarativeSceneRenderer implements SceneModule {
         const canvas = maybeEl.ownerDocument.createElement('canvas');
         canvas.style.display = 'block';
         canvas.style.width = `${this.canvasWidth}px`;
+        canvas.style.maxWidth = '100%';
+        canvas.style.height = 'auto';
         canvas.style.touchAction = 'manipulation';
         maybeEl.appendChild(canvas);
         this.domCanvas = canvas;
@@ -969,6 +971,7 @@ export class DeclarativeSceneRenderer implements SceneModule {
       this.domCanvas.height = pixelH;
       this.domCanvas.style.width = `${this.canvasWidth}px`;
       this.domCanvas.style.height = `${targetH}px`;
+      this.domCanvas.style.maxWidth = '100%';
     }
 
     const ctx2d = this.domCanvas.getContext('2d');

@@ -520,6 +520,7 @@ class CosyVoiceAlignedTTSService:
         dashscope_api_key: Optional[str] = None,
         ws_timeout_sec: float = 20.0,
         chunk_policy: Optional[AlignmentChunkPolicy] = None,
+        max_concurrency: int = 2,
     ) -> None:
         _load_dotenv_if_present()
         root = Path(__file__).resolve().parent.parent
@@ -530,7 +531,7 @@ class CosyVoiceAlignedTTSService:
         self.chunk_policy = chunk_policy or AlignmentChunkPolicy()
         self._lock = threading.RLock()
         self._key_locks: Dict[str, threading.Lock] = {}
-        self._sem = threading.Semaphore(2)
+        self._sem = threading.Semaphore(max(1, int(max_concurrency)))
 
     @staticmethod
     def compute_cache_key(model: str, voice: str, cleaned_text: str) -> str:

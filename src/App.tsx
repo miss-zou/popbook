@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { primeV31AudioFromUserGesture } from './core/v31AudioUnlock';
 import {
   AlertTriangle,
   Camera,
@@ -761,6 +762,7 @@ export default function App() {
     originOverride?: 'photo' | 'text' | 'catalog',
     options?: { isSimilarPractice?: boolean }
   ) => {
+    primeV31AudioFromUserGesture();
     if (isV31Pipeline()) {
       item = {
         ...item,
@@ -889,6 +891,7 @@ export default function App() {
   };
 
   const handleOpenPrebuiltAvLesson = async (lessonPath: string, fallbackTitle: string) => {
+    primeV31AudioFromUserGesture();
     try {
       const response = await fetch(lessonPath);
       if (!response.ok) throw new Error('lesson unavailable');
@@ -2304,6 +2307,7 @@ export default function App() {
   ]);
 
   const handleRequestSimilarPractice = async () => {
+    primeV31AudioFromUserGesture();
     if (isLoadingSimilarPractice) return;
     setIsLoadingSimilarPractice(true);
     try {

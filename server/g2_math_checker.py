@@ -612,6 +612,20 @@ def _check(solution: Any, artifact: Any) -> Dict[str, Any]:
         for equality in _equality_matches(text):
             try:
                 actual = evaluate(equality["lhs"], {})
+            except ZeroDivisionError:
+                return _fail("MATH_EQUATION_INVALID", "defined arithmetic expressions",
+                             f'{equality["lhs"]} = {equality["rhs"]}', equality["text"])
+            except (ValueError, SyntaxError, ArithmeticError, TypeError):
+                return _fail("MATH_EQUATION_INVALID", "valid arithmetic expressions",
+                             f'{equality["lhs"]} = {equality["rhs"]}', equality["text"])
+            if re.fullmatch(r"\(\s*\)", equality["rhs"]):
+                continue
+            if equality["rhs"] == "" and re.match(
+                r"^\s*(?:[?？几□☐]|多少|\(\s*[?？]?\s*\)|（\s*[?？]?\s*）|_{1,})",
+                text[equality["end"]:],
+            ):
+                continue
+            try:
                 target = evaluate(equality["rhs"], {})
             except ZeroDivisionError:
                 return _fail("MATH_EQUATION_INVALID", "defined arithmetic expressions",

@@ -238,6 +238,22 @@ class G2HardeningTests(unittest.TestCase):
                 self.assertEqual(check_g2(solution(), {"narration": invalid})["errorCode"],
                                  "MATH_EQUATION_INVALID")
 
+    def test_socratic_question_placeholder_after_equals_is_allowed(self):
+        for valid in (
+            "4 + 4 + 4 = ？",
+            "12 ÷ 3 = ?",
+            "12 ÷ 3 = 几",
+            "12 ÷ 3 = 多少",
+            "12 ÷ 3 = ( )",
+            "12 ÷ 3 = （ ）",
+        ):
+            with self.subTest(valid=valid):
+                self.assertEqual(check_g2(solution(), {"narration": valid})["status"], "PASS")
+        for invalid in ("5 ÷ 0 = ？", "3 + 4 = ", "4 + 4 + 4 = 10"):
+            with self.subTest(invalid=invalid):
+                self.assertEqual(check_g2(solution(), {"narration": invalid})["errorCode"],
+                                 "MATH_EQUATION_INVALID")
+
     def test_formula_and_interaction_text_are_math_checked(self):
         formula = {"sceneArtifact": {"sceneTree": {"formulas": [
             {"prefix": "计算：", "tokens": [{"text": "$sol.entities.total_people"}, {"text": " + 2 = 13"}]},

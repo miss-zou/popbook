@@ -97,8 +97,7 @@ finally:
 print(sorted(merged))
 PY
 )
-python3 - "$ROOT_DIR/.env" "$REMOTE_PIPELINE" <<'PY' |
-  ssh "${SSH_OPTS[@]}" "$REMOTE_HOST" "python3 -c '$REMOTE_ENV_PY'"
+python3 - "$ROOT_DIR/.env" "$REMOTE_PIPELINE" <<'PY' | ssh "${SSH_OPTS[@]}" "$REMOTE_HOST" "python3 -c '$REMOTE_ENV_PY'"
 import json
 import re
 import sys

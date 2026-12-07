@@ -2,6 +2,7 @@ from __future__ import annotations
 
 """Deterministic online gates. A PASS means only the checks actually run here."""
 
+from fractions import Fraction
 import hashlib
 import hmac
 import json
@@ -13,6 +14,11 @@ from typing import Any
 from server.btp_schema import _answer_leaks, _normalize_for_leak, validate_btp_bundle, validate_trusted_btp_bundle
 from server.cue_precompiler import precompile_dual_track
 from server.g2_math_checker import check_math_consistency, polygon_expected_edges, queue_expected_total
+from server.solution_engine.units import (
+    is_known as _is_known_unit,
+    same_quantity,
+    units_equivalent,
+)
 from .catalog_prompt import PRIMITIVES
 
 VERSION = "v31-fast-2"
@@ -139,6 +145,69 @@ def primitive_core_fields(primitive: str, mode: str, config: dict) -> tuple[str,
         else _CORE_FIELDS.get((primitive, mode or ""), ())
 
 
+def _to_finite_float(raw: Any) -> float:
+    """将数字或分数/小数字符串解析为有限浮点数（兼容 '111/100' 等分数实体绑定）。"""
+    if isinstance(raw, bool):
+        raise TypeError("boolean is not numeric")
+    if isinstance(raw, (int, float)):
+        val = float(raw)
+    elif isinstance(raw, str):
+        text = re.sub(r"\s*/\s*", "/", raw.strip())
+        if not text:
+            raise ValueError("empty numeric string")
+        try:
+            val = float(Fraction(text))
+        except (ValueError, ZeroDivisionError):
+            val = float(text)
+    else:
+        raise TypeError(f"unsupported numeric type: {type(raw).__name__}")
+    if not math.isfinite(val):
+        raise ValueError("non-finite")
+    return val
+
+
+def _terminating_decimal_str(raw: str) -> str | None:
+    """将有限小数分数字符串（如 '111/100'）精确转为十进制小数字符串（'1.11'）。"""
+    text = re.sub(r"\s*/\s*", "/", raw.strip())
+    if not re.fullmatch(r"-?\d+/[1-9]\d*", text):
+        return None
+    try:
+        frac = Fraction(text)
+    except (ValueError, ZeroDivisionError):
+        return None
+    if frac.denominator == 1:
+        return str(frac.numerator)
+    d = frac.denominator
+    c2 = 0
+    while d % 2 == 0:
+        d //= 2
+        c2 += 1
+    c5 = 0
+    while d % 5 == 0:
+        d //= 5
+        c5 += 1
+    if d != 1:
+        return None
+    scale = max(c2, c5)
+    sign = "-" if frac < 0 else ""
+    scaled = abs(frac.numerator) * (10 ** scale) // frac.denominator
+    whole, rem = divmod(scaled, 10 ** scale)
+    frac_part = str(rem).zfill(scale).rstrip("0")
+    return f"{sign}{whole}.{frac_part}" if frac_part else f"{sign}{whole}"
+
+
+def _resolve_unit_prefix(text: str) -> str:
+    """提取紧随数值的最长已知单位前缀，避免截断复合单位（如'分米'）或受后缀字干扰。"""
+    cleaned = text.strip()
+    if not cleaned or _is_known_unit(cleaned):
+        return cleaned
+    for length in range(len(cleaned) - 1, 0, -1):
+        prefix = cleaned[:length]
+        if _is_known_unit(prefix):
+            return prefix
+    return cleaned
+
+
 def _validate_primitive_config(config: dict, entities: dict, duration: float,
                                primitive: str, mode: str, cue_ids: set,
                                solution: dict | None = None) -> str:
@@ -158,8 +227,8 @@ def _validate_primitive_config(config: dict, entities: dict, duration: float,
             if key not in entities:
                 return "INVALID_DATA_BINDING"
             try:
-                parsed = float(entities[key])
-            except (ValueError, TypeError):
+                parsed = _to_finite_float(entities[key])
+            except (ValueError, TypeError, ZeroDivisionError):
                 return "INVALID_DATA_BINDING"
             if not math.isfinite(parsed) or parsed < 0:
                 return "INVALID_SCENE_COUNT"
@@ -186,9 +255,9 @@ def _validate_primitive_config(config: dict, entities: dict, duration: float,
                 or not _REF.fullmatch(bar["value"]) for bar in bars):
             return "INVALID_SEGMENT_BARS"
         try:
-            if any(float(entities[_REF.fullmatch(bar["value"]).group(1)]) < 0 for bar in bars):
+            if any(_to_finite_float(entities[_REF.fullmatch(bar["value"]).group(1)]) < 0 for bar in bars):
                 return "INVALID_SCENE_COUNT"
-        except (ValueError, TypeError, KeyError):
+        except (ValueError, TypeError, KeyError, ZeroDivisionError):
             return "INVALID_DATA_BINDING"
     if primitive == "number_bond_tree" and "nodes" in config:
         nodes = config["nodes"]
@@ -208,7 +277,7 @@ def _validate_primitive_config(config: dict, entities: dict, duration: float,
         value = entities[_REF.fullmatch(ref).group(1)]
         if isinstance(value, bool) or not isinstance(value, (int, float, str)):
             raise ValueError
-        parsed = float(value)
+        parsed = _to_finite_float(value)
         if not math.isfinite(parsed):
             raise ValueError
         return parsed
@@ -311,10 +380,10 @@ def _validate_primitive_config(config: dict, entities: dict, duration: float,
                         return "INVALID_DATA_BINDING"
                     if re.search(r"count|parts|length|distance|rate|total|step|gap|overlap|numerator|denominator", name, re.I):
                         try:
-                            quantity = float(raw)
+                            quantity = _to_finite_float(raw)
                             if not math.isfinite(quantity) or quantity < 0:
                                 return "INVALID_SCENE_COUNT"
-                        except (ValueError, TypeError):
+                        except (ValueError, TypeError, ZeroDivisionError):
                             return "INVALID_SCENE_COUNT"
                     if isinstance(raw, (list, dict)) and len(raw) > 120:
                         return "SCENE_RESOURCE_LIMIT"
@@ -353,6 +422,77 @@ def answer_leaks_for_context(answer: dict, fields: list[str], stem: str = "") ->
         )
         return any(conclusion.search(_normalize_for_leak(str(field))) for field in fields)
 
+    dec_str = _terminating_decimal_str(val_str) if val_str else None
+    try:
+        target_frac = Fraction(re.sub(r"\s*/\s*", "/", val_str)) if val_str else None
+    except (ValueError, ZeroDivisionError):
+        target_frac = None
+
+    def _explicit_conclusion_leaks() -> bool:
+        trigger_re = re.compile(
+            r"(?:(?:答案|结果|所以)(?:\s*(?:是|为))?|等于|=|第\s*\d+\s*[^\s，。,.]{0,4}(?:是|为))\s*"
+        )
+        leak_targets: list[Any] = [display, val_str, exact]
+        if dec_str and dec_str != val_str:
+            leak_targets.append(dec_str)
+            if unit:
+                leak_targets.extend([f"{dec_str} {unit}", f"{dec_str}{unit}"])
+        for field in fields:
+            norm_field = _normalize_for_leak(str(field))
+            for m in trigger_re.finditer(norm_field):
+                tail = norm_field[m.end():]
+                num_match = re.match(
+                    r"([+-]?\d+(?:\.\d+)?(?:/\d+)?)([^\d\s=＝:：→➜，。；！？,.()（）]{0,6})",
+                    tail,
+                )
+                if not num_match:
+                    continue
+                seg = num_match.group(0)
+                if _answer_leaks(leak_targets, [seg]):
+                    return True
+                if target_frac is not None and unit:
+                    tok_unit = _resolve_unit_prefix(num_match.group(2))
+                    if tok_unit:
+                        try:
+                            if same_quantity(Fraction(num_match.group(1)), tok_unit, target_frac, unit):
+                                return True
+                        except (ValueError, ZeroDivisionError):
+                            pass
+        return False
+
+    def _stem_has_unit_target() -> bool:
+        if not stem or not unit:
+            return False
+        if target_frac is not None:
+            norm_stem = _normalize_for_leak(stem)
+            stem_tok_re = re.compile(
+                r"(?<![\d./])(-?\d+(?:\.\d+)?(?:/\d+)?)(?![\d./])\s*([^\d\s=＝:：→➜，。；！？,.()（）]{1,6})"
+            )
+            for m in stem_tok_re.finditer(norm_stem):
+                tok_unit = _resolve_unit_prefix(m.group(2))
+                if not tok_unit:
+                    continue
+                try:
+                    tok_frac = Fraction(m.group(1))
+                except (ValueError, ZeroDivisionError):
+                    continue
+                if (tok_frac == target_frac
+                        and units_equivalent(tok_unit, unit)
+                        and same_quantity(tok_frac, tok_unit, target_frac, unit)):
+                    return True
+            return False
+        stem_unit_candidates: list[Any] = [f"{val_str} {unit}", f"{val_str}{unit}"]
+        if display and display != val_str and unit in display:
+            stem_unit_candidates.insert(0, display)
+        return _answer_leaks(stem_unit_candidates, [stem])
+
+    stem_given = bool(stem) and (
+        _stem_has_unit_target()
+        or (not unit and val_str and _answer_leaks([val_str, exact], [stem]))
+    )
+    if stem_given:
+        return _explicit_conclusion_leaks()
+
     if _bare_number_in_stem(val_str, unit, stem):
         candidates: list[Any] = []
         if display and display != val_str:
@@ -374,7 +514,11 @@ def answer_leaks_for_context(answer: dict, fields: list[str], stem: str = "") ->
                     return True
         return False
 
-    return _answer_leaks([display, val_str, exact], fields)
+    if _answer_leaks([display, val_str, exact], fields):
+        return True
+    if target_frac is not None and unit and _explicit_conclusion_leaks():
+        return True
+    return False
 
 
 def evaluate_gates(bundle: dict, key: bytes) -> list:
@@ -510,20 +654,59 @@ def evaluate_gates(bundle: dict, key: bytes) -> list:
         all_expanded = [expanded_formula(row) for row in formulas if isinstance(row, dict)]
         conclusions = [expanded_formula(row) for row in formulas[1:] if isinstance(row, dict)]
         if re.search(r"\d", norm_final):
-            val_pat = (rf"(?<![\d./]){re.escape(norm_final)}(?![\d./])"
-                       if "/" in norm_final
-                       else rf"(?<![\d.]){re.escape(norm_final)}(?![\d.])")
-            has_conclusion = any(
-                re.search(r"[=＝]", line) and re.search(val_pat, norm_slash(re.split(r"[=＝]", line)[-1]))
-                for line in conclusions
+            try:
+                target_frac = Fraction(norm_final)
+            except (ValueError, ZeroDivisionError):
+                target_frac = None
+            sol_unit = str((sol.get("finalAnswer") or {}).get("unit", "")).strip()
+            rhs_head_re = re.compile(
+                r"^\s*(?:约|共|合计|总共)?\s*(-?\d+(?:\.\d+)?(?:/\d+)?)(?![\d./])\s*([^\d\s=＝:：→➜，。；！？,.()（）]{0,6})"
             )
+            neg_prefix_re = re.compile(r"^\s*(?:不是|并非|不等于|≠)")
+
+            def _rhs_matches_target(rhs_text: str) -> bool:
+                if neg_prefix_re.match(rhs_text):
+                    return False
+                m = rhs_head_re.match(rhs_text)
+                if not m:
+                    return False
+                tok_raw, tok_unit = m.group(1), _resolve_unit_prefix(m.group(2))
+                if target_frac is not None:
+                    try:
+                        tok_frac = Fraction(tok_raw)
+                    except (ValueError, ZeroDivisionError):
+                        return False
+                    if tok_frac == target_frac:
+                        return True
+                    if tok_unit and sol_unit and _is_known_unit(tok_unit) \
+                            and same_quantity(tok_frac, tok_unit, target_frac, sol_unit):
+                        return True
+                    return False
+                return tok_raw == norm_final
+
+            has_conclusion = False
+            for line in conclusions:
+                norm_line = norm_slash(line)
+                if re.search(r"[=＝]", norm_line):
+                    eq_rhs = re.split(r"[=＝]", norm_line)[-1]
+                    if _rhs_matches_target(eq_rhs):
+                        has_conclusion = True
+                        break
             if (not has_conclusion and re.fullmatch(r"-?\d+/\d+", norm_final)
-                    and any(re.search(r"[=＝]", line) for line in all_expanded)):
-                has_conclusion = any(
-                    re.search(r"[=＝:：→➜]|占|是|为", line)
-                    and re.search(val_pat, norm_slash(re.split(r"[=＝:：→➜]|占|是|为", line)[-1]))
-                    for line in conclusions
-                )
+                    and any(re.search(r"[=＝]", l) for l in all_expanded)):
+                # 仅分数最终答案且前置已有等式推导时，允许不含 '=' 的末行在肯定分隔符后给出精确分数值
+                pos_sep_re = re.compile(r"[:：→➜]|占|(?<!不)是|(?<!非)为|即")
+                for line in conclusions:
+                    norm_line = norm_slash(line)
+                    if re.search(r"[=＝]", norm_line):
+                        continue
+                    matches = list(pos_sep_re.finditer(norm_line))
+                    if not matches:
+                        continue
+                    tail = norm_line[matches[-1].end():]
+                    if _rhs_matches_target(tail):
+                        has_conclusion = True
+                        break
         else:
             has_conclusion = bool(final_value) and any(
                 re.search(r"[=＝:：→➜]|对应|是|为", line) and final_value in line

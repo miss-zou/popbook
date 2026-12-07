@@ -433,6 +433,61 @@ class MathEngineHardeningTests(unittest.TestCase):
         bad_len["answer_labels"] = ["只有一个"]
         self.assertEqual(solve_problem("题", caller(bad_len))["status"], "uncertain")
 
+    def test_v3111_unquoted_mixed_cjk_numeric_literal_and_concept_unit_agreement(self):
+        from server.solution_engine.rational_solver import _expr_text
+
+        self.assertEqual(_expr_text("1元1角1分", "let binding"), '"1元1角1分"')
+        self.assertEqual(_expr_text("1元 + 1角 + 1分", "let binding"), '"1元 + 1角 + 1分"')
+        self.assertEqual(_expr_text('seq_at(["红", "黄"], 5)', "let binding"), 'seq_at(["红", "黄"], 5)')
+        self.assertEqual(_expr_text('"1元1角1分"', "let binding"), '"1元1角1分"')
+
+        ir_a = fixture(
+            variables=[],
+            equations=[],
+            lets={
+                "yuan_part": "1",
+                "jiao_part": "Fraction(1, 10)",
+                "fen_part": "Fraction(1, 100)",
+                "yuan_val": "yuan_part + jiao_part + fen_part",
+                "meaning_text": "1元1角1分",
+                "sum_text": "1元 + 1角 + 1分",
+                "quoted_text": '"1元1角1分"',
+                "cycle_probe": 'seq_at(["红", "黄"], 5)',
+            },
+            answer="yuan_val",
+            entities={
+                "yuan_val": "yuan_val",
+                "yuan_part": "yuan_part",
+                "jiao_part": "jiao_part",
+                "fen_part": "fen_part",
+                "meaning_text": "1元1角1分",
+                "sum_text": "1元 + 1角 + 1分",
+                "cycle_probe": "cycle_probe",
+            },
+            invariants=["yuan_val == Fraction(111, 100)"],
+            unit="元",
+        )
+        ir_b = fixture(
+            variables=[],
+            equations=[],
+            lets={
+                "yuan_in_fen": "1 * 100 + 1 * 10 + 1",
+                "meaning_text": "1元1角1分",
+            },
+            answer="yuan_in_fen",
+            entities={
+                "yuan_in_fen": "yuan_in_fen",
+                "meaning_text": "meaning_text",
+            },
+            invariants=["yuan_in_fen == 111"],
+            unit="分",
+        )
+        res = solve_problem("1.11元是什么意思？1.11米呢？", caller(ir_a, ir_b))
+        self.assertEqual(res["status"], "verified", res)
+        self.assertEqual(res["entities"]["meaning_text"], "1元1角1分")
+        self.assertEqual(res["entities"]["sum_text"], "1元 + 1角 + 1分")
+        self.assertEqual(res["entities"]["cycle_probe"], "红")
+
 
 def run_live_model_probe():
     """Explicit opt-in entry point; never part of offline unittest discovery."""

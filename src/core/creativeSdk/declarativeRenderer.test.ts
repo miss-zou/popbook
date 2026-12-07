@@ -7,6 +7,7 @@ import {
   ALL_40_PRIMITIVE_SAMPLES,
   createHeadlessCanvasContext,
   DeclarativeSceneRenderer,
+  resolveSolNumber,
   runG4LiteWithAutoHeal,
   SolBindingError,
 } from './index';
@@ -600,6 +601,47 @@ describe('M2-003 DeclarativeSceneRenderer + inspectSceneGraph + G4-Lite (< 80ms)
     expect(snapEarly.elements.some((e) => e.id === 'fraction-legend-removed')).toBe(false);
     expect(snapMid.elements.some((e) => e.id === 'fraction-legend-removed')).toBe(true);
     expect(snapLate.elements.some((e) => e.id === 'fraction-legend-remain')).toBe(true);
+    renderer.dispose();
+  });
+
+  it('v3.1.11: resolveSolNumber 兼容分数实体字符串（1/10、111/100）且动态图元渲染不抛 SolBindingError', () => {
+    const bag = {
+      entities: {
+        yuan: 1,
+        jiao: '1/10',
+        fen: '1/100',
+        total: '111/100',
+        spaced: '-3 / 4',
+        zeroDen: '1/0',
+      },
+    };
+    expect(resolveSolNumber(bag, '$sol.entities.jiao')).toBeCloseTo(0.1, 10);
+    expect(resolveSolNumber(bag, '$sol.entities.fen')).toBeCloseTo(0.01, 10);
+    expect(resolveSolNumber(bag, '$sol.entities.total')).toBeCloseTo(1.11, 10);
+    expect(resolveSolNumber(bag, '$sol.entities.spaced')).toBeCloseTo(-0.75, 10);
+    expect(() => resolveSolNumber(bag, '$sol.entities.zeroDen')).toThrow(SolBindingError);
+
+    const renderer = new DeclarativeSceneRenderer({
+      sceneTree: {
+        primitiveId: 'segment_bar',
+        subMode: 'sum_diff',
+        durationMs: 6000,
+        knownPills: [{ text: '1.11 元拆解' }],
+        primitiveConfig: {
+          bars: [
+            { label: '1元', value: '$sol.entities.yuan', startMs: 0 },
+            { label: '1角', value: '$sol.entities.jiao', startMs: 1200 },
+            { label: '合计', value: '$sol.entities.total', startMs: 2400 },
+          ],
+        },
+        formulas: [
+          { unlockMs: 2000, prefix: '合：', tokens: [{ text: '1 + 0.1 + 0.01 = 1.11 元' }] },
+        ],
+      },
+      solBag: bag,
+    });
+    const snap = renderer.inspectSceneGraph(3000);
+    expect(snap.elements.filter((el) => el.id.startsWith('segment-dynamic-'))).toHaveLength(3);
     renderer.dispose();
   });
 });

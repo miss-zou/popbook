@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from fractions import Fraction
 import json
+import re
 from .catalog_prompt import focused_scene_catalog_prompt, pedagogy_catalog_prompt
 
 PROMPT_VERSION = "director-v31-wave4-2"
@@ -61,16 +63,48 @@ def script_prompt(stem: str, solution: dict, plan: dict, *, strategy_directive: 
             + json.dumps(plan, ensure_ascii=False) + _strategy_note(strategy_directive))
 
 
+def _format_final_answer_hint(value: object) -> str:
+    text = str(value).strip() if value is not None else ""
+    if not text:
+        return ""
+    compact = re.sub(r"\s*/\s*", "/", text)
+    if re.fullmatch(r"-?\d+/[1-9]\d*", compact):
+        try:
+            frac = Fraction(compact)
+            if frac.denominator > 1:
+                d = frac.denominator
+                c2 = c5 = 0
+                while d % 2 == 0:
+                    d //= 2
+                    c2 += 1
+                while d % 5 == 0:
+                    d //= 5
+                    c5 += 1
+                if d == 1:
+                    scale = max(c2, c5)
+                    sign = "-" if frac < 0 else ""
+                    scaled = abs(frac.numerator) * (10 ** scale) // frac.denominator
+                    whole, rem = divmod(scaled, 10 ** scale)
+                    frac_part = str(rem).zfill(scale).rstrip("0")
+                    dec = f"{sign}{whole}.{frac_part}" if frac_part else f"{sign}{whole}"
+                    return f"{text}（即小数 {dec}）"
+        except (ValueError, ZeroDivisionError):
+            pass
+    return text
+
+
 def scene_prompt(stem: str, solution: dict, plan: dict, script: dict,
                  promoted_lessons: list | None = None, *, strategy_directive: str = "") -> str:
     primary = plan.get("primitiveId") if isinstance(plan, dict) else None
     entity_keys = sorted(str(k) for k in (solution.get("entities") or {}).keys()) if isinstance(solution, dict) else []
     cue_ids: list[str] = []
     if isinstance(script, dict):
-        import re as _re
         for seg in script.get("segments") or []:
             if isinstance(seg, dict):
-                cue_ids.extend(_re.findall(r'<cue\s+id="([^"]+)">', str(seg.get("markedSpokenText") or "")))
+                cue_ids.extend(re.findall(r'<cue\s+id="([^"]+)">', str(seg.get("markedSpokenText") or "")))
+    final_hint = _format_final_answer_hint(
+        (solution.get("finalAnswer") or {}).get("value", "") if isinstance(solution, dict) else ""
+    )
     return ("只输出单个 JSON SceneArtifact 对象，顶层必须包含 sceneId、tier(\"tier1_ir\")、dataBindings、sceneTree。"
             "sceneTree 内必须包含 primitiveId、subMode、knownPills、primitiveConfig、formulas、interactionGates，"
             "绝不能把 primitiveId/primitiveConfig/formulas 放在顶层漏写 sceneTree；不得生成示例题数值或虚构节点属性。\n"
@@ -81,7 +115,7 @@ def scene_prompt(stem: str, solution: dict, plan: dict, script: dict,
             "包含排除/排队重叠优先 relation_graph_venn（venn_overlap）或 object_cluster（queue_group）；"
             "队列分段人数之和必须等于已验证总人数；polygon_merge 外围边数乘单位边长必须等于已验证周长。"
             "sceneTree.formulas 必须有 2–4 行递进推导，第 2 行起至少有一行包含 ' = ' 且等号右侧明确写出最终答案 "
-            + str((solution.get("finalAnswer") or {}).get("value", "") if isinstance(solution, dict) else "")
+            + final_hint
             + "（分数题优先直接引用对应分数实体键），每行用真实 cueId 解锁。"
             "植树两端/间隔才用 interval_boundary_ruler；多步倒推/逆向还原优先 number_bond_tree（nodes 链）或 segment_bar（多段条形）。"
             + focused_scene_catalog_prompt(primary) + "\n题干：" + stem + "\n解答："

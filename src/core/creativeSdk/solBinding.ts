@@ -121,7 +121,13 @@ export function resolveSolNumber(bag: SolTruthBag, input: number | string): numb
     return val;
   }
   if (typeof val === 'string' && val.trim() !== '') {
-    const parsed = Number(val);
+    const trimmed = val.trim();
+    const fracMatch = trimmed.match(/^(-?\d+)\s*\/\s*([1-9]\d*)$/);
+    if (fracMatch) {
+      const parsed = Number(fracMatch[1]) / Number(fracMatch[2]);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+    const parsed = Number(trimmed);
     if (Number.isFinite(parsed)) return parsed;
   }
   throw new SolBindingError(input, `期望解析为数值，实际得到 ${typeof val} (${String(val)})`);

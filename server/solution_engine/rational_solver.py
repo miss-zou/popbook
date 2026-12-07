@@ -243,11 +243,13 @@ def _expr_text(value: Any, what: str) -> str:
         if not value.strip():
             raise ValueError(what + " is empty")
         stripped = value.strip()
-        # Variable/binding identifiers are ASCII by contract. A bare CJK text
-        # expression is therefore an unquoted string literal, not an unknown
-        # mathematical name; normalize it deterministically instead of asking
-        # the model to repeat the same formatting mistake.
-        if re.fullmatch(r"[\u4e00-\u9fff，、；：！？…·\s]+", stripped):
+        # Variable/binding identifiers are ASCII by contract. Any unquoted CJK
+        # outside string literals (including mixed numeric+CJK like "1元1角1分")
+        # is therefore an unquoted string literal, not a valid math expression;
+        # normalize it deterministically while preserving valid expressions like
+        # seq_at(["红", "黄"], 5) and already-quoted literals.
+        outside_quotes = _QUOTED_STR.sub("", stripped)
+        if re.search(r"[\u4e00-\u9fff]", outside_quotes):
             return json.dumps(stripped, ensure_ascii=False)
         return value
     if _is_number(value):

@@ -265,6 +265,148 @@ describe('AvCompiledMultimodalStage — V3.1 按需懒加载接入、熔断图�
     expect(session.getFaultInfo()?.code).toBe('ASSEMBLY_REJECTED');
     session.dispose();
   });
+
+  it('防剧透契约不误杀第2段序数词与大数子串，仍严格拦截首帧剧透与早期显式结论', async () => {
+    const original = makeSampleV31Bundle();
+    const makeAppleBundle = (
+      subtitles: Array<{ text: string; startMs: number; endMs: number }>,
+      opts?: {
+        stem?: string;
+        finalAnswer?: { value: number | string; displayText: string; unit: string; exactFraction: string };
+      }
+    ) =>
+      makeSampleV31Bundle({
+        problemSpec: {
+          ...original.problemSpec,
+          statementText: opts?.stem ?? '12个苹果平均分给3个小朋友，每人分到几个？',
+        },
+        verifiedSolution: {
+          ...original.verifiedSolution,
+          finalAnswer: opts?.finalAnswer ?? {
+            value: 4,
+            displayText: '4 个',
+            unit: '个',
+            exactFraction: '4',
+          },
+          stage0Warmup: {
+            knownConditions: ['总共有十二个苹果', '平均分给三个小朋友'],
+            coreQuestion: '每人分到几个苹果？',
+            unitReminder: '数量单位：个',
+          },
+        },
+        compiledTimeline: {
+          ...original.compiledTimeline,
+          durationMs: 79530,
+          pausePointsMs: [44675],
+          subtitles,
+        },
+      });
+
+    // 1. 不误杀第 2 段序数词 "第4轮"
+    const ordinalBundle = makeAppleBundle([
+      { text: '看黑板上老师画了十二个红彤彤的大苹果', startMs: 0, endMs: 15555 },
+      {
+        text: '第1轮：每人+1，剩9个\n第4轮：每人+1，剩0个\n每人盘子里有几个苹果？',
+        startMs: 15555,
+        endMs: 44675,
+      },
+    ]);
+    const ordinalSession = await createV31StageSession(ordinalBundle, null, { pauseAudio: vi.fn() });
+    expect(ordinalSession.getFaultInfo()?.code).not.toBe('ASSEMBLY_REJECTED');
+    expect(ordinalSession.getState()).toBe('READY');
+    ordinalSession.dispose();
+
+    // 2a. 仍严格拦截首帧剧透
+    const openingLeakBundle = makeAppleBundle([
+      { text: '每人分到 4 个苹果', startMs: 0, endMs: 15555 },
+    ]);
+    const openingLeakSession = await createV31StageSession(openingLeakBundle, null, { pauseAudio: vi.fn() });
+    expect(openingLeakSession.getState()).toBe('FAULTED');
+    expect(openingLeakSession.getFaultInfo()?.code).toBe('ASSEMBLY_REJECTED');
+    openingLeakSession.dispose();
+
+    // 2b. 仍严格拦截早期显式结论
+    const earlyConclusionBundle = makeAppleBundle([
+      { text: '看黑板上老师画了十二个红彤彤的大苹果', startMs: 0, endMs: 1400 },
+      { text: '所以答案 = 4', startMs: 1500, endMs: 4000 },
+    ]);
+    const earlyConclusionSession = await createV31StageSession(earlyConclusionBundle, null, { pauseAudio: vi.fn() });
+    expect(earlyConclusionSession.getState()).toBe('FAULTED');
+    expect(earlyConclusionSession.getFaultInfo()?.code).toBe('ASSEMBLY_REJECTED');
+    earlyConclusionSession.dispose();
+
+    // 3. 不因大数包含个位数字误杀（"12" 含 "2"）
+    const largeNumBundle = makeAppleBundle(
+      [{ text: '黑板上有 12 个苹果', startMs: 0, endMs: 15555 }],
+      {
+        stem: '十二个苹果平均分',
+        finalAnswer: { value: 2, displayText: '2 个', unit: '个', exactFraction: '2' },
+      }
+    );
+    const largeNumSession = await createV31StageSession(largeNumBundle, null, { pauseAudio: vi.fn() });
+    expect(largeNumSession.getFaultInfo()?.code).not.toBe('ASSEMBLY_REJECTED');
+    expect(largeNumSession.getState()).toBe('READY');
+    largeNumSession.dispose();
+
+    // 4. [v3.1.11 回归] 题干自带 "1.11元"（answer.value = "111/100"）时：首帧读题放行、显式结论严格拦截
+    const decimalStem = '1.11元是什么意思？1.11米呢？';
+    const decimalAnswer = {
+      value: '111/100',
+      displayText: '111/100 元',
+      unit: '元',
+      exactFraction: '111/100',
+    };
+    const decimalReadStemBundle = makeAppleBundle(
+      [{ text: '题目问1.11元是什么意思', startMs: 0, endMs: 12000 }],
+      { stem: decimalStem, finalAnswer: decimalAnswer }
+    );
+    const decimalReadSession = await createV31StageSession(decimalReadStemBundle, null, {
+      pauseAudio: vi.fn(),
+    });
+    expect(decimalReadSession.getFaultInfo()?.code).not.toBe('ASSEMBLY_REJECTED');
+    expect(decimalReadSession.getState()).toBe('READY');
+    decimalReadSession.dispose();
+
+    const decimalLeakBundle = makeAppleBundle(
+      [{ text: '答案是 1.11元', startMs: 0, endMs: 12000 }],
+      { stem: decimalStem, finalAnswer: decimalAnswer }
+    );
+    const decimalLeakSession = await createV31StageSession(decimalLeakBundle, null, {
+      pauseAudio: vi.fn(),
+    });
+    expect(decimalLeakSession.getState()).toBe('FAULTED');
+    expect(decimalLeakSession.getFaultInfo()?.code).toBe('ASSEMBLY_REJECTED');
+    decimalLeakSession.dispose();
+
+    // 5. [v3.1.11 复核回归] 严禁 stem.includes 子串误放行（"24个"不含独立"4个"、"14"不含独立"4"）
+    const apple24Bundle = makeAppleBundle(
+      [{ text: '每人分到 4 个苹果', startMs: 0, endMs: 12000 }],
+      {
+        stem: '24个苹果平均分给6个小朋友，每人分到几个？',
+        finalAnswer: { value: 4, displayText: '4 个', unit: '个', exactFraction: '4' },
+      }
+    );
+    const apple24Session = await createV31StageSession(apple24Bundle, null, {
+      pauseAudio: vi.fn(),
+    });
+    expect(apple24Session.getState()).toBe('FAULTED');
+    expect(apple24Session.getFaultInfo()?.code).toBe('ASSEMBLY_REJECTED');
+    apple24Session.dispose();
+
+    const walk14Bundle = makeAppleBundle(
+      [{ text: '需要 4 个小时', startMs: 0, endMs: 12000 }],
+      {
+        stem: '跑了14米，每小时走3.5米，需要几小时？',
+        finalAnswer: { value: 4, displayText: '4 小时', unit: '小时', exactFraction: '4' },
+      }
+    );
+    const walk14Session = await createV31StageSession(walk14Bundle, null, {
+      pauseAudio: vi.fn(),
+    });
+    expect(walk14Session.getState()).toBe('FAULTED');
+    expect(walk14Session.getFaultInfo()?.code).toBe('ASSEMBLY_REJECTED');
+    walk14Session.dispose();
+  });
   it('1. 硬红线静态门禁：AvCompiledMultimodalStage.tsx 绝不静态导入 creativeSdk 或 sandboxHost 运行时代码', () => {
     const stageSource = fs.readFileSync(
       path.join(__dirname, 'AvCompiledMultimodalStage.tsx'),

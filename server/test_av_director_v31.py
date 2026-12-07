@@ -1086,6 +1086,113 @@ class DirectorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "INVALID_AV_SCRIPT"):
             TeachingDirector(self.gateway, "dashscope").generate_av_script(STEM, solution(), plan())
 
+    def test_v3111_decimal_fraction_derivation_and_stem_given_value_pass_gates(self):
+        from server.av_director_v31.prompts import scene_prompt
+
+        stem_dec = "1.11元是什么意思？1.11米呢？"
+        for final_answer in (
+            {"value": "111/100", "displayText": "111/100 元", "unit": "元", "exactFraction": "111/100"},
+            {"value": 111, "displayText": "111 分", "unit": "分", "exactFraction": "111"},
+        ):
+            with self.subTest(final_answer=final_answer):
+                sol = solution()
+                sol["finalAnswer"] = final_answer
+                sol["entities"] = {
+                    "yuan_part": 1,
+                    "jiao_part": "1/10",
+                    "fen_part": "1/100",
+                    "total_yuan": "111/100",
+                    "total_fen": 111,
+                }
+                sol["steps"] = [
+                    {"explanation": "拆成元角分", "expression": "1 + 0.1 + 0.01", "result": "111/100"},
+                ]
+                sc = copy.deepcopy(scene())
+                sc["dataBindings"] = {"total": "$sol.entities.total_yuan", "jiao": "$sol.entities.jiao_part"}
+                sc["sceneTree"].pop("clusterConfig", None)
+                sc["sceneTree"].update(
+                    primitiveId="segment_bar",
+                    subMode="sum_diff",
+                    primitiveConfig={
+                        "bars": [
+                            {"label": "1元", "value": "$sol.entities.yuan_part", "startMs": 0},
+                            {"label": "1角", "value": "$sol.entities.jiao_part", "startMs": 500},
+                            {"label": "1分", "value": "$sol.entities.fen_part", "startMs": 1000},
+                        ],
+                        "totalLength": "$sol.entities.total_yuan",
+                        "cueId": "c1",
+                    },
+                    knownPills=[{"text": "1.11元拆分成元、角、分", "color": "#2563EB"}],
+                    formulas=[
+                        {"cueId": "c1", "prefix": "拆解：", "tokens": [{"text": "1元 + 1角 + 1分", "color": "#1E293B"}]},
+                        {"cueId": "c2", "prefix": "合起来：", "tokens": [{"text": "1 + 0.1 + 0.01 = 1.11 元", "color": "#059669"}]},
+                    ],
+                )
+                scr = copy.deepcopy(script())
+                scr["segments"][0]["displaySubtitles"] = "题目问1.11元是什么意思"
+                scr["segments"][0]["markedSpokenText"] = '先看题干，<cue id="c1">题目问一点一一元是什么意思</cue>。'
+                scr["segments"][1]["displaySubtitles"] = "1 + 0.1 + 0.01 = 1.11 元"
+                scr["segments"][1]["markedSpokenText"] = '合起来看<cue id="c2">等于一点一一元吗</cue>？'
+                scr["segments"][2]["displaySubtitles"] = "1元1角1分"
+                scr["segments"][2]["markedSpokenText"] = '验证一下<cue id="c3">就是一元一角一分</cue>。'
+
+                bundle, _ = self.orch._build(stem_dec, sol, plan(), scr, sc)
+                gates = {g["gateId"]: g for g in evaluate_gates(bundle, KEY)}
+                self.assertEqual(gates["G3"]["status"], "PASS", gates["G3"])
+                self.assertEqual(gates["G5-Fast"]["status"], "PASS", gates["G5-Fast"])
+
+                # 首帧出现显式结论仍必须触发 FIRST_FRAME_ANSWER_LEAK
+                leaked_bundle = copy.deepcopy(bundle)
+                leaked_bundle["compiledTimeline"]["subtitles"][0]["text"] = "答案是 1.11 元"
+                leaked_g5 = next(g for g in evaluate_gates(leaked_bundle, KEY) if g["gateId"] == "G5-Fast")
+                self.assertEqual(leaked_g5["status"], "REJECT", leaked_g5)
+                self.assertEqual(leaked_g5["errorCode"], "FIRST_FRAME_ANSWER_LEAK")
+
+        sol_frac = solution()
+        sol_frac["finalAnswer"] = {"value": "111/100", "displayText": "111/100 元", "unit": "元"}
+        prompt_text = scene_prompt(stem_dec, sol_frac, plan(), script())
+        self.assertIn("111/100（即小数 1.11）", prompt_text)
+
+    def test_v3111_review_regressions_g3_and_compound_unit_leak_guard(self):
+        from server.av_director_v31.gates import _to_finite_float, answer_leaks_for_context
+
+        # 1. _to_finite_float 必须拒绝 "nan" / "inf"
+        for bad in ("nan", "inf", "-inf", float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                _to_finite_float(bad)
+
+        # 2. G3 反例：无 '=' 的整数行（"列式：4 × 3"）与错误等式（"推导：12 ÷ 3 = 5（不是 4）"）均严拒
+        sol = solution()
+        sol["finalAnswer"] = {"value": 4, "displayText": "4 个", "unit": "个", "exactFraction": "4"}
+        sol["entities"] = {"frontCount": 4, "backCount": 5, "selfCount": 1, "totalPeople": 10}
+        for bad_line in ("列式：4 × 3", "推导：12 ÷ 3 = 5（不是 4）"):
+            with self.subTest(bad_line=bad_line):
+                sc = copy.deepcopy(scene())
+                sc["sceneTree"]["formulas"] = [
+                    {"cueId": "c1", "prefix": "已知：", "tokens": [{"text": "共 12 个苹果"}]},
+                    {"cueId": "c2", "prefix": "", "tokens": [{"text": bad_line}]},
+                ]
+                bundle, _ = self.orch._build("12个苹果平均分给3人，每人几个？", sol, plan(), script(), sc)
+                g3 = next(g for g in evaluate_gates(bundle, KEY) if g["gateId"] == "G3")
+                self.assertEqual(g3["status"], "REJECT", g3)
+                self.assertEqual(g3["errorCode"], "MISSING_FINAL_DERIVATION")
+
+        # 3. 防剧透反例：无单位 displayText 不得误匹配不同单位题干；复合单位"分米"不得被"分"误命中
+        self.assertTrue(
+            answer_leaks_for_context(
+                {"value": 4, "displayText": "4", "unit": "分钟", "exactFraction": "4"},
+                ["需要 4 分钟"],
+                "小明走了4米，需要几分钟？",
+            )
+        )
+        self.assertTrue(
+            answer_leaks_for_context(
+                {"value": 4, "displayText": "4 分", "unit": "分", "exactFraction": "4"},
+                ["需要 4 分"],
+                "一根绳子长4分米，买糖花了多少分？",
+            )
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

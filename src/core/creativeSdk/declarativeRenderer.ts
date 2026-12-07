@@ -359,9 +359,18 @@ function adaptPrimitiveConfig(value: Record<string, unknown>, mode: string | und
         if (child && typeof child === 'object' && !Array.isArray(child)) normalize(child as Record<string, unknown>);
       });
       else if (typeof val === 'number' && /(?:Label|Text|Badge|Suffix|Title|Prefix|Tag)$/.test(key)) node[key] = String(val);
-      else if (typeof val === 'string' && /^-?\d+(?:\.\d+)?$/.test(val.trim())
+      else if (typeof val === 'string'
         && /(?:Count|Parts|Value|Rate|Distance|Length|Time|Gap|Total|Sum|Index|Tick|Order|Minute|Hour|Digit|Tens|Ones|Cm|Slot|Scale|Width|Height|Result|Diff|Remainder|numerator|denominator|^count$)/i.test(key)
-        && !/(?:Label|Text|Badge|Suffix|Title|Prefix|Tag)$/.test(key)) node[key] = Number(val);
+        && !/(?:Label|Text|Badge|Suffix|Title|Prefix|Tag)$/.test(key)) {
+        const trimmed = val.trim();
+        const frac = trimmed.match(/^(-?\d+)\s*\/\s*([1-9]\d*)$/);
+        if (frac) {
+          const parsed = Number(frac[1]) / Number(frac[2]);
+          if (Number.isFinite(parsed)) node[key] = parsed;
+        } else if (/^-?\d+(?:\.\d+)?$/.test(trimmed)) {
+          node[key] = Number(trimmed);
+        }
+      }
     }
     if (('count' in node || 'duration' in node) && !node.color) node.color = '#2563EB';
     if ('shape' in node && !node.fillColor) node.fillColor = '#DBEAFE';

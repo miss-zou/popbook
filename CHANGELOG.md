@@ -2,6 +2,17 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.11] - 2026-12-07
+
+### 修复前端防剧透契约误杀第 2 段序数词与大数子串（`ASSEMBLY_REJECTED`）
+- **独立边界匹配与分段防剧透策略（`AvCompiledMultimodalStage.tsx`）**：新增 `matchesStandaloneCandidate` 独立数字边界校验，重构 `openingSubtitleLeaksAnswer`，区分首帧（`startMs <= 0`）与推演段（`0 < startMs < earlyCutoffMs`）并清洗序数词（如 `"第4轮"`），彻底消除因第 2 段序数词（`"第4轮"`）或大数包含个位数字（如 `"12"` 含 `"2"`）触发裸 `.includes()` 误报 `ASSEMBLY_REJECTED` 的问题，同时保持对首帧剧透及早期显式结论（如 `"所以答案 = 4"`）的严格拦截。
+- **补充前端回归单测（`AvCompiledMultimodalStage.test.ts`）**：新增序数词放行、大数子串放行及首帧剧透/早期显式结论严格拦截回归用例。
+
+### 强化拍照教材概念/小数题双路求解、小数/单位等价门禁兼容与前端分数实体解析
+- **双路求解与超时收敛（`rational_solver.py` / `formalizer.py` / `orchestrator.py`）**：升级 `_expr_text` 对引号外含中文（含 `"1元1角1分"`、`"1元 + 1角 + 1分"` 等数字与中文混排）表达式做确定性字符串化，同时保留 `seq_at(["红", "黄"], 5)` 等合法表达式原样；在 `_JSON_CONTRACT` 明确教材概念/小数/单位意义题必须以精确数值配 `units.py` 标准单位作为 `answer.expression` 并禁止纯常数恒等式；将 `_solve` 单次超时由 `60s` 收敛至 `25s`、修复上限由 3 次收敛至 2 次。
+- **门禁与导演提示词小数/单位等价兼容（`gates.py` / `prompts.py`）**：`_validate_primitive_config` 支持 `Fraction` 解析 `"111/100"` 等分数实体绑定避免误报 `INVALID_SCENE_COUNT`；`answer_leaks_for_context` 对题干已完整明示的目标量（含有限小数等价）首帧读题放行且仍严格拦截显式结论剧透；`G3: MISSING_FINAL_DERIVATION` 支持等式/结论右侧 `Fraction` 等值与 `same_quantity` 跨单位换算（如 `111 分 == 1.11 元`）；`scene_prompt` 对有限小数分数同步提示小数形式（如 `111/100（即小数 1.11）`）。
+- **前端分数实体解析与小数题干防剧透（`solBinding.ts` / `AvCompiledMultimodalStage.tsx`）**：`resolveSolNumber` 新增 `"a/b"` 分数字符串解析杜绝 `SolBindingError`；`openingSubtitleLeaksAnswer` 扩展有限小数等价形式匹配题干目标量（首帧读题放行、显式结论如 `"答案是 1.11元"` 严格拦截），并补齐后端与前端全套回归单测。
+
 ## [v3.1.10] - 2026-12-07
 
 ### 修复 G2 校验误杀启发式设问算式（如 `4 + 4 + 4 = ？`）

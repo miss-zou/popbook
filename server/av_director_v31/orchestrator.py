@@ -985,12 +985,12 @@ class LessonOrchestrator:
                                    else (b_provider, b_model))
                 response = self.gateway.solve_math(prompt + "\n题目：" + stem,
                                                    provider=provider, model=model,
-                                                   json_output=True, timeout_sec=60.0)
+                                                   json_output=True, timeout_sec=25.0)
                 try:
                     ir = unwrap_ir(response.parsed_json)
                 except ValueError:
                     raise ValueError("INVALID_MATH_IR") from None
-                for _ in range(3):
+                for _ in range(2):
                     try:
                         solve_ir(ir)
                         break
@@ -1000,7 +1000,7 @@ class LessonOrchestrator:
                         retry = self.gateway.solve_math(
                             build_ir_repair_prompt(prompt, stem, ir, exc),
                             provider=provider, model=model,
-                            json_output=True, timeout_sec=60.0,
+                            json_output=True, timeout_sec=25.0,
                         )
                         try:
                             ir = unwrap_ir(retry.parsed_json)

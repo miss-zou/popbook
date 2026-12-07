@@ -193,18 +193,119 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function matchesStandaloneCandidate(text: string, candidate: string): boolean {
+  if (!candidate) return false;
+  const escaped = escapeRegExp(candidate);
+  const leftBound = /^[0-9.]/.test(candidate) ? '(?<![0-9./])' : '';
+  const rightBound = /[0-9.]$/.test(candidate) ? '(?![0-9./])' : '';
+  return new RegExp(`${leftBound}${escaped}${rightBound}`).test(text);
+}
+
+function fractionCandidateToDecimalForms(candidate: string): string[] {
+  const m = candidate.trim().match(/^(-?\d+)\/([1-9]\d*)(.*)$/);
+  if (!m) return [];
+  let num = Number(m[1]);
+  let den = Number(m[2]);
+  const suffix = m[3] ?? '';
+  if (!Number.isSafeInteger(num) || !Number.isSafeInteger(den)) return [];
+  const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
+  const g = gcd(num, den);
+  num /= g;
+  den /= g;
+  let dec: string;
+  if (den === 1) {
+    dec = String(num);
+  } else {
+    let d = den;
+    let c2 = 0;
+    let c5 = 0;
+    while (d % 2 === 0) {
+      d /= 2;
+      c2 += 1;
+    }
+    while (d % 5 === 0) {
+      d /= 5;
+      c5 += 1;
+    }
+    if (d !== 1) return [];
+    const decimals = Math.max(c2, c5);
+    if (decimals > 12) return [];
+    dec = (num / den).toFixed(decimals).replace(/\.?0+$/, '');
+  }
+  const forms = [`${dec}${suffix}`.trim()];
+  if (suffix.trim()) {
+    forms.push(`${dec} ${suffix.trim()}`, `${dec}${suffix.trim()}`);
+  }
+  return Array.from(new Set(forms.filter(Boolean)));
+}
+
 function openingSubtitleLeaksAnswer(bundle: BtpV31Bundle): boolean {
   const answer = bundle.verifiedSolution.finalAnswer;
-  const candidates = [answer.displayText.trim(), String(answer.value).trim()].filter(Boolean);
+  const unit = (answer.unit ?? '').trim();
+  const rawVal = String(answer.value).trim();
+  const displayTrim = answer.displayText.trim();
+  const displayCompact = displayTrim.replace(/\s+/g, '');
+  const baseCandidates = [displayTrim, displayCompact, rawVal].filter(Boolean);
+  const expanded = new Set<string>(baseCandidates);
+  for (const item of baseCandidates) {
+    for (const decForm of fractionCandidateToDecimalForms(item)) {
+      expanded.add(decForm);
+    }
+  }
+  const valueDecForms = fractionCandidateToDecimalForms(rawVal);
+  if (unit && rawVal) {
+    expanded.add(`${rawVal} ${unit}`);
+    expanded.add(`${rawVal}${unit}`);
+    for (const decForm of valueDecForms) {
+      expanded.add(`${decForm} ${unit}`);
+      expanded.add(`${decForm}${unit}`);
+    }
+  }
+  const candidates = Array.from(expanded);
   const stem = bundle.problemSpec.statementText;
+  const displayHasUnit = Boolean(
+    unit && displayTrim && displayTrim !== rawVal && displayTrim.includes(unit)
+  );
+  const targetStemForms = unit
+    ? Array.from(
+        new Set(
+          [
+            ...(displayHasUnit ? [displayTrim, displayCompact] : []),
+            `${rawVal} ${unit}`,
+            `${rawVal}${unit}`,
+            ...valueDecForms.flatMap((dec) => [`${dec} ${unit}`, `${dec}${unit}`]),
+          ].filter(Boolean)
+        )
+      )
+    : candidates;
+  const stemHasTargetQuantity = targetStemForms.some((form) =>
+    matchesStandaloneCandidate(stem, form)
+  );
+  const firstGateMs = bundle.compiledTimeline.pausePointsMs[0] ?? Number.POSITIVE_INFINITY;
+  const earlyCutoffMs = Math.min(bundle.compiledTimeline.durationMs * 0.25, firstGateMs);
+
   return bundle.compiledTimeline.subtitles.some((subtitle) => {
-    if (subtitle.startMs >= bundle.compiledTimeline.durationMs * 0.25) return false;
+    if (subtitle.startMs > 0 && subtitle.startMs >= earlyCutoffMs) return false;
+    const isInitialOpening = subtitle.startMs <= 0;
+    const scrubbedOrdinalText = subtitle.text.replace(
+      /第\s*\d+\s*(?:[轮次步排组层道题行]|个人)(?!\s*(?:是|为))/g,
+      ' '
+    );
     return candidates.some((candidate) => {
-      if (!subtitle.text.includes(candidate)) return false;
-      if (!stem.includes(candidate)) return true;
       const conclusion = new RegExp(
-        `(?:答案|结果|所以|等于|=|第\\s*\\d+\\s*[^\\s，。,.]{0,4}(?:是|为))\\s*${escapeRegExp(candidate)}`
+        `(?:(?:答案|结果|所以)(?:\\s*(?:是|为))?|等于|=|第\\s*\\d+\\s*[^\\s，。,.]{0,4}(?:是|为))\\s*${escapeRegExp(candidate)}${
+          /[0-9.]$/.test(candidate) ? '(?![0-9./])' : ''
+        }`
       );
+      if (!isInitialOpening) {
+        return conclusion.test(subtitle.text);
+      }
+      const targetText = /^\d+(?:\.\d+)?$/.test(candidate) ? scrubbedOrdinalText : subtitle.text;
+      if (!matchesStandaloneCandidate(targetText, candidate)) return false;
+      if (stemHasTargetQuantity) {
+        return conclusion.test(subtitle.text);
+      }
+      if (!matchesStandaloneCandidate(stem, candidate)) return true;
       return conclusion.test(subtitle.text);
     });
   });

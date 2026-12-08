@@ -529,8 +529,10 @@ def solve_ir(ir: Any) -> Dict[str, Any]:
         if variable.get("min_value") is not None and value < to_fraction(variable["min_value"]): raise ValueError("below domain")
         if variable.get("max_value") is not None and value > to_fraction(variable["max_value"]): raise ValueError("above domain")
     invariants = _validate_invariants(ir.get("invariants"))
-    if any(evaluate(item, env) is not True for item in invariants):
-        raise ValueError("invariant closure failed")
+    for item in invariants:
+        if evaluate(item, env) is not True:
+            preview = ", ".join(f"{k}={str(v)[:64]}" for k, v in list(env.items())[:12])
+            raise ValueError(f"invariant closure failed: {item} is False under ({preview})")
     anchors = var_set | set(bindings)
     if not any(re.search(r"(?<![<>=!])==(?!=)", item)
                and _is_meaningful_invariant(item, anchors, bindings) for item in invariants):

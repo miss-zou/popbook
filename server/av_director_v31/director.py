@@ -16,6 +16,55 @@ from .prompts import pedagogy_prompt, scene_prompt, script_prompt
 MIN_SPOKEN_CHARS = 100
 MAX_SPOKEN_CHARS = 380
 
+_MARKUP_TAG_SPLIT_RE = re.compile(
+    r'(<(?:/[A-Za-z_][A-Za-z0-9_:-]*\s*|[A-Za-z_][A-Za-z0-9_:-]*(?:(?=[ \t\r\n/>])(?:[^<>"\']|"[^"]*"|\'[^\']*\')*))>)'
+)
+_CUE_TAG_OPEN_OR_SELF_RE = re.compile(
+    r'<cue(?=[ \t\r\n/>])((?:[^<>"\']|"[^"]*"|\'[^\']*\')*)>'
+)
+_CUE_ATTRS_STRICT_RE = re.compile(
+    r'(?:\s+[A-Za-z_][A-Za-z0-9_:-]*\s*=\s*(?:"[^"<>]*"|\'[^\'<>]*\'))*\s*'
+)
+_CUE_ATTR_PAIR_RE = re.compile(
+    r'([A-Za-z_][A-Za-z0-9_:-]*)\s*=\s*(?:"([^"<>]*)"|\'([^\'<>]*)\')'
+)
+_VALID_CUE_ID_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]{0,63}$")
+_EMPTY_CUE_RANGE_RE = re.compile(r'<cue id="([A-Za-z_][A-Za-z0-9_-]{0,63})">\s*</cue\s*>')
+_NUM_LT_NUM_RE = re.compile(r"(?<![A-Za-z_0-9.])(\d+(?:\.\d+)?)[ \t]*[<＜][ \t]*(?=\d+(?:\.\d+)?(?![A-Za-z_]))")
+_NUM_GT_NUM_RE = re.compile(r"(?<![A-Za-z_0-9.])(\d+(?:\.\d+)?)[ \t]*[>＞][ \t]*(?=\d+(?:\.\d+)?(?![A-Za-z_]))")
+
+
+def _sanitize_llm_cue_markup(marked: str) -> str:
+    """确定性清洗 LLM 偶发畸形 cue 属性、空区间标签与标签外数字间比较符，绝不自动补全未闭合 cue 标签。"""
+    if not isinstance(marked, str) or not marked:
+        return marked
+    parts = _MARKUP_TAG_SPLIT_RE.split(marked)
+    for idx in range(0, len(parts), 2):
+        if parts[idx]:
+            chunk = _NUM_LT_NUM_RE.sub(r"\1小于", parts[idx])
+            parts[idx] = _NUM_GT_NUM_RE.sub(r"\1大于", chunk)
+    text = "".join(parts)
+
+    def _normalize_cue_tag(match: re.Match[str]) -> str:
+        attrs = match.group(1)
+        self_closing = attrs.rstrip().endswith("/")
+        attr_body = attrs.rstrip()[:-1] if self_closing else attrs
+        if not _CUE_ATTRS_STRICT_RE.fullmatch(attr_body):
+            return match.group(0)
+        id_values = [
+            dq if dq != "" else sq
+            for name, dq, sq in _CUE_ATTR_PAIR_RE.findall(attr_body)
+            if name == "id"
+        ]
+        if len(id_values) != 1 or not _VALID_CUE_ID_RE.fullmatch(id_values[0]):
+            return match.group(0)
+        cue_id = id_values[0]
+        return f'<cue id="{cue_id}"/>' if self_closing else f'<cue id="{cue_id}">'
+
+    text = _CUE_TAG_OPEN_OR_SELF_RE.sub(_normalize_cue_tag, text)
+    text = _EMPTY_CUE_RANGE_RE.sub(r'<cue id="\1"/>', text)
+    return text
+
 
 def _join_subtitle_parts(parts: list[Any]) -> str:
     joined = ""
@@ -189,7 +238,9 @@ class TeachingDirector:
             spoken_chars = 0
             precompile_ok = True
             for segment in segments:
-                segment["markedSpokenText"] = normalize_marked_spoken_math(segment["markedSpokenText"])
+                segment["markedSpokenText"] = normalize_marked_spoken_math(
+                    _sanitize_llm_cue_markup(segment["markedSpokenText"])
+                )
                 segment["displaySubtitles"] = _clean_display_subtitles(
                     segment.get("displaySubtitles"), segment["markedSpokenText"])
                 pre = precompile_marked_spoken_text(segment["markedSpokenText"])

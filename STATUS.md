@@ -1,9 +1,9 @@
 # Popbook / Bivvia 项目运行状态（STATUS）
 
-> **当前正式发布版本**：**`v3.1.14`**（2026-12-08，已同步至 `main` / `exp/av-compiler-v1` 与线上 `https://bivvia.com`，详见 [CHANGELOG.md](CHANGELOG.md)）
+> **当前正式发布版本**：**`v3.1.15`**（2026-12-08，已同步至 `main` / `exp/av-compiler-v1` 与线上 `https://bivvia.com`，详见 [CHANGELOG.md](CHANGELOG.md)）
 > **当前架构**：纯净 **Bivvia V3.1 AI 视听导演**（40 图元黑板工具箱 + CosyVoice 3.0 逐字 `<cue>` 单时钟同步 + 双路独立形式化求解）+ **M4 离线教学进化引擎（M4-0 ～ M4-3，全部通过跨族独立终审 `VERDICT: PASS`）**
 > **旧版历史归档回滚锚点**：Git 标签 `backup/prod-main-3711c8e`（原 `3711c8e`）与本地标签 `baseline/v1-f8f2770`
-> **线上运行开关**：`VITE_BIVVIA_PIPELINE=v31` / `BIVVIA_PIPELINE=v31`（`/api/v1/health` 实时汇报 `"version": "3.1.14", "pipeline": "v31"`）
+> **线上运行开关**：`VITE_BIVVIA_PIPELINE=v31` / `BIVVIA_PIPELINE=v31`（`/api/v1/health` 实时汇报 `"version": "3.1.15", "pipeline": "v31"`）
 
 ---
 

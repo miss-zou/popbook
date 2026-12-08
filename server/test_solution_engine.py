@@ -560,6 +560,25 @@ class MathEngineHardeningTests(unittest.TestCase):
         self.assertFalse(units.same_quantity(Fraction(5), "块", Fraction(500), "个"))
         self.assertFalse(units.same_quantity(Fraction(5), "元", Fraction(5), "个"))
 
+    def test_v3115_invariant_closure_error_includes_failed_expr_and_env(self):
+        from server.solution_engine.rational_solver import solve_ir
+
+        bad_ir = fixture(
+            variables=[],
+            equations=[],
+            lets={"total_cookies": "15", "num_plates": "3", "per_plate": "15"},
+            answer="per_plate",
+            entities={"per_plate": "per_plate"},
+            invariants=["per_plate * num_plates == total_cookies"],
+            unit="块",
+        )
+        with self.assertRaises(ValueError) as ctx:
+            solve_ir(bad_ir)
+        msg = str(ctx.exception)
+        self.assertIn("invariant closure failed", msg)
+        self.assertIn("per_plate * num_plates == total_cookies", msg)
+        self.assertIn("per_plate=15", msg)
+
 
 def run_live_model_probe():
     """Explicit opt-in entry point; never part of offline unittest discovery."""

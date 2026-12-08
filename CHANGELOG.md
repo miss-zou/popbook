@@ -2,6 +2,15 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.15] - 2026-12-08
+
+### V3.1 题首题号安全清洗、不变量闭合诊断增强与 LLM `<cue>` 标记确定性前置净化
+- **拍题题首题号安全剥离（`server/api.py`）**：在 `_clean_v31_scanned_stem` 中新增 `1..20` 练习卷/教材题首题号前缀剥离（如 `"1. 妈妈烤了 15 块曲奇饼干"`、`"2、有多少人"`、`"1.利用附图1"`），同时严格保留小数开头（`"1.11元是什么意思？"`、`"3.5 + 1.2 = ?"`、`"0.5米"`）与整数数量开头（`"12个苹果平均分给3个小朋友"`）。
+- **不变量闭合报错诊断与 IR 契约强化（`server/solution_engine/rational_solver.py` / `server/solution_engine/formalizer.py`）**：`solve_ir` 在不变量闭合失败时保留 `"invariant closure failed"` 前缀并附带首个失败不变量与当前环境取值摘要；在 `_JSON_CONTRACT` 与 `build_ir_repair_prompt` 中明确禁止在 `let_bindings` 中硬编码待求量猜测数值，要求改为引用已知量的算术表达式或线性方程求解。
+- **LLM `<cue>` 标记确定性前置净化与 G1 诊断透传（`server/av_director_v31/director.py` / `server/av_director_v31/orchestrator.py`）**：
+  - 新增 `_sanitize_llm_cue_markup` 并在 `director.py` 及 `orchestrator.py` 修复后链路复用：将数字间比较符 `<`/`>` 转为中文 `"小于"`/`"大于"`，剥离合法 `<cue id="...">` 标签的多余属性并将空区间 `<cue id="cN"> </cue>` 转为合法瞬时锚点 `<cue id="cN"/>`（绝不自动补全未闭合 `<cue>` 标签，保持 G1 严格兜底）。
+  - 在 `orchestrator.py:_precheck` 与 `generate` 修复分支补齐 `segmentId`、详细 `actual` 诊断信息、G1 cue 修复指引及修复后 `displaySubtitles` 再清洗。
+
 ## [v3.1.14] - 2026-12-08
 
 ### V3.1 G2 LaTeX/小数展开与设问尾缀兼容、修复指引增强及 Path B 部署配置升级

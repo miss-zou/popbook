@@ -1373,6 +1373,86 @@ class DirectorTests(unittest.TestCase):
         self.assertEqual(calls["count"], 2)
         self.assertIn(stem_retry, orch._warm)
 
+    def test_v3115_clean_scanned_stem_and_cue_markup_sanitizer(self):
+        from server.api import _clean_v31_scanned_stem
+        from server.av_director_v31.director import _sanitize_llm_cue_markup
+
+        self.assertEqual(_clean_v31_scanned_stem("1. 妈妈烤了 15 块曲奇饼干"), "妈妈烤了 15 块曲奇饼干")
+        self.assertEqual(_clean_v31_scanned_stem("2、有多少人"), "有多少人")
+        self.assertEqual(_clean_v31_scanned_stem("1.利用附图1"), "利用附图1")
+        self.assertEqual(_clean_v31_scanned_stem("20．小明有5本书"), "小明有5本书")
+        self.assertEqual(_clean_v31_scanned_stem("3·秒开3D：1. 妈妈烤了 15 块曲奇饼干"), "妈妈烤了 15 块曲奇饼干")
+        for keep in (
+            "1.11元是什么意思？",
+            "12个苹果平均分给3个小朋友",
+            "3.5 + 1.2 = ?",
+            "0.5米",
+            "1. 5",
+            "1. 5米",
+            "1．5米",
+            "1、2、3这三个数的和是多少？",
+            "1/2 + 1/3",
+            "20人排队",
+        ):
+            with self.subTest(keep=keep):
+                self.assertEqual(_clean_v31_scanned_stem(keep), keep)
+
+        self.assertEqual(_sanitize_llm_cue_markup("0.01 < 0.1 < 1"), "0.01小于0.1小于1")
+        self.assertEqual(_sanitize_llm_cue_markup("0.01 < 0.1 和 2 > 1"), "0.01小于0.1 和 2大于1")
+        self.assertEqual(_sanitize_llm_cue_markup("1.11 > 1"), "1.11大于1")
+        self.assertEqual(_sanitize_llm_cue_markup('<cue id="c1" intent="看">动作</cue>'), '<cue id="c1">动作</cue>')
+        self.assertEqual(_sanitize_llm_cue_markup('<cue intent="x" id="c2"/>'), '<cue id="c2"/>')
+        self.assertEqual(_sanitize_llm_cue_markup('<cue id="c3">  </cue>'), '<cue id="c3"/>')
+        self.assertEqual(_sanitize_llm_cue_markup('再看<cue id="c2">后面五人'), '再看<cue id="c2">后面五人')
+
+        for untouched in (
+            "<b1>5</b1>",
+            "<step1>3</step1>",
+            "<cue id=c1>5</cue>",
+            '<cue id="c1" foo="a>b">动作</cue>',
+            '<cue id="c1" foo="2>1">动作</cue>',
+            '<cue note="foo id=\'c1\'">动作</cue>',
+            '<cue id="c1" foo="bar>动作</cue>',
+            '<cue id="c1" broken_attr>动作</cue>',
+            '2<cue id="c1">3</cue>',
+            '<cue id="c1">5</cue>3',
+            '<cue2 id="c1">动作</cue2>',
+        ):
+            with self.subTest(untouched=untouched):
+                self.assertEqual(_sanitize_llm_cue_markup(untouched), untouched)
+
+        for g1_reject in (
+            '<cue id="c1" foo="a>b">动作</cue>',
+            '<cue id="c1" foo="2>1">动作</cue>',
+            '<cue note="foo id=\'c1\'">动作</cue>',
+            '<cue id="c1" foo="bar>动作</cue>',
+            '<cue id="c1" broken_attr>动作</cue>',
+            "<cue id=c1>5</cue>",
+        ):
+            with self.subTest(g1_reject=g1_reject):
+                bad = script()
+                bad["segments"][1]["markedSpokenText"] = _sanitize_llm_cue_markup(g1_reject)
+                res_bad = self.orch._precheck(solution(), bad, scene())
+                self.assertEqual(len(res_bad), 1)
+                self.assertEqual(res_bad[0]["errorCode"], "CUE_TAG_INVALID")
+
+        broken = script()
+        broken["segments"][1]["markedSpokenText"] = '再看<cue id="c2">后面五人'
+        pre = self.orch._precheck(solution(), broken, scene())
+        self.assertEqual(len(pre), 1)
+        self.assertEqual(pre[0]["errorCode"], "CUE_TAG_INVALID")
+        self.assertEqual(pre[0]["segmentId"], "seg2")
+        self.assertIn("seg2", pre[0]["actual"])
+
+        dup = script()
+        dup["segments"][1]["markedSpokenText"] = '<cue id="c1">重复标签</cue>后面五人'
+        pre_dup = self.orch._precheck(solution(), dup, scene())
+        self.assertEqual(len(pre_dup), 1)
+        self.assertEqual(pre_dup[0]["errorCode"], "DUPLICATE_CUE_ID")
+        self.assertEqual(pre_dup[0]["segmentId"], "seg2")
+        self.assertIn("seg2", pre_dup[0]["actual"])
+        self.assertIn("c1", pre_dup[0]["actual"])
+
 
 if __name__ == "__main__":
     unittest.main()

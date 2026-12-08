@@ -11,7 +11,7 @@ from .types import Caller, MathFormalIR
 
 _JSON_CONTRACT = """严格输出 JSON MathFormalIR（禁止题型模板、禁止猜测未明示条件），字段契约：
 - variables：仅声明需要解方程求出的未知数数组，元素为 {"name": "x", "integer": true, "min_value": 0, "max_value": null, "unit_scale": 1}（unit_scale 必须是正数换算倍率如 1，绝不能填单位名称字符串；若无需解方程可直接分步算术或序列求值，则设 "variables": [] 且 "equations": []，全部写在 let_bindings）。
-- let_bindings：{"step_name": "算术或函数表达式"}，键名不得与 variables 重名；允许运算仅限 + - * / // %、Fraction(a,b)、mod(a,b)、seq_at(["项1","项2",...], 1基序号)、abs(x)、min(...)、max(...)、gcd(a,b)、lcm(a,b)、union_count(a,b,overlap)；其中 seq_at 会自动按列表长度循环取模，直接传入大于等于 1 的 1 基总序号即可（严禁传入 0）；禁止使用 ?: 三目运算符或 if/else；字符串字面量必须加双引号。
+- let_bindings：{"step_name": "算术或函数表达式"}，键名不得与 variables 重名；允许运算仅限 + - * / // %、Fraction(a,b)、mod(a,b)、seq_at(["项1","项2",...], 1基序号)、abs(x)、min(...)、max(...)、gcd(a,b)、lcm(a,b)、union_count(a,b,overlap)；其中 seq_at 会自动按列表长度循环取模，直接传入大于等于 1 的 1 基总序号即可（严禁传入 0）；禁止使用 ?: 三目运算符或 if/else；字符串字面量必须加双引号（严禁把待求未知量在 let_bindings 中硬编码为猜测数值如 15.0；所有待求衍生量必须写成引用已知量的算术表达式字符串如 "total_cookies / num_plates"，或声明在 variables + equations 中求解）。
 - equations：[{"lhs": "左线性式", "rhs": "右线性式"}]。
 - invariants：非空字符串数组，每项必须是布尔比较式（仅用 ==、>=、<=，如 "a + b == total"，禁止单等号 =）。至少一条必须是非平凡的逆向验算：一侧引用已声明的 variables 或 let_bindings 名称、另一侧为不同结构的核验值/分解式（如 "yuan_in_fen == 111"），且左右两端结构不同、不能化简为恒等式。严禁写 "x == x"、"ans == ans"、"x + 1 == 1 + x" 之类自反恒等式，严禁写 "1 == 1"、"10 == 6 + 4"、"1 + Fraction(1,10) == Fraction(11,10)" 之类不含任何变量/绑定名的纯常数恒等式；这些会被判为空转并导致整题 uncertain。
 - answer：必须为 {"expression": "结果变量或表达式", "unit": "单位字符串", "unit_scale": 1}（键名必须是 "expression"）。
@@ -64,7 +64,7 @@ def build_ir_repair_prompt(prompt: str, problem: str, ir: dict, exc: Exception) 
         "请只修正你自己的 JSON 格式、表达式或变量绑定错误并重新输出单个 JSON 对象"
         "（严禁三目运算符、严禁单等号、字符串加双引号；所有引用名必须在 variables 或 let_bindings 中先定义；"
         "entity_bindings 每个值必须求值为单个数字或非空字符串，不能是列表/元组；禁止 len()，周期序列直接传给 seq_at"
-        "；若报 invariant closure failed，请逐条核对 invariants 每条关系式在所给 equations 与数值下恒为 True，勿把总数直接赋给单份变量）。"
+        "；若报 invariant closure failed，请对照报错中的变量当前取值逐条核对 invariants，严禁在 let_bindings 中硬编码待求量猜测数值，必须改为引用已知量的算术表达式字符串（如 \"total / count\"）或改用 variables + equations 线性方程求解）。"
     )
 
 

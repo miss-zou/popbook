@@ -160,13 +160,14 @@ _load_dotenv_if_present()
 
 
 def _clean_v31_scanned_stem(raw: str) -> str:
-    """剥离翻拍屏幕混入的 UI 角标噪声（如 `3·秒开3D：`、`秒开3D`、`点框讲题`）并规范空白。"""
+    """剥离翻拍屏幕混入的 UI 角标噪声（如 `3·秒开3D：`、`秒开3D`、`点框讲题`）及题首题号前缀并规范空白。"""
     if not raw or not isinstance(raw, str):
         return ""
     s = raw
     s = re.sub(r"点框讲题\s*[:：]?", "", s)
     s = re.sub(r"(^|[。；，：:\s])\d+\s*[·•.]\s*秒开\s*3D\s*[:：]?\s*", r"\1", s, flags=re.IGNORECASE)
     s = re.sub(r"秒开\s*3D\s*[:：]?", "", s, flags=re.IGNORECASE)
+    s = re.sub(r"^\s*(?:20|1\d|[1-9])\s*[、．.]\s*(?=[\u4e00-\u9fff“\"‘'（(【\[])", "", s)
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -3291,7 +3292,7 @@ class PopbookGatewayService:
             return {
                 "status": "ok",
                 "service": "popbook-cloud-gateway",
-                "version": "3.1.14",
+                "version": "3.1.15",
                 "pipeline": os.environ.get("BIVVIA_PIPELINE", "v1"),
                 "timestamp": _utc_iso(),
                 "canonical_bank_count": len(self.canonical_items),

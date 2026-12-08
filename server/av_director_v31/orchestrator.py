@@ -29,7 +29,7 @@ from server.solution_engine.formalizer import (
 )
 from server.solution_engine.rational_solver import solve_ir
 from server.tts_provider_adapter import TTSProviderAdapter
-from .director import TeachingDirector, _clean_display_subtitles, _json_response
+from .director import TeachingDirector, _clean_display_subtitles, _json_response, _sanitize_llm_cue_markup
 from .catalog_prompt import PRIMITIVES, SCENE_CONTRACT
 from .gates import (
     ALLOWED_SCENE_TREE_KEYS, VERSION, answer_leaks_for_context,
@@ -1143,15 +1143,24 @@ class LessonOrchestrator:
         scene = _heal_scene_formulas(scene)
         seen = set()
         for segment in script.get("segments", []):
+            seg_id = str(segment.get("segmentId") or "seg1")
             try:
                 pre = precompile_dual_track(segment["markedSpokenText"], segment["displaySubtitles"])
             except (KeyError, TypeError, ValueError):
-                return [result("G1", "INVALID_AV_SCRIPT")]
+                return [result("G1", "INVALID_AV_SCRIPT", segment=seg_id,
+                               actual=f"{seg_id}: invalid segment fields")]
             if not pre.ok:
-                return [result("G1", pre.issues[0].code)]
+                issue = pre.issues[0]
+                detail = f"{seg_id}: {issue.message}"
+                if issue.snippet:
+                    detail += f" ({issue.snippet})"
+                elif issue.cue_id:
+                    detail += f" (cueId={issue.cue_id})"
+                return [result("G1", issue.code, segment=seg_id, actual=detail)]
             for cue in pre.cues:
                 if cue.cue_id in seen:
-                    return [result("G1", "DUPLICATE_CUE_ID")]
+                    return [result("G1", "DUPLICATE_CUE_ID", segment=seg_id,
+                                   actual=f"{seg_id}: duplicate cueId {cue.cue_id} across segments")]
                 seen.add(cue.cue_id)
         checked_solution = copy.deepcopy(solution)
         checked_scene = copy.deepcopy(scene)
@@ -1265,6 +1274,7 @@ class LessonOrchestrator:
                     return {"status": "fallback_verified_steps", "verifiedSolution": solution,
                             "stage0Warmup": warm, "gateResults": gates}
                 errors = [{"gateId": g["gateId"], "errorCode": g["errorCode"],
+                           "segmentId": g.get("segmentId", "seg1"),
                            "actual": g.get("actual", ""), "expected": g.get("expected", ""),
                            "timeRangeMs": g["timeRangeMs"]} for g in gates if g["status"] != "PASS"]
                 prompt = json.dumps({"errors": errors, "avScript": script, "sceneArtifact": scene,
@@ -1281,7 +1291,11 @@ class LessonOrchestrator:
                                              "不要写成 12 ÷ 2 + 4 = 2。"
                                              "若报 MATH_EQUATION_INVALID 且 actual 以 '=' 或 '+ - × ÷ * /' 运算符结尾（如 '1.11 = 1 +'），请将等式改写为纯数字完整等式（如 '1.11 = 1 + 0.1 + 0.01'）或改用不含 '=' 的纯中文表述，禁止留悬空等号或悬空运算符。"
                                              "若报 MISSING_FINAL_DERIVATION，sceneTree.formulas 须有 2–4 行 {cueId, prefix, tokens:[{text, color}]}，"
-                                             "且第 2 行起至少一行含 ' = ' 并在等号右侧写出权威解最终答案（如分数直接绑定 $sol.entities.<fraction_key> 或写 3/10）。"}, ensure_ascii=False)
+                                             "且第 2 行起至少一行含 ' = ' 并在等号右侧写出权威解最终答案（如分数直接绑定 $sol.entities.<fraction_key> 或写 3/10）。"
+                                             "若报 CUE_TAG_INVALID / DUPLICATE_CUE_ID / UNNORMALIZED_MATH_SYMBOL / DISPLAY_SUBTITLES_INVALID，"
+                                             "请检查对应 segment 的 markedSpokenText 与 displaySubtitles："
+                                             "所有 <cue id=\"cN\">动作词</cue> 必须成对闭合、禁止嵌套、禁止空标签、禁止附加其他属性、"
+                                             "禁止残留裸 '<' '>' 或阿拉伯数字，各段 cueId 全局唯一，displaySubtitles 不得含 <cue> 标签且 '$' 必须成对。"}, ensure_ascii=False)
                 response = self.gateway.repair_artifact(prompt, provider=provider,
                                                         model=os.environ.get("BIVVIA_REPAIR_MODEL", "").strip() or director.model, json_output=True,
                                                         timeout_sec=60.0)
@@ -1297,7 +1311,12 @@ class LessonOrchestrator:
                     from server.cue_precompiler import normalize_marked_spoken_math
                     for seg in (repaired_script.get("segments") or []):
                         if isinstance(seg, dict) and isinstance(seg.get("markedSpokenText"), str):
-                            seg["markedSpokenText"] = normalize_marked_spoken_math(seg["markedSpokenText"])
+                            seg["markedSpokenText"] = normalize_marked_spoken_math(
+                                _sanitize_llm_cue_markup(seg["markedSpokenText"])
+                            )
+                            seg["displaySubtitles"] = _clean_display_subtitles(
+                                seg.get("displaySubtitles"), seg["markedSpokenText"]
+                            )
                     script = _script_shape(repaired_script, plan)
                     if [seg["markedSpokenText"] for seg in script["segments"]] != previous_marked:
                         pre_synth = None

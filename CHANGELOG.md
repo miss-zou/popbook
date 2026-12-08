@@ -2,6 +2,16 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.16] - 2026-12-08
+
+### V3.1 双问口播长度预算、场景 `dataBindings`/`knownPills` 确定性对齐与 G3 诊断透传
+- **双问教材题口播长度上限调整（`server/av_director_v31/director.py`）**：将 `MAX_SPOKEN_CHARS` 由 `380` 放宽至 `560`（保持 `MIN_SPOKEN_CHARS = 100` 及超 `560` 字严格触发 `INVALID_AV_SCRIPT_LENGTH`），消除《1.11元与1.11米》等双问教材题自然展开讲解被误判过长的问题。
+- **场景 `knownPills` / `$sol.<key>` 简写 / 顶层 `dataBindings` 确定性对齐（`server/av_director_v31/orchestrator.py`）**：
+  - `_scene_shape` 在 `knownPills` 缺失 `text` 时依次兼容 `label`/`title`（可选拼接 `value`）与 `content`，绝不截断条数（`>3` 条仍交由 G4-Lite 严格拦截 `ZONE_DENSITY_EXCEEDED`）。
+  - 对 `sceneTree` 中真实存在于 `verifiedSolution.entities` 且非原型链键的合法简写 `$sol.<key>` 自动补全为 `$sol.entities.<key>`，对不在 `entities` 中的非法引用（如 `$sol.finalAnswer.value`、`$sol.entities.ghost_key`）原样保留交由 G3 拦截。
+  - 将顶层 `dataBindings` 对齐 `verifiedSolution.entities`：规范化裸键名/简写/可绑定数值，过滤原型链键与无法映射的描述性冗余条目，并补齐 `sceneTree` 已引用的合法实体登记；同时在 `repair_artifact` 的 `rule` 中补充 `INVALID_DATA_BINDING` / `UNBOUND_SCENE_COUNT` / `ZONE_DENSITY_EXCEEDED` 修复指引。
+- **G3 门禁诊断透传与树级畸形 `$sol` 守卫（`server/av_director_v31/gates.py`）**：在不放宽任何门禁校验的前提下，为 `INVALID_DATA_BINDING`、`MISSING_PRIMITIVE_FIELD`、`UNBOUND_SCENE_COUNT`、`INVALID_SUBMODE`、`UNKNOWN_PRIMITIVE_ID` 填充清晰的 `actual` 与 `expected` 诊断透传给自动修复器，并在 `server/test_av_director_v31.py` 补充全套正负向回归单测。
+
 ## [v3.1.15] - 2026-12-08
 
 ### V3.1 题首题号安全清洗、不变量闭合诊断增强与 LLM `<cue>` 标记确定性前置净化

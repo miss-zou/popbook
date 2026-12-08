@@ -1453,6 +1453,94 @@ class DirectorTests(unittest.TestCase):
         self.assertIn("seg2", pre_dup[0]["actual"])
         self.assertIn("c1", pre_dup[0]["actual"])
 
+    def test_v3116_multiquestion_length_databinding_normalization_and_g3_diagnostics(self):
+        from server.av_director_v31.director import MAX_SPOKEN_CHARS, TeachingDirector
+        from server.av_director_v31.orchestrator import _scene_shape
+
+        self.assertEqual(MAX_SPOKEN_CHARS, 560)
+
+        # 1. 450 字合法双问口播稿在 MAX_SPOKEN_CHARS=560 下通过，>560 字仍严格抛 INVALID_AV_SCRIPT_LENGTH
+        class _LenGateway:
+            def __init__(self, spoken: str) -> None:
+                self.spoken = spoken
+
+            def generate_av_script(self, prompt, **kwargs):
+                return SimpleNamespace(parsed_json={
+                    "segments": [{
+                        "segmentId": "seg1",
+                        "actIndex": 0,
+                        "markedSpokenText": f'<cue id="c1">观察</cue>{self.spoken}',
+                        "displaySubtitles": "一点一一元表示一元一角一分，一点一一米表示一米一分米一厘米。",
+                    }]
+                })
+
+        director_ok = TeachingDirector(_LenGateway("点" * 448), provider="dashscope")
+        sc_ok = director_ok.generate_av_script("1.11元是什么意思？1.11米呢？", solution(), plan(), enforce_length=True)
+        self.assertEqual(len(sc_ok["segments"]), 1)
+
+        director_long = TeachingDirector(_LenGateway("点" * 580), provider="dashscope")
+        with self.assertRaises(ValueError) as ctx_len:
+            director_long.generate_av_script("1.11元是什么意思？1.11米呢？", solution(), plan(), enforce_length=True)
+        self.assertEqual(str(ctx_len.exception), "INVALID_AV_SCRIPT_LENGTH")
+
+        # 2. _scene_shape 兼容 knownPills label+value / content，保留 >3 条交由 G4-Lite 拦截 ZONE_DENSITY_EXCEEDED
+        sol = solution()
+        raw_scene = scene()
+        raw_scene["sceneTree"]["knownPills"] = [
+            {"label": "1角", "value": "0.1元"},
+            {"content": "1分是0.01元"},
+            {"title": "1米", "value": 100},
+            {"text": "第4条测试"},
+        ]
+        shaped_4pills = _scene_shape(raw_scene, plan(), entities=sol["entities"], solution=sol)
+        self.assertEqual(len(shaped_4pills["sceneTree"]["knownPills"]), 4)
+        self.assertEqual(shaped_4pills["sceneTree"]["knownPills"][0]["text"], "1角：0.1元")
+        self.assertEqual(shaped_4pills["sceneTree"]["knownPills"][1]["text"], "1分是0.01元")
+        self.assertEqual(shaped_4pills["sceneTree"]["knownPills"][2]["text"], "1米：100")
+
+        bundle_4pills, _ = self.orch._build(STEM, sol, plan(), script(), raw_scene)
+        g4_gate = next(g for g in evaluate_gates(bundle_4pills, KEY) if g["gateId"] == "G4-Lite")
+        self.assertEqual(g4_gate["status"], "REJECT")
+        self.assertEqual(g4_gate["errorCode"], "ZONE_DENSITY_EXCEEDED")
+
+        # 3. _scene_shape 规范化顶层 dataBindings、过滤原型链键与冗余键、自动补全合法 $sol.<key>
+        norm_scene = scene()
+        norm_scene["dataBindings"] = {
+            "__proto__": "$sol.entities.totalPeople",
+            "constructor": "frontCount",
+            "bare_key": "frontCount",
+            "prefixed": "entities.selfCount",
+            "shorthand": "$sol.backCount",
+            "num_val": 10,
+            "redundant_desc": "描述性冗余文本",
+            "ghost_entry": "$sol.entities.not_exists",
+        }
+        norm_scene["sceneTree"]["formulas"][0]["tokens"][0]["text"] = "$sol.frontCount"
+        shaped_norm = _scene_shape(norm_scene, plan(), entities=sol["entities"], solution=sol)
+        self.assertNotIn("__proto__", shaped_norm["dataBindings"])
+        self.assertNotIn("constructor", shaped_norm["dataBindings"])
+        self.assertNotIn("redundant_desc", shaped_norm["dataBindings"])
+        self.assertNotIn("ghost_entry", shaped_norm["dataBindings"])
+        self.assertEqual(shaped_norm["dataBindings"]["bare_key"], "$sol.entities.frontCount")
+        self.assertEqual(shaped_norm["dataBindings"]["prefixed"], "$sol.entities.selfCount")
+        self.assertEqual(shaped_norm["dataBindings"]["shorthand"], "$sol.entities.backCount")
+        self.assertEqual(shaped_norm["dataBindings"]["num_val"], "$sol.entities.totalPeople")
+        self.assertEqual(shaped_norm["sceneTree"]["formulas"][0]["tokens"][0]["text"], "$sol.entities.frontCount")
+
+        # 4. tree 中未知 $sol.entities.ghost_key 与畸形 $sol.finalAnswer.value 仍严格被 G3 拦截并带出诊断信息
+        for bad_ref in ("$sol.entities.ghost_key", "$sol.finalAnswer.value"):
+            with self.subTest(bad_ref=bad_ref):
+                bad_scene = scene()
+                bad_scene["sceneTree"]["formulas"][0]["tokens"][0]["text"] = bad_ref
+                shaped_bad = _scene_shape(bad_scene, plan(), entities=sol["entities"], solution=sol)
+                self.assertEqual(shaped_bad["sceneTree"]["formulas"][0]["tokens"][0]["text"], bad_ref)
+                bad_bundle, _ = self.orch._build(STEM, sol, plan(), script(), bad_scene)
+                g3_gate = next(g for g in evaluate_gates(bad_bundle, KEY) if g["gateId"] == "G3")
+                self.assertEqual(g3_gate["status"], "REJECT")
+                self.assertEqual(g3_gate["errorCode"], "INVALID_DATA_BINDING")
+                self.assertIn(bad_ref, g3_gate["actual"])
+                self.assertIn("totalPeople", g3_gate["expected"])
+
 
 if __name__ == "__main__":
     unittest.main()

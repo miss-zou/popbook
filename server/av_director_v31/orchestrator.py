@@ -45,6 +45,30 @@ _THREE_TERM_EQUATION = re.compile(
     r"(?P<b>\d+(?:\.\d+)?)\s*(?P<op2>[+\-×*÷/])\s*"
     r"(?P<c>\d+(?:\.\d+)?)\s*=\s*(?P<d>\d+(?:\.\d+)?)(?![\d.])"
 )
+_FORBIDDEN_PROTO_KEYS = frozenset({"__proto__", "constructor", "prototype"})
+_SOL_SHORTHAND_RE = re.compile(r"\$sol\.(?!entities\.)([A-Za-z_][A-Za-z0-9_]*)(?![.A-Za-z0-9_])")
+_SOL_ENTITY_REF_RE = re.compile(r"^\$sol\.entities\.([A-Za-z_][A-Za-z0-9_]*)$")
+_SOL_ENTITY_ALL_RE = re.compile(r"\$sol\.entities\.([A-Za-z_][A-Za-z0-9_]*)")
+
+
+def _normalize_sol_shorthand(value: Any, entities: dict) -> Any:
+    """仅将 sceneTree 中真实存在于 entities 的合法简写 $sol.<key> 规范化为 $sol.entities.<key>。"""
+    if not entities:
+        return value
+    if isinstance(value, str):
+        if "$sol." not in value:
+            return value
+        return _SOL_SHORTHAND_RE.sub(
+            lambda m: (f"$sol.entities.{m.group(1)}"
+                       if m.group(1) in entities and m.group(1) not in _FORBIDDEN_PROTO_KEYS
+                       else m.group(0)),
+            value,
+        )
+    if isinstance(value, dict):
+        return {k: _normalize_sol_shorthand(v, entities) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_normalize_sol_shorthand(item, entities) for item in value]
+    return value
 
 
 def _auto_heal_missing_parens_in_text(text: str) -> str:
@@ -549,9 +573,28 @@ def _scene_shape(scene: dict, plan: dict, entities: dict | None = None, stem: st
         for item in raw_pills:
             if isinstance(item, str) and item.strip():
                 pills.append({"text": item.strip(), "color": "#2563EB"})
-            elif isinstance(item, dict) and isinstance(item.get("text"), str) and item["text"].strip():
+            elif isinstance(item, dict):
+                base_text = ""
+                source_key = ""
+                for candidate_key in ("text", "label", "title", "content"):
+                    raw_val = item.get(candidate_key)
+                    if isinstance(raw_val, str) and raw_val.strip():
+                        base_text = raw_val.strip()
+                        source_key = candidate_key
+                        break
+                if source_key in ("label", "title"):
+                    extra_val = item.get("value")
+                    val_str = ""
+                    if isinstance(extra_val, str) and extra_val.strip():
+                        val_str = extra_val.strip()
+                    elif isinstance(extra_val, (int, float)) and not isinstance(extra_val, bool) and math.isfinite(float(extra_val)):
+                        val_str = str(extra_val)
+                    if val_str and val_str not in base_text:
+                        base_text = f"{base_text}：{val_str}"
+                if not base_text:
+                    raise ValueError("INVALID_KNOWN_PILLS")
                 color = item.get("color", "#2563EB")
-                pills.append({"text": item["text"].strip(),
+                pills.append({"text": base_text,
                               "color": color if isinstance(color, str) and color.strip() else "#2563EB"})
             else:
                 raise ValueError("INVALID_KNOWN_PILLS")
@@ -613,6 +656,8 @@ def _scene_shape(scene: dict, plan: dict, entities: dict | None = None, stem: st
         if tree.get("subMode") and (not isinstance(tree["subMode"], str) or tree["subMode"] not in allowed_modes):
             tree.pop("subMode")
     if entities is not None:
+        if entities:
+            tree = _normalize_sol_shorthand(tree, entities)
         if isinstance(tree.get("primitiveConfig"), dict):
             config = tree["primitiveConfig"]
             if tree.get("primitiveId") == "segment_bar" and tree.get("subMode") == "sum_diff" \
@@ -653,6 +698,58 @@ def _scene_shape(scene: dict, plan: dict, entities: dict | None = None, stem: st
         raw_bindings = {}
     elif not isinstance(raw_bindings, dict):
         raise ValueError("INVALID_DATA_BINDING")
+    if entities:
+        clean_bindings: dict[str, str] = {}
+        for bk, bv in raw_bindings.items():
+            if not isinstance(bk, str):
+                continue
+            key_clean = bk.strip()
+            if not key_clean or key_clean in _FORBIDDEN_PROTO_KEYS:
+                continue
+            if isinstance(bv, str):
+                bv_clean = bv.strip()
+                ref_match = _SOL_ENTITY_REF_RE.fullmatch(bv_clean)
+                if ref_match:
+                    ek = ref_match.group(1)
+                    if ek in entities and ek not in _FORBIDDEN_PROTO_KEYS:
+                        clean_bindings[key_clean] = f"$sol.entities.{ek}"
+                    continue
+                cand = bv_clean
+                if cand.startswith("$sol.entities."):
+                    cand = cand[len("$sol.entities."):]
+                elif cand.startswith("$sol."):
+                    cand = cand[len("$sol."):]
+                elif cand.startswith("entities."):
+                    cand = cand[len("entities."):]
+                if cand in entities and cand not in _FORBIDDEN_PROTO_KEYS:
+                    clean_bindings[key_clean] = f"$sol.entities.{cand}"
+                    continue
+            elif isinstance(bv, (int, float)) and not isinstance(bv, bool) and math.isfinite(float(bv)):
+                bound = _auto_bind_entities(bv, entities, key_clean)
+                if isinstance(bound, str):
+                    ref_match = _SOL_ENTITY_REF_RE.fullmatch(bound)
+                    if ref_match:
+                        ek = ref_match.group(1)
+                        if ek in entities and ek not in _FORBIDDEN_PROTO_KEYS:
+                            clean_bindings[key_clean] = f"$sol.entities.{ek}"
+        existing_refs = set(clean_bindings.values())
+        tree_refs: set[str] = set()
+        stack: list[Any] = [tree]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, str):
+                tree_refs.update(_SOL_ENTITY_ALL_RE.findall(node))
+            elif isinstance(node, dict):
+                stack.extend(node.values())
+            elif isinstance(node, list):
+                stack.extend(node)
+        for ek in sorted(tree_refs):
+            if ek in entities and ek not in _FORBIDDEN_PROTO_KEYS:
+                ref_str = f"$sol.entities.{ek}"
+                if ref_str not in existing_refs:
+                    clean_bindings.setdefault(ek, ref_str)
+                    existing_refs.add(ref_str)
+        raw_bindings = clean_bindings
     out = {"sceneId": str(scene.get("sceneId") or "scene1"), "tier": "tier1_ir",
            "requiredRuntimes": ["ir-core", "creative-sdk"],
            "dataBindings": copy.deepcopy(raw_bindings),
@@ -1295,7 +1392,9 @@ class LessonOrchestrator:
                                              "若报 CUE_TAG_INVALID / DUPLICATE_CUE_ID / UNNORMALIZED_MATH_SYMBOL / DISPLAY_SUBTITLES_INVALID，"
                                              "请检查对应 segment 的 markedSpokenText 与 displaySubtitles："
                                              "所有 <cue id=\"cN\">动作词</cue> 必须成对闭合、禁止嵌套、禁止空标签、禁止附加其他属性、"
-                                             "禁止残留裸 '<' '>' 或阿拉伯数字，各段 cueId 全局唯一，displaySubtitles 不得含 <cue> 标签且 '$' 必须成对。"}, ensure_ascii=False)
+                                             "禁止残留裸 '<' '>' 或阿拉伯数字，各段 cueId 全局唯一，displaySubtitles 不得含 <cue> 标签且 '$' 必须成对。"
+                                             "若报 INVALID_DATA_BINDING 或 UNBOUND_SCENE_COUNT，dataBindings 与 sceneTree 中所有 $sol 引用必须严格写为 $sol.entities.<key> 且 <key> 只能从 verifiedEntities 已有键名中选取，禁止写 $sol.finalAnswer 或虚构键名；"
+                                             "若报 ZONE_DENSITY_EXCEEDED，knownPills 最多保留 3 条、formulas 最多保留 4 行。"}, ensure_ascii=False)
                 response = self.gateway.repair_artifact(prompt, provider=provider,
                                                         model=os.environ.get("BIVVIA_REPAIR_MODEL", "").strip() or director.model, json_output=True,
                                                         timeout_sec=60.0)

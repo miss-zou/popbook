@@ -29,6 +29,8 @@ ALLOWED_SCENE_TREE_KEYS = frozenset({
 })
 _REF = re.compile(r"^\$sol\.entities\.([A-Za-z_][A-Za-z0-9_]*)$")
 _ALL_REF = re.compile(r"\$sol\.entities\.([A-Za-z_][A-Za-z0-9_]*)")
+_MALFORMED_SOL = re.compile(r"\$sol(?!\.entities\.[A-Za-z_][A-Za-z0-9_]*(?![.A-Za-z0-9_]))[^\s\"',;，。；)）]*")
+_FORBIDDEN_PROTO_KEYS = frozenset({"__proto__", "constructor", "prototype"})
 _BAD_TEXT = re.compile(r"(?i)\b(?:todo|undefined|nan)\b|待填|占位")
 _META_GATE_PROMPT = re.compile(r"引导学生|考察学生|触发互动")
 _GENERIC_GATE_OPTIONS = {"符合题意", "不符合题意", "我理解了", "再听老师讲", "看懂了", "再听一遍"}
@@ -136,6 +138,21 @@ def _tree_refs(value: Any) -> set:
         elif isinstance(item, list):
             stack.extend(item)
     return refs
+
+
+def _malformed_sol_refs(value: Any) -> list[str]:
+    bad: list[str] = []
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str) and "$sol" in item:
+            for match in _MALFORMED_SOL.finditer(item):
+                bad.append(match.group(0))
+        elif isinstance(item, dict):
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+    return bad
 
 
 def primitive_core_fields(primitive: str, mode: str, config: dict) -> tuple[str, ...]:
@@ -630,13 +647,17 @@ def evaluate_gates(bundle: dict, key: bytes) -> list:
         bindings_dict: dict[str, Any] = {}
     else:
         bindings_dict = raw_bindings
-    if any(not isinstance(ref, str) or not _REF.fullmatch(ref)
-           for ref in bindings_dict.values()):
+    if any(not isinstance(bk, str) or bk in _FORBIDDEN_PROTO_KEYS
+           or not isinstance(ref, str) or not _REF.fullmatch(ref)
+           for bk, ref in bindings_dict.items()):
         g3 = "INVALID_DATA_BINDING"
     for name in _tree_refs(tree) | {m.group(1) for ref in bindings_dict.values()
                                      for m in [_REF.fullmatch(ref)] if m}:
-        if name not in sol["entities"]:
+        if name not in sol["entities"] or name in _FORBIDDEN_PROTO_KEYS:
             g3 = "INVALID_DATA_BINDING"
+    malformed_sol_in_tree = _malformed_sol_refs(tree)
+    if malformed_sol_in_tree:
+        g3 = "INVALID_DATA_BINDING"
     formulas = tree.get("formulas", [])
     if not isinstance(formulas, list) or len(formulas) < 2:
         g3 = g3 or "MISSING_FINAL_DERIVATION"
@@ -737,9 +758,54 @@ def evaluate_gates(bundle: dict, key: bytes) -> list:
                 or gate.get("cueId") not in cue_ids or _META_GATE_PROMPT.search(prompt)
                 or any(item in _GENERIC_GATE_OPTIONS for item in option_texts)):
             g3 = "INVALID_INTERACTION_GATE"
+    if g3 == "INVALID_DATA_BINDING":
+        entities_dict = sol.get("entities") if isinstance(sol.get("entities"), dict) else {}
+        bad_items: list[str] = []
+        if not isinstance(raw_bindings, dict):
+            bad_items.append(f"dataBindings={type(raw_bindings).__name__}")
+        else:
+            for bk, bv in bindings_dict.items():
+                if not isinstance(bk, str) or bk in _FORBIDDEN_PROTO_KEYS:
+                    bad_items.append(f"forbidden_key={bk}")
+                elif not isinstance(bv, str) or not _REF.fullmatch(bv):
+                    bad_items.append(f"{bk}={str(bv)[:40]}")
+                else:
+                    ek = _REF.fullmatch(bv).group(1)
+                    if ek not in entities_dict or ek in _FORBIDDEN_PROTO_KEYS:
+                        bad_items.append(f"$sol.entities.{ek}")
+        for name in sorted(_tree_refs(tree)):
+            if name not in entities_dict or name in _FORBIDDEN_PROTO_KEYS:
+                bad_items.append(f"$sol.entities.{name}")
+        for frag in malformed_sol_in_tree:
+            bad_items.append(frag)
+        seen_bad: set[str] = set()
+        unique_bad = [x for x in bad_items if not (x in seen_bad or seen_bad.add(x))]
+        g3_actual = ", ".join(unique_bad)[:200]
+        g3_expected = ", ".join(sorted(str(k) for k in entities_dict.keys()))[:200]
+    elif g3 in ("MISSING_PRIMITIVE_FIELD", "UNBOUND_SCENE_COUNT", "INVALID_SUBMODE", "UNKNOWN_PRIMITIVE_ID"):
+        sub_mode = str(tree.get("subMode") or "")
+        cfg = tree.get("primitiveConfig") if isinstance(tree.get("primitiveConfig"), dict) else {}
+        prim_str = str(primitive or "")
+        g3_actual = f"primitiveId={prim_str}, subMode={sub_mode}"[:200]
+        if g3 == "UNKNOWN_PRIMITIVE_ID":
+            g3_expected = "tier1_ir with valid primitiveId in PRIMITIVES"
+        elif g3 == "INVALID_SUBMODE":
+            allowed_modes = PRIMITIVES[prim_str][1] if prim_str in PRIMITIVES else ""
+            g3_expected = f"allowed subModes: {allowed_modes}"[:200]
+        else:
+            core = primitive_core_fields(prim_str, sub_mode, cfg)
+            if core:
+                g3_expected = f"required fields: {', '.join(core)}"[:200]
+            elif prim_str == "object_cluster":
+                g3_expected = "bound $sol.entities.<key> in clusterConfig counts"
+            else:
+                g3_expected = "valid bound $sol.entities.<key> fields"
+    elif g3 != "MISSING_FINAL_DERIVATION":
+        g3_expected = ""
+        g3_actual = ""
     results.append(result("G3", g3, segment=segment, duration=duration,
-                          expected=g3_expected if g3 == "MISSING_FINAL_DERIVATION" else "",
-                          actual=g3_actual if g3 == "MISSING_FINAL_DERIVATION" else ""))
+                          expected=g3_expected if g3 else "",
+                          actual=g3_actual if g3 else ""))
 
     pills = tree.get("knownPills") if isinstance(tree.get("knownPills"), list) else []
     formulas = tree.get("formulas") if isinstance(tree.get("formulas"), list) else []

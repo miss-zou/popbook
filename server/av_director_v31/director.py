@@ -14,7 +14,7 @@ from .gates import ALLOWED_SCENE_TREE_KEYS
 from .prompts import pedagogy_prompt, scene_prompt, script_prompt
 
 MIN_SPOKEN_CHARS = 100
-MAX_SPOKEN_CHARS = 380
+MAX_SPOKEN_CHARS = 560
 
 _MARKUP_TAG_SPLIT_RE = re.compile(
     r'(<(?:/[A-Za-z_][A-Za-z0-9_:-]*\s*|[A-Za-z_][A-Za-z0-9_:-]*(?:(?=[ \t\r\n/>])(?:[^<>"\']|"[^"]*"|\'[^\']*\')*))>)'

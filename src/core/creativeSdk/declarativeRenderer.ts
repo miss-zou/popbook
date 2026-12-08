@@ -338,7 +338,7 @@ export function cycleColorForLabel(label: string, index: number): [string, strin
 }
 
 function adaptPrimitiveConfig(value: Record<string, unknown>, mode: string | undefined,
-  durationMs: number): Record<string, unknown> {
+  durationMs: number, primitiveId?: string): Record<string, unknown> {
   const cfg: Record<string, unknown> = { ...value, mode: value.mode ?? mode };
   const arrayFields = new Set(['cycleStates', 'topNodes', 'bottomNodes', 'barValues', 'barLabels',
     'xLabels', 'upperSeries', 'lowerSeries', 'digits', 'units']);
@@ -408,6 +408,40 @@ function adaptPrimitiveConfig(value: Record<string, unknown>, mode: string | und
     cfg.removedLegendText ??= '已取走部分';
     cfg.remainLegendText ??= '剩余部分';
     cfg.groupKeys ??= { whole: 'whole', removed: 'removed', remain: 'remain' };
+  }
+  if (primitiveId === 'hundred_grid_percent' || 'highlightRows' in cfg || 'shadedCount' in cfg) {
+    let shaded = cfg.shadedCount;
+    if (typeof shaded !== 'number' || !Number.isFinite(shaded)) {
+      if (Array.isArray(cfg.highlightRows)) {
+        let sum = 0;
+        for (const row of cfg.highlightRows) {
+          if (row && typeof row === 'object' && !Array.isArray(row)) {
+            const filled = Number((row as Record<string, unknown>).cellsFilled);
+            if (Number.isFinite(filled) && filled > 0) {
+              sum += filled;
+            }
+          }
+        }
+        shaded = clamp(sum, 0, 100);
+      } else {
+        shaded = 50;
+      }
+      cfg.shadedCount = shaded;
+    }
+    const safeShaded = clamp(Math.round(shaded as number), 0, 100);
+    const nonEmptyStr = (v: unknown, fallback: string): string =>
+      typeof v === 'string' && v.trim().length > 0 ? v : fallback;
+    cfg.percentCardTitle = nonEmptyStr(cfg.percentCardTitle, '百分数');
+    cfg.percentValueText = nonEmptyStr(cfg.percentValueText, `${safeShaded}%`);
+    cfg.decimalCardTitle = nonEmptyStr(cfg.decimalCardTitle, '小数');
+    cfg.decimalValueText = nonEmptyStr(cfg.decimalValueText, (safeShaded / 100).toFixed(2));
+    cfg.fractionCardTitle = nonEmptyStr(cfg.fractionCardTitle, '分数');
+    cfg.rawFractionText = nonEmptyStr(cfg.rawFractionText, `${safeShaded}/100`);
+    cfg.simplifiedFractionText = nonEmptyStr(cfg.simplifiedFractionText, String(cfg.rawFractionText));
+    cfg.bottomEquivSummary = nonEmptyStr(
+      cfg.bottomEquivSummary,
+      `${cfg.percentValueText} = ${cfg.decimalValueText} = ${cfg.simplifiedFractionText}`
+    );
   }
   const fallbackText = String(cfg.summaryText ?? cfg.statusText ?? '');
   for (const key of ['topStatusAt', 'bottomSummaryAt', 'bottomConclusionAt', 'bottomCaptionAt',
@@ -740,7 +774,7 @@ export class DeclarativeSceneRenderer implements SceneModule {
     }
     this.primitiveRefs = rawRefs;
     const resolvedPrimitive = rawPrimitive ? adaptPrimitiveConfig(resolveSolPayload(this.solBag, rawPrimitive),
-      tree.subMode, this.durationMs) : null;
+      tree.subMode, this.durationMs, tree.primitiveId) : null;
 
     const collectedRefs = new Set<string>();
 

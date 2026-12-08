@@ -1533,6 +1533,7 @@ export default function App() {
 
       const res = await solveScanViaCloud({
         imageBase64: cropped.dataUrl,
+        stemHint: problem.stem_preview,
         preferLive3d: !isV31Pipeline(),
         timeoutMs: 65000,
       });

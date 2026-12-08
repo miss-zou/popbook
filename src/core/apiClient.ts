@@ -317,6 +317,7 @@ export interface CloudScanSolveInput {
   imageBase64?: string;
   imagePixels8x9?: number[][];
   rawText?: string;
+  stemHint?: string;
   simulatedPayload?: Record<string, unknown>;
   providerPreference?: string;
   /** When true, routes directly to LIVE_GEN_3D real-time Three.js scene generation */
@@ -4899,6 +4900,17 @@ async function solveScanViaCloudInternal(
         client_seq_id: mySeqId,
       };
       if (input.imageBase64) bodyPayload.image_base64 = input.imageBase64;
+      if (input.imageBase64 && input.stemHint?.trim()) {
+        const cleanedHint = input.stemHint
+          .replace(/点框讲题\s*[:：]?/g, '')
+          .replace(/(^|[。；，：:\s])\d+\s*[·•.]\s*秒开\s*3D\s*[:：]?\s*/gi, '$1')
+          .replace(/秒开\s*3D\s*[:：]?/gi, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (cleanedHint) {
+          bodyPayload.stem_hint = cleanedHint;
+        }
+      }
       if (input.imagePixels8x9) bodyPayload.image_pixels_8x9 = input.imagePixels8x9;
       if (stemForGateway) {
         bodyPayload.stem_text = stemForGateway;

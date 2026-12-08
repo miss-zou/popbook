@@ -1159,4 +1159,45 @@ describe('apiClient: client_seq_id Stale Request Guard & Cloud/Offline Routing',
     expect(res.rectified_image_base64).toBe('data:image/jpeg;base64,ENHANCED_CRISP_PAGE');
     expect(res.rectification?.enhanced).toBe(true);
   });
+
+  it('v3.1.12: forwards cleaned stem_hint with imageBase64 and keeps raw_text path untouched', async () => {
+    const sentBodies: Array<Record<string, unknown>> = [];
+    const mockFetch: typeof fetch = async (_url, init) => {
+      const body = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
+      sentBodies.push(body);
+      return new Response(
+        JSON.stringify({
+          status: 'OK',
+          route_path: 'V31_VISION_STEM',
+          session_id: 'sess_v31_hint',
+          client_seq_id: body.client_seq_id,
+          title: '小数意义',
+          stem_text: '1.11元是什么意思？',
+          problem_family: 'UNIVERSAL_MATH_3D',
+          params: { title: '小数意义', stem: '1.11元是什么意思？' },
+          solution: {},
+          telemetry: { vlm_called: true, latency_ms: 120 },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    await solveScanViaCloud({
+      imageBase64: 'data:image/jpeg;base64,CROPPED_BOX',
+      stemHint: '3·秒开3D：1.11元是什么意思？ 1.11米呢？',
+      fetchImpl: mockFetch,
+    });
+    await solveScanViaCloud({
+      rawText: '小明有 12 个苹果，平均分给 3 人，每人几个？',
+      stemHint: '3·秒开3D：不应附加到纯文字请求',
+      fetchImpl: mockFetch,
+    });
+
+    expect(sentBodies[0].image_base64).toBe('data:image/jpeg;base64,CROPPED_BOX');
+    expect(sentBodies[0].stem_hint).toBe('1.11元是什么意思？ 1.11米呢？');
+    expect(sentBodies[0].raw_text).toBeUndefined();
+
+    expect(sentBodies[1].raw_text).toBe('小明有 12 个苹果，平均分给 3 人，每人几个？');
+    expect(sentBodies[1].stem_hint).toBeUndefined();
+  });
 });

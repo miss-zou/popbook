@@ -644,4 +644,61 @@ describe('M2-003 DeclarativeSceneRenderer + inspectSceneGraph + G4-Lite (< 80ms)
     expect(snap.elements.filter((el) => el.id.startsWith('segment-dynamic-'))).toHaveLength(3);
     renderer.dispose();
   });
+
+  it('v3.1.12: hundred_grid_percent 缺省字段与 highlightRows 安全兜底无 NaN/undefined 且通过 G4-Lite', () => {
+    const renderer = new DeclarativeSceneRenderer({
+      sceneTree: {
+        primitiveId: 'hundred_grid_percent',
+        durationMs: 6000,
+        knownPills: [{ text: '百格图涂色' }],
+        primitiveConfig: {
+          highlightRows: [
+            { row: 0, cellsFilled: '$sol.entities.row0' },
+            { row: 1, cellsFilled: '$sol.entities.row1' },
+            { row: 2, cellsFilled: '$sol.entities.row2' },
+          ],
+          topStatusAt: '数一数涂色格数',
+        },
+        formulas: [
+          { unlockMs: 2200, prefix: '共：', tokens: [{ text: '35 格 = 35% = 0.35' }] },
+        ],
+      },
+      solBag: { entities: { row0: 10, row1: 10, row2: 15 } },
+      canvasWidth: 356,
+      minCanvasH: 480,
+    });
+
+    const canvas = createHeadlessCanvasContext(356, 480);
+    const fakeCanvas = {
+      width: 356,
+      height: 480,
+      style: { width: '', height: '', display: '', touchAction: '' },
+      getContext: () => canvas.ctx,
+    };
+    const host = new SandboxHost({ hooks: { pauseAudio: vi.fn() } });
+    host.mountTrustedModule(renderer, fakeCanvas);
+    for (const t of [0, 1500, 3200, 5600]) {
+      canvas.ops.length = 0;
+      host.renderAt(t, { status: 'playing', state: {} });
+      const texts = canvas.ops
+        .filter((op) => op.op === 'fillText')
+        .map((op) => String(op.args[0] ?? ''));
+      for (const txt of texts) {
+        expect(txt).not.toMatch(/NaN|undefined/);
+      }
+      if (t >= 5600) {
+        expect(texts.some((txt) => txt.includes('35%'))).toBe(true);
+        expect(texts.some((txt) => txt.includes('0.35'))).toBe(true);
+        expect(texts.some((txt) => txt.includes('35/100'))).toBe(true);
+      }
+    }
+    host.dispose();
+
+    const g4 = runG4LiteWithAutoHeal(renderer, {
+      durationMs: 6000,
+      cueAndGateTimesMs: [0, 1500, 3200, 5600],
+    });
+    expect(g4.finalReport.status).toBe('PASS');
+    renderer.dispose();
+  });
 });

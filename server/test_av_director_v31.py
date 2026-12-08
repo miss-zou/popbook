@@ -1193,6 +1193,126 @@ class DirectorTests(unittest.TestCase):
             )
         )
 
+    def test_v3112_all_40_primitive_field_specs_have_explicit_contracts(self):
+        from server.av_director_v31.catalog_prompt import PRIMITIVE_FIELD_SPECS, PRIMITIVES
+
+        self.assertEqual(len(PRIMITIVES), 40)
+        self.assertEqual(set(PRIMITIVE_FIELD_SPECS.keys()), set(PRIMITIVES.keys()))
+        for name, spec in PRIMITIVE_FIELD_SPECS.items():
+            self.assertNotIn(
+                "按该图元真实 Config 接口填写",
+                spec,
+                f"primitive {name} still falls back to placeholder contract",
+            )
+            self.assertIn("{", spec, f"primitive {name} should include explicit field schema")
+
+        hgrid_spec = PRIMITIVE_FIELD_SPECS["hundred_grid_percent"]
+        self.assertIn("shadedCount", hgrid_spec)
+        self.assertIn("object_cluster/currency_coins", hgrid_spec)
+        self.assertIn("place_value_abacus", hgrid_spec)
+
+    def test_v3112_v31_photo_ocr_fast_path_cleans_ui_badge_and_guards_non_math(self):
+        import base64
+        import os
+        from unittest import mock
+
+        from server.api import PopbookGatewayService, _clean_v31_scanned_stem
+        from server.model_gateway.types import ModelResponse, TokenUsage
+
+        # 1. 角标清洗辅助函数覆盖多种翻拍噪声
+        self.assertEqual(
+            _clean_v31_scanned_stem("3·秒开3D：1.11元是什么意思？ 1.11米呢？"),
+            "1.11元是什么意思？ 1.11米呢？",
+        )
+        self.assertEqual(
+            _clean_v31_scanned_stem("点框讲题：2 · 秒开 3D: 把 15 颗糖平均分给 3 个小朋友"),
+            "把 15 颗糖平均分给 3 个小朋友",
+        )
+
+        # 构造合法 PNG 字节（>= 12 bytes）以满足 _has_real_image_payload
+        fake_png = (
+            b"\x89PNG\r\n\x1a\n"
+            b"\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+            b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x00IEND\xaeB`\x82"
+        )
+        fake_png_url = "data:image/png;base64," + base64.b64encode(fake_png).decode("ascii")
+
+        calls = []
+
+        def fake_v31_ocr(image_url, prompt, *, model, json_output, timeout_sec):
+            calls.append({"image_url": image_url, "prompt": prompt, "model": model, "json_output": json_output})
+            if "非数学风景提示" in prompt:
+                return ModelResponse(
+                    provider="dashscope",
+                    model=model,
+                    capability="understand_image",
+                    latency_ms=120.0,
+                    usage=TokenUsage(prompt_tokens=300, completion_tokens=20, total_tokens=320),
+                    parsed_json={"is_math": False, "title": "", "stem": "", "reason": "non_math_image"},
+                )
+            return ModelResponse(
+                provider="dashscope",
+                model=model,
+                capability="understand_image",
+                latency_ms=180.0,
+                usage=TokenUsage(prompt_tokens=420, completion_tokens=65, total_tokens=485),
+                parsed_json={
+                    "is_math": True,
+                    "title": "3·秒开3D：小数意义与看图",
+                    "stem": "3·秒开3D：文具店标价 1.11元，图中有1张1元、1枚1角和1枚1分硬币，1.11元是什么意思？",
+                    "reason": "",
+                },
+            )
+
+        svc = PopbookGatewayService(
+            v31_photo_ocr_fn=fake_v31_ocr,
+            log_dir=Path(self.tmp.name),
+        )
+        # 隔离题库匹配，确保直通走 V31_VISION_STEM
+        svc.question_bank.match_published_live3d = lambda **kwargs: None
+
+        with mock.patch.dict(
+            os.environ,
+            {"BIVVIA_PIPELINE": "v31", "DASHSCOPE_VLM_MODEL": "qwen4-35b-a3b"},
+            clear=False,
+        ):
+            # 2. 数学实拍图直通 V31_VISION_STEM 且自动清洗角标
+            code, resp = svc.handle_scan_solve(
+                {
+                    "client_id": "v31_photo_test",
+                    "client_seq_id": 1,
+                    "image_base64": fake_png_url,
+                    "stem_hint": "3·秒开3D：1.11元是什么意思",
+                }
+            )
+            self.assertEqual(code, 200)
+            self.assertEqual(resp["status"], "OK")
+            self.assertEqual(resp["route_path"], "V31_VISION_STEM")
+            self.assertEqual(resp["problem_family"], "UNIVERSAL_MATH_3D")
+            self.assertNotIn("秒开3D", resp["stem_text"])
+            self.assertNotIn("秒开3D", resp["title"])
+            self.assertIn("1.11元是什么意思", resp["stem_text"])
+            self.assertTrue(resp["telemetry"]["v31_photo_ocr"])
+            self.assertEqual(resp["telemetry"]["vlm_model"], "qwen4-35b-a3b")
+            self.assertEqual(resp["multimodal_spec"]["render_mode"], "planar_25d")
+            self.assertEqual(resp["multimodal_spec"]["subtype"], "dynamic_scene")
+            self.assertEqual(calls[0]["model"], "qwen4-35b-a3b")
+            self.assertNotIn("秒开3D", calls[0]["prompt"].split("参考预览提示")[-1])
+
+            # 3. 非数学图严格拦截为 FUSED_OUT_OF_SCOPE (non_math_image)
+            code2, resp2 = svc.handle_scan_solve(
+                {
+                    "client_id": "v31_photo_test",
+                    "client_seq_id": 2,
+                    "image_base64": fake_png_url,
+                    "stem_hint": "非数学风景提示",
+                }
+            )
+            self.assertEqual(code2, 200)
+            self.assertEqual(resp2["status"], "FUSED_OUT_OF_SCOPE")
+            self.assertEqual(resp2["out_of_scope_reason"], "non_math_image")
+            self.assertTrue(resp2["telemetry"]["v31_photo_ocr"])
+
 
 if __name__ == "__main__":
     unittest.main()

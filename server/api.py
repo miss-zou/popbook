@@ -159,6 +159,17 @@ except ImportError:  # Support running `python3 server/api.py` directly
 _load_dotenv_if_present()
 
 
+def _clean_v31_scanned_stem(raw: str) -> str:
+    """剥离翻拍屏幕混入的 UI 角标噪声（如 `3·秒开3D：`、`秒开3D`、`点框讲题`）并规范空白。"""
+    if not raw or not isinstance(raw, str):
+        return ""
+    s = raw
+    s = re.sub(r"点框讲题\s*[:：]?", "", s)
+    s = re.sub(r"(^|[。；，：:\s])\d+\s*[·•.]\s*秒开\s*3D\s*[:：]?\s*", r"\1", s, flags=re.IGNORECASE)
+    s = re.sub(r"秒开\s*3D\s*[:：]?", "", s, flags=re.IGNORECASE)
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def _build_out_of_scope_ui_message(oos_reason: str, custom_detail: Optional[str] = None) -> str:
     if custom_detail and custom_detail.strip():
         return custom_detail.strip()
@@ -2207,6 +2218,7 @@ class PopbookGatewayService:
         multimodal_ark_generator: Optional[Callable[..., Any]] = None,
         vision_single_shot_generator: Optional[Callable[..., Any]] = None,
         similar_practice_generator: Optional[Callable[..., Any]] = None,
+        v31_photo_ocr_fn: Optional[Callable[..., Any]] = None,
         rate_limit_enabled: Optional[bool] = None,
         daily_ai_limit: Optional[int] = None,
         session_ttl_sec: int = DEFAULT_SCAN_SESSION_TTL_SEC,
@@ -2220,6 +2232,7 @@ class PopbookGatewayService:
         self.multimodal_ark_generator = multimodal_ark_generator
         self.vision_single_shot_generator = vision_single_shot_generator
         self.similar_practice_generator = similar_practice_generator
+        self.v31_photo_ocr_fn = v31_photo_ocr_fn
         self.rate_limit_enabled = rate_limit_enabled
         self.rate_limiter = SlidingWindowRateLimiter(daily_ai_limit=daily_ai_limit)
         self.error_logger = RotatingErrorLogger(log_dir=log_dir, project_root=self.project_root)
@@ -2604,6 +2617,279 @@ class PopbookGatewayService:
         if title_str:
             out_resp["title"] = title_str
         return 200, out_resp
+
+    def _try_v31_photo_ocr_solve(
+        self,
+        *,
+        session_id: str,
+        client_id: str,
+        client_seq_id: int,
+        image_raw: str,
+        img_bytes: bytes,
+        stem_hint: Optional[str],
+        t0: float,
+    ) -> Optional[Tuple[int, Dict[str, Any]]]:
+        """V3.1 拍照识图直通快车道：经统一 ModelGateway 转写自洽题干，绕开旧版 16 引擎规则熔断。"""
+        opt_url = _optimize_b64_image_for_vlm(image_raw, max_dim=1280)
+        vlm_model = os.environ.get("DASHSCOPE_VLM_MODEL", "qwen4-35b-a3b").strip() or "qwen4-35b-a3b"
+        cleaned_hint = _clean_v31_scanned_stem(stem_hint or "")
+        hint_section = (
+            f"\n参考预览提示（可能残缺或有遮挡，请结合图片补全算式与数字）：{cleaned_hint}"
+            if cleaned_hint
+            else ""
+        )
+        prompt = (
+            "你是小学数学拍照识题转写助手。请查看图片，严格输出单个 JSON 对象："
+            '{"is_math": true/false, "title": "简短标题(<=16字)", "stem": "完整自洽题干", "reason": ""}。\n'
+            "规则：\n"
+            "1. 仅当图片完全不是数学题/作业/教材（如风景、自拍、空白墙面）且无数学题干提示时，"
+            '设 "is_math": false, "reason": "non_math_image"。\n'
+            "2. 只要是小学数学题（含看图列式、几何图形、统计图表、概念问答“是什么意思/说一说”、"
+            '含多小问框），一律设 "is_math": true，绝不因配图或多小问拒识。\n'
+            "3. 将图中印刷文字以及配图里的关键数量、分组、刻度、单位与标签完整转写为一段自洽的 stem；"
+            "若框内有多个小问，聚焦主问题并完整保留条件。\n"
+            "4. 忽略翻拍屏幕混入的任何“秒开3D”“3·秒开3D：”“点框讲题”等 UI 角标。\n"
+            "5. 若提供了参考预览提示，请结合图片补全可能被截断或遮挡的算式与数字。"
+            f"{hint_section}"
+        )
+
+        try:
+            if callable(self.v31_photo_ocr_fn):
+                resp = self.v31_photo_ocr_fn(
+                    opt_url,
+                    prompt,
+                    model=vlm_model,
+                    json_output=True,
+                    timeout_sec=22.0,
+                )
+            else:
+                try:
+                    from server.model_gateway import ModelGateway
+                except ImportError:
+                    from model_gateway import ModelGateway  # type: ignore
+
+                resp = ModelGateway().understand_image(
+                    opt_url,
+                    prompt,
+                    model=vlm_model,
+                    json_output=True,
+                    timeout_sec=22.0,
+                )
+        except Exception as exc:
+            self.error_logger.log_event(
+                level="WARN",
+                source="vlm",
+                route_or_engine="V31_VISION_STEM",
+                code="v31_photo_ocr_error",
+                message="V3.1 拍照识图直通调用异常，交由下游处理",
+                stem_preview=cleaned_hint or None,
+                detail=_redact_secret_tokens(f"{type(exc).__name__}: {exc}"),
+            )
+            return None
+
+        provider = "dashscope"
+        model_used = vlm_model
+        in_tok = 0
+        out_tok = 0
+        data: Optional[Dict[str, Any]] = None
+
+        if isinstance(resp, dict):
+            provider = str(resp.get("provider") or provider)
+            model_used = str(resp.get("model") or model_used)
+            in_tok = int(resp.get("input_tokens") or 0)
+            out_tok = int(resp.get("output_tokens") or 0)
+            if isinstance(resp.get("parsed_json"), dict):
+                data = resp["parsed_json"]
+            else:
+                data = resp
+        else:
+            provider = str(getattr(resp, "provider", None) or provider)
+            model_used = str(getattr(resp, "model", None) or model_used)
+            usage = getattr(resp, "usage", None)
+            if usage is not None:
+                in_tok = int(getattr(usage, "prompt_tokens", 0) or 0)
+                out_tok = int(getattr(usage, "completion_tokens", 0) or 0)
+            parsed_json = getattr(resp, "parsed_json", None)
+            if isinstance(parsed_json, dict):
+                data = parsed_json
+            else:
+                raw_text = str(getattr(resp, "text", "") or "").strip()
+                if raw_text:
+                    try:
+                        loaded = json.loads(raw_text)
+                        if isinstance(loaded, dict):
+                            data = loaded
+                    except Exception:
+                        m = re.search(r"\{[\s\S]*\}", raw_text)
+                        if m:
+                            try:
+                                loaded = json.loads(m.group(0))
+                                if isinstance(loaded, dict):
+                                    data = loaded
+                            except Exception:
+                                data = None
+
+        if not isinstance(data, dict):
+            return None
+
+        still_latest, latest_after = self._is_still_latest_seq(client_id, client_seq_id)
+        if not still_latest:
+            self._bump_route_counter("STALE_DISCARDED")
+            return 200, {
+                "status": "STALE_DISCARDED",
+                "route_path": "STALE_DISCARDED",
+                "discarded": True,
+                "client_id": client_id,
+                "client_seq_id": client_seq_id,
+                "latest_client_seq_id": latest_after,
+                "message": "识别期间收到更新的拍题请求，旧题结果已丢弃。",
+                "solution": None,
+            }
+
+        raw_is_math = data.get("is_math", True)
+        is_math = not (
+            raw_is_math is False
+            or (isinstance(raw_is_math, str) and raw_is_math.strip().lower() == "false")
+        )
+        if not is_math:
+            oos_reason = "non_math_image"
+            raw_reason = str(data.get("reason") or "").strip()
+            custom_detail = raw_reason if (raw_reason and raw_reason != "non_math_image") else None
+            ui_msg = _build_out_of_scope_ui_message(oos_reason, custom_detail=custom_detail)
+            latency_ms = (time.perf_counter() - t0) * 1000.0
+            self._store_isolated_session(
+                session_id=session_id,
+                client_id=client_id,
+                client_seq_id=client_seq_id,
+                route_path="OUT_OF_SCOPE",
+                img_bytes=img_bytes,
+                problem_family="OUT_OF_SCOPE",
+                params={},
+                confidence=0.95,
+                uncertain_field=None,
+                matched_canonical_id=None,
+                vlm_provider=provider,
+                input_tokens=in_tok,
+                output_tokens=out_tok,
+                latency_ms=latency_ms,
+                stem_text=cleaned_hint or None,
+            )
+            self._bump_route_counter("OUT_OF_SCOPE")
+            return 200, {
+                "status": "FUSED_OUT_OF_SCOPE",
+                "route_path": "OUT_OF_SCOPE",
+                "session_id": session_id,
+                "client_seq_id": client_seq_id,
+                "stem_text": cleaned_hint or None,
+                "problem_family": "OUT_OF_SCOPE",
+                "out_of_scope_reason": oos_reason,
+                "ui_message": ui_msg,
+                "recommended_course": self._build_recommended_course(
+                    "UNIVERSAL_MATH_3D", stem_hint=cleaned_hint or None
+                ),
+                "solution": None,
+                "telemetry": {
+                    "vlm_called": True,
+                    "vlm_provider": provider,
+                    "vlm_model": model_used,
+                    "v31_photo_ocr": True,
+                    "input_tokens": in_tok,
+                    "output_tokens": out_tok,
+                    "latency_ms": round(latency_ms, 2),
+                },
+            }
+
+        stem = _clean_v31_scanned_stem(str(data.get("stem") or ""))
+        if not stem:
+            stem = _clean_v31_scanned_stem(stem_hint or "")
+        if not stem:
+            return None
+
+        bank_hit = self.question_bank.match_published_live3d(stem_text=stem)
+        if bank_hit is not None:
+            return self._build_bank_live3d_response(
+                bank_match=bank_hit,
+                session_id=session_id,
+                client_id=client_id,
+                client_seq_id=client_seq_id,
+                img_bytes=img_bytes,
+                t0=t0,
+                vision_model=model_used,
+                vision_in_tokens=in_tok,
+                vision_out_tokens=out_tok,
+            )
+
+        raw_title = _clean_v31_scanned_stem(str(data.get("title") or ""))
+        title = (raw_title or stem)[:16]
+        mm_spec: Dict[str, Any] = {
+            "render_mode": "planar_25d",
+            "subtype": "dynamic_scene",
+            "title": title,
+            "stem": stem,
+            "answer": "",
+            "formula_summary": "",
+            "thinking_guide": {
+                "step1_understand": stem,
+                "step2_breakthrough": "",
+                "step3_derivation": [],
+                "step4_takeaway": "",
+            },
+            "quiz": {
+                "prompt": "",
+                "options": [],
+                "correct_index": 0,
+            },
+            "payload": {},
+        }
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        params_out: Dict[str, Any] = {
+            "title": title,
+            "stem": stem,
+            "multimodalSpec": mm_spec,
+        }
+        self._store_isolated_session(
+            session_id=session_id,
+            client_id=client_id,
+            client_seq_id=client_seq_id,
+            route_path="V31_VISION_STEM",
+            img_bytes=img_bytes,
+            problem_family="UNIVERSAL_MATH_3D",
+            params=params_out,
+            confidence=0.96,
+            uncertain_field=None,
+            matched_canonical_id=None,
+            vlm_provider=provider,
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            latency_ms=latency_ms,
+            stem_text=stem,
+            title=title,
+        )
+        self._bump_route_counter("V31_VISION_STEM")
+        return 200, {
+            "status": "OK",
+            "route_path": "V31_VISION_STEM",
+            "session_id": session_id,
+            "client_seq_id": client_seq_id,
+            "matched_canonical_id": None,
+            "matched_item_id": None,
+            "title": title,
+            "stem_text": stem,
+            "problem_family": "UNIVERSAL_MATH_3D",
+            "confidence": 0.96,
+            "params": params_out,
+            "solution": {"multimodalSpec": mm_spec},
+            "multimodal_spec": mm_spec,
+            "telemetry": {
+                "vlm_called": True,
+                "vlm_provider": provider,
+                "vlm_model": model_used,
+                "v31_photo_ocr": True,
+                "input_tokens": in_tok,
+                "output_tokens": out_tok,
+                "latency_ms": round(latency_ms, 2),
+            },
+        }
 
     def _try_single_shot_vision_solve(
         self,
@@ -3005,7 +3291,7 @@ class PopbookGatewayService:
             return {
                 "status": "ok",
                 "service": "popbook-cloud-gateway",
-                "version": "3.1.11",
+                "version": "3.1.12",
                 "pipeline": os.environ.get("BIVVIA_PIPELINE", "v1"),
                 "timestamp": _utc_iso(),
                 "canonical_bank_count": len(self.canonical_items),
@@ -4209,6 +4495,29 @@ class PopbookGatewayService:
                         "latency_ms": round(latency_ms, 2),
                     },
                 }
+
+        # Tier 1.2: V3.1 Photo OCR Fast Path (bypass legacy V1 16-engine fuse & UI badge noise)
+        has_real_photo_for_v31 = bool(
+            img_bytes or (isinstance(image_raw, str) and _has_real_image_payload(image_raw))
+        )
+        if (
+            os.environ.get("BIVVIA_PIPELINE", "v1") == "v31"
+            and mock_vlm_payload is None
+            and has_real_photo_for_v31
+            and isinstance(image_raw, str)
+            and _has_real_image_payload(image_raw)
+        ):
+            v31_photo_resp = self._try_v31_photo_ocr_solve(
+                session_id=session_id,
+                client_id=client_id,
+                client_seq_id=client_seq_id,
+                image_raw=image_raw,
+                img_bytes=img_bytes,
+                stem_hint=(str(stem_hint).strip() if stem_hint else None),
+                t0=t0,
+            )
+            if v31_photo_resp is not None:
+                return v31_photo_resp
 
         # Tier 1.5: Pure Hand-Typed / Pasted Chinese Math Stem (`raw_text`, Spec Sec 2 & Sec 5)
         is_pure_raw_text = (

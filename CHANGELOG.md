@@ -2,6 +2,13 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.12] - 2026-12-08
+
+### V3.1 拍照识题直通快车道、前端点框透传 `stemHint` 与 40 图元全量精确字段契约
+- **后端 V3.1 拍照识图直通快车道（`server/api.py`）**：新增 `_clean_v31_scanned_stem` 剥离翻拍屏幕混入的 `"3·秒开3D："` / `"秒开3D"` / `"点框讲题"` 等 UI 角标噪声；在 `BIVVIA_PIPELINE=v31` 下新增 `_try_v31_photo_ocr_solve` 经 `ModelGateway.understand_image`（默认 `qwen4-35b-a3b`）将实拍教材配图题/多小问框完整转写为自洽题干直通返回 `V31_VISION_STEM`（命中已发布精做题库时优先直返 `BANK_HIT`），绕开旧版 16 引擎规则熔断误杀，同时严格拦截非数学图片为 `FUSED_OUT_OF_SCOPE`（`non_math_image`）。
+- **前端整页点框透传清洗后 `stemHint`（`src/core/apiClient.ts` / `src/App.tsx`）**：`CloudScanSolveInput` 新增 `stemHint?: string`，点框裁剪调用 `solveScanViaCloud` 时透传 `problem.stem_preview` 并在发往 `/api/v1/scan/solve` 前自动剥离屏幕 UI 角标噪声。
+- **40 图元全量精确字段契约与 `hundred_grid_percent` 渲染安全兜底（`server/av_director_v31/catalog_prompt.py` / `src/core/creativeSdk/declarativeRenderer.ts`）**：补齐全部 40 个标准图元的真实 `Config` 字段契约（`PRIMITIVE_FIELD_SPECS` 零占位退回），明确 `hundred_grid_percent` 仅适用 `1..100` 格并引导多位小数/元角分优先选用 `object_cluster/currency_coins` 或 `place_value_abacus`；在 `adaptPrimitiveConfig` 为 `hundred_grid_percent`（含 `highlightRows` / 缺省字段）补充数值夹紧与非空字符串安全兜底，彻底杜绝 `"NaN%"` / `"undefined"` 污染画布。
+
 ## [v3.1.11] - 2026-12-07
 
 ### 修复前端防剧透契约误杀第 2 段序数词与大数子串（`ASSEMBLY_REJECTED`）

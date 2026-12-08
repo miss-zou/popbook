@@ -480,6 +480,188 @@ def _literal_is_known_in_stem(value: int | float, stem: str) -> bool:
     return False
 
 
+_CLUSTER_PALETTE = (
+    ("#2563EB", "#DBEAFE"),
+    ("#059669", "#D1FAE5"),
+    ("#D97706", "#FEF3C7"),
+    ("#7C3AED", "#EDE9FE"),
+)
+
+
+def _parse_nonneg_int(val: Any) -> int | None:
+    if isinstance(val, bool):
+        return None
+    if isinstance(val, int):
+        return val if val >= 0 else None
+    if isinstance(val, float):
+        if math.isfinite(val) and val >= 0 and val.is_integer():
+            return int(val)
+        return None
+    if isinstance(val, str) and re.fullmatch(r"\s*\d+\s*", val):
+        return int(val.strip())
+    return None
+
+
+def _entity_as_nonneg_int(val: Any) -> int | None:
+    if isinstance(val, bool):
+        return None
+    if isinstance(val, int):
+        return val if val >= 0 else None
+    if isinstance(val, (float, str)):
+        if isinstance(val, float) and not math.isfinite(val):
+            return None
+        try:
+            frac = Fraction(str(val).strip())
+        except (ValueError, ZeroDivisionError):
+            return None
+        if frac.denominator == 1 and frac.numerator >= 0:
+            return int(frac.numerator)
+    return None
+
+
+def _cluster_entity_score(ek: str, hint_text: str) -> int:
+    ek_lower = ek.lower()
+    hint_lower = hint_text.lower()
+    score = _entity_key_score(ek, hint_text)
+    ek_tokens = set(re.split(r"[^a-z0-9]+", re.sub(r"(?<!^)(?=[A-Z])", "_", ek).lower())) - {""}
+    hint_tokens = set(re.split(r"[^a-z0-9]+", re.sub(r"(?<!^)(?=[A-Z])", "_", hint_text).lower())) - {""}
+    score += len(ek_tokens & hint_tokens) * 2
+    if "元" in hint_text and any(k in ek_lower for k in ("yuan", "one")):
+        score += 5
+    if "分米" in hint_text and any(k in ek_lower for k in ("dm", "fenmi", "decimeter")):
+        score += 5
+    if "厘米" in hint_text and any(k in ek_lower for k in ("cm", "limi", "centimeter")):
+        score += 5
+    if "角" in hint_text and any(k in ek_lower for k in ("jiao", "dime", "tenth")):
+        score += 5
+    if "分" in hint_text and "分米" not in hint_text and any(k in ek_lower for k in ("fen", "cent", "hundredth")):
+        score += 5
+    if "米" in hint_text and "分米" not in hint_text and "厘米" not in hint_text and any(k in ek_lower for k in ("meter", "mi")):
+        score += 5
+    if ek_lower and ek_lower in hint_lower:
+        score += 3
+    return score
+
+
+def _repair_object_cluster_config(config: dict, entities: dict, sub_mode: str, stem: str) -> dict:
+    """对齐 object_cluster 的 mode/数组字段，按语义择优绑定已有实体或题干明示整数，绝不绑定幻觉数字。"""
+    out = copy.deepcopy(config)
+    raw_mode = out.get("mode")
+    if raw_mode in ("queue_group", "currency_coins"):
+        eff_mode = raw_mode
+    elif sub_mode in ("queue_group", "currency_coins"):
+        eff_mode = sub_mode
+    elif isinstance(out.get("rows"), list) or isinstance(out.get("coins"), list):
+        eff_mode = "currency_coins"
+    else:
+        eff_mode = "queue_group"
+    out["mode"] = eff_mode
+
+    list_key = "rows" if eff_mode == "currency_coins" else "segments"
+    raw_list = out.get(list_key)
+    if not (isinstance(raw_list, list) and raw_list and any(isinstance(r, dict) for r in raw_list)):
+        migrated = None
+        for alt_key in ("rows", "segments", "coins", "items", "groups"):
+            alt = out.get(alt_key)
+            if isinstance(alt, list) and alt and any(isinstance(r, dict) for r in alt):
+                migrated = copy.deepcopy(alt)
+                break
+        if migrated is None:
+            return out
+        out[list_key] = migrated
+
+    rows = out[list_key]
+    used_keys: set[str] = set()
+    for row in rows:
+        if isinstance(row, dict) and isinstance(row.get("count"), str):
+            m = _SOL_ENTITY_REF_RE.fullmatch(row["count"].strip())
+            if m and m.group(1) in entities and m.group(1) not in _FORBIDDEN_PROTO_KEYS:
+                used_keys.add(m.group(1))
+
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        raw_count = row.get("count")
+        if isinstance(raw_count, str):
+            m = _SOL_ENTITY_REF_RE.fullmatch(raw_count.strip())
+            if m and m.group(1) in entities and m.group(1) not in _FORBIDDEN_PROTO_KEYS:
+                row["count"] = f"$sol.entities.{m.group(1)}"
+                used_keys.add(m.group(1))
+                continue
+        target_int = _parse_nonneg_int(raw_count)
+        if target_int is None:
+            continue
+        candidates = [
+            ek for ek, ev in entities.items()
+            if ek not in _FORBIDDEN_PROTO_KEYS and _entity_as_nonneg_int(ev) == target_int
+        ]
+        if candidates:
+            hint_parts = [
+                str(row.get(k) or "")
+                for k in ("key", "faceLabel", "labelText", "subtotalLabel", "label")
+                if isinstance(row.get(k), str) and str(row.get(k)).strip()
+            ]
+            hint_text = " ".join(hint_parts)
+            chosen = max(
+                candidates,
+                key=lambda ek: (_cluster_entity_score(ek, hint_text), 1 if ek not in used_keys else 0, ek),
+            )
+            used_keys.add(chosen)
+            row["count"] = f"$sol.entities.{chosen}"
+        elif _literal_is_known_in_stem(target_int, stem):
+            dkey = "derived_cluster_count"
+            suffix = 2
+            while dkey in entities and _entity_as_nonneg_int(entities[dkey]) != target_int:
+                dkey = f"derived_cluster_count_{suffix}"
+                suffix += 1
+            entities[dkey] = target_int
+            used_keys.add(dkey)
+            row["count"] = f"$sol.entities.{dkey}"
+
+    out.setdefault("totalGroupKey", "all")
+    valid_placements = ("topLeft", "topRight", "bottomCenter")
+    if eff_mode == "currency_coins":
+        out["summaryLabel"] = str(out.get("summaryLabel") or "合计").strip() or "合计"
+        for idx, row in enumerate(rows):
+            if not isinstance(row, dict):
+                continue
+            default_color, default_fill = _CLUSTER_PALETTE[idx % len(_CLUSTER_PALETTE)]
+            if not isinstance(row.get("key"), str) or not row["key"].strip():
+                row["key"] = f"coin_{idx + 1}"
+            row["shape"] = "note" if row.get("shape") == "note" else "coin"
+            face_raw = row.get("faceLabel")
+            if not isinstance(face_raw, str) or not face_raw.strip():
+                face_raw = (row.get("label") if isinstance(row.get("label"), str) and row["label"].strip()
+                            else row.get("labelText"))
+            row["faceLabel"] = face_raw.strip() if isinstance(face_raw, str) and face_raw.strip() else "1"
+            sub_raw = row.get("subtotalLabel")
+            if not isinstance(sub_raw, str) or not sub_raw.strip():
+                sub_raw = (row.get("labelText") if isinstance(row.get("labelText"), str) and row["labelText"].strip()
+                           else row.get("label"))
+            row["subtotalLabel"] = sub_raw.strip() if isinstance(sub_raw, str) and sub_raw.strip() else row["faceLabel"]
+            if not isinstance(row.get("color"), str) or not row["color"].strip():
+                row["color"] = default_color
+            if not isinstance(row.get("fillColor"), str) or not row["fillColor"].strip():
+                row["fillColor"] = default_fill
+    else:
+        for idx, row in enumerate(rows):
+            if not isinstance(row, dict):
+                continue
+            default_color, _ = _CLUSTER_PALETTE[idx % len(_CLUSTER_PALETTE)]
+            if not isinstance(row.get("key"), str) or not row["key"].strip():
+                row["key"] = f"seg_{idx + 1}"
+            lbl_raw = row.get("labelText")
+            if not isinstance(lbl_raw, str) or not lbl_raw.strip():
+                lbl_raw = (row.get("label") if isinstance(row.get("label"), str) and row["label"].strip()
+                           else row.get("faceLabel"))
+            row["labelText"] = lbl_raw.strip() if isinstance(lbl_raw, str) and lbl_raw.strip() else f"第{idx + 1}组"
+            if not isinstance(row.get("labelPlacement"), str) or row["labelPlacement"] not in valid_placements:
+                row["labelPlacement"] = valid_placements[idx % len(valid_placements)]
+            if not isinstance(row.get("color"), str) or not row["color"].strip():
+                row["color"] = default_color
+    return out
+
+
 def _ensure_primitive_config_binding(config: dict, entities: dict, primitive: str,
                                      mode: str, stem: str) -> None:
     """Bind the first core quantity when literal matching left the config unbound."""
@@ -660,7 +842,9 @@ def _scene_shape(scene: dict, plan: dict, entities: dict | None = None, stem: st
             tree = _normalize_sol_shorthand(tree, entities)
         if isinstance(tree.get("primitiveConfig"), dict):
             config = tree["primitiveConfig"]
-            if tree.get("primitiveId") == "segment_bar" and tree.get("subMode") == "sum_diff" \
+            if tree.get("primitiveId") == "object_cluster":
+                config = _repair_object_cluster_config(config, entities, tree.get("subMode") or "", stem)
+            elif tree.get("primitiveId") == "segment_bar" and tree.get("subMode") == "sum_diff" \
                     and "bars" not in config:
                 config = _repair_sum_diff_config(config, entities)
             elif tree.get("primitiveId") == "fraction_pie_grid":
@@ -671,12 +855,17 @@ def _scene_shape(scene: dict, plan: dict, entities: dict | None = None, stem: st
             elif tree.get("primitiveId") == "number_line_shape_2d" \
                     and tree.get("subMode") == "polygon_merge" and solution is not None:
                 config = _repair_polygon_config(config, entities, solution)
+            if tree.get("subMode") and isinstance(config, dict) and "mode" not in config:
+                config.setdefault("mode", tree["subMode"])
             config = _auto_bind_entities(config, entities)
             _ensure_primitive_config_binding(config, entities, tree.get("primitiveId", ""),
                                              tree.get("subMode") or "", stem)
             tree["primitiveConfig"] = config
         if isinstance(tree.get("clusterConfig"), dict):
-            tree["clusterConfig"] = _auto_bind_entities(tree["clusterConfig"], entities)
+            cluster_cfg = tree["clusterConfig"]
+            if tree.get("primitiveId") == "object_cluster":
+                cluster_cfg = _repair_object_cluster_config(cluster_cfg, entities, tree.get("subMode") or "", stem)
+            tree["clusterConfig"] = _auto_bind_entities(cluster_cfg, entities)
     def _dict_gate_list(val: Any) -> list[dict] | None:
         if isinstance(val, list) and val and all(isinstance(item, dict) for item in val):
             return val
@@ -1394,7 +1583,8 @@ class LessonOrchestrator:
                                              "所有 <cue id=\"cN\">动作词</cue> 必须成对闭合、禁止嵌套、禁止空标签、禁止附加其他属性、"
                                              "禁止残留裸 '<' '>' 或阿拉伯数字，各段 cueId 全局唯一，displaySubtitles 不得含 <cue> 标签且 '$' 必须成对。"
                                              "若报 INVALID_DATA_BINDING 或 UNBOUND_SCENE_COUNT，dataBindings 与 sceneTree 中所有 $sol 引用必须严格写为 $sol.entities.<key> 且 <key> 只能从 verifiedEntities 已有键名中选取，禁止写 $sol.finalAnswer 或虚构键名；"
-                                             "若报 ZONE_DENSITY_EXCEEDED，knownPills 最多保留 3 条、formulas 最多保留 4 行。"}, ensure_ascii=False)
+                                             "若报 ZONE_DENSITY_EXCEEDED，knownPills 最多保留 3 条、formulas 最多保留 4 行。"
+                                             "object_cluster 的 rows 或 segments 每项必须包含 count:\"$sol.entities.<key>\"，禁止写裸数字。"}, ensure_ascii=False)
                 response = self.gateway.repair_artifact(prompt, provider=provider,
                                                         model=os.environ.get("BIVVIA_REPAIR_MODEL", "").strip() or director.model, json_output=True,
                                                         timeout_sec=60.0)

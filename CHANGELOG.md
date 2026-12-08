@@ -2,6 +2,15 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.17] - 2026-12-08
+
+### V3.1 根治 `object_cluster` (`currency_coins`) 多同值实体绑定 `UNBOUND_SCENE_COUNT` 与前端缺省渲染兜底
+- **`object_cluster` 语义择优实体绑定与零幻觉守卫（`server/av_director_v31/orchestrator.py` / `server/av_director_v31/gates.py`）**：
+  - 新增 `_repair_object_cluster_config` 并在 `_scene_shape` 中对 `primitiveConfig` / `clusterConfig` 生效，自动对齐 `mode` 与 `rows`/`segments` 字段，对同值多实体（如 `yuan_part=1`、`jiao_part=1`、`fen_part=1`）按货币/长度中英拼音语义加权与未用优先精准绑定 `row["count"]`；仅允许绑定已有同值整数实体或题干明示整数，幻觉数字（如 `count: 99`）一律保持未绑定交由 G3 严格拦截 `UNBOUND_SCENE_COUNT`。
+  - 在 `gates.py` 兼容 `config.get("mode") or mode` 判断 `object_cluster` 数组键与总人数校验，并在 `repair_artifact` 的 `rule` 中补充 `object_cluster` 严禁裸数字 `count` 的指引。
+- **前端 `currency_coins` / `queue_group` 缺省展示字段兜底（`src/core/creativeSdk/declarativeRenderer.ts`）**：在 `adaptPrimitiveConfig` 为 `currency_coins` 补齐 `segments → rows` 迁移、`summaryLabel`、`key`、`shape`、`faceLabel`、`subtotalLabel`、`color`/`fillColor`，为 `queue_group` 补齐 `key`/`labelText`，杜绝缺省标签渲染异常或 `"undefined"`。
+- **前后端回归单测（`server/test_av_director_v31.py` / `src/core/creativeSdk/declarativeRenderer.test.ts`）**：新增 `1.11元` 多同值实体 `G1`–`G5-Fast` 全绿、幻觉计数 `99` 拒绝 `UNBOUND_SCENE_COUNT` 及前端缺省字段安全渲染单测。
+
 ## [v3.1.16] - 2026-12-08
 
 ### V3.1 双问口播长度预算、场景 `dataBindings`/`knownPills` 确定性对齐与 G3 诊断透传

@@ -1541,6 +1541,112 @@ class DirectorTests(unittest.TestCase):
                 self.assertIn(bad_ref, g3_gate["actual"])
                 self.assertIn("totalPeople", g3_gate["expected"])
 
+    def test_v3117_currency_coins_multi_equal_entity_binding_and_hallucination_reject(self):
+        from server.av_director_v31.orchestrator import _scene_shape
+
+        stem_money = "1.11元是什么意思？1.11米呢？"
+        sol_money = solution()
+        sol_money["finalAnswer"] = {"value": 111, "displayText": "111 分", "unit": "分"}
+        sol_money["entities"] = {
+            "yuan_in_fen": 111,
+            "yuan_part": 1,
+            "jiao_part": 1,
+            "fen_part": 1,
+        }
+        sol_money["steps"] = [{
+            "expression": "1 * 100 + 1 * 10 + 1",
+            "result": 111,
+            "explanation": "1元=100分，1角=10分，1分=1分，合起来是111分",
+        }]
+        sol_money["stage0Warmup"] = {
+            "knownConditions": ["1.11元", "1.11米"],
+            "coreQuestion": "1.11元和1.11米分别表示什么意思？",
+            "unitReminder": "单位是分",
+        }
+        sol_money["solutionHash"] = digest({k: v for k, v in sol_money.items() if k != "solutionHash"})
+        script_money = {
+            "learningObjectives": ["理解小数的元角分意义"],
+            "stateContracts": plan()["stateContracts"],
+            "segments": [
+                {
+                    "segmentId": "seg1",
+                    "actIndex": 0,
+                    "markedSpokenText": '<cue id="c1">先观察</cue>一点一一元里有三个一，每个一代表的钱数一样吗？',
+                    "displaySubtitles": "先观察 1.11 元里的三个 1，每个 1 代表的钱数一样吗？",
+                },
+                {
+                    "segmentId": "seg2",
+                    "actIndex": 1,
+                    "markedSpokenText": '<cue id="c2">猜一猜</cue>小数点右边第一位的一表示多少呢？',
+                    "displaySubtitles": "小数点右边第 1 位的 1 表示多少呢？",
+                },
+                {
+                    "segmentId": "seg3",
+                    "actIndex": 2,
+                    "markedSpokenText": '<cue id="c3">揭晓答案</cue>一元是一百分，一角是十分，一分是一分，合起来就是一百一十一分，也就是一点一一元。',
+                    "displaySubtitles": "1元 = 100分，1角 = 10分，1分 = 1分，合计 100 + 10 + 1 = 111 分（1.11元）。",
+                },
+            ],
+        }
+        # 故意省略 config.mode、summaryLabel、subtotalLabel，测试确定性对齐与语义择优绑定
+        money_scene = {
+            "sceneId": "scene_money",
+            "tier": "tier1_ir",
+            "dataBindings": {},
+            "sceneTree": {
+                "primitiveId": "object_cluster",
+                "subMode": "currency_coins",
+                "knownPills": [{"text": "1元 = 10角"}, {"text": "1角 = 10分"}],
+                "primitiveConfig": {
+                    "rows": [
+                        {"faceLabel": "1元", "count": 1, "shape": "note"},
+                        {"faceLabel": "1角", "count": 1},
+                        {"faceLabel": "1分", "count": 1},
+                    ],
+                },
+                "formulas": [
+                    {"cueId": "c1", "prefix": "拆解：", "tokens": [{"text": "1.11元 = 1元 + 1角 + 1分"}]},
+                    {"cueId": "c3", "prefix": "换算：", "tokens": [{"text": "100 + 10 + 1 = $sol.entities.yuan_in_fen"}]},
+                ],
+                "interactionGates": [{
+                    "gateId": "g1",
+                    "cueId": "c2",
+                    "prompt": "小数点右边第 1 位的 1 表示多少？",
+                    "options": ["1角", "1元", "1分"],
+                    "correctOptionIndex": 0,
+                    "gentleHint": "元角分相邻单位进率是 10。",
+                }],
+            },
+        }
+        shaped = _scene_shape(money_scene, plan(), entities=sol_money["entities"], stem=stem_money, solution=sol_money)
+        rows = shaped["sceneTree"]["primitiveConfig"]["rows"]
+        self.assertEqual(shaped["sceneTree"]["primitiveConfig"]["mode"], "currency_coins")
+        self.assertEqual(shaped["sceneTree"]["primitiveConfig"]["summaryLabel"], "合计")
+        self.assertEqual([r["count"] for r in rows], [
+            "$sol.entities.yuan_part",
+            "$sol.entities.jiao_part",
+            "$sol.entities.fen_part",
+        ])
+        self.assertTrue(all(r["subtotalLabel"] for r in rows))
+
+        bundle, _ = self.orch._build(stem_money, sol_money, plan(), script_money, money_scene)
+        gates = evaluate_gates(bundle, KEY)
+        self.assertTrue(all(g["status"] == "PASS" for g in gates), gates)
+
+        # 幻觉计数 99（不在 entities 也不在 stem）绝不被自动绑定或派生，严格由 G3 拒绝 UNBOUND_SCENE_COUNT
+        hallucination_scene = copy.deepcopy(money_scene)
+        hallucination_scene["sceneTree"]["primitiveConfig"]["rows"][0]["count"] = 99
+        sol_copy = copy.deepcopy(sol_money)
+        shaped_bad = _scene_shape(
+            hallucination_scene, plan(), entities=sol_copy["entities"], stem=stem_money, solution=sol_copy
+        )
+        self.assertEqual(shaped_bad["sceneTree"]["primitiveConfig"]["rows"][0]["count"], 99)
+        self.assertNotIn("derived_cluster_count", sol_copy["entities"])
+        bad_bundle, _ = self.orch._build(stem_money, sol_copy, plan(), script_money, hallucination_scene)
+        g3_bad = next(g for g in evaluate_gates(bad_bundle, KEY) if g["gateId"] == "G3")
+        self.assertEqual(g3_bad["status"], "REJECT")
+        self.assertEqual(g3_bad["errorCode"], "UNBOUND_SCENE_COUNT")
+
 
 if __name__ == "__main__":
     unittest.main()

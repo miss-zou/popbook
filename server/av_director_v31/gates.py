@@ -351,7 +351,8 @@ def _validate_primitive_config(config: dict, entities: dict, duration: float,
     except (ValueError, KeyError, TypeError):
         return "INVALID_DATA_BINDING"
     if primitive == "object_cluster":
-        rows = config.get("segments") if config.get("mode") == "queue_group" else config.get("rows")
+        eff_mode = config.get("mode") or mode
+        rows = config.get("segments") if eff_mode == "queue_group" else config.get("rows")
         if not isinstance(rows, list) or not rows or any(
                 not isinstance(row, dict) or not isinstance(row.get("count"), str)
                 or not _REF.fullmatch(row["count"]) for row in rows):
@@ -362,7 +363,7 @@ def _validate_primitive_config(config: dict, entities: dict, duration: float,
                 return "INVALID_SCENE_COUNT"
             if sum(counts) > 120:
                 return "SCENE_RESOURCE_LIMIT"
-            if config.get("mode") == "queue_group" and solution:
+            if eff_mode == "queue_group" and solution:
                 expected_total = queue_expected_total(solution)
                 if expected_total is not None and sum(counts) != expected_total:
                     return "ENTITY_COUNT_MISMATCH"

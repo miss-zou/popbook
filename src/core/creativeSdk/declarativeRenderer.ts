@@ -392,12 +392,64 @@ function adaptPrimitiveConfig(value: Record<string, unknown>, mode: string | und
     cfg.convergeEndMs ??= durationMs;
     cfg.totalGroupKey ??= 'total';
   }
+  const clusterPalette: ReadonlyArray<readonly [string, string]> = [
+    ['#2563EB', '#DBEAFE'],
+    ['#059669', '#D1FAE5'],
+    ['#D97706', '#FEF3C7'],
+    ['#7C3AED', '#EDE9FE'],
+  ];
+  if (cfg.mode === 'currency_coins') {
+    if (!Array.isArray(cfg.rows) && Array.isArray(cfg.segments)) {
+      cfg.rows = cfg.segments;
+    }
+    cfg.summaryLabel = typeof cfg.summaryLabel === 'string' && cfg.summaryLabel.trim().length > 0
+      ? cfg.summaryLabel.trim()
+      : '合计';
+    if (Array.isArray(cfg.rows)) {
+      cfg.rows.forEach((row, idx) => {
+        if (row && typeof row === 'object' && !Array.isArray(row)) {
+          const r = row as Record<string, unknown>;
+          const [defaultColor, defaultFill] = clusterPalette[idx % clusterPalette.length];
+          if (typeof r.key !== 'string' || !r.key.trim()) {
+            r.key = `coin_${idx + 1}`;
+          }
+          r.shape = r.shape === 'note' ? 'note' : 'coin';
+          const faceRaw = typeof r.faceLabel === 'string' && r.faceLabel.trim()
+            ? r.faceLabel.trim()
+            : typeof r.label === 'string' && r.label.trim()
+              ? r.label.trim()
+              : '1';
+          r.faceLabel = faceRaw;
+          const subRaw = typeof r.subtotalLabel === 'string' && r.subtotalLabel.trim()
+            ? r.subtotalLabel.trim()
+            : typeof r.labelText === 'string' && r.labelText.trim()
+              ? r.labelText.trim()
+              : String(r.faceLabel);
+          r.subtotalLabel = subRaw;
+          if (typeof r.color !== 'string' || !r.color.trim()) {
+            r.color = defaultColor;
+          }
+          if (typeof r.fillColor !== 'string' || !r.fillColor.trim()) {
+            r.fillColor = defaultFill;
+          }
+        }
+      });
+    }
+  }
   if (cfg.mode === 'queue_group' && Array.isArray(cfg.segments)) {
     const validPlacements = new Set(['topLeft', 'topRight', 'bottomCenter']);
     const cycle = ['topLeft', 'topRight', 'bottomCenter'] as const;
     cfg.segments.forEach((seg, idx) => {
       if (seg && typeof seg === 'object' && !Array.isArray(seg)) {
         const s = seg as Record<string, unknown>;
+        if (typeof s.key !== 'string' || !s.key.trim()) {
+          s.key = `seg_${idx + 1}`;
+        }
+        if (typeof s.labelText !== 'string' || !s.labelText.trim()) {
+          s.labelText = typeof s.label === 'string' && s.label.trim()
+            ? s.label.trim()
+            : `第${idx + 1}组`;
+        }
         if (typeof s.labelPlacement !== 'string' || !validPlacements.has(s.labelPlacement)) {
           s.labelPlacement = cycle[idx % cycle.length];
         }

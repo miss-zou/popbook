@@ -701,4 +701,63 @@ describe('M2-003 DeclarativeSceneRenderer + inspectSceneGraph + G4-Lite (< 80ms)
     expect(g4.finalReport.status).toBe('PASS');
     renderer.dispose();
   });
+
+  it('v3.1.17: object_cluster (currency_coins) 缺省展示标签与 shape 时安全兜底且产出有效 Canvas 包围盒', () => {
+    const renderer = new DeclarativeSceneRenderer({
+      sceneTree: {
+        primitiveId: 'object_cluster',
+        subMode: 'currency_coins',
+        durationMs: 6000,
+        knownPills: [{ text: '1元 = 10角' }],
+        primitiveConfig: {
+          mode: 'currency_coins',
+          rows: [
+            { count: '$sol.entities.yuan_part' },
+            { count: '$sol.entities.jiao_part', label: '1角' },
+            { count: '$sol.entities.fen_part', shape: 'invalid_shape' },
+          ],
+        },
+        formulas: [
+          { unlockMs: 2200, prefix: '共：', tokens: [{ text: '1.11元 = 111分' }] },
+        ],
+      },
+      solBag: { entities: { yuan_part: 1, jiao_part: 1, fen_part: 1 } },
+      canvasWidth: 356,
+      minCanvasH: 480,
+    });
+
+    const canvas = createHeadlessCanvasContext(356, 480);
+    const fakeCanvas = {
+      width: 356,
+      height: 480,
+      style: { width: '', height: '', display: '', touchAction: '' },
+      getContext: () => canvas.ctx,
+    };
+    const host = new SandboxHost({ hooks: { pauseAudio: vi.fn() } });
+    host.mountTrustedModule(renderer, fakeCanvas);
+    for (const t of [0, 2000, 5600]) {
+      canvas.ops.length = 0;
+      expect(() => host.renderAt(t, { status: 'playing', state: {} })).not.toThrow();
+      const texts = canvas.ops
+        .filter((op) => op.op === 'fillText')
+        .map((op) => String(op.args[0] ?? ''));
+      for (const txt of texts) {
+        expect(txt).not.toMatch(/NaN|undefined/);
+      }
+      const snap = renderer.inspectSceneGraph(t);
+      if (t > 0) {
+        expect(snap.elements.length).toBeGreaterThan(2);
+      } else {
+        expect(snap.elements.length).toBeGreaterThan(0);
+      }
+      for (const el of snap.elements) {
+        expect(Number.isFinite(el.x)).toBe(true);
+        expect(Number.isFinite(el.y)).toBe(true);
+        expect(el.w).toBeGreaterThanOrEqual(0);
+        expect(el.h).toBeGreaterThanOrEqual(0);
+      }
+    }
+    host.dispose();
+    renderer.dispose();
+  });
 });

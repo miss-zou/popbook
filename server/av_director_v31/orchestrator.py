@@ -1279,7 +1279,7 @@ class LessonOrchestrator:
                                              "outerEdgeCount 必须绑定 3..12 的外围边条数，不能绑定周长厘米数。"
                                              "若报 MATH_EQUATION_INVALID，检查算式是否漏写括号，例如应写 12 ÷ (2 + 4) = 2，"
                                              "不要写成 12 ÷ 2 + 4 = 2。"
-                                             "若报 MATH_EQUATION_INVALID 且 actual 以 '=' 结尾，请补全等号右侧结果或改用完整中文设问，禁止留裸悬空等号。"
+                                             "若报 MATH_EQUATION_INVALID 且 actual 以 '=' 或 '+ - × ÷ * /' 运算符结尾（如 '1.11 = 1 +'），请将等式改写为纯数字完整等式（如 '1.11 = 1 + 0.1 + 0.01'）或改用不含 '=' 的纯中文表述，禁止留悬空等号或悬空运算符。"
                                              "若报 MISSING_FINAL_DERIVATION，sceneTree.formulas 须有 2–4 行 {cueId, prefix, tokens:[{text, color}]}，"
                                              "且第 2 行起至少一行含 ' = ' 并在等号右侧写出权威解最终答案（如分数直接绑定 $sol.entities.<fraction_key> 或写 3/10）。"}, ensure_ascii=False)
                 response = self.gateway.repair_artifact(prompt, provider=provider,

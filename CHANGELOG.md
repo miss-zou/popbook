@@ -2,6 +2,16 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.14] - 2026-12-08
+
+### V3.1 G2 LaTeX/小数展开与设问尾缀兼容、修复指引增强及 Path B 部署配置升级
+- **G2 校验支持 LaTeX 算式归一化与精确教学尾缀（`server/g2_math_checker.py` / `server/test_g2_math_checker.py`）**：
+  - 在 `_norm` 中增加 `\frac{a}{b}` → `(a/b)`、`\times`/`\cdot` → `×`、`\div` → `÷` 及非 `$sol.` 的 `$` 定界符清理，使 `$1.11 = 1 + \frac{1}{10} + \frac{1}{100}$`、`$2 \times 7 = 14$` 等合法 LaTeX 等式被真实求值校验（错误 LaTeX 等式仍严格拦截）。
+  - 统一 `_equality_matches` 的 `end_pos` 精确锚定，并新增 `_has_valid_socratic_tail` / `_has_valid_verbal_math_tail`（配合 `_SOCRATIC_TAIL_RE` / `_VERBAL_MATH_TAIL_RE`、括号配对与同分句禁含等号校验），在严格校验前缀算式合法性（含除零与语法错误拦截）的前提下，精准放行 `1.11 = 1 + ？`、`10 = 6 + ( )`、`10 = 6 + （？）`、`1.11 = 1 + 十分之一 + 百分之一`、`1.11 = 1 + 零点一 + 零点零一`、`1.11 = 1 + 一角 + 一分` 等教学设问与中文小数/单位展开式；裸悬空运算符、错等式、除零算式、未配对括号、同分句续接等号链（如 `1 + 1 = 2 + ？ = 999`）与非数学尾缀（如 `3 + 4 = 7 + 苹果`）仍严格触发 `MATH_EQUATION_INVALID`。
+- **自动修复指引与 IR 闭合修复提示增强（`server/av_director_v31/orchestrator.py` / `server/solution_engine/formalizer.py`）**：
+  - 在 `repair_artifact` 规则中扩展悬空运算符（`+ - × ÷ * /`）结尾的定向改写说明；在 `build_ir_repair_prompt` 中补充 `invariant closure failed` 逐条核验指引，避免将总数误赋给单份变量。
+- **部署脚本 Path B 默认模型升级（`deploy/deploy_tencent_ubuntu.sh`）**：将 `v31` 部署环境中的 `BIVVIA_PATH_B_MODEL` 由 `qwen-plus` 统一升级为 `qwen4-max`。
+
 ## [v3.1.13] - 2026-12-08
 
 ### V3.1 双路求解纯常量折叠、离散计数近义量词对齐与 `uncertain` 防毒化缓存

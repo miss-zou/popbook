@@ -63,7 +63,8 @@ def build_ir_repair_prompt(prompt: str, problem: str, ir: dict, exc: Exception) 
         f"原 JSON：{json.dumps(ir, ensure_ascii=False)}\n"
         "请只修正你自己的 JSON 格式、表达式或变量绑定错误并重新输出单个 JSON 对象"
         "（严禁三目运算符、严禁单等号、字符串加双引号；所有引用名必须在 variables 或 let_bindings 中先定义；"
-        "entity_bindings 每个值必须求值为单个数字或非空字符串，不能是列表/元组；禁止 len()，周期序列直接传给 seq_at）。"
+        "entity_bindings 每个值必须求值为单个数字或非空字符串，不能是列表/元组；禁止 len()，周期序列直接传给 seq_at"
+        "；若报 invariant closure failed，请逐条核对 invariants 每条关系式在所给 equations 与数值下恒为 True，勿把总数直接赋给单份变量）。"
     )
 
 

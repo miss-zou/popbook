@@ -116,8 +116,7 @@ def _equality_matches(text: str) -> Iterator[Dict[str, Any]]:
             right_end = separators[index + 1].start() if index + 1 < len(separators) else len(candidate)
             lhs = candidate[left_start:separator.start()].strip()
             rhs = candidate[separator.end():right_end].strip()
-            end_pos = (pos_map[match.end() - 1] + 1 if index + 1 == len(separators)
-                       else pos_map[match.start() + start_offset + right_end - 1] + 1)
+            end_pos = pos_map[match.start() + start_offset + right_end - 1] + 1
             yield {
                 "lhs": lhs,
                 "rhs": rhs,
@@ -127,6 +126,22 @@ def _equality_matches(text: str) -> Iterator[Dict[str, Any]]:
 
 
 _ZERO_WIDTH = re.compile("[\u200b\u200c\u200d\u2060\ufeff]")
+_LATEX_FRAC = re.compile(r"\\frac\{\s*(-?\d+(?:\.\d+)?)\s*\}\{\s*(-?\d+(?:\.\d+)?)\s*\}")
+_LATEX_TIMES = re.compile(r"\\times(?![A-Za-z])")
+_LATEX_CDOT = re.compile(r"\\cdot(?![A-Za-z])")
+_LATEX_DIV = re.compile(r"\\div(?![A-Za-z])")
+_LATEX_DOLLAR = re.compile(r"\$(?!sol\.)")
+_CLAUSE_SEP_RE = re.compile(r"[，,。；;！？!?\r\n]")
+_CLOSING_PAREN_START_RE = re.compile(r"^\s*\)")
+_EQ_CHAR_RE = re.compile(r"[=＝]")
+_SOCRATIC_TAIL_RE = re.compile(
+    r"^\s*(?:[?？几□☐]|多少|\(\s*[?？几□☐]?\s*\)|（\s*[?？几□☐]?\s*）|_{1,})"
+)
+_VERBAL_MATH_TAIL_RE = re.compile(
+    r"^\s*(?:[一二两三四五六七八九十百千万]+\s*分之\s*[一二两三四五六七八九十百千万]+"
+    r"|[零一二两三四五六七八九十百千]+点[零一二三四五六七八九]+"
+    r"|[一二两三四五六七八九十]+\s*(?:元|角|分|米|分米|厘米|毫米|个))"
+)
 _UNIT_WORDS = "|".join(re.escape(k) for k in sorted((k for k in U.UNIT_TABLE if k), key=len, reverse=True))
 _ANSWER_NUMBER = re.compile(
     r"(?P<kw>(?:所以|因此)\s*(?:答案|结果|得数)|答案|结果|所以|一共|总共|得数)\s*(?:为|是|就是|等于)?\s*(?P<num>-?\d+(?:\.\d+)?(?:/\d+)?)"
@@ -158,10 +173,34 @@ def _fail(code: str, expected: Any = None, actual: Any = None, evidence: str = "
 
 
 def _norm(text: str) -> str:
-    """NFKC 归一化（全角数字/运算符/等号），并清除零宽字符与数学负号变体。"""
+    """NFKC 归一化（全角数字/运算符/等号），清理零宽字符/数学负号变体并做 LaTeX 算式等价归一化。"""
     text = unicodedata.normalize("NFKC", text)
     text = _ZERO_WIDTH.sub("", text)
-    return text.replace("−", "-").replace("﹣", "-")
+    text = text.replace("−", "-").replace("﹣", "-")
+    text = _LATEX_FRAC.sub(r"(\1/\2)", text)
+    text = _LATEX_TIMES.sub("×", text)
+    text = _LATEX_CDOT.sub("×", text)
+    text = _LATEX_DIV.sub("÷", text)
+    text = _LATEX_DOLLAR.sub("", text)
+    return text
+
+
+def _has_valid_socratic_tail(tail: str) -> bool:
+    m_soc = _SOCRATIC_TAIL_RE.match(tail)
+    if not m_soc:
+        return False
+    rest = tail[m_soc.end():]
+    if _CLOSING_PAREN_START_RE.match(rest):
+        return False
+    clause = _CLAUSE_SEP_RE.split(rest, maxsplit=1)[0]
+    return not _EQ_CHAR_RE.search(clause)
+
+
+def _has_valid_verbal_math_tail(tail: str) -> bool:
+    if not _VERBAL_MATH_TAIL_RE.match(tail):
+        return False
+    clause = _CLAUSE_SEP_RE.split(tail, maxsplit=1)[0]
+    return not _EQ_CHAR_RE.search(clause)
 
 
 def _number(value: Any) -> Fraction:
@@ -620,11 +659,32 @@ def _check(solution: Any, artifact: Any) -> Dict[str, Any]:
                              f'{equality["lhs"]} = {equality["rhs"]}', equality["text"])
             if re.fullmatch(r"\(\s*\)", equality["rhs"]):
                 continue
-            if equality["rhs"] == "" and re.match(
-                r"^\s*(?:[?？几□☐]|多少|\(\s*[?？]?\s*\)|（\s*[?？]?\s*）|_{1,})",
-                text[equality["end"]:],
-            ):
+            if equality["rhs"] == "" and _has_valid_socratic_tail(text[equality["end"]:]):
                 continue
+            m_blank = re.match(r"^(.*\S)\s*[+\-×÷*/]\s*\(\s*\)$", equality["rhs"])
+            if m_blank:
+                try:
+                    evaluate(m_blank.group(1), {})
+                except ZeroDivisionError:
+                    return _fail("MATH_EQUATION_INVALID", "defined arithmetic expressions",
+                                 f'{equality["lhs"]} = {equality["rhs"]}', equality["text"])
+                except (ValueError, SyntaxError, ArithmeticError, TypeError):
+                    return _fail("MATH_EQUATION_INVALID", "valid arithmetic expressions",
+                                 f'{equality["lhs"]} = {equality["rhs"]}', equality["text"])
+                continue
+            m_op = re.match(r"^(.*\S)\s*[+\-×÷*/]$", equality["rhs"])
+            if m_op:
+                tail = text[equality["end"]:]
+                if _has_valid_socratic_tail(tail) or _has_valid_verbal_math_tail(tail):
+                    try:
+                        evaluate(m_op.group(1), {})
+                    except ZeroDivisionError:
+                        return _fail("MATH_EQUATION_INVALID", "defined arithmetic expressions",
+                                     f'{equality["lhs"]} = {equality["rhs"]}', equality["text"])
+                    except (ValueError, SyntaxError, ArithmeticError, TypeError):
+                        return _fail("MATH_EQUATION_INVALID", "valid arithmetic expressions",
+                                     f'{equality["lhs"]} = {equality["rhs"]}', equality["text"])
+                    continue
             try:
                 target = evaluate(equality["rhs"], {})
             except ZeroDivisionError:

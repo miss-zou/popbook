@@ -128,7 +128,7 @@ if sys.argv[2] == "v31":
     values["BIVVIA_DIRECTOR_MODEL"] = "qwen4-35b-a3b"
     values["BIVVIA_MATH_MODEL_A"] = "qwen4-35b-a3b"
     values["BIVVIA_PATH_B_PROVIDER"] = "dashscope"
-    values["BIVVIA_PATH_B_MODEL"] = "qwen-plus"
+    values["BIVVIA_PATH_B_MODEL"] = "qwen4-max"
     values["BIVVIA_REPAIR_MODEL"] = "qwen4-max"
     values["BIVVIA_PRACTICE_MODEL"] = "qwen4-35b-a3b"
     values["DASHSCOPE_VLM_MODEL"] = "qwen4-35b-a3b"

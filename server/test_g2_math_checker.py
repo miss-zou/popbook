@@ -254,6 +254,56 @@ class G2HardeningTests(unittest.TestCase):
                 self.assertEqual(check_g2(solution(), {"narration": invalid})["errorCode"],
                                  "MATH_EQUATION_INVALID")
 
+    def test_trailing_operator_decimal_expansion_and_latex_equations(self):
+        for valid in (
+            "1.11 = 1 + ？",
+            "1.11 = 1 + 0.1 + 多少",
+            "10 = 6 + ( )",
+            "10 = 6 + （？）",
+            "12 ÷ 3 = ( ? )",
+            "1.11 = 1 + 十分之一 + 百分之一",
+            "1.11 = 1 + 零点一 + 零点零一",
+            "1.11 = 1 + 一角 + 一分",
+            "$1.11 = 1 + \\frac{1}{10} + \\frac{1}{100}$",
+            "1.11 = $1 + 0.1 + 0.01$",
+            "$2 \\times 7 = 14$",
+            "$2\\times7 = 14$",
+            "$6\\div2 = 3$",
+            "$2\\cdot3 = 6$",
+            "3个十分之一 = 0.3",
+            "1.11 = 1 + ？，3 + 4 = 7",
+            "1.11 = 1 + 十分之一 + 百分之一，验证 1 + 0.1 + 0.01 = 1.11",
+        ):
+            with self.subTest(valid=valid):
+                self.assertEqual(check_g2(solution(), {"narration": valid})["status"], "PASS")
+        for invalid in (
+            "3 + 4 = 7 +",
+            "3 + 4 = ",
+            "3 + 4 = 7 + (",
+            "3 + 4 = 7 + 苹果",
+            "1.11 = (1 ÷ 0) + ？",
+            "10 = (6 ÷ 0) + ( )",
+            "$1.11 = 1 + \\frac{2}{10} + \\frac{1}{100}$",
+            "1.11 = $1 + 0.2$",
+            "$2 \\times 7 = 15$",
+            "$2\\times7 = 7$",
+            "$2\\cdot3 = 3$",
+            "$6\\div2 = 2$",
+            "$6\\div0 = 0$",
+            "12 ÷ 3 = ( ?",
+            "3 + 4 = 7 + ( ?",
+            "3 + 4 = 7 + ((?)",
+            "3 + 4 = 7 + ( 十分之一",
+            "10 = 6 + ( ? ))",
+            "1 + 1 = 2 + ？ = 999",
+            "10 = 6 + (？) = 99",
+            "10 = 6 + 多少 = 99",
+            "10 = 6 + 十分之一 = 99",
+        ):
+            with self.subTest(invalid=invalid):
+                self.assertEqual(check_g2(solution(), {"narration": invalid})["errorCode"],
+                                 "MATH_EQUATION_INVALID")
+
     def test_formula_and_interaction_text_are_math_checked(self):
         formula = {"sceneArtifact": {"sceneTree": {"formulas": [
             {"prefix": "计算：", "tokens": [{"text": "$sol.entities.total_people"}, {"text": " + 2 = 13"}]},

@@ -2,6 +2,13 @@
 
 All notable changes to **Popbook / Bivvia** are documented in this file.
 
+## [v3.1.13] - 2026-12-08
+
+### V3.1 双路求解纯常量折叠、离散计数近义量词对齐与 `uncertain` 防毒化缓存
+- **双路求解器仿射纯常量折叠（`server/solution_engine/rational_solver.py`）**：在 `_affine` 中补齐纯常量 `ast.FloorDiv`（`//`）、`ast.Mod`（`%`）以及 `Fraction` / `abs` / `min` / `max` / `mod` / `gcd` / `lcm` / `union_count` 的精确有理数纯常量折叠，根治实拍简单除法题（如 `15 ÷ 3 = 5`）因方程或绑定引用 `total_cookies // num_plates` / `gcd(...)` 误抛 `not an affine expression` 的问题；含未知数的非线性调用（如 `x // 3`、`abs(x)`）及除零/非法参数仍严格拒绝。
+- **离散计数近义量词扩充与双量纲兼容（`server/solution_engine/units.py`）**：将 `"count"` 近义量词表扩充至覆盖全部小学教材常见量词（含 `块`、`盘`、`袋`、`盒`、`箱`、`瓶`、`杯`、`碗`、`辆`、`份`、`组`、`行`、`列`、`排`、`队`、`道`、`题`、`次`、`轮` 等），同时保留 `"块"` 的 `("money", 100)` 与新增 `("count", 1)` 双量纲候选，与 `"分"` 的 `time` + `money` 机制完全一致。
+- **消除 `uncertain` 毒化 `_warm` 缓存（`server/av_director_v31/orchestrator.py`）**：将 `_solution` 的 `_inflight` 升级为共享句柄 `holder = {"event", "result"}`，仅将 `status == "verified"` 的求解结果写入 `_warm` 缓存；并发跟随请求仍复用同一在途结果不重复求解，而单次偶发 `uncertain` 后点击「重新编排声画动画」立即真实重算。
+
 ## [v3.1.12] - 2026-12-08
 
 ### V3.1 拍照识题直通快车道、前端点框透传 `stemHint` 与 40 图元全量精确字段契约

@@ -898,7 +898,7 @@ class LessonOrchestrator:
         self.require_g5_deep_for_cache = require_g5_deep_for_cache
         self._warm = {}
         self._warm_lock = threading.RLock()
-        self._inflight: dict[str, threading.Event] = {}
+        self._inflight: dict[str, dict[str, Any]] = {}
         self._seed_exemplars()
         if memory is None and db_path == "data/agent_memory.sqlite" and bool(self.key):
             self._seed_prebuilt_v31_lessons()
@@ -1017,29 +1017,33 @@ class LessonOrchestrator:
             item = self._warm.get(stem)
             if item and time.monotonic() - item[0] < 120:
                 return item[1]
-            event = self._inflight.get(stem)
-            owner = event is None
+            holder = self._inflight.get(stem)
+            owner = holder is None
             if owner:
-                event = threading.Event()
-                self._inflight[stem] = event
+                holder = {"event": threading.Event(), "result": None}
+                self._inflight[stem] = holder
         if not owner:
-            finished = event.wait(90)
+            finished = holder["event"].wait(90)
             with self._warm_lock:
                 item = self._warm.get(stem)
                 if item and time.monotonic() - item[0] < 120:
                     return item[1]
+                if holder["result"] is not None:
+                    return holder["result"]
             if not finished:
                 return self._solve(stem)
             return self._solution(stem)
         try:
             solution = self._solve(stem)
             with self._warm_lock:
-                self._warm[stem] = (time.monotonic(), solution)
+                holder["result"] = solution
+                if solution.get("status") == "verified":
+                    self._warm[stem] = (time.monotonic(), solution)
             return solution
         finally:
             with self._warm_lock:
                 self._inflight.pop(stem, None)
-                event.set()
+                holder["event"].set()
 
     def stage0(self, stem: str) -> dict:
         solution = self._solution(stem)

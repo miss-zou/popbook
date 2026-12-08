@@ -1313,6 +1313,66 @@ class DirectorTests(unittest.TestCase):
             self.assertEqual(resp2["out_of_scope_reason"], "non_math_image")
             self.assertTrue(resp2["telemetry"]["v31_photo_ocr"])
 
+    def test_v3113_uncertain_solution_is_not_cached_in_warm(self):
+        stem_retry = "把15块饼干平均分到3个盘子里，每盘几块？"
+        started = threading.Event()
+        release = threading.Event()
+        calls = {"count": 0}
+
+        def flaky_solver(problem: str) -> dict:
+            calls["count"] += 1
+            if calls["count"] == 1:
+                started.set()
+                release.wait(5)
+                return {
+                    "status": "uncertain",
+                    "problemSpec": {"stem": problem},
+                    "knownConditions": ["15块饼干", "3个盘子"],
+                    "coreQuestion": "每盘几块？",
+                    "steps": [],
+                    "finalAnswer": {"value": None, "displayText": "", "unit": ""},
+                    "entities": {},
+                    "reason": "transient_path_mismatch",
+                }
+            return solution()
+
+        orch = LessonOrchestrator(
+            memory=self.orch.memory,
+            gateway=self.gateway,
+            tts=self.tts,
+            solver=flaky_solver,
+            signing_key=KEY,
+        )
+
+        # 并发跟随请求应复用同一次在途 uncertain 结果（不重复并发求解），且不写入 _warm
+        results: list[dict] = []
+
+        def run_stage0() -> None:
+            results.append(orch.stage0(stem_retry))
+
+        t1 = threading.Thread(target=run_stage0)
+        t1.start()
+        self.assertTrue(started.wait(5))
+        t2 = threading.Thread(target=run_stage0)
+        t2.start()
+        # 给跟随线程一点时间进入 inflight.wait
+        threading.Event().wait(0.05)
+        release.set()
+        t1.join(5)
+        t2.join(5)
+
+        self.assertEqual(calls["count"], 1)
+        self.assertEqual(len(results), 2)
+        self.assertTrue(all(r["status"] == "uncertain_fallback" for r in results))
+        self.assertNotIn(stem_retry, orch._warm)
+
+        # 求解器恢复后第二次 stage0 不受旧 uncertain 缓存锁死，立即真实重算返回 stage0_ready
+        second = orch.stage0(stem_retry)
+        self.assertEqual(second["status"], "stage0_ready", second)
+        self.assertEqual(second["solutionStatus"], "verified")
+        self.assertEqual(calls["count"], 2)
+        self.assertIn(stem_retry, orch._warm)
+
 
 if __name__ == "__main__":
     unittest.main()

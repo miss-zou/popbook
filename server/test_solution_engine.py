@@ -488,6 +488,78 @@ class MathEngineHardeningTests(unittest.TestCase):
         self.assertEqual(res["entities"]["sum_text"], "1元 + 1角 + 1分")
         self.assertEqual(res["entities"]["cycle_probe"], "红")
 
+    def test_v3113_constant_floordiv_affine_and_count_unit_synonyms(self):
+        from server.solution_engine import units
+        from server.solution_engine.rational_solver import _affine
+
+        # 1. let_bindings 含纯常量 // 与 gcd(...) 被方程引用，以及方程直接展开绑定时均返回 verified
+        ir_a = fixture(
+            variables=[{"name": "per_plate", "integer": True}, {"name": "factor", "integer": True}],
+            equations=[
+                {"lhs": "per_plate", "rhs": "division_check"},
+                {"lhs": "factor", "rhs": "g"},
+            ],
+            lets={
+                "total_cookies": "15",
+                "num_plates": "3",
+                "division_check": "total_cookies // num_plates",
+                "g": "gcd(12, 18)",
+            },
+            answer="per_plate",
+            entities={"per_plate": "per_plate", "factor": "factor"},
+            invariants=["per_plate * num_plates == total_cookies", "factor == 6"],
+            unit="块",
+        )
+        ir_b = fixture(
+            variables=[{"name": "per_plate", "integer": True}],
+            equations=[{"lhs": "per_plate", "rhs": "total_cookies // num_plates"}],
+            lets={"total_cookies": "15", "num_plates": "3"},
+            answer="per_plate",
+            entities={"per_plate": "per_plate"},
+            invariants=["per_plate * 3 == 15"],
+            unit="个",
+        )
+        res = solve_problem("把15块饼干平均分到3个盘子里，每盘几块？", caller(ir_a, ir_b))
+        self.assertEqual(res["status"], "verified", res)
+        self.assertEqual(res["finalAnswer"]["value"], 5)
+
+        # 直接验证 _affine 纯常量折叠覆盖 //、%、abs、min、max、mod、gcd、lcm、union_count 与非法/除零拒绝
+        bindings = {
+            "total_cookies": "15",
+            "num_plates": "3",
+            "division_check": "total_cookies // num_plates",
+            "g": "gcd(12, 18)",
+        }
+        self.assertEqual(_affine("division_check", {}, {"x"}, bindings), ({}, Fraction(5)))
+        self.assertEqual(_affine("g", {}, {"x"}, bindings), ({}, Fraction(6)))
+        self.assertEqual(_affine("17 % 5", {}, {"x"}), ({}, Fraction(2)))
+        self.assertEqual(_affine("abs(-7) + min(4, 9) + max(2, 5)", {}, {"x"}), ({}, Fraction(16)))
+        self.assertEqual(_affine("mod(17, 5) + lcm(4, 6) + union_count(10, 8, 3)", {}, {"x"}), ({}, Fraction(29)))
+        for bad_expr in ("x // 3", "15 // x", "15 // 0", "15 % 0", "abs(x)", "gcd(x, 6)", "lcm(0, 0)", "mod(5, 0)"):
+            with self.subTest(bad_expr=bad_expr):
+                with self.assertRaises(ValueError):
+                    _affine(bad_expr, {}, {"x"}, bindings)
+
+        # 2. 含未知数的 x // 3 == 5 仍严格拒绝为 uncertain
+        nonlinear = fixture(
+            variables=[{"name": "x", "integer": True}],
+            equations=[{"lhs": "x // 3", "rhs": "5"}],
+            lets={},
+            answer="x",
+            entities={"x": "x"},
+            invariants=["x == 15"],
+        )
+        self.assertEqual(self.status(nonlinear), "uncertain")
+
+        # 3. 离散计数近义量词与“块”双量纲校验
+        self.assertIn(("money", 100), units.UNIT_TABLE["块"])
+        self.assertIn(("count", 1), units.UNIT_TABLE["块"])
+        self.assertTrue(units.same_quantity(Fraction(5), "块", Fraction(5), "个"))
+        self.assertTrue(units.same_quantity(Fraction(5), "盘", Fraction(5), "块"))
+        self.assertTrue(units.same_quantity(Fraction(1), "块", Fraction(100), "分"))
+        self.assertFalse(units.same_quantity(Fraction(5), "块", Fraction(500), "个"))
+        self.assertFalse(units.same_quantity(Fraction(5), "元", Fraction(5), "个"))
+
 
 def run_live_model_probe():
     """Explicit opt-in entry point; never part of offline unittest discovery."""

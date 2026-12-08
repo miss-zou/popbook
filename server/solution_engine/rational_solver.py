@@ -155,9 +155,47 @@ def _affine(
             if isinstance(node.op, ast.Div):
                 if b or y == 0: raise ValueError("nonlinear denominator")
                 return {n: v / y for n, v in a.items()}, x / y
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "Fraction":
-            value = evaluate(ast.unparse(node), known)
-            return {}, to_fraction(value)
+            if isinstance(node.op, ast.FloorDiv):
+                if a or b or y == 0: raise ValueError("not an affine expression")
+                return {}, Fraction(x // y)
+            if isinstance(node.op, ast.Mod):
+                if a or b or y == 0: raise ValueError("not an affine expression")
+                return {}, x % y
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and not node.keywords:
+            name = node.func.id
+            if name in ("Fraction", "abs", "min", "max", "mod", "gcd", "lcm", "union_count"):
+                walked = [walk(arg) for arg in node.args]
+                if any(c for c, _ in walked):
+                    raise ValueError("not an affine expression")
+                vals = [k for _, k in walked]
+                if name == "Fraction" and len(vals) in (1, 2):
+                    if len(vals) == 2 and vals[1] == 0:
+                        raise ValueError("not an affine expression")
+                    return {}, to_fraction(vals[0]) if len(vals) == 1 else to_fraction(vals[0]) / to_fraction(vals[1])
+                if name == "abs" and len(vals) == 1:
+                    return {}, abs(vals[0])
+                if name == "min" and vals:
+                    return {}, min(vals)
+                if name == "max" and vals:
+                    return {}, max(vals)
+                if name == "mod" and len(vals) == 2 and vals[1] != 0:
+                    return {}, vals[0] % vals[1]
+                if name == "gcd" and len(vals) == 2:
+                    try:
+                        return {}, Fraction(math.gcd(*map(_integer, vals)))
+                    except ValueError:
+                        raise ValueError("not an affine expression") from None
+                if name == "lcm" and len(vals) == 2:
+                    try:
+                        ia, ib = map(_integer, vals)
+                    except ValueError:
+                        raise ValueError("not an affine expression") from None
+                    g = math.gcd(ia, ib)
+                    if g == 0:
+                        raise ValueError("not an affine expression")
+                    return {}, Fraction(abs(ia * ib) // g)
+                if name == "union_count" and len(vals) == 3:
+                    return {}, vals[0] + vals[1] - vals[2]
         raise ValueError("not an affine expression")
     return walk(tree)
 
